@@ -1,0 +1,21 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: E:\codex_tmp\bosspong_commando_hwangyeok_firearms_hud_20260922\godot
+Headless load check
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+APPLICATION_QUIT_TIMING {"elapsed_usec":2,"pid":25080,"span_usec":0,"stage":"request_quit","wall_unix_usec":1790141119349000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":501,"pid":25080,"span_usec":187,"stage":"audio_stop_done","wall_unix_usec":1790141119349000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":662,"pid":25080,"span_usec":0,"stage":"save_begin","wall_unix_usec":1790141119349000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":999,"pid":25080,"span_usec":338,"stage":"save_begin_done","wall_unix_usec":1790141119350000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":1035,"pid":25080,"span_usec":0,"stage":"scene_teardown_begin","wall_unix_usec":1790141119350000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":3251,"pid":25080,"span_usec":2217,"stage":"scene_teardown_done","wall_unix_usec":1790141119352000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":3287,"pid":25080,"span_usec":0,"stage":"clear_caches_begin","wall_unix_usec":1790141119352000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":409260,"pid":25080,"span_usec":405974,"stage":"clear_caches_done","wall_unix_usec":1790141119758000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":409390,"pid":25080,"span_usec":0,"stage":"audio_drain_begin","wall_unix_usec":1790141119758000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":716573,"pid":25080,"span_usec":307740,"stage":"audio_drain_done","wall_unix_usec":1790141120065000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":716683,"pid":25080,"span_usec":0,"stage":"save_drain_begin","wall_unix_usec":1790141120065000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":716831,"pid":25080,"span_usec":149,"stage":"save_drain_done","wall_unix_usec":1790141120065000}
+[ApplicationQuitCoordinator] graceful headless shutdown complete
+APPLICATION_QUIT_TIMING {"elapsed_usec":749990,"pid":25080,"span_usec":0,"stage":"tree_quit","wall_unix_usec":1790141120099000}
+
+Godot headless load check passed.

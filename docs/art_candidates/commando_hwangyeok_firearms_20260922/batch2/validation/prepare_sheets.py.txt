@@ -1,0 +1,65 @@
+"""Assemble imagegen weapon/FX pixels into explicit 4x4 fixed-axis cells."""
+from prepare_icons import ROOT, RAW, ART, EVID, sha, scaled
+from PIL import Image, ImageDraw
+import json, numpy as np
+
+FX = {'pistol':'e3dec92f-c6db-4ed7-b079-2277e5622393','beretta':'de2a2464-1671-42c4-bd12-cc244ff10289','ak47':'f1098df7-6b2c-4ec3-9e64-2a4cc3917165','net_gun':'4290a343-8f15-44c6-847e-e7bd88a2de8b'}
+def main():
+ icons=json.loads((EVID/'icon_placement.json').read_text())
+ rows=[]
+ for icon in icons:
+  key=icon['key']
+  if key not in FX: continue
+  image=Image.open(ROOT/'godot'/icon['path']).convert('RGBA')
+  draw_scale={'ak47':1.24,'net_gun':1.22}.get(key,1.0)
+  pivot=icon['pivot'] or (256,256)
+  # Renderer already enlarges the sheet: invert that fixed scale offline.
+  body=Image.new('RGBA',(512,512))
+  body.alpha_composite(scaled(image,(round(512/draw_scale),round(512/draw_scale))),tuple(round(p*(1-1/draw_scale)) for p in pivot))
+  mouth=[pivot[i]+(icon['muzzle'][i]-pivot[i])/draw_scale for i in range(2)]
+  src=RAW/('exec-'+FX[key]+'.png'); raw=Image.open(src).convert('RGBA')
+  raw_size=list(raw.size)
+  assert raw.width==raw.height
+  if raw.width%4: raw=scaled(raw,((raw.width//4)*4,(raw.height//4)*4))
+  cell=raw.width//4
+  # One shared effect scale/anchor across all 16 source cells. Never refit per frame.
+  fx_scale=.45 if key=='ak47' else .55
+  anchor=(.43*cell,.83*cell)
+  atlas=Image.new('RGBA',(2048,2048)); frames=[]; records=[]
+  strengths=[0,.12,.18,.25,1,.85,.72,.65,.58,.5,.4,.3,.2,.12,.05,0]
+  for f in range(16):
+   out=body.copy(); fx=raw.crop(((f%4)*cell,(f//4)*cell,(f%4+1)*cell,(f//4+1)*cell))
+   fx=scaled(fx,(round(cell*fx_scale),round(cell*fx_scale)))
+   alpha=np.array(fx.getchannel('A'),dtype=float)*strengths[f]
+   fx.putalpha(Image.fromarray(alpha.astype('uint8')))
+   offset=tuple(round(mouth[i]-anchor[i]*fx_scale) for i in range(2))
+   out.alpha_composite(fx,offset)
+   # Ensure fully transparent RGB is clean without modifying visible generated pixels.
+   a=np.array(out); a[a[:,:,3]==0]=0; out=Image.fromarray(a)
+   atlas.alpha_composite(out,((f%4)*512,(f//4)*512)); frames.append(out)
+   delta=np.any(np.array(out)!=np.array(body),axis=2)
+   bbox=out.getbbox(); assert bbox and min(bbox)>0 and bbox[2]<512 and bbox[3]<512
+   records.append(dict(frame=f,alpha_bbox=bbox,changed_pixels=int(delta.sum())))
+  assert np.array_equal(np.array(frames[0]),np.array(frames[15]))
+  path=ART/f'commando_{key}_firearm_fire_recoil_sheet_hwangyeok_v1.png'; atlas.save(path)
+  board=Image.new('RGB',(4*160,4*180),(27,36,36)); d=ImageDraw.Draw(board)
+  for f,im in enumerate(frames):
+   small=scaled(im,(160,160)); x=(f%4)*160; y=(f//4)*180
+   board.paste(small,(x,y+18),small); d.text((x+5,y+3),f'{key} f{f}',fill='white')
+  board.save(EVID/f'{key}_all_frames.png')
+  gifs=[]
+  for im in frames:
+   bg=Image.new('RGB',(160,160),(27,36,36)); small=scaled(im,(160,160)); bg.paste(small,(0,0),small); gifs.append(bg)
+  gifs[0].save(EVID/f'{key}_frames.gif',save_all=True,append_images=gifs[1:],duration=90,loop=0)
+  rows.append(dict(key=key,path=str(path.relative_to(ROOT/'godot')).replace('\\','/'),sha256=sha(path),canvas=[2048,2048],grid=[4,4,16],cell=[512,512],pivot=icon['pivot'],muzzle=mouth,raw_fx_file=src.name,raw_fx_sha256=sha(src),raw_fx_canvas=raw_size,inverse_runtime_scale=draw_scale,body_drift_pixels=0,seam_equal=True,frames=records))
+ (EVID/'sheet_placement.json').write_text(json.dumps(rows,indent=2)+'\n',encoding='utf-8')
+ # Native-display strips (no magnification) on both light and dark backgrounds.
+ for size in (50,80,110):
+  strip=Image.new('RGB',(6*(size+12),2*(size+24)),(27,36,36)); d=ImageDraw.Draw(strip)
+  d.rectangle((0,size+24,strip.width,strip.height),fill=(218,208,183))
+  for i,icon in enumerate(icons):
+   im=scaled(Image.open(ROOT/'godot'/icon['path']),(size,size))
+   for row in (0,1): strip.paste(im,(i*(size+12)+6,row*(size+24)+18),im)
+  strip.save(EVID/f'icons_native_{size}px.png')
+ print('BATCH2_SHEETS_OK sheets=4 frames=64 fixed_body_drift=0 seam_equal=4')
+if __name__=='__main__': main()

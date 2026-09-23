@@ -1,0 +1,991 @@
+{
+  "schema": 1,
+  "batch": 2,
+  "base_head": "f378047a036bdf16d9b872984ae6f5d6539af068",
+  "generator": "built-in image_gen",
+  "postprocess": "Alpha cleanup and premultiplied downsampling only; rigid base and generated FX assembled offline. No Real-ESRGAN, no synthesized art, no baked recoil rotation. Imagegen returned 1254-square sources despite requested output dimensions; final canvases are exact.",
+  "rgba8_bytes": 73400320,
+  "assets": [
+    {
+      "key": "pistol",
+      "path": "assets/sprites/hud/commando_pistol_firearm_icon_hwangyeok_v1.png",
+      "sha256": "ed4d4ff122bb50ca6f53272b5f3b8296415fc0ba885feaf89ca65b418ce030ea",
+      "canvas": [
+        512,
+        512
+      ],
+      "alpha_bbox": [
+        110,
+        120,
+        396,
+        416
+      ],
+      "raw_file": "exec-585699e8-8cba-4cc1-985e-459c033ca72c.png",
+      "raw_sha256": "446a947fe3c6813a34b41db8cab871aa76aec246885d5f777c55ef676cf6c66a",
+      "raw_canvas": [
+        1254,
+        1254
+      ],
+      "offline_scale": 0.28,
+      "offset": [
+        70,
+        85
+      ],
+      "muzzle": [
+        357.84,
+        154.72
+      ],
+      "pivot": null,
+      "prompt_summary": "Short black-iron hand cannon, three bamboo brass bands, blackwood grip, cinnabar tassel, match ember."
+    },
+    {
+      "key": "beretta",
+      "path": "assets/sprites/hud/commando_beretta_firearm_icon_hwangyeok_v1.png",
+      "sha256": "5bb85edb0d27b51d5ec482ebf41f33521194bbe4aa0478d7d00ad5fd800c36ef",
+      "canvas": [
+        512,
+        512
+      ],
+      "alpha_bbox": [
+        107,
+        138,
+        411,
+        416
+      ],
+      "raw_file": "exec-c372fa5c-fa3b-42ba-91b7-23b80098bc89.png",
+      "raw_sha256": "e02d6df1fe13e4fb0c5ff2f427d91de6ade9155b6eed68efd7bf060aecee2b02",
+      "raw_canvas": [
+        1254,
+        1254
+      ],
+      "offline_scale": 0.28,
+      "offset": [
+        70,
+        85
+      ],
+      "muzzle": [
+        359.8,
+        189.44
+      ],
+      "pivot": null,
+      "prompt_summary": "Triangular triple bronze muzzles, two bamboo bands, iron binding, blackwood grip and navy tassel."
+    },
+    {
+      "key": "ak47",
+      "path": "assets/sprites/hud/commando_ak47_firearm_icon_hwangyeok_v1.png",
+      "sha256": "82bce736a1677ad7de4cc2ede27b688b1605dc9d51659cc187bd6a57a21473da",
+      "canvas": [
+        512,
+        512
+      ],
+      "alpha_bbox": [
+        91,
+        144,
+        434,
+        407
+      ],
+      "raw_file": "exec-ee02747e-2f22-4078-b128-d6d8aae06fa5.png",
+      "raw_sha256": "21de853dfa225eec2a4b0ee3ebb037cd286ecdc7751615c0fcd8163d0185f470",
+      "raw_canvas": [
+        1254,
+        1254
+      ],
+      "offline_scale": 0.29,
+      "offset": [
+        78.8,
+        78.55
+      ],
+      "muzzle": [
+        420.13,
+        165.55
+      ],
+      "pivot": [
+        122.88,
+        358.4
+      ],
+      "prompt_summary": "Long five-band bronze tube, blackwood butt, open chamber drum, cinnabar spiral; butt pivot (0.24,0.70)."
+    },
+    {
+      "key": "net_gun",
+      "path": "assets/sprites/hud/commando_net_gun_firearm_icon_hwangyeok_v1.png",
+      "sha256": "b503d30a7a6430920651704c90908c8bc260a7e1fa1891684e14cab1269ce5d6",
+      "canvas": [
+        512,
+        512
+      ],
+      "alpha_bbox": [
+        114,
+        106,
+        414,
+        406
+      ],
+      "raw_file": "exec-1502de0d-be77-4c32-b1f9-f3df034969e9.png",
+      "raw_sha256": "ae7dfdc44962a2a0b1a717f05e7aa8bc53ae9edd08b2d46af956f844805f1320",
+      "raw_canvas": [
+        1254,
+        1254
+      ],
+      "offline_scale": 0.275,
+      "offset": [
+        80,
+        85
+      ],
+      "muzzle": [
+        346.48,
+        166.68
+      ],
+      "pivot": [
+        256,
+        256
+      ],
+      "prompt_summary": "Broad trumpet mouth with moss rope net and four dark weights, two bands, short blackwood grip."
+    },
+    {
+      "key": "fire_support",
+      "path": "assets/sprites/hud/commando_fire_support_firearm_icon_hwangyeok_v1.png",
+      "sha256": "1f3d52ddc8d80daa61577728f576e9d89820ea638feb265afa1484da9bef06ff",
+      "canvas": [
+        512,
+        512
+      ],
+      "alpha_bbox": [
+        65,
+        64,
+        444,
+        434
+      ],
+      "raw_file": "exec-b0fa0c49-bf72-4aec-815f-b331a00057c3.png",
+      "raw_sha256": "66372b7499abe32fdefbae1e9c8a0be5d8d592d8589f4146eecf3352281ba9c1",
+      "raw_canvas": [
+        1254,
+        1254
+      ],
+      "offline_scale": 0.32,
+      "offset": [
+        46,
+        49
+      ],
+      "muzzle": null,
+      "pivot": null,
+      "prompt_summary": "Seven fanned red-feather fire arrows, cream hanji powder tubes, wooden lattice and handle."
+    },
+    {
+      "key": "ammo",
+      "path": "assets/sprites/hud/commando_fire_support_radio_ammo_icon_hwangyeok_v1.png",
+      "sha256": "3bcd703d4c632e18aa462e89fe4397d26af9793c5577fa1f4d61fcfcb6f6e640",
+      "canvas": [
+        512,
+        512
+      ],
+      "alpha_bbox": [
+        146,
+        59,
+        366,
+        453
+      ],
+      "raw_file": "exec-09fc962a-7938-458a-8e86-a25326dc790f.png",
+      "raw_sha256": "2fb85c23d3d156de1538fa78e079d7aea56df88857cb0d674e4d92c4efe39d02",
+      "raw_canvas": [
+        1254,
+        1254
+      ],
+      "offline_scale": null,
+      "offset": null,
+      "muzzle": null,
+      "pivot": null,
+      "prompt_summary": "One upright signal fire arrow with broad red paper fins, iron tip, cream powder tube inside fixed Rect2(140,53,232,406).",
+      "source_rect": [
+        140,
+        53,
+        232,
+        406
+      ]
+    },
+    {
+      "key": "pistol",
+      "path": "assets/sprites/hud/commando_pistol_firearm_fire_recoil_sheet_hwangyeok_v1.png",
+      "sha256": "3ef52ccb382e142f4d183fc9d584e0c57432e4ab2b8437572fa40613a7c5d86c",
+      "canvas": [
+        2048,
+        2048
+      ],
+      "grid": [
+        4,
+        4,
+        16
+      ],
+      "cell": [
+        512,
+        512
+      ],
+      "pivot": null,
+      "muzzle": [
+        357.84,
+        154.72
+      ],
+      "raw_fx_file": "exec-e3dec92f-c6db-4ed7-b079-2277e5622393.png",
+      "raw_fx_sha256": "9b37ac30d102cea5ebcbf5a27c0f39d501f82c545964f3b4d53444752382b24b",
+      "raw_fx_canvas": [
+        1254,
+        1254
+      ],
+      "inverse_runtime_scale": 1.0,
+      "body_drift_pixels": 0,
+      "seam_equal": true,
+      "frames": [
+        {
+          "frame": 0,
+          "alpha_bbox": [
+            110,
+            120,
+            396,
+            416
+          ],
+          "changed_pixels": 0
+        },
+        {
+          "frame": 1,
+          "alpha_bbox": [
+            110,
+            118,
+            396,
+            416
+          ],
+          "changed_pixels": 303
+        },
+        {
+          "frame": 2,
+          "alpha_bbox": [
+            110,
+            95,
+            398,
+            416
+          ],
+          "changed_pixels": 933
+        },
+        {
+          "frame": 3,
+          "alpha_bbox": [
+            110,
+            66,
+            418,
+            416
+          ],
+          "changed_pixels": 1947
+        },
+        {
+          "frame": 4,
+          "alpha_bbox": [
+            110,
+            12,
+            455,
+            416
+          ],
+          "changed_pixels": 4781
+        },
+        {
+          "frame": 5,
+          "alpha_bbox": [
+            110,
+            67,
+            424,
+            416
+          ],
+          "changed_pixels": 3014
+        },
+        {
+          "frame": 6,
+          "alpha_bbox": [
+            110,
+            53,
+            425,
+            416
+          ],
+          "changed_pixels": 4228
+        },
+        {
+          "frame": 7,
+          "alpha_bbox": [
+            110,
+            51,
+            431,
+            416
+          ],
+          "changed_pixels": 5121
+        },
+        {
+          "frame": 8,
+          "alpha_bbox": [
+            110,
+            49,
+            431,
+            416
+          ],
+          "changed_pixels": 5316
+        },
+        {
+          "frame": 9,
+          "alpha_bbox": [
+            110,
+            49,
+            432,
+            416
+          ],
+          "changed_pixels": 5264
+        },
+        {
+          "frame": 10,
+          "alpha_bbox": [
+            110,
+            55,
+            434,
+            416
+          ],
+          "changed_pixels": 4403
+        },
+        {
+          "frame": 11,
+          "alpha_bbox": [
+            110,
+            50,
+            432,
+            416
+          ],
+          "changed_pixels": 3819
+        },
+        {
+          "frame": 12,
+          "alpha_bbox": [
+            110,
+            52,
+            420,
+            416
+          ],
+          "changed_pixels": 2468
+        },
+        {
+          "frame": 13,
+          "alpha_bbox": [
+            110,
+            61,
+            419,
+            416
+          ],
+          "changed_pixels": 1537
+        },
+        {
+          "frame": 14,
+          "alpha_bbox": [
+            110,
+            91,
+            410,
+            416
+          ],
+          "changed_pixels": 613
+        },
+        {
+          "frame": 15,
+          "alpha_bbox": [
+            110,
+            120,
+            396,
+            416
+          ],
+          "changed_pixels": 0
+        }
+      ],
+      "prompt_summary": "Short black-iron hand cannon, three bamboo brass bands, blackwood grip, cinnabar tassel, match ember. Fixed identical body; imagegen-only muzzle flash f4, smoke/embers f5-14; f0=f15, no baked recoil rotation."
+    },
+    {
+      "key": "beretta",
+      "path": "assets/sprites/hud/commando_beretta_firearm_fire_recoil_sheet_hwangyeok_v1.png",
+      "sha256": "ca53cc0f9dabf783d17521845a7b64ab8b5133192bde9e2fa1a08225e9189be7",
+      "canvas": [
+        2048,
+        2048
+      ],
+      "grid": [
+        4,
+        4,
+        16
+      ],
+      "cell": [
+        512,
+        512
+      ],
+      "pivot": null,
+      "muzzle": [
+        359.8,
+        189.44
+      ],
+      "raw_fx_file": "exec-de2a2464-1671-42c4-bd12-cc244ff10289.png",
+      "raw_fx_sha256": "d3c64dc3d89139b34dcc1709e40f047e9b758059e273ed3ddb9bc94674a34a45",
+      "raw_fx_canvas": [
+        1254,
+        1254
+      ],
+      "inverse_runtime_scale": 1.0,
+      "body_drift_pixels": 0,
+      "seam_equal": true,
+      "frames": [
+        {
+          "frame": 0,
+          "alpha_bbox": [
+            107,
+            138,
+            411,
+            416
+          ],
+          "changed_pixels": 0
+        },
+        {
+          "frame": 1,
+          "alpha_bbox": [
+            107,
+            137,
+            411,
+            416
+          ],
+          "changed_pixels": 870
+        },
+        {
+          "frame": 2,
+          "alpha_bbox": [
+            107,
+            124,
+            411,
+            416
+          ],
+          "changed_pixels": 1383
+        },
+        {
+          "frame": 3,
+          "alpha_bbox": [
+            107,
+            112,
+            420,
+            416
+          ],
+          "changed_pixels": 2241
+        },
+        {
+          "frame": 4,
+          "alpha_bbox": [
+            107,
+            53,
+            458,
+            416
+          ],
+          "changed_pixels": 6776
+        },
+        {
+          "frame": 5,
+          "alpha_bbox": [
+            107,
+            95,
+            434,
+            416
+          ],
+          "changed_pixels": 4811
+        },
+        {
+          "frame": 6,
+          "alpha_bbox": [
+            107,
+            87,
+            434,
+            416
+          ],
+          "changed_pixels": 5116
+        },
+        {
+          "frame": 7,
+          "alpha_bbox": [
+            107,
+            87,
+            442,
+            416
+          ],
+          "changed_pixels": 5932
+        },
+        {
+          "frame": 8,
+          "alpha_bbox": [
+            107,
+            81,
+            454,
+            416
+          ],
+          "changed_pixels": 5911
+        },
+        {
+          "frame": 9,
+          "alpha_bbox": [
+            107,
+            77,
+            451,
+            416
+          ],
+          "changed_pixels": 5557
+        },
+        {
+          "frame": 10,
+          "alpha_bbox": [
+            107,
+            82,
+            448,
+            416
+          ],
+          "changed_pixels": 4341
+        },
+        {
+          "frame": 11,
+          "alpha_bbox": [
+            107,
+            82,
+            440,
+            416
+          ],
+          "changed_pixels": 4229
+        },
+        {
+          "frame": 12,
+          "alpha_bbox": [
+            107,
+            84,
+            445,
+            416
+          ],
+          "changed_pixels": 3458
+        },
+        {
+          "frame": 13,
+          "alpha_bbox": [
+            107,
+            94,
+            435,
+            416
+          ],
+          "changed_pixels": 2225
+        },
+        {
+          "frame": 14,
+          "alpha_bbox": [
+            107,
+            101,
+            429,
+            416
+          ],
+          "changed_pixels": 1274
+        },
+        {
+          "frame": 15,
+          "alpha_bbox": [
+            107,
+            138,
+            411,
+            416
+          ],
+          "changed_pixels": 0
+        }
+      ],
+      "prompt_summary": "Triangular triple bronze muzzles, two bamboo bands, iron binding, blackwood grip and navy tassel. Fixed identical body; imagegen-only muzzle flash f4, smoke/embers f5-14; f0=f15, no baked recoil rotation."
+    },
+    {
+      "key": "ak47",
+      "path": "assets/sprites/hud/commando_ak47_firearm_fire_recoil_sheet_hwangyeok_v1.png",
+      "sha256": "eeaf431613f9071c32fa802affb4c72bdf54cf9419c2476fbd26e2055761e5fb",
+      "canvas": [
+        2048,
+        2048
+      ],
+      "grid": [
+        4,
+        4,
+        16
+      ],
+      "cell": [
+        512,
+        512
+      ],
+      "pivot": [
+        122.88,
+        358.4
+      ],
+      "muzzle": [
+        362.5977419354839,
+        202.8758064516129
+      ],
+      "raw_fx_file": "exec-f1098df7-6b2c-4ec3-9e64-2a4cc3917165.png",
+      "raw_fx_sha256": "6d304b515a223bbf779164c7cfcfd37a7e8f246c73f6f7ca48266061efdb9e2e",
+      "raw_fx_canvas": [
+        1254,
+        1254
+      ],
+      "inverse_runtime_scale": 1.24,
+      "body_drift_pixels": 0,
+      "seam_equal": true,
+      "frames": [
+        {
+          "frame": 0,
+          "alpha_bbox": [
+            97,
+            184,
+            375,
+            398
+          ],
+          "changed_pixels": 0
+        },
+        {
+          "frame": 1,
+          "alpha_bbox": [
+            97,
+            171,
+            391,
+            398
+          ],
+          "changed_pixels": 336
+        },
+        {
+          "frame": 2,
+          "alpha_bbox": [
+            97,
+            143,
+            402,
+            398
+          ],
+          "changed_pixels": 720
+        },
+        {
+          "frame": 3,
+          "alpha_bbox": [
+            97,
+            133,
+            405,
+            398
+          ],
+          "changed_pixels": 1070
+        },
+        {
+          "frame": 4,
+          "alpha_bbox": [
+            97,
+            88,
+            443,
+            398
+          ],
+          "changed_pixels": 5239
+        },
+        {
+          "frame": 5,
+          "alpha_bbox": [
+            97,
+            120,
+            420,
+            398
+          ],
+          "changed_pixels": 2399
+        },
+        {
+          "frame": 6,
+          "alpha_bbox": [
+            97,
+            121,
+            432,
+            398
+          ],
+          "changed_pixels": 2965
+        },
+        {
+          "frame": 7,
+          "alpha_bbox": [
+            97,
+            117,
+            435,
+            398
+          ],
+          "changed_pixels": 3526
+        },
+        {
+          "frame": 8,
+          "alpha_bbox": [
+            97,
+            107,
+            433,
+            398
+          ],
+          "changed_pixels": 3921
+        },
+        {
+          "frame": 9,
+          "alpha_bbox": [
+            97,
+            103,
+            443,
+            398
+          ],
+          "changed_pixels": 4150
+        },
+        {
+          "frame": 10,
+          "alpha_bbox": [
+            97,
+            103,
+            431,
+            398
+          ],
+          "changed_pixels": 2643
+        },
+        {
+          "frame": 11,
+          "alpha_bbox": [
+            97,
+            107,
+            428,
+            398
+          ],
+          "changed_pixels": 1574
+        },
+        {
+          "frame": 12,
+          "alpha_bbox": [
+            97,
+            110,
+            421,
+            398
+          ],
+          "changed_pixels": 1384
+        },
+        {
+          "frame": 13,
+          "alpha_bbox": [
+            97,
+            108,
+            415,
+            398
+          ],
+          "changed_pixels": 1032
+        },
+        {
+          "frame": 14,
+          "alpha_bbox": [
+            97,
+            129,
+            400,
+            398
+          ],
+          "changed_pixels": 509
+        },
+        {
+          "frame": 15,
+          "alpha_bbox": [
+            97,
+            184,
+            375,
+            398
+          ],
+          "changed_pixels": 0
+        }
+      ],
+      "prompt_summary": "Long five-band bronze tube, blackwood butt, open chamber drum, cinnabar spiral; butt pivot (0.24,0.70). Fixed identical body; imagegen-only muzzle flash f4, smoke/embers f5-14; f0=f15, no baked recoil rotation."
+    },
+    {
+      "key": "net_gun",
+      "path": "assets/sprites/hud/commando_net_gun_firearm_fire_recoil_sheet_hwangyeok_v1.png",
+      "sha256": "dbea8bc44f0992e00020e7001cd577dca42ee0c8a7cb4abf223fdddc1caadca7",
+      "canvas": [
+        2048,
+        2048
+      ],
+      "grid": [
+        4,
+        4,
+        16
+      ],
+      "cell": [
+        512,
+        512
+      ],
+      "pivot": [
+        256,
+        256
+      ],
+      "muzzle": [
+        330.1639344262295,
+        182.78688524590166
+      ],
+      "raw_fx_file": "exec-4290a343-8f15-44c6-847e-e7bd88a2de8b.png",
+      "raw_fx_sha256": "05d3f60d4874675e28c201976e2832b5d7ed66777956ecc3caa77a8a5db4be2c",
+      "raw_fx_canvas": [
+        1254,
+        1254
+      ],
+      "inverse_runtime_scale": 1.22,
+      "body_drift_pixels": 0,
+      "seam_equal": true,
+      "frames": [
+        {
+          "frame": 0,
+          "alpha_bbox": [
+            139,
+            132,
+            386,
+            379
+          ],
+          "changed_pixels": 0
+        },
+        {
+          "frame": 1,
+          "alpha_bbox": [
+            139,
+            132,
+            386,
+            379
+          ],
+          "changed_pixels": 728
+        },
+        {
+          "frame": 2,
+          "alpha_bbox": [
+            139,
+            132,
+            386,
+            379
+          ],
+          "changed_pixels": 1038
+        },
+        {
+          "frame": 3,
+          "alpha_bbox": [
+            139,
+            106,
+            393,
+            379
+          ],
+          "changed_pixels": 2009
+        },
+        {
+          "frame": 4,
+          "alpha_bbox": [
+            139,
+            47,
+            428,
+            379
+          ],
+          "changed_pixels": 9199
+        },
+        {
+          "frame": 5,
+          "alpha_bbox": [
+            139,
+            101,
+            400,
+            379
+          ],
+          "changed_pixels": 4530
+        },
+        {
+          "frame": 6,
+          "alpha_bbox": [
+            139,
+            83,
+            407,
+            379
+          ],
+          "changed_pixels": 5048
+        },
+        {
+          "frame": 7,
+          "alpha_bbox": [
+            139,
+            74,
+            414,
+            379
+          ],
+          "changed_pixels": 6684
+        },
+        {
+          "frame": 8,
+          "alpha_bbox": [
+            139,
+            68,
+            425,
+            379
+          ],
+          "changed_pixels": 7480
+        },
+        {
+          "frame": 9,
+          "alpha_bbox": [
+            139,
+            66,
+            419,
+            379
+          ],
+          "changed_pixels": 6959
+        },
+        {
+          "frame": 10,
+          "alpha_bbox": [
+            139,
+            67,
+            421,
+            379
+          ],
+          "changed_pixels": 5345
+        },
+        {
+          "frame": 11,
+          "alpha_bbox": [
+            139,
+            67,
+            420,
+            379
+          ],
+          "changed_pixels": 3580
+        },
+        {
+          "frame": 12,
+          "alpha_bbox": [
+            139,
+            72,
+            410,
+            379
+          ],
+          "changed_pixels": 2915
+        },
+        {
+          "frame": 13,
+          "alpha_bbox": [
+            139,
+            78,
+            404,
+            379
+          ],
+          "changed_pixels": 2013
+        },
+        {
+          "frame": 14,
+          "alpha_bbox": [
+            139,
+            93,
+            397,
+            379
+          ],
+          "changed_pixels": 989
+        },
+        {
+          "frame": 15,
+          "alpha_bbox": [
+            139,
+            132,
+            386,
+            379
+          ],
+          "changed_pixels": 0
+        }
+      ],
+      "prompt_summary": "Broad trumpet mouth with moss rope net and four dark weights, two bands, short blackwood grip. Fixed identical body; imagegen-only muzzle flash f4, smoke/embers f5-14; f0=f15, no baked recoil rotation."
+    }
+  ]
+}

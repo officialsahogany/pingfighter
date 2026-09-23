@@ -1,0 +1,46 @@
+from prepare_icons import ROOT,EVID,sha
+from pathlib import Path
+from PIL import Image
+import hashlib,json,re,numpy as np
+P=ROOT/'godot'
+manifest=json.loads((EVID/'batch2_manifest.json').read_text(encoding='utf-8'))
+uids={}
+for p in (P/'assets').rglob('*.import'):
+ text=p.read_text(encoding='utf-8-sig'); m=re.search(r'uid="([^"]+)"',text)
+ if m: uids.setdefault(m[1],[]).append(str(p.relative_to(P)))
+results=[]
+for row in manifest['assets']:
+ p=P/row['path']; im=Image.open(p).convert('RGBA'); a=np.array(im)
+ assert list(im.size)==row['canvas'] and sha(p)==row['sha256'],row['path']
+ assert all(a[y,x,3]==0 for x,y in [(0,0),(im.width-1,0),(0,im.height-1),(im.width-1,im.height-1)])
+ imp=Path(str(p)+'.import'); raw=imp.read_bytes(); assert not raw.startswith(b'\xef\xbb\xbf')
+ text=raw.decode('utf-8'); uid=re.search(r'uid="([^"]+)"',text)[1]; assert len(uids[uid])==1,(uid,uids[uid])
+ assert 'source_file="res://'+row['path']+'"' in text
+ assert 'compress/mode=2' in text and 'compress/high_quality=true' in text
+ digest=hashlib.md5(('res://'+row['path']).encode()).hexdigest()
+ artifacts=set(re.findall(r'res://(\.godot/imported/[^"\n]+)',text))
+ assert artifacts
+ for path in artifacts: assert '-'+digest+'.' in path and (P/path).is_file(),path
+ record={'path':row['path'],'sha256':sha(p),'canvas':list(im.size),'uid':uid,'import_sha256':sha(imp),'artifacts':[{'path':x,'sha256':sha(P/x),'bytes':(P/x).stat().st_size} for x in sorted(artifacts)]}
+ if row['key']=='ammo':
+  alpha=a[:,:,3].copy(); alpha[53:459,140:372]=0
+  assert not alpha.any(); record['outside_crop_alpha_pixels']=int(np.count_nonzero(alpha))
+ if 'grid' in row:
+  assert np.array_equal(a[:512,:512],a[1536:2048,1536:2048])
+  frames=[a[(i//4)*512:(i//4+1)*512,(i%4)*512:(i%4+1)*512] for i in range(16)]
+  # Pixel-source identity is exact in the lower weapon body; all variation is muzzle FX.
+  drift=[int(np.count_nonzero(np.any(f[300:]!=frames[0][300:],axis=2))) for f in frames]
+  assert max(drift)==0,drift
+  assert not np.array_equal(frames[4],frames[0])
+  record.update(body_drift_pixels=drift,loop_seam_equal=True,flash_changes_pixels=int(np.count_nonzero(np.any(frames[4]!=frames[0],axis=2))))
+ results.append(record)
+# In-memory negative legs: the same invariants must reject a broken seam and alpha spill.
+def seam_ok(a): return np.array_equal(a[:512,:512],a[1536:2048,1536:2048])
+sheet=np.array(Image.open(P/next(r['path'] for r in manifest['assets'] if 'grid' in r)).convert('RGBA'))
+sheet[1536+300,1536+300,3]^=255
+assert not seam_ok(sheet)
+ammo=np.array(Image.open(P/next(r['path'] for r in manifest['assets'] if r['key']=='ammo')).convert('RGBA')); ammo[0,0,3]=255
+outside=ammo[:,:,3].copy(); outside[53:459,140:372]=0; assert outside.any()
+report={'assets':results,'negative_legs':{'broken_seam_rejected':True,'crop_alpha_spill_rejected':True},'rgba8_mib':manifest['rgba8_bytes']/1024**2,'imported_bytes':sum(x['bytes'] for r in results for x in r['artifacts'])}
+(EVID/'asset_validation.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
+print('BATCH2_ASSET_QA_OK assets=10 unique_uid=10 bom=0 fixed_body=4 seams=4 negative_legs=2 crop_spill=0 rgba_mib=70')

@@ -1,0 +1,54 @@
+"""Offline alpha-preserving placement of imagegen pixels; no painted pixels are synthesized."""
+from pathlib import Path
+import hashlib, json
+from PIL import Image, ImageDraw
+import numpy as np
+from scipy import ndimage
+
+ROOT = Path('E:/codex_tmp/bosspong_commando_hwangyeok_firearms_hud_20260922')
+RAW = Path('C:/Users/woduq/.codex/generated_images/01a0cc86-1657-79e0-b545-2a1b4f02a985')
+ART = ROOT/'godot/assets/sprites/hud'
+EVID = ROOT/'docs/art_candidates/commando_hwangyeok_firearms_20260922/batch2'
+CONFIG = {
+ 'pistol': ('585699e8-8cba-4cc1-985e-459c033ca72c', .28, (70,85), (1028,249), None),
+ 'beretta': ('c372fa5c-fa3b-42ba-91b7-23b80098bc89', .28, (70,85), (1035,373), None),
+ 'ak47': ('ee02747e-2f22-4078-b128-d6d8aae06fa5', .29, (78.8,78.55), (1177,300), (122.88,358.4)),
+ 'net_gun': ('1502de0d-be77-4c32-b1f9-f3df034969e9', .275, (80,85), (969,297), (256,256)),
+ 'fire_support': ('b0fa0c49-bf72-4aec-815f-b331a00057c3', .32, (46,49), None, None),
+ 'ammo': ('09fc962a-7938-458a-8e86-a25326dc790f', None, None, None, None),
+}
+def sha(p): return hashlib.sha256(p.read_bytes()).hexdigest()
+def clean(im):
+ a=np.array(im.convert('RGBA'))
+ labels,n=ndimage.label(a[:,:,3]>8)
+ counts=np.bincount(labels.ravel()); counts[0]=0
+ keep=counts>=max(6,counts.max()*.000025)
+ mask=ndimage.binary_dilation(keep[labels],iterations=2)
+ a[~mask]=0
+ a[a[:,:,3]==0]=0
+ return Image.fromarray(a)
+def scaled(im,size): return im.convert('RGBa').resize(size,Image.Resampling.LANCZOS).convert('RGBA')
+def main():
+ ART.mkdir(parents=True,exist_ok=True); EVID.mkdir(parents=True,exist_ok=True)
+ rows=[]
+ for key,(uid,s,offset,muzzle,pivot) in CONFIG.items():
+  src=RAW/('exec-'+uid+'.png'); original=Image.open(src).convert('RGBA'); im=clean(original)
+  out=Image.new('RGBA',(512,512))
+  if key=='ammo':
+   crop=im.crop(im.getbbox()); target=(220,394)
+   # Exact directive crop box with six-pixel transparent gutters, no clipping.
+   out.alpha_composite(scaled(crop,target),(146,59))
+   name='commando_fire_support_radio_ammo_icon_hwangyeok_v1.png'
+  else:
+   out.alpha_composite(scaled(im,(round(im.width*s),round(im.height*s))),tuple(round(x) for x in offset))
+   name=f'commando_{key}_firearm_icon_hwangyeok_v1.png'
+  path=ART/name; out.save(path)
+  rows.append(dict(key=key,path=str(path.relative_to(ROOT/'godot')).replace('\\','/'),sha256=sha(path),canvas=[512,512],alpha_bbox=out.getbbox(),raw_file=src.name,raw_sha256=sha(src),raw_canvas=list(original.size),offline_scale=s,offset=offset,muzzle=[round(muzzle[i]*s+offset[i],2) for i in range(2)] if muzzle else None,pivot=pivot))
+ (EVID/'icon_placement.json').write_text(json.dumps(rows,indent=2)+'\n',encoding='utf-8')
+ board=Image.new('RGB',(6*180,210),(27,36,36)); draw=ImageDraw.Draw(board)
+ for i,row in enumerate(rows):
+  im=Image.open(ROOT/'godot'/row['path']); board.paste(scaled(im,(170,170)),(i*180,22),scaled(im,(170,170)))
+  draw.text((i*180+6,5),row['key'],fill='white')
+ board.save(EVID/'icons_review.png')
+ print('BATCH2_ICONS_OK',len(rows))
+if __name__=='__main__': main()

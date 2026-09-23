@@ -1,0 +1,12 @@
+{
+  "baseline": [
+    "ERROR: Commando pistol selector should use the Beretta display name",
+    "ERROR: base selector should show the Korean pistol name"
+  ],
+  "candidate": [
+    "ERROR: Commando pistol selector should use the Beretta display name",
+    "ERROR: base selector should show the Korean pistol name"
+  ],
+  "exact_equal": true,
+  "additional_failures": 0
+}

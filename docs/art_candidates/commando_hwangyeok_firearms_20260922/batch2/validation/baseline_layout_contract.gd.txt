@@ -1,0 +1,12 @@
+extends SceneTree
+
+const Layout := preload("res://scripts/hud/stage1_pillar_ui_layout.gd")
+
+func _initialize() -> void:
+	var anchors := Layout.get_field_anchors(1334.0, 750.0, "soldier", 5, 3)
+	print("BASELINE_LAYOUT_COUNTERPROOF width=1334 character=soldier has_item_tray_rect=%s has_item_slot_rects=%s keys=%s" % [anchors.has("item_tray_rect"), anchors.has("item_slot_rects"), anchors.keys()])
+	if not anchors.has("item_slot_rects"):
+		push_error("Baseline field anchors omit item_slot_rects required by battle_hud_obstacle_layout.gd:34; no firearm selector module is loaded by this probe")
+		quit(1)
+		return
+	quit(0)

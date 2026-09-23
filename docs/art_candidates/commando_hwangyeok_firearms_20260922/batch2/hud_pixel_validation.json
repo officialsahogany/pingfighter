@@ -1,0 +1,38 @@
+{
+  "capture_root": "E:\\codex_tmp\\bosspong_commando_hwangyeok_firearms_hud_20260922\\.tmp\\batch2\\hud_52784_20260923052438027",
+  "panels": [
+    {
+      "weapon": "pistol",
+      "loop_seam_changed_pixels_gt1": 0,
+      "loop_seam_max_channel_delta": 1,
+      "loop_seam_any_change_pixels": 6,
+      "flash_changed_pixels_gt10": 184,
+      "idle_to_f0_resampling_changed_pixels_gt10": 0
+    },
+    {
+      "weapon": "commando_pistol",
+      "loop_seam_changed_pixels_gt1": 0,
+      "loop_seam_max_channel_delta": 1,
+      "loop_seam_any_change_pixels": 14,
+      "flash_changed_pixels_gt10": 248,
+      "idle_to_f0_resampling_changed_pixels_gt10": 0
+    },
+    {
+      "weapon": "ak47",
+      "loop_seam_changed_pixels_gt1": 0,
+      "loop_seam_max_channel_delta": 1,
+      "loop_seam_any_change_pixels": 2,
+      "flash_changed_pixels_gt10": 1620,
+      "idle_to_f0_resampling_changed_pixels_gt10": 426
+    },
+    {
+      "weapon": "net_gun",
+      "loop_seam_changed_pixels_gt1": 0,
+      "loop_seam_max_channel_delta": 1,
+      "loop_seam_any_change_pixels": 10,
+      "flash_changed_pixels_gt10": 2624,
+      "idle_to_f0_resampling_changed_pixels_gt10": 154
+    }
+  ],
+  "note": "Static and sheet textures have separate BPTC compression and inverse fixed draw-scale resampling. Entry differences measure resampling, not an identical-pixel claim."
+}

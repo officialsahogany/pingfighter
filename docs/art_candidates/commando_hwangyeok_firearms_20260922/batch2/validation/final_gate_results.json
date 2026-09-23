@@ -1,0 +1,82 @@
+{
+  "headless": {
+    "wrapper_exit": 0,
+    "terminal": "Godot headless load check passed",
+    "raw_path": "E:\\codex_tmp\\bosspong_commando_hwangyeok_firearms_hud_20260922\\.tmp\\batch2\\load_26172_20260923052337976.log",
+    "raw_sha256": "724e24442344dfb7185429c599d1fbafd66f7c7a64da1c09ce3a6ab322744b68"
+  },
+  "horan": {
+    "wrapper_exit": 1,
+    "engine_exit": 0,
+    "terminal": "horan_twin_stick_windowed_qa: ok captures=21 root=760x750",
+    "status": "baseline_runtime_red",
+    "reported_records": 21,
+    "capture_pngs": 24,
+    "pixel_diffs": [
+      {
+        "animated": 0,
+        "inside": 57,
+        "leg": "aim_idle_center_overlay_diff",
+        "muzzle_screen": "(391.964, 393.2174)",
+        "outside": 0,
+        "render_scale": 0.569715142428786
+      },
+      {
+        "animated": 0,
+        "inside": 70,
+        "leg": "aim_idle_left_overlay_diff",
+        "muzzle_screen": "(354.2495, 407.6888)",
+        "outside": 0,
+        "render_scale": 0.569715142428786
+      },
+      {
+        "animated": 0,
+        "inside": 69,
+        "leg": "aim_idle_right_overlay_diff",
+        "muzzle_screen": "(404.1553, 404.8402)",
+        "outside": 0,
+        "render_scale": 0.569715142428786
+      },
+      {
+        "animated": 720,
+        "inside": 351,
+        "leg": "fire_recoil_overlay_diff",
+        "muzzle_screen": "(479.3507, 404.8331)",
+        "outside": 0,
+        "render_scale": 0.569715142428786
+      }
+    ],
+    "errors_and_warnings": {
+      "WARNING: [TowerAscent] floor1_identity rejected: authoritative map_seed is missing": 1,
+      "SCRIPT ERROR: Invalid access to property or key 'item_slot_rects' on a base object of type 'Dictionary'.": 3,
+      "WARNING: WritheEmberMaterial: unknown preset 'smasher_void_phantom_writhe'": 1,
+      "WARNING: Settlement texture missing at res://assets/sprites/tower/map_icons/boss_biyeon_imagegen_v1.png": 1,
+      "WARNING: Settlement texture missing at res://assets/sprites/tower/map_icons/boss_ure_imagegen_v1.png": 1,
+      "WARNING: Settlement texture missing at res://assets/sprites/tower/map_icons/boss_danhong_imagegen_v1.png": 1,
+      "WARNING: Settlement texture missing at res://assets/sprites/tower/map_icons/boss_mukhyeon_imagegen_v1.png": 1,
+      "WARNING: ObjectDB instances leaked at exit (run with --verbose for details).": 1
+    },
+    "raw_path": "E:\\codex_tmp\\bosspong_commando_hwangyeok_firearms_hud_20260922\\godot\\.tmp\\horan_twin_stick_55548_20260923052438746\\godot.log",
+    "raw_sha256": "9b26ef566f301f78366b36c0200e57a055bd62f23adb3f4956bf047d9a4f1ffa",
+    "wrapper_path": "E:\\codex_tmp\\bosspong_commando_hwangyeok_firearms_hud_20260922\\.tmp\\batch2\\vulkan_55548_20260923052438027.log",
+    "wrapper_sha256": "d8a42f53ccfc04db1860903e3c5d2b09ad0df2ec898992424535144ef5d3b36d",
+    "missing_resource_errors": 0,
+    "wrapper_tail": [
+      "t\\.tmp\\horan_twin_stick_55548_20260923052438746\\godot.log",
+      "At E:\\codex_tmp\\bosspong_commando_hwangyeok_firearms_hud_20260922\\godot\\tools\\run_horan_twin_stick_windowed_qa.ps1:33 c",
+      "har:9",
+      "+         throw \"Horan twin-stick QA failed (exit=$exitCode); preserved ...",
+      "+         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+      "    + CategoryInfo          : OperationStopped: (Horan twin-stic...38746\\godot.log:String) [], RuntimeException",
+      "    + FullyQualifiedErrorId : Horan twin-stick QA failed (exit=0); preserved log: E:\\codex_tmp\\bosspong_commando_hwang ",
+      "   yeok_firearms_hud_20260922\\godot\\.tmp\\horan_twin_stick_55548_20260923052438746\\godot.log",
+      " ",
+      ""
+    ]
+  },
+  "cache": {
+    "method": "independent hash-verified copies of declared matching sources/imports; separate non-headless editor imported new assets",
+    "imported_bytes": 8492869293,
+    "budget_gib": 20
+  }
+}

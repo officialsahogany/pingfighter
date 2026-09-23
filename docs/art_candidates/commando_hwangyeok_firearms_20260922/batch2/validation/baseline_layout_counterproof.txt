@@ -1,0 +1,30 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: E:\codex_tmp\bosspong_commando_hwangyeok_firearms_hud_20260922\godot
+Smoke count: 1
+Per-test timeout: 300s
+
+==> res://.tmp/batch2/baseline_layout_contract.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+BASELINE_LAYOUT_COUNTERPROOF width=1334 character=soldier has_item_tray_rect=true has_item_slot_rects=false keys=["fiel
+d_width", "field_height", "gauge_center", "player_dash_center", "boss_orb_center", "item_tray_rect", "boss_card_origin"
+, "boss_card_rect", "skill_orb_centers"]
+ERROR: Baseline field anchors omit item_slot_rects required by battle_hud_obstacle_layout.gd:34; no firearm selector mo
+dule is loaded by this probe
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://.tmp/batch2/baseline_layout_contract.gd:9)
+
+FAILED: res://.tmp/batch2/baseline_layout_contract.gd
+  res://.tmp/batch2/baseline_layout_contract.gd failed with exit code 1
+
+Smoke summary: PASS=0 FAIL=1 TOTAL=1
+Failed smoke tests:
+  - res://.tmp/batch2/baseline_layout_contract.gd: res://.tmp/batch2/baseline_layout_contract.gd failed with exit code
+1
+Godot smoke suite failed: 1 of 1 tests failed
+At E:\codex_tmp\bosspong_commando_hwangyeok_firearms_hud_20260922\godot\tools\run_smoke_tests.ps1:237 char:5
++     throw ("Godot smoke suite failed: {0} of {1} tests failed" -f `
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (Godot smoke sui... 1 tests failed:String) [], RuntimeException
+    + FullyQualifiedErrorId : Godot smoke suite failed: 1 of 1 tests failed

@@ -1,0 +1,322 @@
+[
+	{
+		"frame": 0,
+		"resolved": 0,
+		"weapon": "pistol"
+	},
+	{
+		"frame": 1,
+		"resolved": 1,
+		"weapon": "pistol"
+	},
+	{
+		"frame": 2,
+		"resolved": 2,
+		"weapon": "pistol"
+	},
+	{
+		"frame": 3,
+		"resolved": 3,
+		"weapon": "pistol"
+	},
+	{
+		"frame": 4,
+		"resolved": 4,
+		"weapon": "pistol"
+	},
+	{
+		"frame": 5,
+		"resolved": 5,
+		"weapon": "pistol"
+	},
+	{
+		"frame": 6,
+		"resolved": 6,
+		"weapon": "pistol"
+	},
+	{
+		"frame": 7,
+		"resolved": 7,
+		"weapon": "pistol"
+	},
+	{
+		"frame": 8,
+		"resolved": 8,
+		"weapon": "pistol"
+	},
+	{
+		"frame": 9,
+		"resolved": 9,
+		"weapon": "pistol"
+	},
+	{
+		"frame": 10,
+		"resolved": 10,
+		"weapon": "pistol"
+	},
+	{
+		"frame": 11,
+		"resolved": 11,
+		"weapon": "pistol"
+	},
+	{
+		"frame": 12,
+		"resolved": 12,
+		"weapon": "pistol"
+	},
+	{
+		"frame": 13,
+		"resolved": 13,
+		"weapon": "pistol"
+	},
+	{
+		"frame": 14,
+		"resolved": 14,
+		"weapon": "pistol"
+	},
+	{
+		"frame": 15,
+		"resolved": 15,
+		"weapon": "pistol"
+	},
+	{
+		"frame": 0,
+		"resolved": 0,
+		"weapon": "commando_pistol"
+	},
+	{
+		"frame": 1,
+		"resolved": 1,
+		"weapon": "commando_pistol"
+	},
+	{
+		"frame": 2,
+		"resolved": 2,
+		"weapon": "commando_pistol"
+	},
+	{
+		"frame": 3,
+		"resolved": 3,
+		"weapon": "commando_pistol"
+	},
+	{
+		"frame": 4,
+		"resolved": 4,
+		"weapon": "commando_pistol"
+	},
+	{
+		"frame": 5,
+		"resolved": 5,
+		"weapon": "commando_pistol"
+	},
+	{
+		"frame": 6,
+		"resolved": 6,
+		"weapon": "commando_pistol"
+	},
+	{
+		"frame": 7,
+		"resolved": 7,
+		"weapon": "commando_pistol"
+	},
+	{
+		"frame": 8,
+		"resolved": 8,
+		"weapon": "commando_pistol"
+	},
+	{
+		"frame": 9,
+		"resolved": 9,
+		"weapon": "commando_pistol"
+	},
+	{
+		"frame": 10,
+		"resolved": 10,
+		"weapon": "commando_pistol"
+	},
+	{
+		"frame": 11,
+		"resolved": 11,
+		"weapon": "commando_pistol"
+	},
+	{
+		"frame": 12,
+		"resolved": 12,
+		"weapon": "commando_pistol"
+	},
+	{
+		"frame": 13,
+		"resolved": 13,
+		"weapon": "commando_pistol"
+	},
+	{
+		"frame": 14,
+		"resolved": 14,
+		"weapon": "commando_pistol"
+	},
+	{
+		"frame": 15,
+		"resolved": 15,
+		"weapon": "commando_pistol"
+	},
+	{
+		"frame": 0,
+		"resolved": 0,
+		"weapon": "ak47"
+	},
+	{
+		"frame": 1,
+		"resolved": 1,
+		"weapon": "ak47"
+	},
+	{
+		"frame": 2,
+		"resolved": 2,
+		"weapon": "ak47"
+	},
+	{
+		"frame": 3,
+		"resolved": 3,
+		"weapon": "ak47"
+	},
+	{
+		"frame": 4,
+		"resolved": 4,
+		"weapon": "ak47"
+	},
+	{
+		"frame": 5,
+		"resolved": 5,
+		"weapon": "ak47"
+	},
+	{
+		"frame": 6,
+		"resolved": 6,
+		"weapon": "ak47"
+	},
+	{
+		"frame": 7,
+		"resolved": 7,
+		"weapon": "ak47"
+	},
+	{
+		"frame": 8,
+		"resolved": 8,
+		"weapon": "ak47"
+	},
+	{
+		"frame": 9,
+		"resolved": 9,
+		"weapon": "ak47"
+	},
+	{
+		"frame": 10,
+		"resolved": 10,
+		"weapon": "ak47"
+	},
+	{
+		"frame": 11,
+		"resolved": 11,
+		"weapon": "ak47"
+	},
+	{
+		"frame": 12,
+		"resolved": 12,
+		"weapon": "ak47"
+	},
+	{
+		"frame": 13,
+		"resolved": 13,
+		"weapon": "ak47"
+	},
+	{
+		"frame": 14,
+		"resolved": 14,
+		"weapon": "ak47"
+	},
+	{
+		"frame": 15,
+		"resolved": 15,
+		"weapon": "ak47"
+	},
+	{
+		"frame": 0,
+		"resolved": 0,
+		"weapon": "net_gun"
+	},
+	{
+		"frame": 1,
+		"resolved": 1,
+		"weapon": "net_gun"
+	},
+	{
+		"frame": 2,
+		"resolved": 2,
+		"weapon": "net_gun"
+	},
+	{
+		"frame": 3,
+		"resolved": 3,
+		"weapon": "net_gun"
+	},
+	{
+		"frame": 4,
+		"resolved": 4,
+		"weapon": "net_gun"
+	},
+	{
+		"frame": 5,
+		"resolved": 5,
+		"weapon": "net_gun"
+	},
+	{
+		"frame": 6,
+		"resolved": 6,
+		"weapon": "net_gun"
+	},
+	{
+		"frame": 7,
+		"resolved": 7,
+		"weapon": "net_gun"
+	},
+	{
+		"frame": 8,
+		"resolved": 8,
+		"weapon": "net_gun"
+	},
+	{
+		"frame": 9,
+		"resolved": 9,
+		"weapon": "net_gun"
+	},
+	{
+		"frame": 10,
+		"resolved": 10,
+		"weapon": "net_gun"
+	},
+	{
+		"frame": 11,
+		"resolved": 11,
+		"weapon": "net_gun"
+	},
+	{
+		"frame": 12,
+		"resolved": 12,
+		"weapon": "net_gun"
+	},
+	{
+		"frame": 13,
+		"resolved": 13,
+		"weapon": "net_gun"
+	},
+	{
+		"frame": 14,
+		"resolved": 14,
+		"weapon": "net_gun"
+	},
+	{
+		"frame": 15,
+		"resolved": 15,
+		"weapon": "net_gun"
+	}
+]

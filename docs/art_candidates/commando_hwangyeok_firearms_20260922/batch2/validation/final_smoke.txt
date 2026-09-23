@@ -1,0 +1,50 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: E:\codex_tmp\bosspong_commando_hwangyeok_firearms_hud_20260922\godot
+Smoke count: 5
+Per-test timeout: 300s
+
+==> res://tests/commando_twin_stick_aim_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+commando_twin_stick_aim_smoke: ok
+
+==> res://tests/commando_resource_sprite_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+commando_resource_sprite_smoke: ok
+
+==> res://tests/commando_base_grip_asset_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+commando_base_grip_asset_smoke: ok
+
+==> res://tests/commando_firearm_selector_renderer_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+ERROR: Commando pistol selector should use the Beretta display name
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/commando_firearm_selector_renderer_smoke.gd:20)
+ERROR: base selector should show the Korean pistol name
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/commando_firearm_selector_renderer_smoke.gd:20)
+
+FAILED: res://tests/commando_firearm_selector_renderer_smoke.gd
+  res://tests/commando_firearm_selector_renderer_smoke.gd failed with exit code 1
+
+==> res://tests/commando_firearm_pillar_hud_context_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+commando_firearm_pillar_hud_context_smoke: ok
+
+Smoke summary: PASS=4 FAIL=1 TOTAL=5
+Failed smoke tests:
+  - res://tests/commando_firearm_selector_renderer_smoke.gd: res://tests/commando_firearm_selector_renderer_smoke.gd fa
+iled with exit code 1
+Godot smoke suite failed: 1 of 5 tests failed
+At E:\codex_tmp\bosspong_commando_hwangyeok_firearms_hud_20260922\godot\tools\run_smoke_tests.ps1:237 char:5
++     throw ("Godot smoke suite failed: {0} of {1} tests failed" -f `
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (Godot smoke sui... 5 tests failed:String) [], RuntimeException
+    + FullyQualifiedErrorId : Godot smoke suite failed: 1 of 5 tests failed

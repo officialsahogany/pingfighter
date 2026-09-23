@@ -1,0 +1,261 @@
+{
+  "assets": [
+    {
+      "path": "assets/sprites/hud/commando_pistol_firearm_icon_hwangyeok_v1.png",
+      "sha256": "ed4d4ff122bb50ca6f53272b5f3b8296415fc0ba885feaf89ca65b418ce030ea",
+      "canvas": [
+        512,
+        512
+      ],
+      "uid": "uid://dtq8s288lgjej",
+      "import_sha256": "726f25e613b9faac4375e281aeb1ed2395a4e68a79f6b9b4d1722b0390f6eabb",
+      "artifacts": [
+        {
+          "path": ".godot/imported/commando_pistol_firearm_icon_hwangyeok_v1.png-7a95e800ed1095eb9d2054e404fce8a6.bptc.ctex",
+          "sha256": "2dabddd99c8b832875812e763257b5115bafb5511d3eeaee8e3c3aa5e592ff14",
+          "bytes": 262196
+        }
+      ]
+    },
+    {
+      "path": "assets/sprites/hud/commando_beretta_firearm_icon_hwangyeok_v1.png",
+      "sha256": "5bb85edb0d27b51d5ec482ebf41f33521194bbe4aa0478d7d00ad5fd800c36ef",
+      "canvas": [
+        512,
+        512
+      ],
+      "uid": "uid://duc36tolen0wf",
+      "import_sha256": "c651d27cf094fabaab2fce01abbc3cc9b99f67364ec2d61305cd4aae764425ed",
+      "artifacts": [
+        {
+          "path": ".godot/imported/commando_beretta_firearm_icon_hwangyeok_v1.png-79c3ba458a4bd4f9b6c2331de64253fb.bptc.ctex",
+          "sha256": "a8d05d8501dd94f4d91b4cfb1871d7e5634228a5d16965df7d159b071028527c",
+          "bytes": 262196
+        }
+      ]
+    },
+    {
+      "path": "assets/sprites/hud/commando_ak47_firearm_icon_hwangyeok_v1.png",
+      "sha256": "82bce736a1677ad7de4cc2ede27b688b1605dc9d51659cc187bd6a57a21473da",
+      "canvas": [
+        512,
+        512
+      ],
+      "uid": "uid://3xn1ekd36opv",
+      "import_sha256": "acd2535394f797b19f0e1cdc1ff00f3b5ea16e5e0f1d9657a35bfa894c440833",
+      "artifacts": [
+        {
+          "path": ".godot/imported/commando_ak47_firearm_icon_hwangyeok_v1.png-a5ce1406b2b9733ee314fdaca949f510.bptc.ctex",
+          "sha256": "b9383695da2744ae6208728f7c6119d8fd388eb22f6da2ceb061cfb5880de990",
+          "bytes": 262196
+        }
+      ]
+    },
+    {
+      "path": "assets/sprites/hud/commando_net_gun_firearm_icon_hwangyeok_v1.png",
+      "sha256": "b503d30a7a6430920651704c90908c8bc260a7e1fa1891684e14cab1269ce5d6",
+      "canvas": [
+        512,
+        512
+      ],
+      "uid": "uid://dcjp3bp3erdnk",
+      "import_sha256": "febe9e5931d62d85e302bd80c9d1cc4eb7217ead022dbd5a5a546b4215ab0a50",
+      "artifacts": [
+        {
+          "path": ".godot/imported/commando_net_gun_firearm_icon_hwangyeok_v1.png-a113479387ff08f9bab9cf8a4c21de5e.bptc.ctex",
+          "sha256": "1f2b932dfc8cc9cc750e44fcf14d993c5ae364306004f871f374954b0a8809b0",
+          "bytes": 262196
+        }
+      ]
+    },
+    {
+      "path": "assets/sprites/hud/commando_fire_support_firearm_icon_hwangyeok_v1.png",
+      "sha256": "1f3d52ddc8d80daa61577728f576e9d89820ea638feb265afa1484da9bef06ff",
+      "canvas": [
+        512,
+        512
+      ],
+      "uid": "uid://liwy24hlvkub",
+      "import_sha256": "2b09cd4437ab2173fc517fc33ceaf5cf85de3167096c25d0f790d27cc90dc69b",
+      "artifacts": [
+        {
+          "path": ".godot/imported/commando_fire_support_firearm_icon_hwangyeok_v1.png-83c6c6fa7cb5e1bcf20af7b3a7c095a6.bptc.ctex",
+          "sha256": "0f053b8e0a4420e1671e340cc1a908d9f93db61a41bb8ca94c5585543baf4f97",
+          "bytes": 262196
+        }
+      ]
+    },
+    {
+      "path": "assets/sprites/hud/commando_fire_support_radio_ammo_icon_hwangyeok_v1.png",
+      "sha256": "3bcd703d4c632e18aa462e89fe4397d26af9793c5577fa1f4d61fcfcb6f6e640",
+      "canvas": [
+        512,
+        512
+      ],
+      "uid": "uid://ccjcc4j14mk8r",
+      "import_sha256": "7f4a9fc6b5de6c9eb9c5f361e5a3cec876a91e42e2c8caf5c2c51f34b1d20d74",
+      "artifacts": [
+        {
+          "path": ".godot/imported/commando_fire_support_radio_ammo_icon_hwangyeok_v1.png-fcf7ae7779aab6054a29285a3bffc32b.bptc.ctex",
+          "sha256": "5e62d5f2a895a914f908fb26d96a941cc60a028a7cc7951efbddfef6fbb77193",
+          "bytes": 262196
+        }
+      ],
+      "outside_crop_alpha_pixels": 0
+    },
+    {
+      "path": "assets/sprites/hud/commando_pistol_firearm_fire_recoil_sheet_hwangyeok_v1.png",
+      "sha256": "3ef52ccb382e142f4d183fc9d584e0c57432e4ab2b8437572fa40613a7c5d86c",
+      "canvas": [
+        2048,
+        2048
+      ],
+      "uid": "uid://soacnmhvuuol",
+      "import_sha256": "062f23136a40c0340eef29bd36570062ac34f1ef1571d14f526a9fc198572e02",
+      "artifacts": [
+        {
+          "path": ".godot/imported/commando_pistol_firearm_fire_recoil_sheet_hwangyeok_v1.png-5141d1c06ecdf64446eeb9924d4dc5b0.bptc.ctex",
+          "sha256": "71910b5e9691b1915c4bad2b44aae53e3d575550999c7777854e9583fc1eac44",
+          "bytes": 4194356
+        }
+      ],
+      "body_drift_pixels": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "loop_seam_equal": true,
+      "flash_changes_pixels": 4781
+    },
+    {
+      "path": "assets/sprites/hud/commando_beretta_firearm_fire_recoil_sheet_hwangyeok_v1.png",
+      "sha256": "ca53cc0f9dabf783d17521845a7b64ab8b5133192bde9e2fa1a08225e9189be7",
+      "canvas": [
+        2048,
+        2048
+      ],
+      "uid": "uid://cpeq6s4evsoq4",
+      "import_sha256": "f3ca795d5cfcf088578c148156434cc53f6e9882f62f38268aae17dd507fa376",
+      "artifacts": [
+        {
+          "path": ".godot/imported/commando_beretta_firearm_fire_recoil_sheet_hwangyeok_v1.png-b6636ff6dd53006557cda7b449ff6d1a.bptc.ctex",
+          "sha256": "41f19ef4c065655a0e8e073d4731580ec82e75ccd4f6e3d10ca3f41f5724b634",
+          "bytes": 4194356
+        }
+      ],
+      "body_drift_pixels": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "loop_seam_equal": true,
+      "flash_changes_pixels": 6776
+    },
+    {
+      "path": "assets/sprites/hud/commando_ak47_firearm_fire_recoil_sheet_hwangyeok_v1.png",
+      "sha256": "eeaf431613f9071c32fa802affb4c72bdf54cf9419c2476fbd26e2055761e5fb",
+      "canvas": [
+        2048,
+        2048
+      ],
+      "uid": "uid://b54wxi5ftiv7h",
+      "import_sha256": "a118dc3bbb05f3729694794db3a3abb6999dae3d533248cdcf6aa2dc1c965a6a",
+      "artifacts": [
+        {
+          "path": ".godot/imported/commando_ak47_firearm_fire_recoil_sheet_hwangyeok_v1.png-cc6b5ab6f89345b3ff74f53d03112a92.bptc.ctex",
+          "sha256": "4e820a9c3333ab971c15b6e8fc02d617ca3054187f89ed341d7db77f6c28e852",
+          "bytes": 4194356
+        }
+      ],
+      "body_drift_pixels": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "loop_seam_equal": true,
+      "flash_changes_pixels": 5239
+    },
+    {
+      "path": "assets/sprites/hud/commando_net_gun_firearm_fire_recoil_sheet_hwangyeok_v1.png",
+      "sha256": "dbea8bc44f0992e00020e7001cd577dca42ee0c8a7cb4abf223fdddc1caadca7",
+      "canvas": [
+        2048,
+        2048
+      ],
+      "uid": "uid://ccyielgj3dmlk",
+      "import_sha256": "d1135509926e979c2d2f6a3f7611a737256424bc23e553197866fd02439f2ed7",
+      "artifacts": [
+        {
+          "path": ".godot/imported/commando_net_gun_firearm_fire_recoil_sheet_hwangyeok_v1.png-59c0dfc6c8b1ff44961904d72ff4ded1.bptc.ctex",
+          "sha256": "d4d57c03563a0e119a52140c1827fa8dcbb646dfe31c77d9f8898eff1c6e804b",
+          "bytes": 4194356
+        }
+      ],
+      "body_drift_pixels": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "loop_seam_equal": true,
+      "flash_changes_pixels": 9199
+    }
+  ],
+  "negative_legs": {
+    "broken_seam_rejected": true,
+    "crop_alpha_spill_rejected": true
+  },
+  "rgba8_mib": 70.0,
+  "imported_bytes": 18350600
+}

@@ -1,0 +1,128 @@
+extends SceneTree
+
+const Selector := preload("res://scripts/hud/commando_firearm_selector_renderer.gd")
+const WeaponController := preload("res://scripts/characters/commando_weapon_controller.gd")
+const SkillConfig := preload("res://scripts/characters/commando_skill_config.gd")
+const Loader := preload("res://scripts/resources/project_resource_loader.gd")
+const Assets := preload("res://scripts/hud/commando_firearm_selector_assets.gd")
+
+class Board extends Node2D:
+	var renderer: Object
+	var entries: Array = []
+	func _draw() -> void:
+		draw_rect(Rect2(0, 0, 760, 750), Color("202a2b"))
+		for entry: Dictionary in entries:
+			renderer.draw(self, entry.center, entry.scale, entry.context)
+			draw_string(ThemeDB.fallback_font, entry.center + Vector2(-43, -74 * entry.scale), entry.label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("e9dcc0"))
+
+var board: Board
+var selector := Selector.new()
+var controller := WeaponController.new()
+var skills := SkillConfig.new()
+var output := OS.get_environment("BATCH2_HUD_OUTPUT")
+var records: Array = []
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+func _context(weapon: String, frame: int) -> Dictionary:
+	controller.set_current_weapon(weapon)
+	# Snapshot reader keeps each panel's real controller snapshot independent.
+	var reader := SnapshotReader.new()
+	reader.snapshot = controller.get_snapshot()
+	var context := {"commando_weapon_controller": reader}
+	if frame >= 0:
+		if weapon in ["pistol", "commando_pistol"]:
+			context["commando_firearm_pistol_state"] = {
+				"fire_delay_frames": 3.5 - frame if frame < 4 else 0.0,
+				"fire_delay_max_frames": 4.0,
+				"post_fire_animation_frames": 15.5 - frame if frame >= 4 else 0.0,
+				"post_fire_animation_max_frames": 12.0,
+			}
+		else:
+			context["commando_firearm_weapon_fire_sheet_state"] = {
+				"active": true, "weapon_id": weapon,
+				"timer_frames": 15.5 - frame, "timer_max_frames": 16.0,
+			}
+	return context
+
+class SnapshotReader extends RefCounted:
+	var snapshot: Dictionary
+	func get_snapshot() -> Dictionary:
+		return snapshot
+
+func _run() -> void:
+	if output.is_empty():
+		push_error("BATCH2_HUD_OUTPUT missing")
+		quit(1)
+		return
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	root.size = Vector2i(760, 750)
+	DirAccess.make_dir_recursive_absolute(output)
+	selector.prewarm_assets()
+	for path: String in Assets.get_weapon_texture_paths():
+		if Loader.get_cached_texture(path) == null:
+			push_error("HUD prewarm missing: " + path)
+			quit(1)
+			return
+	for weapon: String in ["commando_pistol", "ak47", "net_gun"]:
+		skills.unlock_and_equip_skill(weapon)
+	controller.sync_equipped_permanent(skills)
+	controller.add_rental_weapon("fire_support", 1, 3)
+	board = Board.new()
+	board.renderer = selector
+	root.add_child(board)
+	var weapons := ["pistol", "commando_pistol", "ak47", "net_gun", "fire_support"]
+	for i in weapons.size():
+		for scale_index in 2:
+			var scale_factor := 1.0 if scale_index == 0 else 1.8
+			board.entries.append({"center": Vector2(90 + i * 145, 180 + scale_index * 330), "scale": scale_factor, "context": _context(weapons[i], -1), "label": weapons[i]})
+	await _capture("five_weapons_idle")
+	for weapon: String in weapons:
+		if weapon == "fire_support":
+			continue
+		board.entries.clear()
+		var frame_key := "pistol" if weapon in ["pistol", "commando_pistol"] else weapon
+		for frame in 16:
+			var context := _context(weapon, frame)
+			var center := Vector2(125 + (frame % 4) * 170, 110 + (frame / 4) * 180)
+			var state: Dictionary = selector.build_panel_state(center, 1.0, context)
+			if int(state[frame_key + "_fire_recoil_frame"]) != frame or not state[frame_key + "_fire_recoil_active"]:
+				push_error("HUD frame mismatch %s f%d" % [weapon, frame])
+				quit(1)
+				return
+			board.entries.append({"center": center, "scale": 1.0, "context": context, "label": "%s f%d" % [weapon, frame]})
+			records.append({"weapon": weapon, "frame": frame, "resolved": state[frame_key + "_fire_recoil_frame"]})
+		await _capture(weapon + "_frames_00_15")
+		# The renderer must return to static icons when the transient fire state ends.
+		var idle: Dictionary = selector.build_panel_state(Vector2(380, 375), 1.0, _context(weapon, -1))
+		if bool(idle[frame_key + "_fire_recoil_active"]):
+			push_error("HUD fire state failed to deactivate " + weapon)
+			quit(1)
+			return
+		# Large and real-size matched-location captures for transition and seam pixel tests.
+		for f in [-1, 0, 3, 4, 8, 15]:
+			board.entries = [{"center": Vector2(200, 370), "scale": 1.0, "context": _context(weapon, f), "label": weapon}, {"center": Vector2(530, 370), "scale": 1.8, "context": _context(weapon, f), "label": weapon}]
+			await _capture(weapon + "_f" + str(f))
+	var report := FileAccess.open(output.path_join("runtime_frames.json"), FileAccess.WRITE)
+	report.store_string(JSON.stringify(records, "\t") + "\n")
+	report.close()
+	board.entries.clear()
+	board.renderer = null
+	board.queue_free()
+	await process_frame
+	selector = null
+	controller = null
+	skills = null
+	Loader.clear_caches()
+	print("BATCH2_HUD_VULKAN_OK weapons=5 frames=64 deactivation=4 captures=29 root=760x750")
+	quit(0)
+
+func _capture(label: String) -> void:
+	board.queue_redraw()
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var image := root.get_texture().get_image()
+	if image.save_png(output.path_join(label + ".png")) != OK:
+		push_error("HUD capture failed " + label)
+	print("BATCH2_HUD_CAPTURE " + label)

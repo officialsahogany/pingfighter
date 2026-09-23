@@ -1,0 +1,88 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+Vulkan 1.4.325 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 5070
+WARNING: [TowerAscent] floor1_identity rejected: authoritative map_seed is missing
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] resolve_stage1_boss_variant (res://scripts/core/battle_scene_selection_startup_lifecycle.gd:157)
+       [1] apply_selection_state (res://scripts/core/battle_scene_selection_startup_lifecycle.gd:39)
+       [2] _apply_selection_state (res://scripts/core/battle_scene_startup_controller.gd:23)
+       [3] ready (res://scripts/core/battle_scene_ready_lifecycle.gd:13)
+       [4] ready (res://scripts/core/battle_scene_startup_controller.gd:15)
+       [5] _ready (res://scripts/core/battle_scene_shell.gd:26)
+SCRIPT ERROR: Invalid access to property or key 'item_slot_rects' on a base object of type 'Dictionary'.
+   at: build_obstacles (res://scripts/hud/battle_hud_obstacle_layout.gd:34)
+   GDScript backtrace (most recent call first):
+       [0] build_obstacles (res://scripts/hud/battle_hud_obstacle_layout.gd:34)
+       [1] apply (res://scripts/hud/hud_rope_context.gd:41)
+       [2] build_context (res://scripts/core/battle_update_boss_ai_context_builder.gd:101)
+       [3] build_boss_ai_context (res://scripts/core/battle_update_actor_context.gd:19)
+       [4] build_boss_ai_context (res://scripts/core/battle_update_context.gd:22)
+       [5] _prewarm_boss_ai_context (res://scripts/core/battle_scene_update_prewarm_driver.gd:200)
+WARNING: WritheEmberMaterial: unknown preset 'smasher_void_phantom_writhe'
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] apply_preset (res://scripts/effects/writhe_ember_material.gd:660)
+       [1] build_material (res://scripts/effects/writhe_ember_material.gd:645)
+       [2] _init (res://scripts/characters/smasher_void_phantom_renderer.gd:53)
+       [3] @implicit_new (res://scripts/core/battle_playfield_scene_drawer.gd:37)
+       [4] create_ref_counted (res://scripts/resources/script_instance_cache.gd:164)
+       [5] get_instance (res://scripts/resources/script_instance_cache.gd:236)
+WARNING: Settlement texture missing at res://assets/sprites/tower/map_icons/boss_biyeon_imagegen_v1.png
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_path_warning (res://scripts/resources/project_resource_loader.gd:1297)
+       [1] load_texture (res://scripts/resources/project_resource_loader.gd:283)
+       [2] load_imported_texture (res://scripts/resources/project_resource_loader.gd:304)
+       [3] _load_texture (res://scripts/tower_ascent/tower_ascent_settlement_renderer.gd:126)
+       [4] prewarm_step (res://scripts/tower_ascent/tower_ascent_settlement_renderer.gd:102)
+       [5] prewarm_boot_assets_step (res://scripts/tower_ascent/tower_ascent_flow_renderer.gd:536)
+WARNING: Settlement texture missing at res://assets/sprites/tower/map_icons/boss_ure_imagegen_v1.png
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_path_warning (res://scripts/resources/project_resource_loader.gd:1297)
+       [1] load_texture (res://scripts/resources/project_resource_loader.gd:283)
+       [2] load_imported_texture (res://scripts/resources/project_resource_loader.gd:304)
+       [3] _load_texture (res://scripts/tower_ascent/tower_ascent_settlement_renderer.gd:126)
+       [4] prewarm_step (res://scripts/tower_ascent/tower_ascent_settlement_renderer.gd:102)
+       [5] prewarm_boot_assets_step (res://scripts/tower_ascent/tower_ascent_flow_renderer.gd:536)
+WARNING: Settlement texture missing at res://assets/sprites/tower/map_icons/boss_danhong_imagegen_v1.png
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_path_warning (res://scripts/resources/project_resource_loader.gd:1297)
+       [1] load_texture (res://scripts/resources/project_resource_loader.gd:283)
+       [2] load_imported_texture (res://scripts/resources/project_resource_loader.gd:304)
+       [3] _load_texture (res://scripts/tower_ascent/tower_ascent_settlement_renderer.gd:126)
+       [4] prewarm_step (res://scripts/tower_ascent/tower_ascent_settlement_renderer.gd:102)
+       [5] prewarm_boot_assets_step (res://scripts/tower_ascent/tower_ascent_flow_renderer.gd:536)
+WARNING: Settlement texture missing at res://assets/sprites/tower/map_icons/boss_mukhyeon_imagegen_v1.png
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_path_warning (res://scripts/resources/project_resource_loader.gd:1297)
+       [1] load_texture (res://scripts/resources/project_resource_loader.gd:283)
+       [2] load_imported_texture (res://scripts/resources/project_resource_loader.gd:304)
+       [3] _load_texture (res://scripts/tower_ascent/tower_ascent_settlement_renderer.gd:126)
+       [4] prewarm_step (res://scripts/tower_ascent/tower_ascent_settlement_renderer.gd:102)
+       [5] prewarm_boot_assets_step (res://scripts/tower_ascent/tower_ascent_flow_renderer.gd:536)
+HORAN_CAPTURE aim_idle_center source=horan_rear_aim_idle_center_p2p_v1_4x2_160.png
+HORAN_OVERLAY aim_idle_center inside=57 outside=0 animated=0 muzzle_screen=(391.964, 393.2174)
+HORAN_CAPTURE aim_idle_left source=horan_rear_aim_idle_left_p2p_v1_4x2_160.png
+HORAN_OVERLAY aim_idle_left inside=70 outside=0 animated=0 muzzle_screen=(354.2495, 407.6888)
+HORAN_CAPTURE aim_idle_right source=horan_rear_aim_idle_right_p2p_v1_4x2_160.png
+HORAN_OVERLAY aim_idle_right inside=69 outside=0 animated=0 muzzle_screen=(404.1553, 404.8402)
+HORAN_CAPTURE aim_walk_left_right source=horan_rear_aim_walk_left_right_p2p_v1_4x2_160.png
+HORAN_CAPTURE aim_walk_right_left source=horan_rear_aim_walk_right_left_p2p_v1_4x2_160.png
+HORAN_CAPTURE aim_walk_right_center source=horan_rear_aim_walk_right_center_p2p_v1_4x2_160.png
+HORAN_CAPTURE fire_windup source=horan_rear_aim_idle_right_p2p_v1_4x2_160.png
+HORAN_CAPTURE fire_recoil source=horan_rear_aim_idle_right_p2p_v1_4x2_160.png
+HORAN_OVERLAY fire_recoil inside=351 outside=0 animated=720 muzzle_screen=(479.3507, 404.8331)
+HORAN_CAPTURE dash_sprint_left_entry source=horan_rear_dash_sprint_left_p2p_v1_4x2_160.png
+HORAN_CAPTURE dash_sprint_left_hold source=horan_rear_dash_sprint_left_p2p_v1_4x2_160.png
+HORAN_CAPTURE dash_sprint_right_hold source=horan_rear_dash_sprint_right_p2p_v1_4x2_160.png
+HORAN_CAPTURE dash_recovery_start source=horan_rear_dash_recover_right_p2p_v1_4x2_160.png
+HORAN_CAPTURE dash_recovery_mid source=horan_rear_dash_recover_right_p2p_v1_4x2_160.png
+HORAN_CAPTURE dash_recovery_end source=horan_rear_dash_recover_right_p2p_v1_4x2_160.png
+HORAN_CAPTURE club_strike_right source=horan_rear_attack_club_strike_p2p_v1_4x2_160.png
+HORAN_CAPTURE club_strike_left source=horan_rear_attack_club_strike_p2p_v1_4x2_160.png
+horan_twin_stick_windowed_qa: ok captures=21 root=760x750
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+   at: cleanup (core/object/object.cpp:2641)

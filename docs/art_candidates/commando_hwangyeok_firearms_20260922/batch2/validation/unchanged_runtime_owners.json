@@ -1,0 +1,17 @@
+[
+  {
+    "path": "godot/scripts/hud/stage1_pillar_ui_layout.gd",
+    "baseline_blob_sha256": "f9cde1de0a805d1a9a690b792e645714bf63f2116fe2ed9a4b1a873df5498237",
+    "candidate_equal": true
+  },
+  {
+    "path": "godot/scripts/hud/battle_hud_obstacle_layout.gd",
+    "baseline_blob_sha256": "af188e65581dfa6ad58c4d3983afc6bea43aaf87168005868cfae9c65fb236f2",
+    "candidate_equal": true
+  },
+  {
+    "path": "godot/scripts/hud/commando_firearm_selector_renderer.gd",
+    "baseline_blob_sha256": "8206f712f94b33e91a30d54ee6aeb7918f22eaa48346db7a4e78eaa410f913a4",
+    "candidate_equal": true
+  }
+]

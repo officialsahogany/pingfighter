@@ -1,0 +1,32 @@
+[
+  {
+    "label": "baseline_selector",
+    "raw_path": "E:\\codex_tmp\\bosspong_commando_hwangyeok_firearms_hud_20260922\\.tmp\\batch2\\selector_15232_20260923045236972.log",
+    "raw_sha256": "bbc1f43b8439a52202457a449efc2e852b71c06c99bee048f549ad87cc3611a1",
+    "evidence_sha256": "1e2d56e698dd88dd387d809827e78b3e17072b351a9bf47328bfae7ee555b421"
+  },
+  {
+    "label": "final_smoke",
+    "raw_path": "E:\\codex_tmp\\bosspong_commando_hwangyeok_firearms_hud_20260922\\.tmp\\batch2\\smoke_29140_20260923050420858.log",
+    "raw_sha256": "b0e02eec7f8ad76a296f6265720a9bdb9681f2c99e5df905521a43abe5f60be4",
+    "evidence_sha256": "04f58707b39f4b30844dee3d741a1f9bab96e4db9138c08e2393e70841f0c278"
+  },
+  {
+    "label": "final_warning",
+    "raw_path": "E:\\codex_tmp\\bosspong_commando_hwangyeok_firearms_hud_20260922\\.tmp\\batch2\\warning_54244_20260923050420861.log",
+    "raw_sha256": "9910bfab062b1c6d6b1449cc8282eb159d80051435d47053e13accebece6a92d",
+    "evidence_sha256": "46ee7c1eb87354930068fdf8f579012482fd0bd9838c5d6a0589554af2110348"
+  },
+  {
+    "label": "hud_vulkan",
+    "raw_path": "E:\\codex_tmp\\bosspong_commando_hwangyeok_firearms_hud_20260922\\.tmp\\batch2\\hud_52784_20260923052438027.log",
+    "raw_sha256": "8471b4681010d170b635b8d24a12ba078816bfd469fecb8e3e852f14f38da59c",
+    "evidence_sha256": "ed06cbac3975565f92fc7ad351d7043b15aee495237e12c5313a77c06d07bd9d"
+  },
+  {
+    "label": "baseline_layout_counterproof",
+    "raw_path": "E:\\codex_tmp\\bosspong_commando_hwangyeok_firearms_hud_20260922\\.tmp\\batch2\\layout_43220_20260923050511377.log",
+    "raw_sha256": "89e2d39f56195ee443fe600ee4825b2c00d78a693a2d5858c9d69a8798d4cfb5",
+    "evidence_sha256": "5534d843981d3b6732a4997082e9961ca7e2eaa1b0ae6710ff6c385feff5068d"
+  }
+]

@@ -409,5 +409,348 @@
       "raw_sha256": "0670fb2f94e2e33fed056cdb4626ce548552b5af0b2421e48219f42fb22eb14a",
       "prompt_summary": "One diagonal Joseon firearm, one thin gold ring, deep indigo watercolor interior, single mist wisp #ff6432."
     }
-  ]
+  ],
+  "batch2": {
+    "schema": 1,
+    "batch": 2,
+    "base_head": "f378047a036bdf16d9b872984ae6f5d6539af068",
+    "generator": "built-in image_gen",
+    "postprocess": "Alpha cleanup and premultiplied downsampling only; rigid base and generated FX assembled offline. No Real-ESRGAN, no synthesized art, no baked recoil rotation. Imagegen returned 1254-square sources despite requested output dimensions; final canvases are exact.",
+    "rgba8_bytes": 73400320,
+    "assets": [
+      {
+        "key": "pistol",
+        "path": "assets/sprites/hud/commando_pistol_firearm_icon_hwangyeok_v1.png",
+        "sha256": "ed4d4ff122bb50ca6f53272b5f3b8296415fc0ba885feaf89ca65b418ce030ea",
+        "canvas": [
+          512,
+          512
+        ],
+        "alpha_bbox": [
+          110,
+          120,
+          396,
+          416
+        ],
+        "raw_file": "exec-585699e8-8cba-4cc1-985e-459c033ca72c.png",
+        "raw_sha256": "446a947fe3c6813a34b41db8cab871aa76aec246885d5f777c55ef676cf6c66a",
+        "raw_canvas": [
+          1254,
+          1254
+        ],
+        "offline_scale": 0.28,
+        "offset": [
+          70,
+          85
+        ],
+        "muzzle": [
+          357.84,
+          154.72
+        ],
+        "pivot": null,
+        "prompt_summary": "Short black-iron hand cannon, three bamboo brass bands, blackwood grip, cinnabar tassel, match ember."
+      },
+      {
+        "key": "beretta",
+        "path": "assets/sprites/hud/commando_beretta_firearm_icon_hwangyeok_v1.png",
+        "sha256": "5bb85edb0d27b51d5ec482ebf41f33521194bbe4aa0478d7d00ad5fd800c36ef",
+        "canvas": [
+          512,
+          512
+        ],
+        "alpha_bbox": [
+          107,
+          138,
+          411,
+          416
+        ],
+        "raw_file": "exec-c372fa5c-fa3b-42ba-91b7-23b80098bc89.png",
+        "raw_sha256": "e02d6df1fe13e4fb0c5ff2f427d91de6ade9155b6eed68efd7bf060aecee2b02",
+        "raw_canvas": [
+          1254,
+          1254
+        ],
+        "offline_scale": 0.28,
+        "offset": [
+          70,
+          85
+        ],
+        "muzzle": [
+          359.8,
+          189.44
+        ],
+        "pivot": null,
+        "prompt_summary": "Triangular triple bronze muzzles, two bamboo bands, iron binding, blackwood grip and navy tassel."
+      },
+      {
+        "key": "ak47",
+        "path": "assets/sprites/hud/commando_ak47_firearm_icon_hwangyeok_v1.png",
+        "sha256": "82bce736a1677ad7de4cc2ede27b688b1605dc9d51659cc187bd6a57a21473da",
+        "canvas": [
+          512,
+          512
+        ],
+        "alpha_bbox": [
+          91,
+          144,
+          434,
+          407
+        ],
+        "raw_file": "exec-ee02747e-2f22-4078-b128-d6d8aae06fa5.png",
+        "raw_sha256": "21de853dfa225eec2a4b0ee3ebb037cd286ecdc7751615c0fcd8163d0185f470",
+        "raw_canvas": [
+          1254,
+          1254
+        ],
+        "offline_scale": 0.29,
+        "offset": [
+          78.8,
+          78.55
+        ],
+        "muzzle": [
+          420.13,
+          165.55
+        ],
+        "pivot": [
+          122.88,
+          358.4
+        ],
+        "prompt_summary": "Long five-band bronze tube, blackwood butt, open chamber drum, cinnabar spiral; butt pivot (0.24,0.70)."
+      },
+      {
+        "key": "net_gun",
+        "path": "assets/sprites/hud/commando_net_gun_firearm_icon_hwangyeok_v1.png",
+        "sha256": "b503d30a7a6430920651704c90908c8bc260a7e1fa1891684e14cab1269ce5d6",
+        "canvas": [
+          512,
+          512
+        ],
+        "alpha_bbox": [
+          114,
+          106,
+          414,
+          406
+        ],
+        "raw_file": "exec-1502de0d-be77-4c32-b1f9-f3df034969e9.png",
+        "raw_sha256": "ae7dfdc44962a2a0b1a717f05e7aa8bc53ae9edd08b2d46af956f844805f1320",
+        "raw_canvas": [
+          1254,
+          1254
+        ],
+        "offline_scale": 0.275,
+        "offset": [
+          80,
+          85
+        ],
+        "muzzle": [
+          346.48,
+          166.68
+        ],
+        "pivot": [
+          256,
+          256
+        ],
+        "prompt_summary": "Broad trumpet mouth with moss rope net and four dark weights, two bands, short blackwood grip."
+      },
+      {
+        "key": "fire_support",
+        "path": "assets/sprites/hud/commando_fire_support_firearm_icon_hwangyeok_v1.png",
+        "sha256": "1f3d52ddc8d80daa61577728f576e9d89820ea638feb265afa1484da9bef06ff",
+        "canvas": [
+          512,
+          512
+        ],
+        "alpha_bbox": [
+          65,
+          64,
+          444,
+          434
+        ],
+        "raw_file": "exec-b0fa0c49-bf72-4aec-815f-b331a00057c3.png",
+        "raw_sha256": "66372b7499abe32fdefbae1e9c8a0be5d8d592d8589f4146eecf3352281ba9c1",
+        "raw_canvas": [
+          1254,
+          1254
+        ],
+        "offline_scale": 0.32,
+        "offset": [
+          46,
+          49
+        ],
+        "muzzle": null,
+        "pivot": null,
+        "prompt_summary": "Seven fanned red-feather fire arrows, cream hanji powder tubes, wooden lattice and handle."
+      },
+      {
+        "key": "ammo",
+        "path": "assets/sprites/hud/commando_fire_support_radio_ammo_icon_hwangyeok_v1.png",
+        "sha256": "3bcd703d4c632e18aa462e89fe4397d26af9793c5577fa1f4d61fcfcb6f6e640",
+        "canvas": [
+          512,
+          512
+        ],
+        "alpha_bbox": [
+          146,
+          59,
+          366,
+          453
+        ],
+        "raw_file": "exec-09fc962a-7938-458a-8e86-a25326dc790f.png",
+        "raw_sha256": "2fb85c23d3d156de1538fa78e079d7aea56df88857cb0d674e4d92c4efe39d02",
+        "raw_canvas": [
+          1254,
+          1254
+        ],
+        "offline_scale": null,
+        "offset": null,
+        "muzzle": null,
+        "pivot": null,
+        "prompt_summary": "One upright signal fire arrow with broad red paper fins, iron tip, cream powder tube inside fixed Rect2(140,53,232,406).",
+        "source_rect": [
+          140,
+          53,
+          232,
+          406
+        ]
+      },
+      {
+        "key": "pistol",
+        "path": "assets/sprites/hud/commando_pistol_firearm_fire_recoil_sheet_hwangyeok_v1.png",
+        "sha256": "3ef52ccb382e142f4d183fc9d584e0c57432e4ab2b8437572fa40613a7c5d86c",
+        "canvas": [
+          2048,
+          2048
+        ],
+        "grid": [
+          4,
+          4,
+          16
+        ],
+        "cell": [
+          512,
+          512
+        ],
+        "pivot": null,
+        "muzzle": [
+          357.84,
+          154.72
+        ],
+        "raw_fx_file": "exec-e3dec92f-c6db-4ed7-b079-2277e5622393.png",
+        "raw_fx_sha256": "9b37ac30d102cea5ebcbf5a27c0f39d501f82c545964f3b4d53444752382b24b",
+        "raw_fx_canvas": [
+          1254,
+          1254
+        ],
+        "inverse_runtime_scale": 1,
+        "body_drift_pixels": 0,
+        "seam_equal": true,
+        "prompt_summary": "Short black-iron hand cannon, three bamboo brass bands, blackwood grip, cinnabar tassel, match ember. Fixed identical body; imagegen-only muzzle flash f4, smoke/embers f5-14; f0=f15, no baked recoil rotation."
+      },
+      {
+        "key": "beretta",
+        "path": "assets/sprites/hud/commando_beretta_firearm_fire_recoil_sheet_hwangyeok_v1.png",
+        "sha256": "ca53cc0f9dabf783d17521845a7b64ab8b5133192bde9e2fa1a08225e9189be7",
+        "canvas": [
+          2048,
+          2048
+        ],
+        "grid": [
+          4,
+          4,
+          16
+        ],
+        "cell": [
+          512,
+          512
+        ],
+        "pivot": null,
+        "muzzle": [
+          359.8,
+          189.44
+        ],
+        "raw_fx_file": "exec-de2a2464-1671-42c4-bd12-cc244ff10289.png",
+        "raw_fx_sha256": "d3c64dc3d89139b34dcc1709e40f047e9b758059e273ed3ddb9bc94674a34a45",
+        "raw_fx_canvas": [
+          1254,
+          1254
+        ],
+        "inverse_runtime_scale": 1,
+        "body_drift_pixels": 0,
+        "seam_equal": true,
+        "prompt_summary": "Triangular triple bronze muzzles, two bamboo bands, iron binding, blackwood grip and navy tassel. Fixed identical body; imagegen-only muzzle flash f4, smoke/embers f5-14; f0=f15, no baked recoil rotation."
+      },
+      {
+        "key": "ak47",
+        "path": "assets/sprites/hud/commando_ak47_firearm_fire_recoil_sheet_hwangyeok_v1.png",
+        "sha256": "eeaf431613f9071c32fa802affb4c72bdf54cf9419c2476fbd26e2055761e5fb",
+        "canvas": [
+          2048,
+          2048
+        ],
+        "grid": [
+          4,
+          4,
+          16
+        ],
+        "cell": [
+          512,
+          512
+        ],
+        "pivot": [
+          122.88,
+          358.4
+        ],
+        "muzzle": [
+          362.5977419354839,
+          202.8758064516129
+        ],
+        "raw_fx_file": "exec-f1098df7-6b2c-4ec3-9e64-2a4cc3917165.png",
+        "raw_fx_sha256": "6d304b515a223bbf779164c7cfcfd37a7e8f246c73f6f7ca48266061efdb9e2e",
+        "raw_fx_canvas": [
+          1254,
+          1254
+        ],
+        "inverse_runtime_scale": 1.24,
+        "body_drift_pixels": 0,
+        "seam_equal": true,
+        "prompt_summary": "Long five-band bronze tube, blackwood butt, open chamber drum, cinnabar spiral; butt pivot (0.24,0.70). Fixed identical body; imagegen-only muzzle flash f4, smoke/embers f5-14; f0=f15, no baked recoil rotation."
+      },
+      {
+        "key": "net_gun",
+        "path": "assets/sprites/hud/commando_net_gun_firearm_fire_recoil_sheet_hwangyeok_v1.png",
+        "sha256": "dbea8bc44f0992e00020e7001cd577dca42ee0c8a7cb4abf223fdddc1caadca7",
+        "canvas": [
+          2048,
+          2048
+        ],
+        "grid": [
+          4,
+          4,
+          16
+        ],
+        "cell": [
+          512,
+          512
+        ],
+        "pivot": [
+          256,
+          256
+        ],
+        "muzzle": [
+          330.1639344262295,
+          182.78688524590166
+        ],
+        "raw_fx_file": "exec-4290a343-8f15-44c6-847e-e7bd88a2de8b.png",
+        "raw_fx_sha256": "05d3f60d4874675e28c201976e2832b5d7ed66777956ecc3caa77a8a5db4be2c",
+        "raw_fx_canvas": [
+          1254,
+          1254
+        ],
+        "inverse_runtime_scale": 1.22,
+        "body_drift_pixels": 0,
+        "seam_equal": true,
+        "prompt_summary": "Broad trumpet mouth with moss rope net and four dark weights, two bands, short blackwood grip. Fixed identical body; imagegen-only muzzle flash f4, smoke/embers f5-14; f0=f15, no baked recoil rotation."
+      }
+    ]
+  }
 }

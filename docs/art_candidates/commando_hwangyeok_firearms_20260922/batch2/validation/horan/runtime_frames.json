@@ -1,0 +1,152 @@
+[
+	{
+		"aim": "{ \"available\": true, \"angle_degrees\": 0.0, \"direction\": (0.0, -1.0), \"band\": \"center\", \"pointer\": (667.0, 313.0), \"origin\": (667.0, 713.0), \"weapon_id\": \"pistol\", \"muzzle_source\": (101.0, 42.2) }",
+		"dest": "[P: (587.0, 590.0), S: (160.0, 160.0)]",
+		"leg": "aim_idle_center",
+		"region": "[P: (0.0, 0.0), S: (160.0, 160.0)]",
+		"source": "res://assets/sprites/characters/commando/painted/horan_rear_aim_idle_center_p2p_v1_4x2_160.png"
+	},
+	{
+		"animated": 0,
+		"inside": 57,
+		"leg": "aim_idle_center_overlay_diff",
+		"muzzle_screen": "(391.964, 393.2174)",
+		"outside": 0,
+		"render_scale": 0.569715142428786
+	},
+	{
+		"aim": "{ \"available\": true, \"angle_degrees\": -45.0, \"direction\": (-0.707107, -0.707107), \"band\": \"left\", \"pointer\": (267.0, 313.0), \"origin\": (667.0, 713.0), \"weapon_id\": \"pistol\", \"muzzle_source\": (34.80101, 67.60101) }",
+		"dest": "[P: (587.0, 590.0), S: (160.0, 160.0)]",
+		"leg": "aim_idle_left",
+		"region": "[P: (0.0, 0.0), S: (160.0, 160.0)]",
+		"source": "res://assets/sprites/characters/commando/painted/horan_rear_aim_idle_left_p2p_v1_4x2_160.png"
+	},
+	{
+		"animated": 0,
+		"inside": 70,
+		"leg": "aim_idle_left_overlay_diff",
+		"muzzle_screen": "(354.2495, 407.6888)",
+		"outside": 0,
+		"render_scale": 0.569715142428786
+	},
+	{
+		"aim": "{ \"available\": true, \"angle_degrees\": 45.0, \"direction\": (0.707107, -0.707107), \"band\": \"right\", \"pointer\": (1067.0, 313.0), \"origin\": (667.0, 713.0), \"weapon_id\": \"pistol\", \"muzzle_source\": (122.399, 62.60101) }",
+		"dest": "[P: (587.0, 590.0), S: (160.0, 160.0)]",
+		"leg": "aim_idle_right",
+		"region": "[P: (0.0, 0.0), S: (160.0, 160.0)]",
+		"source": "res://assets/sprites/characters/commando/painted/horan_rear_aim_idle_right_p2p_v1_4x2_160.png"
+	},
+	{
+		"animated": 0,
+		"inside": 69,
+		"leg": "aim_idle_right_overlay_diff",
+		"muzzle_screen": "(404.1553, 404.8402)",
+		"outside": 0,
+		"render_scale": 0.569715142428786
+	},
+	{
+		"aim": "{ \"available\": true, \"angle_degrees\": 48.0483749402983, \"direction\": (0.74371, -0.668503), \"band\": \"right\", \"pointer\": (1067.0, 313.0), \"origin\": (622.0, 713.0), \"weapon_id\": \"pistol\", \"muzzle_source\": (123.4239, 63.68192) }",
+		"dest": "[P: (536.0, 590.0), S: (160.0, 160.0)]",
+		"leg": "aim_walk_left_right",
+		"region": "[P: (0.0, 0.0), S: (160.0, 160.0)]",
+		"source": "res://assets/sprites/characters/commando/painted/horan_rear_aim_walk_left_right_p2p_v1_4x2_160.png"
+	},
+	{
+		"aim": "{ \"available\": true, \"angle_degrees\": -51.1155035662854, \"direction\": (-0.778413, -0.627752), \"band\": \"left\", \"pointer\": (216.0, 313.0), \"origin\": (712.0, 713.0), \"weapon_id\": \"pistol\", \"muzzle_source\": (32.80443, 69.82293) }",
+		"dest": "[P: (638.0, 590.0), S: (160.0, 160.0)]",
+		"leg": "aim_walk_right_left",
+		"region": "[P: (0.0, 0.0), S: (160.0, 160.0)]",
+		"source": "res://assets/sprites/characters/commando/painted/horan_rear_aim_walk_right_left_p2p_v1_4x2_160.png"
+	},
+	{
+		"aim": "{ \"available\": true, \"angle_degrees\": -5.99409294910847, \"direction\": (-0.104426, -0.994533), \"band\": \"center\", \"pointer\": (718.0, 313.0), \"origin\": (760.0, 713.0), \"weapon_id\": \"pistol\", \"muzzle_source\": (98.51466, 42.33012) }",
+		"dest": "[P: (686.0, 590.0), S: (160.0, 160.0)]",
+		"leg": "aim_walk_right_center",
+		"region": "[P: (0.0, 0.0), S: (160.0, 160.0)]",
+		"source": "res://assets/sprites/characters/commando/painted/horan_rear_aim_walk_right_center_p2p_v1_4x2_160.png"
+	},
+	{
+		"aim": "{ \"available\": true, \"angle_degrees\": 44.964167747315, \"direction\": (0.706664, -0.707549), \"band\": \"right\", \"pointer\": (1198.5, 313.0), \"origin\": (799.0, 713.0), \"weapon_id\": \"pistol\", \"muzzle_source\": (122.3866, 62.58863) }",
+		"dest": "[P: (719.0, 590.0), S: (160.0, 160.0)]",
+		"leg": "fire_windup",
+		"region": "[P: (0.0, 0.0), S: (160.0, 160.0)]",
+		"source": "res://assets/sprites/characters/commando/painted/horan_rear_aim_idle_right_p2p_v1_4x2_160.png"
+	},
+	{
+		"aim": "{ \"available\": true, \"angle_degrees\": 44.964167747315, \"direction\": (0.706664, -0.707549), \"band\": \"right\", \"pointer\": (1198.5, 313.0), \"origin\": (799.0, 713.0), \"weapon_id\": \"pistol\", \"muzzle_source\": (122.3866, 62.58863) }",
+		"dest": "[P: (719.0, 590.0), S: (160.0, 160.0)]",
+		"leg": "fire_recoil",
+		"region": "[P: (0.0, 0.0), S: (160.0, 160.0)]",
+		"source": "res://assets/sprites/characters/commando/painted/horan_rear_aim_idle_right_p2p_v1_4x2_160.png"
+	},
+	{
+		"expected_direction": "(0.707107, -0.707107)",
+		"leg": "fire_projectile",
+		"pos": "(841.3866, 652.5886)",
+		"velocity": "(16.35412, -18.9088)"
+	},
+	{
+		"animated": 720,
+		"inside": 351,
+		"leg": "fire_recoil_overlay_diff",
+		"muzzle_screen": "(479.3507, 404.8331)",
+		"outside": 0,
+		"render_scale": 0.569715142428786
+	},
+	{
+		"aim": "{ \"available\": true, \"angle_degrees\": 44.964167747315, \"direction\": (0.706664, -0.707549), \"band\": \"right\", \"pointer\": (1198.5, 313.0), \"origin\": (799.0, 713.0), \"weapon_id\": \"pistol\", \"muzzle_source\": (122.3866, 62.58863) }",
+		"dest": "[P: (719.0, 590.0), S: (160.0, 160.0)]",
+		"leg": "dash_sprint_left_entry",
+		"region": "[P: (0.0, 0.0), S: (160.0, 160.0)]",
+		"source": "res://assets/sprites/characters/commando/painted/horan_rear_dash_sprint_left_p2p_v1_4x2_160.png"
+	},
+	{
+		"aim": "{ \"available\": true, \"angle_degrees\": 44.964167747315, \"direction\": (0.706664, -0.707549), \"band\": \"right\", \"pointer\": (1198.5, 313.0), \"origin\": (799.0, 713.0), \"weapon_id\": \"pistol\", \"muzzle_source\": (122.3866, 62.58863) }",
+		"dest": "[P: (719.0, 590.0), S: (160.0, 160.0)]",
+		"leg": "dash_sprint_left_hold",
+		"region": "[P: (480.0, 160.0), S: (160.0, 160.0)]",
+		"source": "res://assets/sprites/characters/commando/painted/horan_rear_dash_sprint_left_p2p_v1_4x2_160.png"
+	},
+	{
+		"aim": "{ \"available\": true, \"angle_degrees\": 44.964167747315, \"direction\": (0.706664, -0.707549), \"band\": \"right\", \"pointer\": (1198.5, 313.0), \"origin\": (799.0, 713.0), \"weapon_id\": \"pistol\", \"muzzle_source\": (122.3866, 62.58863) }",
+		"dest": "[P: (719.0, 590.0), S: (160.0, 160.0)]",
+		"leg": "dash_sprint_right_hold",
+		"region": "[P: (480.0, 160.0), S: (160.0, 160.0)]",
+		"source": "res://assets/sprites/characters/commando/painted/horan_rear_dash_sprint_right_p2p_v1_4x2_160.png"
+	},
+	{
+		"aim": "{ \"available\": true, \"angle_degrees\": 44.964167747315, \"direction\": (0.706664, -0.707549), \"band\": \"right\", \"pointer\": (1198.5, 313.0), \"origin\": (799.0, 713.0), \"weapon_id\": \"pistol\", \"muzzle_source\": (122.3866, 62.58863) }",
+		"dest": "[P: (719.0, 589.0), S: (160.0, 160.0)]",
+		"leg": "dash_recovery_start",
+		"region": "[P: (0.0, 0.0), S: (160.0, 160.0)]",
+		"source": "res://assets/sprites/characters/commando/painted/horan_rear_dash_recover_right_p2p_v1_4x2_160.png"
+	},
+	{
+		"aim": "{ \"available\": true, \"angle_degrees\": 44.964167747315, \"direction\": (0.706664, -0.707549), \"band\": \"right\", \"pointer\": (1198.5, 313.0), \"origin\": (799.0, 713.0), \"weapon_id\": \"pistol\", \"muzzle_source\": (122.3866, 62.58863) }",
+		"dest": "[P: (717.0, 591.0), S: (160.0, 160.0)]",
+		"leg": "dash_recovery_mid",
+		"region": "[P: (0.0, 160.0), S: (160.0, 160.0)]",
+		"source": "res://assets/sprites/characters/commando/painted/horan_rear_dash_recover_right_p2p_v1_4x2_160.png"
+	},
+	{
+		"aim": "{ \"available\": true, \"angle_degrees\": 44.964167747315, \"direction\": (0.706664, -0.707549), \"band\": \"right\", \"pointer\": (1198.5, 313.0), \"origin\": (799.0, 713.0), \"weapon_id\": \"pistol\", \"muzzle_source\": (122.3866, 62.58863) }",
+		"dest": "[P: (718.0, 589.0), S: (160.0, 160.0)]",
+		"leg": "dash_recovery_end",
+		"region": "[P: (480.0, 160.0), S: (160.0, 160.0)]",
+		"source": "res://assets/sprites/characters/commando/painted/horan_rear_dash_recover_right_p2p_v1_4x2_160.png"
+	},
+	{
+		"aim": "{ \"available\": true, \"angle_degrees\": 44.964167747315, \"direction\": (0.706664, -0.707549), \"band\": \"right\", \"pointer\": (1198.5, 313.0), \"origin\": (799.0, 713.0), \"weapon_id\": \"pistol\", \"muzzle_source\": (122.3866, 62.58863) }",
+		"dest": "[P: (722.67, 589.6208), S: (163.3742, 157.2788)]",
+		"leg": "club_strike_right",
+		"region": "[P: (320.0, 0.0), S: (160.0, 160.0)]",
+		"source": "res://assets/sprites/characters/commando/painted/horan_rear_attack_club_strike_p2p_v1_4x2_160.png"
+	},
+	{
+		"aim": "{ \"available\": true, \"angle_degrees\": 44.964167747315, \"direction\": (0.706664, -0.707549), \"band\": \"right\", \"pointer\": (1198.5, 313.0), \"origin\": (799.0, 713.0), \"weapon_id\": \"pistol\", \"muzzle_source\": (122.3866, 62.58863) }",
+		"dest": "[P: (711.9558, 589.6208), S: (163.3742, 157.2788)]",
+		"leg": "club_strike_left",
+		"region": "[P: (320.0, 0.0), S: (160.0, 160.0)]",
+		"source": "res://assets/sprites/characters/commando/painted/horan_rear_attack_club_strike_p2p_v1_4x2_160.png"
+	}
+]

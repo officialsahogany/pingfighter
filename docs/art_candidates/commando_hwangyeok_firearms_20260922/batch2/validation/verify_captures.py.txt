@@ -1,0 +1,22 @@
+from prepare_icons import ROOT,EVID
+from PIL import Image,ImageDraw
+import numpy as np,json
+capture=ROOT/'.tmp/batch2/hud_52784_20260923052438027'
+results=[]
+weapons=['pistol','commando_pistol','ak47','net_gun']
+board=Image.new('RGB',(6*144,4*232),(32,42,43)); draw=ImageDraw.Draw(board)
+for row,key in enumerate(weapons):
+ frames={f:np.array(Image.open(capture/f'{key}_f{f}.png').convert('RGB')).astype(int) for f in [-1,0,3,4,8,15]}
+ delta=np.max(np.abs(frames[0]-frames[15]),axis=2)
+ seam=int((delta>1).sum())
+ assert seam==0,(key,seam)
+ flash=int((np.max(np.abs(frames[4]-frames[0]),axis=2)>10).sum()); assert flash>10
+ entry=int((np.max(np.abs(frames[-1]-frames[0]),axis=2)>10).sum())
+ results.append({'weapon':key,'loop_seam_changed_pixels_gt1':seam,'loop_seam_max_channel_delta':int(delta.max()),'loop_seam_any_change_pixels':int((delta>0).sum()),'flash_changed_pixels_gt10':flash,'idle_to_f0_resampling_changed_pixels_gt10':entry})
+ for col,f in enumerate([-1,0,3,4,8,15]):
+  im=Image.open(capture/f'{key}_f{f}.png').convert('RGB')
+  crop=im.crop((465,268,597,474)); board.paste(crop,(col*144+6,row*232+20))
+  draw.text((col*144+5,row*232+5),key+(' idle' if f<0 else f' f{f}'),fill='white')
+board.save(EVID/'hud_transition_strip.png')
+(EVID/'hud_pixel_validation.json').write_text(json.dumps({'capture_root':str(capture),'panels':results,'note':'Static and sheet textures have separate BPTC compression and inverse fixed draw-scale resampling. Entry differences measure resampling, not an identical-pixel claim.'},indent=2)+'\n',encoding='utf-8')
+print('BATCH2_HUD_PIXELS_OK seams=4 flash_visible=4',results)

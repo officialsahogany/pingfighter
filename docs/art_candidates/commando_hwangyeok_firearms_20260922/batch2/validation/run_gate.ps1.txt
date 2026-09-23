@@ -1,0 +1,92 @@
+param([ValidateSet('smoke','selector','candidate','layout','warning','load','vulkan','hud')][string]$Gate)
+$ErrorActionPreference='Stop'
+$PSDefaultParameterValues['Out-File:Width']=4096
+$repo='E:/codex_tmp/bosspong_commando_hwangyeok_firearms_hud_20260922'
+$project=Join-Path $repo 'godot'
+$token='{0}_{1}' -f $PID,[DateTime]::UtcNow.ToString('yyyyMMddHHmmssfff')
+$dir=Join-Path $repo '.tmp/batch2'
+New-Item -ItemType Directory -Force -Path $dir | Out-Null
+$log=Join-Path $dir ($Gate+'_'+$token+'.log')
+$caller=[Diagnostics.Process]::GetCurrentProcess()
+$oldPriority=$caller.PriorityClass
+$oldOutput=$env:BATCH2_HUD_OUTPUT
+$oldEngine=$env:GODOT_CONSOLE_EXE
+$code=0
+$priorityStop=Join-Path $dir ('priority_stop_'+$token)
+$priorityLog=Join-Path $dir ('priority_'+$token+'.json')
+$priorityMonitor=Start-Job -ArgumentList $PID,$project,$priorityStop,$priorityLog -ScriptBlock {
+ param($ownerPid,$ownedProject,$stopFile,$resultFile)
+ [Diagnostics.Process]::GetCurrentProcess().PriorityClass='BelowNormal'
+ $parents=@{}; $parents[[int]$ownerPid]=$true; $records=@{}
+ while(-not (Test-Path -LiteralPath $stopFile)) {
+  $children=@(Get-CimInstance Win32_Process -Filter "Name LIKE 'Godot%'" -ErrorAction SilentlyContinue)
+  foreach($child in $children) {
+   if(-not $parents.ContainsKey([int]$child.ParentProcessId)){continue}
+   if($child.CommandLine -notlike ('*'+$ownedProject+'*')){continue}
+   $parents[[int]$child.ProcessId]=$true
+   $process=Get-Process -Id $child.ProcessId -ErrorAction SilentlyContinue
+   if($null -eq $process){continue}
+   try {
+    $before=$process.PriorityClass.ToString()
+    $process.PriorityClass='BelowNormal'
+    if($process.PriorityClass -ne 'BelowNormal'){throw 'Owned child priority verification failed'}
+    if(-not $records.ContainsKey([int]$child.ProcessId)){
+     $records[[int]$child.ProcessId]=[pscustomobject]@{pid=$child.ProcessId;parent=$child.ParentProcessId;initial=$before;verified='BelowNormal';samples=0;utc=[DateTime]::UtcNow.ToString('o')}
+    }
+    $records[[int]$child.ProcessId].samples++
+   } catch { if(-not $process.HasExited){throw} }
+  }
+  Start-Sleep -Milliseconds 200
+ }
+ @($records.Values) | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $resultFile -Encoding UTF8
+}
+try {
+ $env:GODOT_CONSOLE_EXE='C:/Users/woduq/Downloads/Godot_v4.6.2-stable_win64.exe/Godot_v4.6.2-stable_win64_console.exe'
+ $caller.PriorityClass='BelowNormal'
+ if($caller.PriorityClass -ne 'BelowNormal'){throw 'Caller priority not BelowNormal'}
+ Push-Location $project
+ try {
+  switch($Gate){
+   'smoke' {& ./tools/run_smoke_tests.ps1 -Tests @('res://tests/commando_twin_stick_aim_smoke.gd','res://tests/commando_resource_sprite_smoke.gd','res://tests/commando_base_grip_asset_smoke.gd','res://tests/commando_firearm_selector_renderer_smoke.gd','res://tests/commando_firearm_pillar_hud_context_smoke.gd') *> $log}
+   'selector' {& ./tools/run_smoke_tests.ps1 -Tests @('res://tests/commando_firearm_selector_renderer_smoke.gd') *> $log}
+   'layout' {& ./tools/run_smoke_tests.ps1 -Tests @('res://.tmp/batch2/baseline_layout_contract.gd') *> $log}
+   'candidate' {& ./tools/run_smoke_tests.ps1 -Tests @('res://.tmp/batch2/commando_firearm_selector_renderer_smoke.gd') *> $log}
+   'warning' {& ./tools/run_warning_scan.ps1 -Paths @('res://scripts/hud/commando_firearm_selector_assets.gd','res://tests/commando_firearm_selector_renderer_smoke.gd') *> $log}
+   'load' {& ./tools/run_headless_load_check.ps1 *> $log}
+   'vulkan' {& ./tools/run_horan_twin_stick_windowed_qa.ps1 *> $log}
+   'hud' {
+    . ./tools/assert_no_interactive_godot_game.ps1
+    . ./tools/resolve_godot_exe.ps1
+    . ./tools/godot_output_classifier.ps1
+    $ctx=$null
+    try {
+     $ctx=Assert-NoInteractiveGodotGame -ProjectPath $project -OperationName 'Batch2 HUD production renderer Vulkan' -AllowDuringPlay
+     $env:BATCH2_HUD_OUTPUT=Join-Path $dir ('hud_'+$token)
+     New-Item -ItemType Directory -Force -Path $env:BATCH2_HUD_OUTPUT | Out-Null
+     $engine=Resolve-GodotConsolePath
+     $stdout=Join-Path $dir ('hud_stdout_'+$token+'.log')
+     $stderr=Join-Path $dir ('hud_stderr_'+$token+'.log')
+     Assert-MeasurementLaneFree -OperationName 'Batch2 HUD capture launch'
+     $proc=Start-Process -FilePath $engine -ArgumentList @('--path',$project,'--windowed','--resolution','760x750','--rendering-method','forward_plus','--rendering-driver','vulkan','--log-file',$log,'-s','res://.tmp/batch2/hud_capture.gd') -WindowStyle Hidden -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+     $null=$proc.Handle
+     $proc.PriorityClass='BelowNormal'
+     if($proc.PriorityClass -ne 'BelowNormal'){throw 'HUD child priority not BelowNormal'}
+     Write-Output ('BATCH2_CHILD_PRIORITY pid='+$proc.Id+' verified=BelowNormal')
+     $proc.WaitForExit()
+     $text=[IO.File]::ReadAllText($stdout)+[IO.File]::ReadAllText($stderr)
+     $errors=@($text -split '\r?\n' | Where-Object {Test-GodotSeriousErrorLine -Line $_})
+     if($proc.ExitCode -ne 0 -or $errors.Count -gt 0 -or -not $text.Contains('BATCH2_HUD_VULKAN_OK')){throw ('HUD failed engine_exit='+$proc.ExitCode+' output='+$stdout)}
+    } finally {Restore-GodotValidationPriority -Context $ctx}
+   }
+  }
+ } catch {$code=1; $_ | Out-String | Add-Content -LiteralPath $log}
+ finally {Pop-Location}
+} finally {
+ $caller.PriorityClass=$oldPriority; $env:BATCH2_HUD_OUTPUT=$oldOutput; $env:GODOT_CONSOLE_EXE=$oldEngine
+ [IO.File]::WriteAllText($priorityStop,'complete')
+ $priorityMonitor | Wait-Job | Receive-Job
+ if($priorityMonitor.State -ne 'Completed'){$code=1}
+}
+Get-Content -LiteralPath $log -Tail 35
+Write-Output ('BATCH2_GATE gate={0} exit={1} log={2}' -f $Gate,$code,$log)
+exit $code
