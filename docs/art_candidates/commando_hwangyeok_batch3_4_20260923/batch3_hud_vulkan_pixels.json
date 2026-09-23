@@ -1,0 +1,65 @@
+[
+  {
+    "weapon": "bazooka",
+    "capture_size": [
+      760,
+      750
+    ],
+    "visible_crop": [
+      104,
+      94,
+      180,
+      188
+    ],
+    "changed_pixels": {
+      "idle->f00": 188,
+      "f00->f04": 207,
+      "f04->f08": 208,
+      "f08->f12": 198,
+      "f12->f15": 179,
+      "f15->returned": 188
+    }
+  },
+  {
+    "weapon": "bowling_trap",
+    "capture_size": [
+      760,
+      750
+    ],
+    "visible_crop": [
+      104,
+      94,
+      180,
+      188
+    ],
+    "changed_pixels": {
+      "idle->f00": 328,
+      "f00->f04": 360,
+      "f04->f08": 334,
+      "f08->f12": 329,
+      "f12->f15": 302,
+      "f15->returned": 267
+    }
+  },
+  {
+    "weapon": "suicide_drone",
+    "capture_size": [
+      760,
+      750
+    ],
+    "visible_crop": [
+      104,
+      94,
+      180,
+      188
+    ],
+    "changed_pixels": {
+      "idle->f00": 124,
+      "f00->f04": 99,
+      "f04->f08": 98,
+      "f08->f12": 96,
+      "f12->f15": 103,
+      "f15->returned": 124
+    }
+  }
+]

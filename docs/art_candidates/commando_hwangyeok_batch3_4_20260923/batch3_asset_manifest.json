@@ -1,0 +1,203 @@
+{
+  "assets/sprites/characters/commando/weapons_hwangyeok/commando_weapon_aim_byeokryeok_wangu_v1.png": {
+    "sha256": "e18c6f62ec0f94d53e18adf5e1e7b52b8fcd848aa4b335dbe8b1c7077200c51f",
+    "size": [
+      448,
+      800
+    ],
+    "import": "lossless",
+    "source": "exec-3e9183e5-c2c9-4f71-bd42-c6b0d3a32bbd.png",
+    "muzzle": [
+      224,
+      64
+    ],
+    "grip_pivot": [
+      224,
+      672
+    ],
+    "source_anchor": [
+      512,
+      220
+    ],
+    "scale": [
+      0.42,
+      0.56
+    ]
+  },
+  "assets/sprites/characters/commando/weapons_hwangyeok/commando_weapon_aim_jillyeo_potong_v1.png": {
+    "sha256": "b4703f6015d415c22de484d85bc88356cf5112511ee7c06358a623d3a0a4ba79",
+    "size": [
+      416,
+      512
+    ],
+    "import": "lossless",
+    "source": "exec-e6fe6040-3fea-4cd9-b574-8bbbc782d2ee.png",
+    "muzzle": [
+      208,
+      64
+    ],
+    "grip_pivot": [
+      208,
+      448
+    ],
+    "source_anchor": [
+      597,
+      200
+    ],
+    "scale": [
+      0.39,
+      0.375
+    ]
+  },
+  "assets/sprites/characters/commando/weapons_hwangyeok/commando_weapon_aim_hwajo_roe_v1.png": {
+    "sha256": "78d0fd9f6855cd37cef06cb129b76edc07d8c81c7511d6d0c685624fe9577f44",
+    "size": [
+      704,
+      640
+    ],
+    "import": "lossless",
+    "source": "exec-d845be79-2e8e-48ef-aec0-4350ec13a632.png",
+    "muzzle": [
+      352,
+      48
+    ],
+    "grip_pivot": [
+      352,
+      576
+    ],
+    "source_anchor": [
+      512,
+      60
+    ],
+    "scale": [
+      0.64,
+      0.374
+    ]
+  },
+  "assets/sprites/skills/commando_supply_drop_skill_orb_hwangyeok_v1.png": {
+    "sha256": "159eda628665109fe55b75fd594711f22cbb525e90e55c80729a4078c1d3af1c",
+    "size": [
+      1254,
+      1254
+    ],
+    "import": "lossless",
+    "source": "exec-5ea96a40-4777-46a0-afe8-c98d0978a417.png"
+  },
+  "assets/sprites/skills/commando_emergency_supply_skill_orb_hwangyeok_v1.png": {
+    "sha256": "7618c9c3b8a18e311d331d6141ba3634ccb0eee451ad9dfa0f0e06c7fb488320",
+    "size": [
+      1254,
+      1254
+    ],
+    "import": "lossless",
+    "source": "exec-e5920153-8ccd-4000-b2bc-973378c63301.png"
+  },
+  "assets/sprites/skills/commando_bazooka_skill_orb_hwangyeok_v1.png": {
+    "sha256": "5d95f181d1ae4515dad5b5c093e15bcab90214c4347ed959529746cf0b2d839e",
+    "size": [
+      1254,
+      1254
+    ],
+    "import": "lossless",
+    "source": "exec-11008083-56c6-4351-b7a7-df94b9df51a3.png"
+  },
+  "assets/sprites/skills/commando_bowling_trap_skill_orb_hwangyeok_v1.png": {
+    "sha256": "23e7a1dbc56b619503b95ab194ad92fdd4adf75270e9d7ae832f010a72d8d190",
+    "size": [
+      1254,
+      1254
+    ],
+    "import": "lossless",
+    "source": "exec-47047a9b-3b4e-4dcc-8748-c4ed6cec118f.png"
+  },
+  "assets/sprites/skills/commando_suicide_drone_skill_orb_hwangyeok_v1.png": {
+    "sha256": "4859beb065e5f7e768fd2549098e1888cd1ad8cc1006114ad049f6f577ed18f1",
+    "size": [
+      1254,
+      1254
+    ],
+    "import": "lossless",
+    "source": "exec-db478a87-ea1c-4313-b4d7-808c597b5bfa.png"
+  },
+  "assets/sprites/hud/commando_bazooka_firearm_icon_hwangyeok_v1.png": {
+    "sha256": "4e2ca909add2616b48c04bcb7a096cae0cace6dffa970575366bc109b2883651",
+    "size": [
+      512,
+      512
+    ],
+    "import": "vram",
+    "source": "exec-cd81468a-5ef1-4bf9-97a8-2291840b409c.png"
+  },
+  "assets/sprites/hud/commando_bowling_trap_firearm_icon_hwangyeok_v1.png": {
+    "sha256": "5907e238da7d775fb8bc23836782850c747b6a083ba679aabbc6bf00b53fbd65",
+    "size": [
+      512,
+      512
+    ],
+    "import": "vram",
+    "source": "exec-7a050e80-3011-4926-b94d-e01e858ed5dc.png"
+  },
+  "assets/sprites/hud/commando_suicide_drone_firearm_icon_hwangyeok_v1.png": {
+    "sha256": "c9a9a321a107522a5a2c870dd17674c245f11163f1e36e4e138b73687c9f7c48",
+    "size": [
+      512,
+      512
+    ],
+    "import": "vram",
+    "source": "exec-00182666-389c-403b-ae26-ef9d35151023.png"
+  },
+  "assets/sprites/hud/commando_bazooka_firearm_fire_recoil_sheet_hwangyeok_v1.png": {
+    "sha256": "ffea59435b61f8d8a20b21c49662e31fdefd37981c53335741b3216ca3afc5b9",
+    "size": [
+      2048,
+      2048
+    ],
+    "import": "vram",
+    "source": "exec-fbd7a814-1cb7-452e-b3c4-0554d711483c.png",
+    "grid": [
+      4,
+      4,
+      16
+    ],
+    "cell": 512
+  },
+  "assets/sprites/hud/commando_bowling_trap_firearm_install_sheet_hwangyeok_v1.png": {
+    "sha256": "21ad449defe14952e51f205a986684007c03a1b7fe06c7937156e3be9394352e",
+    "size": [
+      2048,
+      2048
+    ],
+    "import": "vram",
+    "source": "exec-4da1060f-c08e-420e-9f28-ed56cacca75c.png",
+    "grid": [
+      4,
+      4,
+      16
+    ],
+    "cell": 512
+  },
+  "assets/sprites/hud/commando_suicide_drone_firearm_hover_sheet_hwangyeok_v1.png": {
+    "sha256": "3a1e716dd714d1ecdbdf6472db4352ac753b9221ed3d9b89605629382d1dd4b8",
+    "size": [
+      1024,
+      1024
+    ],
+    "import": "vram",
+    "source": "exec-2dcfa4f8-afc3-47fc-bc28-a32ecb9929ba.png",
+    "grid": [
+      4,
+      4,
+      16
+    ],
+    "cell": 256
+  },
+  "assets/ui/commando_firearm_hud_frame_hwangyeok_v1.png": {
+    "sha256": "c8880ea30e798f6b021b64e593f60d28c688a0755e649f218938144a3fad692b",
+    "size": [
+      272,
+      448
+    ],
+    "import": "lossless",
+    "source": "exec-e448efcd-5063-45a3-8229-2433afd9fc9b.png"
+  }
+}

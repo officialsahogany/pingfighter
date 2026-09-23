@@ -1354,7 +1354,7 @@ static func get_characters() -> Array:
 			"skill_icon_paths": [
 				"res://assets/sprites/skills/commando_pistol_skill_orb_hwangyeok_v1.png",
 				"res://assets/sprites/skills/commando_ak47_skill_orb_hwangyeok_v1.png",
-				"res://assets/sprites/skills/commando_supply_drop_skill_orb.png",
+				"res://assets/sprites/skills/commando_supply_drop_skill_orb_hwangyeok_v1.png",
 			],
 			"full_body_live2d_path": LIVE2D_ROOT + "horan_sangun_gunner_fullbody_idle_loop49_autosprite_v1_still_hardcut.png",
 			"full_body_live2d_sheet_path": LIVE2D_ROOT + "horan_sangun_gunner_fullbody_idle_loop49_autosprite_v1_x4plusanime_hq1024_hardcut.png",

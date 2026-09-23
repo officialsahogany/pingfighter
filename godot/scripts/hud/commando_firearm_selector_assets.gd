@@ -1,6 +1,6 @@
 extends RefCounted
 
-const HUD_FRAME_TEXTURE_PATH := "res://assets/ui/commando_firearm_hud_frame_v1.png"
+const HUD_FRAME_TEXTURE_PATH := "res://assets/ui/commando_firearm_hud_frame_hwangyeok_v1.png"
 const PISTOL_ICON_TEXTURE_PATH := "res://assets/sprites/hud/commando_pistol_firearm_icon_hwangyeok_v1.png"
 const BERETTA_ICON_TEXTURE_PATH := "res://assets/sprites/hud/commando_beretta_firearm_icon_hwangyeok_v1.png"
 const PISTOL_FIRE_RECOIL_SHEET_PATH := "res://assets/sprites/hud/commando_pistol_firearm_fire_recoil_sheet_hwangyeok_v1.png"
@@ -9,15 +9,15 @@ const AK47_ICON_TEXTURE_PATH := "res://assets/sprites/hud/commando_ak47_firearm_
 const AK47_FIRE_RECOIL_SHEET_PATH := "res://assets/sprites/hud/commando_ak47_firearm_fire_recoil_sheet_hwangyeok_v1.png"
 const NET_GUN_ICON_TEXTURE_PATH := "res://assets/sprites/hud/commando_net_gun_firearm_icon_hwangyeok_v1.png"
 const NET_GUN_FIRE_RECOIL_SHEET_PATH := "res://assets/sprites/hud/commando_net_gun_firearm_fire_recoil_sheet_hwangyeok_v1.png"
-const BAZOOKA_ICON_TEXTURE_PATH := "res://assets/sprites/hud/commando_bazooka_firearm_icon_imagegen_v1_realesrgan_animev3_hq1024.png"
-const BAZOOKA_FIRE_RECOIL_SHEET_PATH := "res://assets/sprites/hud/commando_bazooka_firearm_fire_recoil_sheet_autosprite_v2_realesrgan_animev3_hq1024.png"
+const BAZOOKA_ICON_TEXTURE_PATH := "res://assets/sprites/hud/commando_bazooka_firearm_icon_hwangyeok_v1.png"
+const BAZOOKA_FIRE_RECOIL_SHEET_PATH := "res://assets/sprites/hud/commando_bazooka_firearm_fire_recoil_sheet_hwangyeok_v1.png"
 const FIRE_SUPPORT_ICON_TEXTURE_PATH := "res://assets/sprites/hud/commando_fire_support_firearm_icon_hwangyeok_v1.png"
 const FIRE_SUPPORT_RADIO_AMMO_TEXTURE_PATH := "res://assets/sprites/hud/commando_fire_support_radio_ammo_icon_hwangyeok_v1.png"
-const BOWLING_TRAP_ICON_TEXTURE_PATH := "res://assets/sprites/hud/commando_bowling_trap_firearm_icon_imagegen_v1.png"
-const BOWLING_TRAP_INSTALL_SHEET_PATH := "res://assets/sprites/hud/commando_bowling_trap_firearm_install_sheet_autosprite_v1.png"
+const BOWLING_TRAP_ICON_TEXTURE_PATH := "res://assets/sprites/hud/commando_bowling_trap_firearm_icon_hwangyeok_v1.png"
+const BOWLING_TRAP_INSTALL_SHEET_PATH := "res://assets/sprites/hud/commando_bowling_trap_firearm_install_sheet_hwangyeok_v1.png"
 const BOWLING_TRAP_CAPTURE_SHEET_PATH := "res://assets/sprites/effects/commando_bowling_trap_capture_sheet_autosprite_v1.png"
-const SUICIDE_DRONE_ICON_TEXTURE_PATH := "res://assets/sprites/hud/commando_suicide_drone_firearm_icon_imagegen_v1.png"
-const SUICIDE_DRONE_HOVER_SHEET_PATH := "res://assets/sprites/hud/commando_suicide_drone_firearm_hover_sheet_autosprite_v1.png"
+const SUICIDE_DRONE_ICON_TEXTURE_PATH := "res://assets/sprites/hud/commando_suicide_drone_firearm_icon_hwangyeok_v1.png"
+const SUICIDE_DRONE_HOVER_SHEET_PATH := "res://assets/sprites/hud/commando_suicide_drone_firearm_hover_sheet_hwangyeok_v1.png"
 
 const WEAPON_TEXTURE_PATHS := [
 	PISTOL_ICON_TEXTURE_PATH,

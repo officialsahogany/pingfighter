@@ -10,7 +10,7 @@ extends RefCounted
 #   회전은 anchor 를 축으로 aim_angle(0 = 위, + = 오른쪽)만큼.
 #   muzzle_source   = anchor + rotate(muzzle - pivot, aim_angle)   ← 발사 기하 총구(셀 좌표)
 # 배치 1 오버레이: 단총통·삼안속총·연주총통·투망총통·신기화전은 환격전 회화 원화.
-# 범위 밖인 bazooka·bowling_trap·suicide_drone 은 옛 b2v2 원근 스프라이트를 유지한다.
+# 벽력완구·질려포통·화조뢰도 고정 앵커에 맞춘 환격전 회화 원화를 쓴다.
 
 const BAND_LEFT := "left"
 const BAND_CENTER := "center"
@@ -97,22 +97,22 @@ const WEAPON_OVERLAYS := {
 		"muzzle": Vector2(15.0, 3.0),
 	},
 	"bazooka": {
-		"texture_key": "commando_weapon_b2v2_bazooka",
-		"draw_size": Vector2(24.0, 84.0),
-		"pivot": Vector2(12.0, 62.0),
-		"muzzle": Vector2(12.0, 2.0),
+		"texture_key": "commando_weapon_aim_byeokryeok_wangu",
+		"draw_size": Vector2(28.0, 50.0),
+		"pivot": Vector2(14.0, 42.0),
+		"muzzle": Vector2(14.0, 4.0),
 	},
 	"bowling_trap": {
-		"texture_key": "commando_weapon_b2v2_bowling_trap",
-		"draw_size": Vector2(24.0, 56.0),
-		"pivot": Vector2(12.0, 44.0),
-		"muzzle": Vector2(12.0, 2.0),
+		"texture_key": "commando_weapon_aim_jillyeo_potong",
+		"draw_size": Vector2(26.0, 32.0),
+		"pivot": Vector2(13.0, 28.0),
+		"muzzle": Vector2(13.0, 4.0),
 	},
 	"suicide_drone": {
-		"texture_key": "commando_weapon_b2v2_suicide_drone",
-		"draw_size": Vector2(48.0, 48.0),
-		"pivot": Vector2(24.0, 44.0),
-		"muzzle": Vector2(24.0, 2.0),
+		"texture_key": "commando_weapon_aim_hwajo_roe",
+		"draw_size": Vector2(44.0, 40.0),
+		"pivot": Vector2(22.0, 36.0),
+		"muzzle": Vector2(22.0, 3.0),
 	},
 }
 

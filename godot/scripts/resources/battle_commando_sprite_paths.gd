@@ -35,6 +35,9 @@ const COMMANDO_WEAPON_AIM_SAMAN_SOKCHONG_PATH := "res://assets/sprites/character
 const COMMANDO_WEAPON_AIM_YEONJU_CHONGTONG_PATH := "res://assets/sprites/characters/commando/weapons_hwangyeok/commando_weapon_aim_yeonju_chongtong_v1.png"
 const COMMANDO_WEAPON_AIM_TUMANG_CHONGTONG_PATH := "res://assets/sprites/characters/commando/weapons_hwangyeok/commando_weapon_aim_tumang_chongtong_v1.png"
 const COMMANDO_WEAPON_AIM_SINGI_HWAJEON_PATH := "res://assets/sprites/characters/commando/weapons_hwangyeok/commando_weapon_aim_singi_hwajeon_v1.png"
+const COMMANDO_WEAPON_AIM_BYEOKRYEOK_WANGU_PATH := "res://assets/sprites/characters/commando/weapons_hwangyeok/commando_weapon_aim_byeokryeok_wangu_v1.png"
+const COMMANDO_WEAPON_AIM_JILLYEO_POTONG_PATH := "res://assets/sprites/characters/commando/weapons_hwangyeok/commando_weapon_aim_jillyeo_potong_v1.png"
+const COMMANDO_WEAPON_AIM_HWAJO_ROE_PATH := "res://assets/sprites/characters/commando/weapons_hwangyeok/commando_weapon_aim_hwajo_roe_v1.png"
 
 # 트윈스틱 조준 무기 오버레이 등록부: 텍스처 키 -> 경로. 로더(battle_resources)가 이 사전을
 # 그대로 돌며 스펙을 만들고, `commando_aim_anchor_table.WEAPON_OVERLAYS` 의 `texture_key` 가
@@ -48,6 +51,9 @@ const COMMANDO_WEAPON_AIM_OVERLAY_PATHS := {
 	"commando_weapon_aim_yeonju_chongtong": COMMANDO_WEAPON_AIM_YEONJU_CHONGTONG_PATH,
 	"commando_weapon_aim_tumang_chongtong": COMMANDO_WEAPON_AIM_TUMANG_CHONGTONG_PATH,
 	"commando_weapon_aim_singi_hwajeon": COMMANDO_WEAPON_AIM_SINGI_HWAJEON_PATH,
+	"commando_weapon_aim_byeokryeok_wangu": COMMANDO_WEAPON_AIM_BYEOKRYEOK_WANGU_PATH,
+	"commando_weapon_aim_jillyeo_potong": COMMANDO_WEAPON_AIM_JILLYEO_POTONG_PATH,
+	"commando_weapon_aim_hwajo_roe": COMMANDO_WEAPON_AIM_HWAJO_ROE_PATH,
 }
 
 # Commando weapon-action sheets are 4x2 grids. They appear only during the

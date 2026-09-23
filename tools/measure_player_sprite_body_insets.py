@@ -116,6 +116,9 @@ EXPECTED_SKIPS = {
     "assets/sprites/characters/commando/weapons_hwangyeok/commando_weapon_aim_yeonju_chongtong_v1.png": "weapon prop overlay",
     "assets/sprites/characters/commando/weapons_hwangyeok/commando_weapon_aim_tumang_chongtong_v1.png": "weapon prop overlay",
     "assets/sprites/characters/commando/weapons_hwangyeok/commando_weapon_aim_singi_hwajeon_v1.png": "weapon prop overlay",
+    "assets/sprites/characters/commando/weapons_hwangyeok/commando_weapon_aim_byeokryeok_wangu_v1.png": "weapon prop overlay",
+    "assets/sprites/characters/commando/weapons_hwangyeok/commando_weapon_aim_jillyeo_potong_v1.png": "weapon prop overlay",
+    "assets/sprites/characters/commando/weapons_hwangyeok/commando_weapon_aim_hwajo_roe_v1.png": "weapon prop overlay",
     # Optimus is still a placeholder character -- these paths are reserved and
     # the art does not exist yet. Delete the entry when the sheet lands.
     "assets/sprites/characters/optimus/optimus_attack_left_sheet.png": "reserved path, art not authored",
