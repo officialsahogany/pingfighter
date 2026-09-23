@@ -569,7 +569,14 @@ func _init() -> void:
 
 	var back_count_before := registry.audio.ui_back_count
 	_expect(_press(input, owner, KEY_ESCAPE), "ESC should close the active pause menu")
-	_expect(not registry.pause_menu.is_active(), "pause menu should close on second ESC")
+	# 재개 닫힘은 접힘을 거친다(ModalTimelineFold, 화면 전환 연출 조사 2026-09-23): 접히는 동안 메뉴는
+	# 활성으로 남아 전투가 멈춘 채이고 입력은 버린다. 접힘이 끝난 update 에서 실제로 닫힌다.
+	_expect(registry.pause_menu.is_active() and registry.pause_menu.is_closing(), "resume ESC should fold the menu before closing (battle stays paused)")
+	_expect(_press(input, owner, KEY_ENTER), "input during the resume fold should be consumed")
+	_expect(registry.pause_menu.is_closing(), "input during the fold must not re-activate a menu entry")
+	for _frame in range(8):
+		registry.pause_menu.update(0.05)
+	_expect(not registry.pause_menu.is_active(), "pause menu should close once the resume fold finishes")
 	_expect(registry.audio.ui_back_count == back_count_before + 1, "closing the main pause menu should play one UI back sound")
 
 	_expect(_press(input, owner, KEY_ESCAPE), "ESC should reopen pause menu for button flow")
@@ -667,6 +674,9 @@ func _init() -> void:
 	var mouse_confirm_panel: Rect2 = mouse_confirm_overlay._get_main_panel_rect(view_size)
 	confirm_count_before = registry.audio.ui_confirm_count
 	_expect(_left_click_overlay(mouse_confirm_overlay, owner, mouse_confirm_overlay._get_button_rect(mouse_confirm_panel, 0, mouse_confirm_overlay._get_main_entries().size()).get_center()), "main menu left click should be handled")
+	_expect(mouse_confirm_overlay.is_closing(), "main menu left click should activate continue and start the resume fold")
+	for _frame in range(8):
+		mouse_confirm_overlay.update(0.05)
 	_expect(not mouse_confirm_overlay.is_active(), "main menu left click should activate and close the continue entry")
 	_expect(registry.audio.ui_confirm_count == confirm_count_before + 1, "main menu left click should play one UI confirm sound")
 
@@ -674,6 +684,9 @@ func _init() -> void:
 	mouse_back_overlay.open()
 	back_count_before = registry.audio.ui_back_count
 	_expect(_right_click_overlay(mouse_back_overlay, owner, Vector2.ZERO), "main menu right click should be handled")
+	_expect(mouse_back_overlay.is_closing(), "main menu right click should start the resume fold")
+	for _frame in range(8):
+		mouse_back_overlay.update(0.05)
 	_expect(not mouse_back_overlay.is_active(), "main menu right click should close the pause menu")
 	_expect(registry.audio.ui_back_count == back_count_before + 1, "main menu right click should play one UI back sound")
 

@@ -248,6 +248,24 @@ func close() -> void:
 	_reset_hover_tracking()
 
 
+# 재개(ESC·계속하기) 전용 닫힘(화면 전환 연출 조사 2026-09-23 §5-1).
+# 전에는 확정 프레임에 판이 칼로 자르듯 사라졌다. 여는 타임라인(배경·크롬·선택바·글자·항목 순차)을
+# 남은 구간 제곱으로 되감아 접은 뒤 닫는다(ModalTimelineFold). 접히는 동안 is_active() 는 참이라
+# 전투는 멈춘 채로 있고, 끝난 프레임에 update() 가 실제 close() 를 부른다.
+# 메인 메뉴 나가기·캐릭터 정보 전환·장면 정리는 즉시 close() 를 그대로 쓴다.
+func close_animated() -> void:
+	if not active:
+		return
+	if _session_state.is_closing():
+		return
+	if options_open or options_only or not _session_state.begin_close_fold(_get_main_open_settle_seconds()):
+		close()
+
+
+func is_closing() -> bool:
+	return active and _session_state.is_closing()
+
+
 func clear_runtime_state() -> void:
 	close()
 	_main_renderer.clear_assets()
@@ -271,11 +289,16 @@ func update(delta: float) -> void:
 	if not _session_state.advance(delta, 1.0 / maxf(MAIN_DIAL_ROTATIONS_PER_SECOND, 0.001)):
 		return
 	_selection_feedback_state.advance(delta)
+	if _session_state.consume_close_fold_finished():
+		close()
 
 
 func handle_input(event: InputEvent, owner: Object, registry: Object, view_size: Vector2) -> Dictionary:
 	if not active:
 		return {"handled": false}
+	# 접히는 0.2초 동안의 입력은 버린다(재개 확정 뒤 다시 선택·클릭되지 않게).
+	if _session_state.is_closing():
+		return {"handled": true}
 	if event is InputEventKey:
 		return _handle_key_input(event as InputEventKey, owner, registry)
 	if GamepadInput.is_gamepad_event(event):
@@ -378,7 +401,7 @@ func _execute_input_command(command: Dictionary, owner: Object, registry: Object
 	match command_name:
 		PauseMenuInputCommandRouter.COMMAND_CLOSE_MAIN:
 			_play_ui_back(registry)
-			close()
+			close_animated()
 			return {"handled": true, "action": MENU_CONTINUE}
 		PauseMenuInputCommandRouter.COMMAND_MOVE_MAIN:
 			_move_selection(direction, registry)
@@ -598,7 +621,7 @@ func _activate_selected(owner: Object, registry: Object) -> Dictionary:
 func _activate_entry(action: String, _owner: Object, _registry: Object) -> Dictionary:
 	match action:
 		MENU_CONTINUE:
-			close()
+			close_animated()
 			return {"handled": true, "action": MENU_CONTINUE}
 		MENU_CHARACTER_INFO:
 			close()
@@ -1285,8 +1308,20 @@ func _get_main_open_entry_ratio(index: int) -> float:
 	return PauseMenuMainRenderer.get_main_open_entry_ratio(animation_time, index)
 
 
+# 페이지 전환 앵커 기준(pause_menu_session_state.page_anchor_time). 공유 animation_time 을 쓰면 전투
+# 경로에서 본판을 거쳐 설정에 들어올 때 이미 0.18초를 넘어 있어 grow·슬라이드가 한 번도 안 보였다.
 func _get_options_open_ratio() -> float:
-	return _ease_out_cubic(_get_open_ratio(OPEN_OPTIONS_SECONDS))
+	return _ease_out_cubic(clampf(_session_state.get_page_time() / maxf(OPEN_OPTIONS_SECONDS, 0.001), 0.0, 1.0))
+
+
+# 본판 열림 타임라인이 끝나는 시각: 마지막 항목의 순차 슬라이드가 멎는 때(크롬 페이드보다 길다).
+# 닫힘 접힘은 여기서부터 되감는다(ModalTimelineFold.begin 의 settle_time).
+func _get_main_open_settle_seconds() -> float:
+	var last_index := maxi(0, _get_main_entries().size() - 1)
+	return maxf(
+		OPEN_CHROME_FADE_SECONDS,
+		OPEN_TEXT_FADE_DELAY_SECONDS + float(last_index) * OPEN_ITEM_STAGGER_SECONDS + OPEN_ITEM_STAGGER_SECONDS * 4.0
+	)
 
 
 func _begin_selection_feedback(scope: String, from_index: int, to_index: int) -> void:
