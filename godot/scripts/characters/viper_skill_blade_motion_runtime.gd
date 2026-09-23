@@ -67,13 +67,6 @@ static func _can_start_nerve_combo(runtime: Object, skill_config: Object, specia
 
 
 static func start_motion(runtime: Object, player_pos: Vector2, special_gauge: float, config: Dictionary, deps: Dictionary, dark_mode: bool, now_msec: int, trigger_cooldown: bool, pop_up_from_combo: bool, constants: Dictionary) -> Dictionary:
-	# A fresh blade handoff owns the ball-curve lane. Do not carry the previous
-	# airborne hit's bend into Dark Blade or a newly started normal blade.
-	runtime.shadow_curve_active = false
-	runtime.shadow_curve_timer = 0.0
-	runtime.shadow_curve_total = 0.0
-	runtime.shadow_curve_force = 0.0
-	runtime.shadow_curve_dir = 1
 	var skill_config: Object = runtime.visibility_query.get_viper_skill_config(deps)
 	var skill_name: String = str(constants.get("dark_blade", "dark_blade")) if dark_mode else str(constants.get("blade_rush", "blade_rush"))
 	var next_gauge: float = max(0.0, special_gauge - get_skill_cost(runtime, skill_config, deps, skill_name, constants))
@@ -199,7 +192,7 @@ static func apply_hit(runtime: Object, scene: Dictionary, context: Dictionary, d
 	var speed_cap: float = float(constants.get("dark_max_ball_speed", 50.0)) if dark_mode else float(constants.get("air_max_ball_speed", 40.0))
 	var next_vel: Vector2 = ViperSkillGeometry.blade_hit_velocity(ball_vel, impact_boost, speed_cap, runtime.visibility_query.get_runtime_skill_level(deps, "blade_amp"), dark_mode, hit_speed_scale, float(constants.get("air_hit_speed_mult", 2.1)), float(constants.get("dark_hit_speed_mult", 2.4)))
 	runtime.blade_hit_speed_cap_active = speed_cap
-	# 벽 뱅크샷(사용자 요청 2026-09-22): 검기 폭 가장자리에 맞은 공만 연환팽이 레인을 탄다 — 맞은 쪽 벽까지 포물선,
+	# 벽 뱅크샷(사용자 요청 2026-09-22): 검기 폭 가장자리에 맞은 공만 연환팽이 레인을 탄다 — 공이 가던 쪽 벽까지 포물선,
 	# 첫 벽 반사에서 가속(= 검기 타격 속도로 복귀), 보스 가드 시 타격 전 속도 복원. 중앙 타격은 무장하지 않고 기존처럼
 	# 직선으로 발사된다(사용자 요청 2026-09-22 2차). 검기탄(ricochet)은 apply_hit 을 안 탄다.
 	if runtime.get("blade_wall_bank_shot") != null:
@@ -220,10 +213,7 @@ static func apply_hit(runtime: Object, scene: Dictionary, context: Dictionary, d
 		# 검기탄(피드백28 B1)과 같은 무장 플래그를 쓰므로 소비(보스 타격 1회)·해제(플레이어 타격·라운드
 		# 리셋)·유효속도 캡 0.6배 후속은 그 레인을 그대로 탄다. 월영참(air)은 대상이 아니다.
 		runtime.arm_blade_carry_guard_slow()
-	# 벽 뱅크샷이 무장되면 바깥쪽 휨(공유 커브 레인)은 쓰지 않는다: 매 프레임 벽쪽 커브가 방향을 정하므로 회전이 겹칠 뿐이다.
 	var released_chaos: bool = runtime._release_chaos_blackhole_from_hit_result(deps, context)
-	var dwell: Object = deps.get("hud_bumper_dwell_state", null)
-	var released_hud_dwell: bool = dwell != null and dwell.has_method("release_for_boss_pierce") and bool(dwell.release_for_boss_pierce())
 	if dark_mode and allow_combo:
 		var skill_config: Object = runtime.visibility_query.get_viper_skill_config(deps)
 		var marshal_kick: String = str(constants.get("marshal_kick", "marshal_kick"))
@@ -243,16 +233,13 @@ static func apply_hit(runtime: Object, scene: Dictionary, context: Dictionary, d
 	if allow_followup:
 		_try_append_followup_from_hit(runtime, context, dark_mode, deps, constants)
 	var result: Dictionary = {"ball_vel": next_vel, "ball_impact_boost": impact_boost, "player_collision_cooldown": max(float(constants.get("player_collision_cooldown", 6.0)), float(scene.get("player_collision_cooldown", 0.0)))}
-	if released_hud_dwell:
-		# Clear only the old boss-orb hold's skip; keep this blade hit's velocity.
-		result["skip_ball_motion_step"] = false
 	if allow_gold:
 		result.merge(runtime.runtime_action_router.award_skill_gold(deps, int(constants.get("hit_gold", 30)), context), true)
 	return runtime._mark_result_released_chaos_hit(result, released_chaos)
 
 
 # 검기 벽 뱅크샷 무장(2026-09-22). 굴곡 강도는 검기 폭 안에서의 타격 위치가 정한다(사용자 요청: 중앙은 직선, 가장자리로
-# 갈수록 심한 커브). 중앙 ±deadzone 은 무장하지 않고 직선 발사. 목표 벽 = 맞은 쪽 가장자리, 발사 속도 = 검기 타격 속도 /
+# 갈수록 심한 커브). 중앙 ±deadzone 은 무장하지 않고 직선 발사. 목표 벽 = 타격 속도의 가로 방향, 발사 속도 = 검기 타격 속도 /
 # 강도별 벽 배율(첫 벽에서 검기 타격 속도로 복귀), 벽 반사 상향비 = 타격 높이(낮을수록 가파르게, 연환팽이 범위),
 # 포물선은 항상 상승→하강, 지속은 레인이 연환팽이 규칙으로 정한다. 보스 가드 복원용 타격 전 속도는 첫 타격 것만 보존(레인 규칙).
 static func _arm_wall_bank_shot(runtime: Object, ball_pos: Vector2, incoming_vel: Vector2, hit_vel: Vector2, context: Dictionary, constants: Dictionary) -> Dictionary:
@@ -338,13 +325,6 @@ static func open_dark_blade_start_window(runtime: Object, constants: Dictionary)
 
 static func reset_motion_only(runtime: Object, deps: Dictionary, _constants: Dictionary = {}) -> void:
 	runtime.audio_router.stop_blade_spin_sound(runtime, deps)
-	# The normal airborne blade owns the shared ball-curve lane. Clear it at
-	# handoff/expiry so Dark Blade cannot inherit a stale bend from the prior hit.
-	runtime.shadow_curve_active = false
-	runtime.shadow_curve_timer = 0.0
-	runtime.shadow_curve_total = 0.0
-	runtime.shadow_curve_force = 0.0
-	runtime.shadow_curve_dir = 1
 	runtime.blade_motion_active = false
 	enter_spin_phase(runtime)
 	runtime.blade_dark_mode = false

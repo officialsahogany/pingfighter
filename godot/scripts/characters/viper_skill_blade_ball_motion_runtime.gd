@@ -69,9 +69,7 @@ static func _apply_followup_projectiles(runtime: Object, fps_scale: float, scene
 			# 후속/분신 검기는 각자 중심·폭이 다르므로 이 검기 기준 타격 위치를 실어 보낸다(뱅크샷 굴곡 강도).
 			motion_context["blade_hit_center_x"] = projectile_pos.x
 			motion_context["blade_hit_half_width"] = maxf(0.0, float(projectile.get("width", constants.get("base_width", 350.0)))) * 0.5
-			# A first hit may release an owned ball. Later simultaneous hits must
-			# retain that release while replacing the last hit's velocity as before.
-			follow_result.merge(runtime._apply_blade_hit(scene, motion_context, deps, dark_mode, bool(projectile.get("allow_gold", false)), bool(projectile.get("allow_followup", false)), bool(projectile.get("allow_combo", false)), float(projectile.get("hit_speed_scale", 1.0))), true)
+			follow_result = runtime._apply_blade_hit(scene, motion_context, deps, dark_mode, bool(projectile.get("allow_gold", false)), bool(projectile.get("allow_followup", false)), bool(projectile.get("allow_combo", false)), float(projectile.get("hit_speed_scale", 1.0)))
 			projectile["fadeout"] = true
 			projectile["fadeout_frames"] = float(constants.get("fadeout_frames", 30.0))
 		if ViperSkillGeometry.blade_projectile_should_start_fadeout(projectile_pos.y, float(projectile.get("target_y", projectile_pos.y)), bool(projectile.get("fadeout", false))):

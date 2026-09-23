@@ -299,7 +299,6 @@ func _test_air_blade_activation_hit_and_dark_combo() -> void:
 	var jetpack := FakeJetpack.new()
 	var perk_state := FakePerkState.new()
 	var deps := _deps(input, skill_config, skill_state, audio, orb, feedback, jetpack, perk_state)
-	deps["viper_skill_runtime"] = runtime
 	var config := _base_config()
 	var player_pos := Vector2(302.5, 560.0)
 
