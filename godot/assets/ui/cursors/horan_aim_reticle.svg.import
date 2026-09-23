@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://hss041415aq"
+path="res://.godot/imported/horan_aim_reticle.svg-8ba8bd4f0821637170272401e4115bf9.image"
+
+[deps]
+
+source_file="res://assets/ui/cursors/horan_aim_reticle.svg"
+dest_files=["res://.godot/imported/horan_aim_reticle.svg-8ba8bd4f0821637170272401e4115bf9.image"]
+
+[params]
+

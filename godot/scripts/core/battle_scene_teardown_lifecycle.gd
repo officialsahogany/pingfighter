@@ -6,6 +6,7 @@ const BattleDetachedFxHostRegistry := preload("res://scripts/core/battle_detache
 const SkillOrbTextureNormalizer := preload("res://scripts/resources/skill_orb_texture_normalizer.gd")
 const CharacterSelectPrewarm := preload("res://scripts/ui/character_select_prewarm.gd")
 const MobileTouchControls := preload("res://scripts/core/mobile_touch_controls.gd")
+const BattleAimCursor := preload("res://scripts/core/battle_aim_cursor.gd")
 
 
 func exit_tree(owner: Node, registry: Object, cached_module_getter: Callable, callbacks: Dictionary) -> void:
@@ -52,6 +53,8 @@ func exit_tree(owner: Node, registry: Object, cached_module_getter: Callable, ca
 	var audio: Object = _get_module(cached_module_getter, "game_audio")
 	if audio != null and audio.has_method("stop_bgm"):
 		audio.stop_bgm()
+	# 호란 조준 커서는 프로세스 전역 OS 커서라 씬을 떠나도 남는다 — 선택 화면·메뉴로 새기 전에 되돌린다.
+	BattleAimCursor.release_static()
 	# 모바일 터치 컨트롤은 수동 Input.action_press와 정적 accept 채널을
 	# 유지한다 — 손가락을 누른 채 전투를 떠나면 눌림이 다음 씬으로
 	# 누출되므로 registry를 지우기 전에 해제한다. 모듈이 이미 없어도

@@ -1,6 +1,7 @@
 extends RefCounted
 
 const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+const BattleAimCursor := preload("res://scripts/core/battle_aim_cursor.gd")
 
 const BattleDriveCutinPresenter := preload("res://scripts/core/battle_drive_cutin_presenter.gd")
 const BattleGripSelectionFrameCoordinator := preload("res://scripts/core/battle_grip_selection_frame_coordinator.gd")
@@ -68,6 +69,7 @@ var _grip_selection_frame_coordinator: Object = BattleGripSelectionFrameCoordina
 var _lingpet_overlay_presenter: Object = BattleLingpetOverlayPresenter.new()
 var _lingpet_ungated_idle_coordinator: Object = BattleLingpetUngatedIdleCoordinator.new()
 var _modal_pause_state: Object = BattleModalPauseRuntimeState.new()
+var _aim_cursor: Object = BattleAimCursor.new()
 var _physics_gate_coordinator: Object = BattlePhysicsGateCoordinator.new()
 var _result_prewarm_coordinator: Object = BattleResultPrewarmFrameCoordinator.new()
 var _skill_cutin_presenter: Object = BattleSkillCutinPresenter.new()
@@ -189,6 +191,7 @@ func process_physics(
 	_perf_end(perf_logger, "physics.frame.perf_logger_lookup", total_start)
 	var online_runtime := _get_online_match_runtime(module_getter)
 	if online_runtime != null and bool(online_runtime.process_physics(delta, owner, registry, module_getter, callbacks)):
+		_aim_cursor.reconcile(owner, false)
 		_perf_end(perf_logger, "physics.frame.online_match", total_start)
 		_perf_end(perf_logger, "physics.frame.total", total_start)
 		return
@@ -201,8 +204,11 @@ func process_physics(
 		_modal_pause_state,
 		perf_logger
 	):
+		# 호란 조준 커서: 게이트 결과를 그대로 쓴다(should_block 은 부작용이 있어 다시 부르지 않는다).
+		_aim_cursor.reconcile(owner, false)
 		_perf_end(perf_logger, "physics.frame.total", total_start)
 		return
+	_aim_cursor.reconcile(owner, true)
 
 	var sample_start := _perf_begin(perf_logger)
 	var update_driver: Object = _get_module(module_getter, "battle_scene_update_driver")

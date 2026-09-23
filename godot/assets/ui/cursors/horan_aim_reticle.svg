@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+<circle cx="24" cy="24" r="14" fill="none" stroke="#1a110b" stroke-width="4.2" stroke-opacity="0.85"/>
+<circle cx="24" cy="24" r="8" fill="none" stroke="#1a110b" stroke-width="3.8" stroke-opacity="0.85"/>
+<line x1="24" y1="24" x2="24" y2="3" stroke="#1a110b" stroke-width="4.0" stroke-linecap="round" stroke-opacity="0.85"/>
+<line x1="24" y1="24" x2="24" y2="45" stroke="#1a110b" stroke-width="4.0" stroke-linecap="round" stroke-opacity="0.85"/>
+<line x1="24" y1="24" x2="3" y2="24" stroke="#1a110b" stroke-width="4.0" stroke-linecap="round" stroke-opacity="0.85"/>
+<line x1="24" y1="24" x2="45" y2="24" stroke="#1a110b" stroke-width="4.0" stroke-linecap="round" stroke-opacity="0.85"/>
+<circle cx="24" cy="24" r="3.2" fill="#1a110b" fill-opacity="0.85"/>
+<circle cx="24" cy="24" r="14" fill="none" stroke="#e0392b" stroke-width="2.0" stroke-opacity="1.0"/>
+<circle cx="24" cy="24" r="8" fill="none" stroke="#e0392b" stroke-width="1.6" stroke-opacity="1.0"/>
+<line x1="24" y1="24" x2="24" y2="3" stroke="#e0392b" stroke-width="1.8" stroke-linecap="round" stroke-opacity="1.0"/>
+<line x1="24" y1="24" x2="24" y2="45" stroke="#e0392b" stroke-width="1.8" stroke-linecap="round" stroke-opacity="1.0"/>
+<line x1="24" y1="24" x2="3" y2="24" stroke="#e0392b" stroke-width="1.8" stroke-linecap="round" stroke-opacity="1.0"/>
+<line x1="24" y1="24" x2="45" y2="24" stroke="#e0392b" stroke-width="1.8" stroke-linecap="round" stroke-opacity="1.0"/>
+<circle cx="24" cy="24" r="2.0" fill="#e0392b" fill-opacity="1.0"/>
+</svg>

@@ -291,6 +291,21 @@ character controllers, actual distance, special modes, 760 and rope recoil;
   Batch B obstacle collision and hit-feedback owners are not part of this batch.
 
 
+## Horan battle aim cursor (2026-09-23)
+
+- `core/battle_aim_cursor.gd`: sole battle owner of the process-global OS
+  cursor (`Input.set_custom_mouse_cursor`, `CURSOR_ARROW`, hotspot 24,24).
+  Shows the red reticle only for Horan (`soldier`) on pointer platforms while
+  the physics gate lets combat run; applies the OS call on change only. The
+  reticle SVG imports as `Image` so reinstalling never reads a texture back.
+- `core/battle_scene_frame_controller.gd`: reconciles it from the existing
+  `should_block` result (blocked or online = arrow); never re-queries gates.
+- `core/battle_scene_teardown_lifecycle.gd`: `release_static()` before cache
+  and registry teardown so the reticle cannot leak into menus.
+- `battle_aim_cursor_smoke.gd` (asset, truth table, change-only state machine,
+  frame-controller gate path, teardown) and
+  `horan_aim_cursor_windowed_qa.gd` (real Windows display server).
+
 ## PW-1 Stage 1 combat width (2026-09-15)
 
 - `core/battle_playfield_width_policy.gd`: sole stage-width constant, entry
