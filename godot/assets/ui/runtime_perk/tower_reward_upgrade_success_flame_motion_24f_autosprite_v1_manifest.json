@@ -1,0 +1,305 @@
+{
+  "asset_id": "tower_reward_upgrade_success_flame_motion_24f_autosprite_v1",
+  "status": "accepted_runtime",
+  "approval": {
+    "date": "2026-09-23",
+    "user_direction": "keep the approved composition, add motion (AutoSprite); warm-gold grade 0.60 kept",
+    "user_quotes": [
+      "이전의 스타일에서 좀더 애니메이션틱하게만 업그레이드 autosprite",
+      "원화 구도 유지 + 모션만 입히기",
+      "진행하자"
+    ]
+  },
+  "lane_note": "The user directed this Claude session to run AutoSprite generation, keying, import and runtime wiring for this asset (2026-09-22/23). CLAUDE.md defaults bitmap/AutoSprite import work to the Codex lane.",
+  "grid": {
+    "cols": 6,
+    "rows": 4,
+    "frame_count": 24,
+    "cell_size": [
+      644,
+      796
+    ],
+    "sheet_size": [
+      3864,
+      3184
+    ],
+    "read_order": "row_major",
+    "repeated_static_frame": false
+  },
+  "runtime_sheet": {
+    "path": "res://assets/ui/runtime_perk/tower_reward_upgrade_success_flame_motion_24f_autosprite_v1.png",
+    "sha256": "98A15DDFC4DA345DA5B20D9C560AAE257EAFA24D058595DF3E40FA388E3D9D83",
+    "md5": "e32316e5c524bd3613510ba6f423d687",
+    "bytes": 13030139
+  },
+  "derived_from": {
+    "asset_id": "tower_reward_upgrade_success_flame_3piece_runtime_imagegen_v1",
+    "runtime_sha256": "CDBAD02AFE8099DFC9937F36185521FB4A69C524150276539E774AA9A59D21F0",
+    "roles": [
+      "lower_crescent",
+      "flame_crown"
+    ],
+    "layer_order": "flame_crown over lower_crescent (host child order)",
+    "placement": {
+      "lower_crescent": "(0, +0.20 * card_h)",
+      "flame_crown": "(0, -0.08 * card_h)",
+      "piece_scale": "max(card_w * 1.28, card_h * 1.16) / 800"
+    },
+    "composite": {
+      "file": "docs/art_candidates/tower_reward_upgrade_success_flame_motion_20260923/source/composite_source_v2_magenta_1024.png",
+      "sha256": "E27BBD97B73BB0BA5312F3188C9F2ACB3CEA633673EE1324F14E408952229440",
+      "square_units": 1004,
+      "card_center_units": [
+        502,
+        475
+      ],
+      "key_colour": "#ff00ff",
+      "alpha": "single straight-alpha over per piece (verified: translucent px fit c*a with MAD 0.0018)"
+    }
+  },
+  "source_autosprite": {
+    "asset_id": "cmudqemef0006zltyowygyz9e",
+    "asset_description": "Warm painted flame on a flat magenta screen, motion source for a looping game VFX",
+    "animate_job_id": "wf_284a7668-2fd9-4b33-8277-3cbc2f4ef54e",
+    "tier": "turbo",
+    "is_looping": true,
+    "animation_prompt": "Painted flames breathe and flicker in place, tongues waver and curl, inner glow pulses. Silhouette, size, centre and composition stay identical. Flat magenta screen. Seamless loop, no camera move.",
+    "video": {
+      "file": "docs/art_candidates/tower_reward_upgrade_success_flame_motion_20260923/autosprite/animate_asset_turbo_loop_magenta_640.mp4",
+      "sha256": "606C44F09EA96B1558D461C821338C898F929552DD119FCFA418AE99E9E122E4",
+      "codec": "h264 Constrained Baseline yuv420p",
+      "size": [
+        640,
+        640
+      ],
+      "fps": 24,
+      "frames": 49
+    },
+    "remove_bg_sheet": "ignored (checklists.md 0.4c: key the raw video)",
+    "rejected_takes": [
+      {
+        "asset_id": "cmucq9ejn00066vi74dneetsg",
+        "reason": "flame ring from a text prompt: not the approved composition"
+      },
+      {
+        "asset_id": "cmucr47jo000ubal96nk5nj7l",
+        "reason": "source composite applied alpha three times (c*a^3) and drew the crescent over the crown; black-background key made dark strokes translucent"
+      },
+      {
+        "asset_id": "cmudq69xb00011z4yrps46zm0",
+        "reason": "asset description named the pieces 'crescent'/'crown'; the video drew a literal moon and crown from frame 13 (coverage 27% -> 35%)"
+      },
+      {
+        "asset_id": "cmudqemef0006zltyowygyz9e",
+        "job": "wf_9572d92b-a3fa-4502-ae44-1a7de7a07da5",
+        "reason": "photoreal fire columns rose off the frame top (coverage 27% -> 41%)"
+      }
+    ]
+  },
+  "postprocess": {
+    "script": "docs/art_candidates/tower_reward_upgrade_success_flame_motion_20260923/prep/prepare_upgrade_flame_motion_sheet.py",
+    "decode_revision": "2026-09-23: native frames re-decoded with interpolated chroma. The first sheet (B6A3B9069C55617522682E3FBD1E1606164423951F9FC4091669A5E0219C51B7) used a plain rgb24 decode that repeats 4:2:0 chroma over 2x2 blocks; the chroma-only key min(R,B)-G carried that staircase into the alpha, visible as stepped hole edges over the bright card at 2020x1246. Same take, frames, geometry and grade.",
+    "frame_pick": {
+      "native_count": 49,
+      "native_fps": 24,
+      "stride": 2,
+      "phase": 1,
+      "picked_native_indices": [
+        1,
+        3,
+        5,
+        7,
+        9,
+        11,
+        13,
+        15,
+        17,
+        19,
+        21,
+        23,
+        25,
+        27,
+        29,
+        31,
+        33,
+        35,
+        37,
+        39,
+        41,
+        43,
+        45,
+        47
+      ],
+      "decode": "ffmpeg -vsync 0 -sws_flags spline+accurate_rnd+full_chroma_int+full_chroma_inp -pix_fmt rgb24",
+      "chroma_block_signature_max": 0.0306,
+      "chroma_block_limit": 0.1
+    },
+    "key": {
+      "kind": "magenta_physical_unmix_0.4c",
+      "dom": "min(R,B)-G",
+      "bg_dom_min": 0.5882352941176471,
+      "opaque_dom": 0.0196078431372549,
+      "alpha_bias": 1.1,
+      "edge_feather_px_640": 20.0,
+      "drop_alpha_below": 0.0389,
+      "frame0_key_rgb": [
+        0.8627,
+        0.0,
+        0.8667
+      ]
+    },
+    "containment_gate": "every native frame: opaque coverage within 15% of frame 0 and <= 1% alpha mass outside the approved bbox + 24 px",
+    "colour_transfer": {
+      "kind": "reinhard_mean_std_fixed_all_frames",
+      "motion_mu": [
+        0.84254,
+        0.4949,
+        0.2378
+      ],
+      "motion_sd": [
+        0.16324,
+        0.34689,
+        0.25094
+      ],
+      "truth_mu": [
+        0.90325,
+        0.48364,
+        0.21825
+      ],
+      "truth_sd": [
+        0.15059,
+        0.35293,
+        0.27402
+      ],
+      "sd_ratio_clamped": [
+        0.9225,
+        1.0174,
+        1.092
+      ]
+    },
+    "esrgan": {
+      "exe": "tools/realesrgan/realesrgan-ncnn-vulkan.exe",
+      "model": "realesr-animevideov3",
+      "scale": 2,
+      "order": "key -> transfer -> alpha-bleed RGB -> ESRGAN RGB -> Lanczos alpha -> recombine"
+    },
+    "fixed_transform": {
+      "union_bbox_1280": [
+        220,
+        106,
+        1060,
+        1170
+      ],
+      "crop_1280": [
+        156,
+        42,
+        1124,
+        1234
+      ],
+      "scale_x": 0.6652892561983471,
+      "scale_y": 0.6677852348993288,
+      "per_cell_recentring": false,
+      "resize": "premultiplied_lanczos_then_unpremultiply"
+    },
+    "edge_feather": {
+      "curve": "smootherstep",
+      "px_at_640": 20,
+      "relative_to": "crop window (approved bbox + 32 px at 640)"
+    }
+  },
+  "card_space": {
+    "card_center_in_cell": [
+      322.0,
+      376.349
+    ],
+    "units_per_cell_px": [
+      1.178998,
+      1.174592
+    ],
+    "unit": "approved 3-piece atlas pixel (800-px cell units)"
+  },
+  "timing": {
+    "fps": 24,
+    "frame_count": 24,
+    "loop": true,
+    "playback_speed_vs_native": 2.0,
+    "clock": "tower_reward_pick_state upgrade_success model 'elapsed' (physics ticks, restarts per presentation)",
+    "frame_formula": "posmod(floori(elapsed * 24 + 1e-4), 24)",
+    "effective_fps": 24,
+    "effective_fps_contract": ">= 22, no frame blending (sprite-generation checklists effective-fps contract)"
+  },
+  "qa": {
+    "alpha_threshold": 0,
+    "edge_alpha_max": 0,
+    "edge_touch_frames": [],
+    "corner_alpha_max": 0,
+    "min_cell_margin_px": 5,
+    "unique_frame_hashes": 24,
+    "bbox_center_drift_px": [
+      33.0,
+      22.5
+    ],
+    "hard_bbox_perimeter_pct": {
+      "mean": 0.0,
+      "max": 0.0
+    },
+    "adjacent_step_mean": 0.01107,
+    "adjacent_step_max": 0.02456,
+    "loop_closure_mean_abs_diff": 0.01343,
+    "loop_closure_over_mean_step": 1.213,
+    "loop_closure_over_max_step": 0.547,
+    "gates_frame0_vs_truth": {
+      "alpha_ratio_0.02_0.30": 1.0333,
+      "alpha_ratio_0.30_0.60": 1.058,
+      "alpha_ratio_0.60_0.90": 1.0645,
+      "dark_opaque_translucent_pct": 0.011,
+      "rim_graded_value_ratio": 0.918,
+      "small_holes_motion": 5,
+      "small_holes_truth": 7,
+      "frame0_body_mean_diff_255_info": [
+        -5.19,
+        -7.27,
+        -1.05
+      ],
+      "iou_alpha_0_5": 0.9755,
+      "on_hanji_mean_err": 0.0465,
+      "failed": []
+    }
+  },
+  "runtime_contract": {
+    "prewarm_owner": "res://scripts/hud/tower_reward_upgrade_success_fx_host.gd::prewarm_assets",
+    "boot_prewarm_owner": "res://scripts/hud/runtime_perk_overlay_renderer.gd::_prewarm_tower_reward_upgrade_flame_textures",
+    "draw_owner": "res://scripts/hud/tower_reward_upgrade_success_fx_host.gd::sync_effect",
+    "phase_roles": {
+      "ignition": [
+        "motion_flame"
+      ],
+      "wreath": [
+        "motion_flame"
+      ],
+      "burst": [
+        "motion_flame",
+        "circular_impact"
+      ]
+    },
+    "blend": "canvas_item_mix_over_card_with_upgrade_flame_shader",
+    "shader_inputs": {
+      "flicker_floor": 1.0,
+      "region_uv_size": "(1/6, 1/4)",
+      "region_uv_min": "(column/6, row/4) per frame",
+      "rise_reveal": "smoothstep(0, 0.25, progress) during ignition"
+    },
+    "lod_policy": "frames advance under static_hud_lod and high_refresh_lod",
+    "fallback": "sheet unavailable: static lower_crescent/flame_crown roles; atlas unavailable: procedural wreath",
+    "map_preview": "hidden without reset while the read-only map preview covers the board"
+  },
+  "import_policy": {
+    "compress_mode": 2,
+    "compress_high_quality": true,
+    "fix_alpha_border": true,
+    "mipmaps_generate": false,
+    "size_limit": 0,
+    "load_route": "ProjectResourceLoader.load_imported_texture",
+    "vram_bytes_bptc": 12302976
+  }
+}

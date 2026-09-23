@@ -1,0 +1,38 @@
+{
+  "accepted": {
+    "asset_id": "cmudqemef0006zltyowygyz9e",
+    "asset_name": "Hwangyeokjeon Upgrade Flame Magenta Motion Source v3",
+    "asset_description": "Warm painted flame on a flat magenta screen, motion source for a looping game VFX",
+    "animate_job_id": "wf_284a7668-2fd9-4b33-8277-3cbc2f4ef54e",
+    "tier": "turbo",
+    "is_looping": true,
+    "animation_prompt": "Painted flames breathe and flicker in place, tongues waver and curl, inner glow pulses. Silhouette, size, centre and composition stay identical. Flat magenta screen. Seamless loop, no camera move.",
+    "video_sha256": "606C44F09EA96B1558D461C821338C898F929552DD119FCFA418AE99E9E122E4"
+  },
+  "rejected": [
+    {
+      "asset_id": "cmucq9ejn00066vi74dneetsg",
+      "job": "wf_681441ed-9c73-44bb-9d44-1c1969b87952",
+      "reason": "text-prompt flame ring, not the approved composition"
+    },
+    {
+      "asset_id": "cmucr47jo000ubal96nk5nj7l",
+      "job": "wf_9f464b41-b089-4e16-b998-ef7cfd346689",
+      "reason": "composite stored colour*alpha^3 and put the crescent over the crown; black-background key made dark strokes translucent"
+    },
+    {
+      "asset_id": "cmudq69xb00011z4yrps46zm0",
+      "job": "wf_e297e8db-3bcd-49cc-aa10-3935a9b726e7",
+      "reason": "description named 'crescent'/'crown'; the video drew a literal moon and crown from frame 13"
+    },
+    {
+      "asset_id": "cmudqemef0006zltyowygyz9e",
+      "job": "wf_9572d92b-a3fa-4502-ae44-1a7de7a07da5",
+      "reason": "photoreal fire columns rose off the frame top (coverage 27% -> 41%)"
+    }
+  ],
+  "credits_used": {
+    "previews_turbo": 3,
+    "animate_turbo": 25
+  }
+}

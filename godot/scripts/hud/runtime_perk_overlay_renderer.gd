@@ -216,16 +216,17 @@ const PREWARM_ASSETS_STEP_TRADITIONAL_ORNAMENT := 0
 const PREWARM_ASSETS_STEP_TRADITIONAL_PAPER := 1
 const PREWARM_ASSETS_STEP_TOWER_REWARD_UPGRADE_CHROME := 2
 const PREWARM_ASSETS_STEP_TOWER_REWARD_CURRENT_STAMP := 3
-const PREWARM_ASSETS_STEP_UNLOCK_PANEL := 4
-const PREWARM_ASSETS_STEP_MYTHIC_LIGHTBURST := 5
-const PREWARM_ASSETS_STEP_MYTHIC_SMOKE := 6
-const PREWARM_ASSETS_STEP_ANGEL_BLESSING := 7
-const PREWARM_ASSETS_STEP_MYSTIC_DICE := 8
-const PREWARM_ASSETS_STEP_FUSION_OVERLAY := 9
-const PREWARM_ASSETS_STEP_UNIFIED_BUTTONS := 10
-const PREWARM_ASSETS_STEP_FUSION_COLD_BOOT := 11
-const PREWARM_ASSETS_STEP_TEXT_CACHE := 12
-const PREWARM_ASSETS_STEP_DONE := 13
+const PREWARM_ASSETS_STEP_TOWER_REWARD_UPGRADE_FLAME := 4
+const PREWARM_ASSETS_STEP_UNLOCK_PANEL := 5
+const PREWARM_ASSETS_STEP_MYTHIC_LIGHTBURST := 6
+const PREWARM_ASSETS_STEP_MYTHIC_SMOKE := 7
+const PREWARM_ASSETS_STEP_ANGEL_BLESSING := 8
+const PREWARM_ASSETS_STEP_MYSTIC_DICE := 9
+const PREWARM_ASSETS_STEP_FUSION_OVERLAY := 10
+const PREWARM_ASSETS_STEP_UNIFIED_BUTTONS := 11
+const PREWARM_ASSETS_STEP_FUSION_COLD_BOOT := 12
+const PREWARM_ASSETS_STEP_TEXT_CACHE := 13
+const PREWARM_ASSETS_STEP_DONE := 14
 const TITLE_TEXT = TitlePresentation.TITLE_TEXT
 const UNLOCK_SHOWCASE_PANEL_TEXTURE_PATH := "res://assets/sprites/hud/runtime_perk_unlock_showcase_panel_imagegen_v1.png"
 const UNLOCK_SHOWCASE_PANEL_ASPECT = UnlockPresentation.UNLOCK_SHOWCASE_PANEL_ASPECT
@@ -761,6 +762,9 @@ func prewarm_assets_step() -> bool:
 				"texture",
 				null
 			) as Texture2D
+		PREWARM_ASSETS_STEP_TOWER_REWARD_UPGRADE_FLAME:
+			if not _prewarm_tower_reward_upgrade_flame_textures():
+				return false
 		PREWARM_ASSETS_STEP_UNLOCK_PANEL:
 			var panel_result := ProjectResourceLoader.prewarm_texture_threaded_step(UNLOCK_SHOWCASE_PANEL_TEXTURE_PATH)
 			if not bool(panel_result.get("done", false)):
@@ -804,6 +808,25 @@ func prewarm_assets_step() -> bool:
 	return false
 
 
+# The upgrade-success host loads its flame textures synchronously when the reward
+# board opens (GRT-003). Warm both here, one threaded request at a time, and seed
+# the loader cache that the host's load_imported_texture reads first.
+func _prewarm_tower_reward_upgrade_flame_textures() -> bool:
+	for path: String in [
+		TowerRewardUpgradeSuccessFxHost.FLAME_ATLAS_PATH,
+		TowerRewardUpgradeSuccessFxHost.MOTION_SHEET_PATH,
+	]:
+		if ProjectResourceLoader.get_cached_texture(path) != null:
+			continue
+		var result := ProjectResourceLoader.prewarm_texture_threaded_step(path)
+		if not bool(result.get("done", false)):
+			return false
+		var texture := result.get("texture", null) as Texture2D
+		if texture != null:
+			ProjectResourceLoader.store_texture(path, texture)
+	return true
+
+
 func get_prewarm_assets_debug_label() -> String:
 	if not _unlock_swap_chrome.is_prewarmed():
 		return "unlock_swap_chrome"
@@ -812,6 +835,7 @@ func get_prewarm_assets_debug_label() -> String:
 		PREWARM_ASSETS_STEP_TRADITIONAL_PAPER: "traditional_paper",
 		PREWARM_ASSETS_STEP_TOWER_REWARD_UPGRADE_CHROME: "tower_reward_upgrade_chrome",
 		PREWARM_ASSETS_STEP_TOWER_REWARD_CURRENT_STAMP: "tower_reward_current_stamp",
+		PREWARM_ASSETS_STEP_TOWER_REWARD_UPGRADE_FLAME: "tower_reward_upgrade_flame",
 		PREWARM_ASSETS_STEP_UNLOCK_PANEL: "unlock_panel",
 		PREWARM_ASSETS_STEP_MYTHIC_LIGHTBURST: "mythic_lightburst",
 		PREWARM_ASSETS_STEP_MYTHIC_SMOKE: "mythic_smoke",

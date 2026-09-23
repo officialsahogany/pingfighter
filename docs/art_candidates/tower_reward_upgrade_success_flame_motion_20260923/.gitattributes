@@ -1,0 +1,5 @@
+# Keep generated binary evidence out of Git blobs and preserve hash receipts.
+*.png filter=lfs diff=lfs merge=lfs -text
+*.mp4 filter=lfs diff=lfs merge=lfs -text
+*.json -text whitespace=trailing-space,space-before-tab,cr-at-eol
+*.txt -text whitespace=trailing-space,space-before-tab,cr-at-eol

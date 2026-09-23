@@ -19,11 +19,38 @@ const EXPECTED_SOURCE_SHA256 := (
 const EXPECTED_RUNTIME_SHA256 := (
 	"CDBAD02AFE8099DFC9937F36185521FB4A69C524150276539E774AA9A59D21F0"
 )
+# Roles per cut while the AutoSprite flipbook is promoted (the shipped route).
 const EXPECTED_ROLES_BY_CUT := {
+	"ignition": ["motion_flame"],
+	"wreath": ["motion_flame"],
+	"burst": ["motion_flame", "circular_impact"],
+}
+# What the 3-piece atlas still supplies on that route, and its full static map
+# when the flipbook is unavailable.
+const EXPECTED_ATLAS_SUPPLIED_ROLES := {
+	"burst": ["circular_impact"],
+}
+const EXPECTED_ATLAS_FALLBACK_ROLES := {
 	"ignition": ["lower_crescent"],
 	"wreath": ["lower_crescent", "flame_crown"],
 	"burst": ["flame_crown", "circular_impact"],
 }
+const UpgradeFlameHost := preload("res://scripts/hud/tower_reward_upgrade_success_fx_host.gd")
+const TowerRewardPickState := preload("res://scripts/tower_ascent/tower_reward_pick_state.gd")
+const MOTION_SHEET_PATH := "res://assets/ui/runtime_perk/tower_reward_upgrade_success_flame_motion_24f_autosprite_v1.png"
+const MOTION_MANIFEST_PATH := (
+	"res://assets/ui/runtime_perk/"
+	+ "tower_reward_upgrade_success_flame_motion_24f_autosprite_v1_manifest.json"
+)
+const EXPECTED_MOTION_SHA256 := (
+	"98A15DDFC4DA345DA5B20D9C560AAE257EAFA24D058595DF3E40FA388E3D9D83"
+)
+const EXPECTED_MOTION_SHEET_SIZE := Vector2i(3864, 3184)
+const EXPECTED_MOTION_GRID := Vector2i(6, 4)
+const EXPECTED_MOTION_CELL_SIZE := Vector2i(644, 796)
+const EXPECTED_MOTION_FRAME_COUNT := 24
+const MOTION_PIECE_NODE_NAME := "MotionFlamePiece"
+const IMPACT_PIECE_NODE_NAME := "CircularImpactPiece"
 const FLAME_SHADER_PATH := (
 	"res://shaders/tower_reward_upgrade_success_flame.gdshader"
 )
@@ -56,12 +83,14 @@ func _run() -> void:
 		_test_exact_duration_and_no_retrigger(fixture)
 		await _test_skip_through_production_input(fixture)
 		_test_card_safe_blend_contract(fixture)
+		_verify_motion_host_nodes(fixture)
 	fixture.dispose()
+	await _test_static_fallback_without_motion(viewport)
 	viewport.queue_free()
 	Engine.max_fps = old_max_fps
 	await process_frame
 	if _failures.is_empty():
-		print("feedback13_v4_bitmap_seal: frames=3 grid=3x1 source=approved_imagegen_v1")
+		print("feedback13_v4_bitmap_seal: frames=3 grid=3x1 source=approved_imagegen_v1 motion=6x4x24")
 		print("feedback13_v4_upgrade_success_flame_smoke: ok")
 		quit(0)
 		return
@@ -138,7 +167,16 @@ func _test_three_cut_production_seal(fixture: Object) -> void:
 		_judgment_snapshot(fixture) == judgment_before,
 		"ignition rendering must not mutate the production upgrade judgment"
 	)
-	fixture.reward_state.update(0.51)
+	_expect_motion_state(fixture, 0, 0.0, "ignition start")
+	fixture.reward_state.update(0.25)
+	fixture.owner.queue_redraw()
+	await process_frame
+	await process_frame
+	_expect(
+		is_equal_approx(float(_motion_status(fixture).get("motion_rise_reveal", -1.0)), 0.5),
+		"the rise reveal must be half way through the ignition cut at 0.25 s"
+	)
+	fixture.reward_state.update(0.26)
 	var wreath_success := _success_model(fixture)
 	_expect(
 		str(wreath_success.get("cut", "")) == "wreath"
@@ -156,7 +194,16 @@ func _test_three_cut_production_seal(fixture: Object) -> void:
 		_judgment_snapshot(fixture) == judgment_before,
 		"wreath rendering must not mutate the production upgrade judgment"
 	)
-	fixture.reward_state.update(0.94)
+	_expect_motion_state(fixture, 12, 1.0, "wreath at 0.51 s")
+	# Reduced LOD is the default path for most players: frames must keep stepping.
+	Engine.max_fps = 48
+	fixture.reward_state.update(0.47)
+	await _draw_and_expect_lod(fixture, "wreath", "fps_cap")
+	_expect_motion_state(fixture, 23, 1.0, "last frame at 0.98 s under static LOD")
+	fixture.reward_state.update(0.04)
+	await _draw_and_expect_lod(fixture, "wreath", "fps_cap")
+	_expect_motion_state(fixture, 0, 1.0, "loop wrap at 1.02 s under static LOD")
+	fixture.reward_state.update(0.43)
 	var burst_success := _success_model(fixture)
 	_expect(
 		str(burst_success.get("cut", "")) == "burst"
@@ -182,8 +229,9 @@ func _test_three_cut_production_seal(fixture: Object) -> void:
 	)
 	_expect(
 		status.get("visible_piece_roles", []) == EXPECTED_ROLES_BY_CUT["burst"],
-		"burst cut must use only the approved crown and circular-impact layers"
+		"burst cut must keep the flipbook under the approved circular impact"
 	)
+	_expect_motion_state(fixture, 10, 1.0, "burst at 1.45 s")
 	var route_status: Dictionary = fixture.get_production_route_status()
 	_expect(
 		int(route_status.get("battle_scene_draw_count", 0)) >= 3
@@ -225,6 +273,10 @@ func _test_skip_through_production_input(fixture: Object) -> void:
 		and bool(_success_model(fixture).get("active", false)),
 		"a later non-overlapping production upgrade must start a fresh presentation"
 	)
+	fixture.owner.queue_redraw()
+	await process_frame
+	await process_frame
+	_expect_motion_state(fixture, 0, 0.0, "a fresh presentation after the previous one reached frame 10")
 	fixture.route_key(KEY_SPACE)
 	_expect(
 		_success_model(fixture).is_empty()
@@ -425,6 +477,7 @@ func _verify_approved_asset_contract(status: Dictionary) -> void:
 		_verify_flame_manifest(status),
 		"flame manifest must pin approval provenance, geometry, runtime ownership, and import policy"
 	)
+	_verify_motion_sheet_contract(status)
 
 
 func _verify_runtime_atlas_alpha_contract(atlas_image: Image) -> bool:
@@ -569,12 +622,8 @@ func _verify_flame_manifest(status: Dictionary) -> bool:
 		and str(isolation.get("pixel_transfer", ""))
 		== "lossless_rgba_crop_and_copy_without_resampling"
 		and phase_roles_value is Dictionary
-		and (phase_roles_value as Dictionary).get("ignition", [])
-		== EXPECTED_ROLES_BY_CUT["ignition"]
-		and (phase_roles_value as Dictionary).get("wreath", [])
-		== EXPECTED_ROLES_BY_CUT["wreath"]
-		and (phase_roles_value as Dictionary).get("burst", [])
-		== EXPECTED_ROLES_BY_CUT["burst"]
+		and (phase_roles_value as Dictionary) == EXPECTED_ATLAS_SUPPLIED_ROLES
+		and runtime.get("fallback_phase_roles", {}) == EXPECTED_ATLAS_FALLBACK_ROLES
 		and str(runtime.get("prewarm_owner", ""))
 		== "res://scripts/hud/tower_reward_upgrade_success_fx_host.gd::prewarm_assets"
 		and str(runtime.get("draw_owner", ""))
@@ -590,6 +639,295 @@ func _verify_flame_manifest(status: Dictionary) -> bool:
 		and str(import_policy.get("load_route", ""))
 		== "ProjectResourceLoader.load_imported_texture"
 	)
+
+
+class NoMotionHost:
+	extends "res://scripts/hud/tower_reward_upgrade_success_fx_host.gd"
+
+	func _is_motion_route_ready() -> bool:
+		return false
+
+
+func _motion_status(fixture: Object) -> Dictionary:
+	return fixture.renderer_proxy.get_tower_reward_upgrade_success_fx_status()
+
+
+func _motion_host(fixture: Object) -> Node2D:
+	var host_value: Variant = fixture.renderer_proxy.renderer.get(
+		"_tower_reward_upgrade_success_fx_host"
+	)
+	return host_value as Node2D if host_value is Node2D else null
+
+
+func _expect_motion_state(
+	fixture: Object,
+	expected_frame: int,
+	expected_rise: float,
+	label: String
+) -> void:
+	var status := _motion_status(fixture)
+	var success := _success_model(fixture)
+	var elapsed := float(success.get("elapsed", -1.0))
+	_expect(
+		UpgradeFlameHost.motion_frame_for_elapsed(elapsed) == expected_frame,
+		"%s: the host frame formula must map %.4f s to frame %d" % [label, elapsed, expected_frame]
+	)
+	_expect(
+		int(status.get("motion_frame_index", -1)) == expected_frame
+		and is_equal_approx(float(status.get("motion_rise_reveal", -1.0)), expected_rise),
+		"%s: host status must publish frame %d and rise %.2f (got %s / %s)" % [
+			label,
+			expected_frame,
+			expected_rise,
+			str(status.get("motion_frame_index", -1)),
+			str(status.get("motion_rise_reveal", -1.0)),
+		]
+	)
+	# The real node, not only the status mirror, must carry the frame.
+	var host := _motion_host(fixture)
+	var piece := host.get_node_or_null(MOTION_PIECE_NODE_NAME) as Sprite2D if host != null else null
+	if piece == null:
+		_expect(false, "%s: the production host must own %s" % [label, MOTION_PIECE_NODE_NAME])
+		return
+	var material := piece.material as ShaderMaterial
+	var column := expected_frame % EXPECTED_MOTION_GRID.x
+	var row := floori(float(expected_frame) / float(EXPECTED_MOTION_GRID.x))
+	var expected_region := Vector2(
+		float(column) / float(EXPECTED_MOTION_GRID.x),
+		float(row) / float(EXPECTED_MOTION_GRID.y)
+	)
+	var region_value: Variant = (
+		material.get_shader_parameter("region_uv_min") if material != null else null
+	)
+	_expect(
+		piece.frame == expected_frame
+		and piece.visible
+		and region_value is Vector2
+		and (region_value as Vector2).is_equal_approx(expected_region)
+		and material != null
+		and is_equal_approx(float(material.get_shader_parameter("rise_reveal")), expected_rise),
+		"%s: %s must draw cell %d with its cell-local UV origin %s" % [
+			label,
+			MOTION_PIECE_NODE_NAME,
+			expected_frame,
+			str(expected_region),
+		]
+	)
+
+
+func _verify_motion_sheet_contract(status: Dictionary) -> void:
+	_expect(
+		str(status.get("motion_sheet_path", "")) == MOTION_SHEET_PATH
+		and str(status.get("motion_manifest_path", "")) == MOTION_MANIFEST_PATH
+		and bool(status.get("motion_sheet_promoted", false))
+		and str(status.get("motion_sheet_source", "")) == "autosprite_motion_v1"
+		and status.get("motion_grid", Vector2i.ZERO) == EXPECTED_MOTION_GRID
+		and int(status.get("motion_frame_count", 0)) == EXPECTED_MOTION_FRAME_COUNT,
+		"renderer status must publish the promoted AutoSprite flipbook contract"
+	)
+	var frame_seconds := float(status.get("motion_frame_seconds", 0.0))
+	_expect(
+		frame_seconds > 0.0 and 1.0 / frame_seconds >= 22.0,
+		"the flipbook must play at an effective 22+ fps (sheet smoothness contract)"
+	)
+	_expect(
+		UpgradeFlameHost.MOTION_SHEET_SIZE == EXPECTED_MOTION_SHEET_SIZE
+		and UpgradeFlameHost.MOTION_GRID == EXPECTED_MOTION_GRID
+		and UpgradeFlameHost.MOTION_CELL_SIZE == EXPECTED_MOTION_CELL_SIZE
+		and UpgradeFlameHost.MOTION_FRAME_COUNT == EXPECTED_MOTION_FRAME_COUNT
+		and UpgradeFlameHost.MOTION_CELL_SIZE * UpgradeFlameHost.MOTION_GRID
+		== UpgradeFlameHost.MOTION_SHEET_SIZE,
+		"host flipbook constants must describe an exact 6x4 grid of 644x796 cells"
+	)
+	_expect(
+		is_equal_approx(
+			UpgradeFlameHost.IGNITION_PROGRESS_END,
+			TowerRewardPickState.UPGRADE_SUCCESS_IGNITION_END_SEC
+			/ TowerRewardPickState.UPGRADE_SUCCESS_DURATION_SEC
+		),
+		"the rise reveal must span exactly the pick state's ignition cut"
+	)
+	var sheet := Image.new()
+	var load_error := sheet.load(MOTION_SHEET_PATH)
+	_expect(
+		load_error == OK
+		and sheet.get_size() == EXPECTED_MOTION_SHEET_SIZE
+		and FileAccess.get_sha256(MOTION_SHEET_PATH).to_upper() == EXPECTED_MOTION_SHA256,
+		"motion sheet bytes and size must match the accepted prep output"
+	)
+	if load_error == OK and sheet.get_size() == EXPECTED_MOTION_SHEET_SIZE:
+		_expect(
+			_motion_cell_edges_clear(sheet),
+			"every flipbook cell must keep a zero-alpha edge ring (no clipped wisps, no bleed)"
+		)
+	_expect(
+		_verify_imported_texture_contract(MOTION_SHEET_PATH),
+		"motion sheet must have a materialized alpha-safe VRAM import chain"
+	)
+	_expect(
+		_verify_motion_manifest(),
+		"motion manifest must pin provenance, grid, card-space transform, timing and runtime ownership"
+	)
+
+
+func _motion_cell_edges_clear(sheet: Image) -> bool:
+	var cell_w := EXPECTED_MOTION_CELL_SIZE.x
+	var cell_h := EXPECTED_MOTION_CELL_SIZE.y
+	for index in range(EXPECTED_MOTION_FRAME_COUNT):
+		var origin := Vector2i(
+			(index % EXPECTED_MOTION_GRID.x) * cell_w,
+			floori(float(index) / float(EXPECTED_MOTION_GRID.x)) * cell_h
+		)
+		for x in range(cell_w):
+			if sheet.get_pixel(origin.x + x, origin.y).a > 0.0:
+				return false
+			if sheet.get_pixel(origin.x + x, origin.y + cell_h - 1).a > 0.0:
+				return false
+		for y in range(1, cell_h - 1):
+			if sheet.get_pixel(origin.x, origin.y + y).a > 0.0:
+				return false
+			if sheet.get_pixel(origin.x + cell_w - 1, origin.y + y).a > 0.0:
+				return false
+	return true
+
+
+func _verify_motion_manifest() -> bool:
+	if not FileAccess.file_exists(MOTION_MANIFEST_PATH):
+		return false
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(MOTION_MANIFEST_PATH))
+	if not (parsed is Dictionary):
+		return false
+	var manifest := parsed as Dictionary
+	var grid: Dictionary = manifest.get("grid", {}) as Dictionary
+	var sheet_info: Dictionary = manifest.get("runtime_sheet", {}) as Dictionary
+	var derived: Dictionary = manifest.get("derived_from", {}) as Dictionary
+	var card_space: Dictionary = manifest.get("card_space", {}) as Dictionary
+	var timing: Dictionary = manifest.get("timing", {}) as Dictionary
+	var runtime: Dictionary = manifest.get("runtime_contract", {}) as Dictionary
+	var import_policy: Dictionary = manifest.get("import_policy", {}) as Dictionary
+	var center: Array = card_space.get("card_center_in_cell", []) as Array
+	var units: Array = card_space.get("units_per_cell_px", []) as Array
+	if center.size() != 2 or units.size() != 2:
+		return false
+	return (
+		str(manifest.get("asset_id", "")) == "tower_reward_upgrade_success_flame_motion_24f_autosprite_v1"
+		and int(grid.get("cols", 0)) == EXPECTED_MOTION_GRID.x
+		and int(grid.get("rows", 0)) == EXPECTED_MOTION_GRID.y
+		and int(grid.get("frame_count", 0)) == EXPECTED_MOTION_FRAME_COUNT
+		and grid.get("cell_size", []) == [float(EXPECTED_MOTION_CELL_SIZE.x), float(EXPECTED_MOTION_CELL_SIZE.y)]
+		and grid.get("sheet_size", []) == [float(EXPECTED_MOTION_SHEET_SIZE.x), float(EXPECTED_MOTION_SHEET_SIZE.y)]
+		and str(sheet_info.get("path", "")) == MOTION_SHEET_PATH
+		and str(sheet_info.get("sha256", "")).to_upper() == EXPECTED_MOTION_SHA256
+		and str(derived.get("runtime_sha256", "")).to_upper() == EXPECTED_RUNTIME_SHA256
+		and Vector2(float(center[0]), float(center[1])).is_equal_approx(UpgradeFlameHost.MOTION_CARD_CENTER_IN_CELL)
+		and Vector2(float(units[0]), float(units[1])).is_equal_approx(UpgradeFlameHost.MOTION_UNITS_PER_CELL_PX)
+		and is_equal_approx(float(timing.get("fps", 0.0)), UpgradeFlameHost.MOTION_FPS)
+		and bool(timing.get("loop", false))
+		and runtime.get("phase_roles", {}) == EXPECTED_ROLES_BY_CUT
+		and str(runtime.get("prewarm_owner", ""))
+		== "res://scripts/hud/tower_reward_upgrade_success_fx_host.gd::prewarm_assets"
+		and str(runtime.get("draw_owner", ""))
+		== "res://scripts/hud/tower_reward_upgrade_success_fx_host.gd::sync_effect"
+		and str(runtime.get("blend", "")).contains(EXPECTED_FLAME_BLEND)
+		and int(import_policy.get("compress_mode", -1)) == 2
+		and bool(import_policy.get("compress_high_quality", false))
+		and bool(import_policy.get("fix_alpha_border", false))
+		and not bool(import_policy.get("mipmaps_generate", true))
+		and int(import_policy.get("size_limit", -1)) == 0
+	)
+
+
+func _verify_motion_host_nodes(fixture: Object) -> void:
+	var host := _motion_host(fixture)
+	if host == null:
+		_expect(false, "production host must exist after the presentation legs")
+		return
+	var piece := host.get_node_or_null(MOTION_PIECE_NODE_NAME) as Sprite2D
+	var impact := host.get_node_or_null(IMPACT_PIECE_NODE_NAME) as Sprite2D
+	var particles := host.get_node_or_null(BURST_PARTICLE_NODE_NAME) as GPUParticles2D
+	if piece == null or impact == null or particles == null:
+		_expect(false, "host must own the flipbook, the circular impact and the ember particles")
+		return
+	var motion_material := piece.material as ShaderMaterial
+	var atlas_material := impact.material as ShaderMaterial
+	_expect(
+		piece.hframes == EXPECTED_MOTION_GRID.x
+		and piece.vframes == EXPECTED_MOTION_GRID.y
+		and motion_material != null
+		and atlas_material != null
+		and motion_material != atlas_material
+		and motion_material.shader == atlas_material.shader,
+		"the flipbook needs its own material of the same shader (cell UV must not leak onto atlas pieces)"
+	)
+	if motion_material != null and atlas_material != null:
+		var region_size: Variant = motion_material.get_shader_parameter("region_uv_size")
+		var atlas_region: Variant = atlas_material.get_shader_parameter("region_uv_size")
+		_expect(
+			is_equal_approx(float(motion_material.get_shader_parameter("flicker_floor")), 1.0)
+			and region_size is Vector2
+			and (region_size as Vector2).is_equal_approx(Vector2(1.0 / 6.0, 0.25))
+			and (atlas_region == null or (atlas_region is Vector2 and (atlas_region as Vector2).is_equal_approx(Vector2.ONE))),
+			"flipbook material must switch the band flicker off and span one cell; atlas material keeps the identity"
+		)
+	_expect(
+		piece.get_index() < impact.get_index() and impact.get_index() < particles.get_index(),
+		"draw order must stay flame, then circular impact, then embers"
+	)
+	_expect(
+		host.physics_interpolation_mode == Node.PHYSICS_INTERPOLATION_MODE_OFF,
+		"the discrete screen-space host must not interpolate between physics ticks (GRT-039)"
+	)
+
+
+func _test_static_fallback_without_motion(viewport: SubViewport) -> void:
+	# The route that ships when the flipbook cannot load (for example a missing LFS
+	# object): the approved static pieces with their original cut map, never an
+	# empty host and never a flipbook next to the procedural wreath.
+	var fixture := UpgradeFixture.new()
+	if not fixture.build(viewport, Vector2(VIEW_SIZE)):
+		_expect(false, "static-fallback fixture must start")
+		return
+	var renderer: Object = fixture.renderer_proxy.renderer
+	var original: Variant = renderer.get("_tower_reward_upgrade_success_fx_host")
+	var no_motion := NoMotionHost.new()
+	renderer.set("_tower_reward_upgrade_success_fx_host", no_motion)
+	if original is Node and is_instance_valid(original) and not (original as Node).is_inside_tree():
+		(original as Node).free()
+	_expect(
+		renderer.get("_tower_reward_upgrade_success_fx_host") == no_motion,
+		"static-fallback leg must drive the substituted host"
+	)
+	_expect(
+		fixture.open_upgrade_via_production_input(),
+		"static-fallback leg must open the upgrade modal through production input"
+	)
+	var confirm_center: Vector2 = fixture.get_action_center("confirm")
+	fixture.route_mouse_motion(confirm_center)
+	fixture.route_mouse_button(confirm_center, true)
+	fixture.route_mouse_button(confirm_center, false)
+	Engine.max_fps = 48
+	for step: Array in [["ignition", 0.0], ["wreath", 0.51], ["burst", 0.94]]:
+		var cut := str(step[0])
+		if float(step[1]) > 0.0:
+			fixture.reward_state.update(float(step[1]))
+		fixture.owner.queue_redraw()
+		await process_frame
+		await process_frame
+		var status := _motion_status(fixture)
+		_expect(
+			str(status.get("cut", "")) == cut
+			and status.get("visible_piece_roles", []) == EXPECTED_ATLAS_FALLBACK_ROLES[cut]
+			and bool(status.get("approved_flame_texture_promoted", false))
+			and not bool(status.get("motion_sheet_promoted", true))
+			and str(status.get("motion_sheet_source", "")) == "unavailable",
+			"without the flipbook the %s cut must fall back to the approved static roles" % cut
+		)
+	_expect(
+		no_motion.get_node_or_null(MOTION_PIECE_NODE_NAME) == null,
+		"the fallback route must not build a flipbook sprite"
+	)
+	fixture.dispose()
+	await process_frame
 
 
 func _success_model(fixture: Object) -> Dictionary:

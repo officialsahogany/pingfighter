@@ -45,6 +45,10 @@
     "prewarm_owner": "res://scripts/hud/tower_reward_upgrade_success_fx_host.gd::prewarm_assets",
     "draw_owner": "res://scripts/hud/tower_reward_upgrade_success_fx_host.gd::sync_effect",
     "phase_roles": {
+      "burst": ["circular_impact"]
+    },
+    "phase_roles_note": "Roles this atlas supplies while the motion sheet (tower_reward_upgrade_success_flame_motion_24f_autosprite_v1) is promoted; that manifest owns the full cut map.",
+    "fallback_phase_roles": {
       "ignition": ["lower_crescent"],
       "wreath": ["lower_crescent", "flame_crown"],
       "burst": ["flame_crown", "circular_impact"]

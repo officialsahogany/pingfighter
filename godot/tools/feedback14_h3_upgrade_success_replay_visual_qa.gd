@@ -240,9 +240,10 @@ func _capture(
 ) -> Dictionary:
 	await _draw_production_frames(fixture)
 	var status := _fx_status(fixture)
+	# The AutoSprite flipbook replaces the static crescent/crown on every cut.
 	var expected_roles: Array = {
-		"ignition": ["lower_crescent"],
-		"burst": ["flame_crown", "circular_impact"],
+		"ignition": ["motion_flame"],
+		"burst": ["motion_flame", "circular_impact"],
 	}.get(expected_cut, [])
 	_expect(
 		bool(status.get("active", false))

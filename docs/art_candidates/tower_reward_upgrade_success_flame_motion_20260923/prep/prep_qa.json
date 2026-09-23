@@ -1,0 +1,169 @@
+{
+  "source_frames": {
+    "native_count": 49,
+    "native_fps": 24,
+    "stride": 2,
+    "phase": 1,
+    "picked_native_indices": [
+      1,
+      3,
+      5,
+      7,
+      9,
+      11,
+      13,
+      15,
+      17,
+      19,
+      21,
+      23,
+      25,
+      27,
+      29,
+      31,
+      33,
+      35,
+      37,
+      39,
+      41,
+      43,
+      45,
+      47
+    ],
+    "decode": "ffmpeg -vsync 0 -sws_flags spline+accurate_rnd+full_chroma_int+full_chroma_inp -pix_fmt rgb24",
+    "chroma_block_signature_max": 0.0306,
+    "chroma_block_limit": 0.1
+  },
+  "key": {
+    "kind": "magenta_physical_unmix_0.4c",
+    "dom": "min(R,B)-G",
+    "bg_dom_min": 0.5882352941176471,
+    "opaque_dom": 0.0196078431372549,
+    "alpha_bias": 1.1,
+    "edge_feather_px_640": 20.0,
+    "drop_alpha_below": 0.0389,
+    "frame0_key_rgb": [
+      0.8627,
+      0.0,
+      0.8667
+    ]
+  },
+  "colour_transfer": {
+    "kind": "reinhard_mean_std_fixed_all_frames",
+    "motion_mu": [
+      0.84254,
+      0.4949,
+      0.2378
+    ],
+    "motion_sd": [
+      0.16324,
+      0.34689,
+      0.25094
+    ],
+    "truth_mu": [
+      0.90325,
+      0.48364,
+      0.21825
+    ],
+    "truth_sd": [
+      0.15059,
+      0.35293,
+      0.27402
+    ],
+    "sd_ratio_clamped": [
+      0.9225,
+      1.0174,
+      1.092
+    ]
+  },
+  "gates_frame0_vs_truth": {
+    "alpha_ratio_0.02_0.30": 1.0333,
+    "alpha_ratio_0.30_0.60": 1.058,
+    "alpha_ratio_0.60_0.90": 1.0645,
+    "dark_opaque_translucent_pct": 0.011,
+    "rim_graded_value_ratio": 0.918,
+    "small_holes_motion": 5,
+    "small_holes_truth": 7,
+    "frame0_body_mean_diff_255_info": [
+      -5.19,
+      -7.27,
+      -1.05
+    ],
+    "iou_alpha_0_5": 0.9755,
+    "on_hanji_mean_err": 0.0465,
+    "failed": []
+  },
+  "esrgan": {
+    "exe": "tools/realesrgan/realesrgan-ncnn-vulkan.exe",
+    "model": "realesr-animevideov3",
+    "scale": 2,
+    "order": "key -> transfer -> alpha-bleed RGB -> ESRGAN RGB -> Lanczos alpha -> recombine"
+  },
+  "fixed_transform": {
+    "union_bbox_1280": [
+      220,
+      106,
+      1060,
+      1170
+    ],
+    "crop_1280": [
+      156,
+      42,
+      1124,
+      1234
+    ],
+    "scale_x": 0.6652892561983471,
+    "scale_y": 0.6677852348993288,
+    "per_cell_recentring": false,
+    "resize": "premultiplied_lanczos_then_unpremultiply"
+  },
+  "grid": {
+    "cols": 6,
+    "rows": 4,
+    "frame_count": 24,
+    "cell_size": [
+      644,
+      796
+    ],
+    "sheet_size": [
+      3864,
+      3184
+    ],
+    "read_order": "row_major"
+  },
+  "card_space": {
+    "card_center_in_cell": [
+      322.0,
+      376.349
+    ],
+    "units_per_cell_px": [
+      1.178998,
+      1.174592
+    ],
+    "unit": "approved 3-piece atlas pixel (800-px cell units)"
+  },
+  "qa": {
+    "alpha_threshold": 0,
+    "edge_alpha_max": 0,
+    "edge_touch_frames": [],
+    "corner_alpha_max": 0,
+    "min_cell_margin_px": 5,
+    "unique_frame_hashes": 24,
+    "bbox_center_drift_px": [
+      33.0,
+      22.5
+    ],
+    "hard_bbox_perimeter_pct": {
+      "mean": 0.0,
+      "max": 0.0
+    },
+    "adjacent_step_mean": 0.01107,
+    "adjacent_step_max": 0.02456,
+    "loop_closure_mean_abs_diff": 0.01343,
+    "loop_closure_over_mean_step": 1.213,
+    "loop_closure_over_max_step": 0.547
+  },
+  "runtime_sheet_sha256": "98A15DDFC4DA345DA5B20D9C560AAE257EAFA24D058595DF3E40FA388E3D9D83",
+  "runtime_sheet_md5": "e32316e5c524bd3613510ba6f423d687",
+  "runtime_sheet_bytes": 13030139
+}
