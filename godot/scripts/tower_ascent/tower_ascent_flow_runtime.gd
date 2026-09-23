@@ -1,5 +1,9 @@
 extends "res://scripts/tower_ascent/tower_ascent_flow_map_overlay_runtime.gd"
 
+const TowerNodeArrivalCloudReveal := preload(
+	"res://scripts/tower_ascent/tower_node_arrival_cloud_reveal.gd"
+)
+
 var _new_run_asset_prewarm_jobs: Array[Dictionary] = []
 var _new_run_asset_prewarm_index := 0
 var _new_run_asset_prewarm_key: Array = []
@@ -528,9 +532,32 @@ func draw_fullscreen_fade(canvas: CanvasItem, fallback_rect: Rect2 = Rect2()) ->
 		rect = canvas.get_viewport_rect()
 	if rect.size.x <= 0.0 or rect.size.y <= 0.0:
 		return
+	if _draw_node_arrival_cloud_reveal(canvas, rect):
+		return
 	var alpha := get_fullscreen_fade_alpha()
 	if alpha > 0.0:
 		canvas.draw_rect(rect, Color(0.0, 0.0, 0.0, alpha), true)
+
+
+# 노드 도착 구름 걷힘(화면 전환 연출 조사 2026-09-23 §5-1). 도착 가림만 대신 그린다: 지도 오버레이
+# 개폐 페이드와 지도 전환 암전은 종전 검은 막 그대로다. 지도 구름 비트맵이 프리웜돼 있지 않으면
+# false 를 돌려 종전 검은 막 페이드가 그린다.
+func _draw_node_arrival_cloud_reveal(canvas: CanvasItem, rect: Rect2) -> bool:
+	if _map_overlay_closing or get_phase_name() != "NODE_MODAL":
+		return false
+	var elapsed := float(_transition_fade_state.get_node_arrival_elapsed_sec())
+	if not TowerNodeArrivalCloudReveal.is_running(elapsed):
+		return false
+	if not _transition_fade_state.has_captured_node_arrival_textures():
+		_transition_fade_state.capture_node_arrival_textures(
+			TowerNodeArrivalCloudReveal.resolve_textures(self)
+		)
+	return TowerNodeArrivalCloudReveal.draw(
+		canvas,
+		rect,
+		elapsed,
+		_transition_fade_state.get_node_arrival_textures()
+	)
 
 
 func get_header_subtitle() -> String:

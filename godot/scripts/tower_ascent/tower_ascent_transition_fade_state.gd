@@ -12,10 +12,18 @@ const SEGMENT_ARRIVE_VANISH := "arrive_vanish"
 const SEGMENT_EMBER_CHARGE := "ember_charge"
 const SEGMENT_MAP_FADE_OUT := "map_fade_out"
 const SEGMENT_BOUNDARY_EPSILON_SEC := 0.000001
+# 노드 도착 구름 걷힘 표시 시계가 쉬고 있을 때의 값(= 이미 끝남).
+const NODE_ARRIVAL_IDLE_SEC := 3600.0
 
 var _transition_elapsed_sec := 0.0
 var _transition_active := false
 var _node_modal_fade_progress := 1.0
+# 노드 도착 구름 걷힘 표시 시계(초, 화면 전환 연출 조사 2026-09-23 §5-1). 가림 진행도와 같은
+# delta 로 함께 흐르지만 표시 전용이다. 가림(0.25초)이 끝난 뒤 갈라진 구름이 물러나는 꼬리까지 센다.
+var _node_arrival_elapsed_sec := NODE_ARRIVAL_IDLE_SEC
+# 도착 첫 프레임에 한 번 받아 두는 지도 구름 텍스처 참조(이미 프리웜된 것). 도착마다 새로 받는다.
+var _node_arrival_textures: Dictionary = {}
+var _node_arrival_textures_captured := false
 var _map_overlay_fade_progress := 0.0
 var _map_overlay_fade_direction := 0
 var _charge_count := 0
@@ -34,6 +42,7 @@ func reset() -> void:
 	_transition_elapsed_sec = 0.0
 	_transition_active = false
 	_node_modal_fade_progress = 1.0
+	_end_node_arrival_reveal()
 	_map_overlay_fade_progress = 0.0
 	_map_overlay_fade_direction = 0
 
@@ -47,6 +56,7 @@ func begin_map_transition(charge_count: int = 0) -> void:
 	_transition_elapsed_sec = 0.0
 	_transition_active = true
 	_node_modal_fade_progress = 1.0
+	_end_node_arrival_reveal()
 
 
 func set_floor_charge_callbacks(prepare: Callable, grant: Callable) -> void:
@@ -255,9 +265,17 @@ func get_map_transition_visual_model() -> Dictionary:
 
 func begin_node_modal_fade() -> void:
 	_node_modal_fade_progress = 0.0
+	_node_arrival_elapsed_sec = 0.0
+	_node_arrival_textures = {}
+	_node_arrival_textures_captured = false
 
 
 func update_node_modal_fade(delta: float) -> void:
+	if _node_arrival_elapsed_sec < NODE_ARRIVAL_IDLE_SEC:
+		_node_arrival_elapsed_sec = minf(
+			NODE_ARRIVAL_IDLE_SEC,
+			_node_arrival_elapsed_sec + maxf(0.0, delta)
+		)
 	if _node_modal_fade_progress >= 1.0:
 		return
 	_node_modal_fade_progress = minf(
@@ -273,6 +291,37 @@ func get_node_modal_fade_progress() -> float:
 
 func set_node_modal_fade_progress_for_qa(progress: float) -> void:
 	_node_modal_fade_progress = clampf(progress, 0.0, 1.0)
+	# 표시 시계도 같은 시점에 맞춘다. 실시계에서 가림 진행도는 경과/0.25초와 같고,
+	# 1.0 은 꼬리까지 끝난 정착 화면이다.
+	if _node_modal_fade_progress >= 1.0:
+		_end_node_arrival_reveal()
+	else:
+		_node_arrival_elapsed_sec = (
+			_node_modal_fade_progress * TowerAscentTuning.TEMP_NODE_MODAL_FADE_IN_SEC
+		)
+
+
+func get_node_arrival_elapsed_sec() -> float:
+	return _node_arrival_elapsed_sec
+
+
+func has_captured_node_arrival_textures() -> bool:
+	return _node_arrival_textures_captured
+
+
+func capture_node_arrival_textures(textures: Dictionary) -> void:
+	_node_arrival_textures = textures
+	_node_arrival_textures_captured = true
+
+
+func get_node_arrival_textures() -> Dictionary:
+	return _node_arrival_textures
+
+
+func _end_node_arrival_reveal() -> void:
+	_node_arrival_elapsed_sec = NODE_ARRIVAL_IDLE_SEC
+	_node_arrival_textures = {}
+	_node_arrival_textures_captured = false
 
 
 func begin_map_overlay_open() -> void:
