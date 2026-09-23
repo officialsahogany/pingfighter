@@ -8,10 +8,6 @@ const NORMALIZE_CONFIGS := {
 		"crop_zoom": DEFAULT_HUD_CROP_ZOOM,
 		"inner_fill": DEFAULT_HUD_INNER_FILL,
 	},
-	"bazooka": {
-		"crop_zoom": 1.08,
-		"inner_fill": 0.98,
-	},
 }
 
 static var _normalized_cache: Dictionary = {}
