@@ -320,4 +320,8 @@ const STAGE_RUNTIME_LOOKAHEAD_MODULE_KEYS_BY_STAGE := {
 		"stage7_akamu_pillar_background", "stage7_akamu_actor_renderer",
 		"stage7_akamu_pillar_scene_drawer", "stage7_akamu_boss_skill_hud_renderer",
 	],
+	8: [
+		"stage8_minotaur_pillar_background", "stage8_minotaur_actor_renderer",
+		"stage8_minotaur_pillar_scene_drawer", "stage8_minotaur_boss_skill_hud_renderer",
+	],
 }

@@ -5,15 +5,15 @@ const Stage7AkamuBossActorRenderer := preload("res://scripts/stages/stage7/stage
 const Stage7AkamuVfxTextureCache := preload("res://scripts/stages/stage7/stage7_akamu_vfx_texture_cache.gd")
 
 const EXPECTED_PATHS := {
-	"idle": "res://assets/sprites/bosses/stage7_akamu/stage7_akamu_boss_idle.png",
-	"walk_left": "res://assets/sprites/bosses/stage7_akamu/stage7_akamu_boss_walk_left.png",
-	"walk_right": "res://assets/sprites/bosses/stage7_akamu/stage7_akamu_boss_walk_right.png",
-	"attack": "res://assets/sprites/bosses/stage7_akamu/stage7_akamu_boss_attack.png",
-	"dash_left": "res://assets/sprites/bosses/stage7_akamu/stage7_akamu_boss_dash_left.png",
-	"dash_right": "res://assets/sprites/bosses/stage7_akamu/stage7_akamu_boss_dash_right.png",
-	"victory": "res://assets/sprites/bosses/stage7_akamu/stage7_akamu_boss_victory.png",
-	"defeat": "res://assets/sprites/bosses/stage7_akamu/stage7_akamu_boss_defeat.png",
-	"stun": "res://assets/sprites/bosses/stage7_akamu/stage7_akamu_boss_stun.png",
+	"idle": "res://assets/sprites/bosses/stage7_mukseon/mukseon_idle_autosprite_v1.png",
+	"walk_left": "res://assets/sprites/bosses/stage7_mukseon/mukseon_walk_left_autosprite_v1.png",
+	"walk_right": "res://assets/sprites/bosses/stage7_mukseon/mukseon_walk_right_autosprite_v1.png",
+	"attack": "res://assets/sprites/bosses/stage7_mukseon/mukseon_attack_autosprite_v1.png",
+	"dash_left": "res://assets/sprites/bosses/stage7_mukseon/mukseon_dash_left_autosprite_v1.png",
+	"dash_right": "res://assets/sprites/bosses/stage7_mukseon/mukseon_dash_right_autosprite_v1.png",
+	"victory": "res://assets/sprites/bosses/stage7_mukseon/mukseon_victory_autosprite_v1.png",
+	"defeat": "res://assets/sprites/bosses/stage7_mukseon/mukseon_defeat_autosprite_v1.png",
+	"stun": "res://assets/sprites/bosses/stage7_mukseon/mukseon_stun_autosprite_v1.png",
 }
 
 var _failures: Array[String] = []
@@ -53,6 +53,10 @@ func _verify_paths_and_grid() -> void:
 	_expect(int(grid.get("rows", 0)) == 2, "Akamu sheets should use two rows")
 	_expect(int(grid.get("frame_count", 0)) == 8, "Akamu sheets should expose eight frames")
 	_expect(grid.get("draw_size", Vector2.ZERO) == Vector2(128.0, 128.0), "Akamu gameplay draw size should be 128x128")
+	# 묵선 시트(2026-09-25): 384 셀 = 256 몸 셀 + 사방 64 여백. 그리기 사각형은 몸 사각형의 1.5배, 중심 같음.
+	_expect(float(grid.get("body_cell", 0.0)) == 256.0 and float(grid.get("cell_margin", 0.0)) == 64.0, "Mukseon sheets should declare the 256 body cell and 64px margin")
+	var sheet_rect: Rect2 = renderer.get_debug_sheet_target_rect(Vector2(200.0, 100.0), Vector2(128.0, 128.0))
+	_expect(sheet_rect == Rect2(Vector2(104.0, 4.0), Vector2(192.0, 192.0)), "sheet draw rect should grow the 128 body box by 32px per side around the same centre, got %s" % str(sheet_rect))
 
 
 func _verify_staged_child_prewarm() -> void:
@@ -77,9 +81,9 @@ func _verify_staged_child_prewarm() -> void:
 		var texture_value: Variant = textures.get(key, null)
 		_expect(texture_value is Texture2D, "%s should load as Texture2D" % key)
 		if texture_value is Texture2D:
-			_expect((texture_value as Texture2D).get_size() == Vector2(1024.0, 512.0), "%s should keep the runtime-ready 1024x512 size" % key)
-	_expect(renderer.get_debug_source_rect("idle", 0) == Rect2(0.0, 0.0, 256.0, 256.0), "frame 0 should use the first 256x256 cell")
-	_expect(renderer.get_debug_source_rect("idle", 7) == Rect2(768.0, 256.0, 256.0, 256.0), "frame 7 should use the final 4x2 cell")
+			_expect((texture_value as Texture2D).get_size() == Vector2(1536.0, 768.0), "%s should keep the runtime-ready 1536x768 size" % key)
+	_expect(renderer.get_debug_source_rect("idle", 0) == Rect2(0.0, 0.0, 384.0, 384.0), "frame 0 should use the first 384x384 cell")
+	_expect(renderer.get_debug_source_rect("idle", 7) == Rect2(1152.0, 384.0, 384.0, 384.0), "frame 7 should use the final 4x2 cell")
 
 	var actor: Object = Stage7AkamuActorRenderer.new()
 	# 2026-07-11 프레임드랍 수정: 부모 스텝 체인 = 보스 시트(스텝당 1장) 뒤에
@@ -211,10 +215,12 @@ func _verify_shadow_clone_sprite_parity() -> void:
 	var spec: Dictionary = boss.get_shadow_clone_frame_spec(context)
 	_expect(spec.get("texture", null) is Texture2D, "clone frame spec should carry the live sheet texture")
 	var pose: Dictionary = boss.get_debug_selected_pose(context)
-	var expected_rect: Rect2 = boss.get_debug_source_rect(str(pose.get("key", "idle")), int(pose.get("frame", 0)))
+	var cell_rect: Rect2 = boss.get_debug_source_rect(str(pose.get("key", "idle")), int(pose.get("frame", 0)))
+	# 분신은 여백을 뺀 몸 셀(256)만 복제한다: 옛 256 셀과 같은 크기로 그려진다.
+	var expected_rect := Rect2(cell_rect.position + Vector2(64.0, 64.0), cell_rect.size - Vector2(128.0, 128.0))
 	_expect(
 		spec.get("source_rect", Rect2()) == expected_rect and expected_rect.size.x > 0.0,
-		"clone frame spec should mirror the boss's live pose frame"
+		"clone frame spec should mirror the body cell of the boss's live pose frame"
 	)
 	var tint_value: Variant = spec.get("tint", null)
 	_expect(

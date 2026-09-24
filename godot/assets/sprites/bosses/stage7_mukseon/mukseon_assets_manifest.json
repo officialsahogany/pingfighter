@@ -1,0 +1,74 @@
+{
+  "boss": "묵선",
+  "runtime_variant_id": "akamu_rigo",
+  "tower_floor": 7,
+  "decided": "2026-09-25 user accepted concept C and the 환격전 names",
+  "source": "AutoSprite MCP custom animations (turbo, 16 frames @512, removeBg default), each clip starts/ends on the uploaded front watercolor pose",
+  "autosprite_character": "cmufv35us0009zfclrvmwrncg",
+  "front_pose": "cmufv35v8000bzfcluqmn4rgt",
+  "spritesheets": {
+    "idle": "cmufvaawm000121qcwuh34t2p",
+    "walk_left": "cmufv9qw50004qu7j823zpxvo",
+    "walk_right": "cmufvc9az000355syvs1n9m6w",
+    "attack": "cmufv83590001rbtz7y4qf5u5",
+    "dash_left": "cmufva6940001nj0kludmaier",
+    "dash_right": "cmufvfbwe001deemhw5rfcu0x",
+    "stun": "cmufv879j0009rbtzzzuw6hu3",
+    "victory": "cmufv85zc0005rbtzqw7yjex9",
+    "defeat": "cmufv8hfv00012cj04rymhdaj"
+  },
+  "runtime_grid": {
+    "cols": 4,
+    "rows": 2,
+    "frames": 8,
+    "cell": 384,
+    "body_cell": 256,
+    "margin": 64,
+    "frames_from_source": [
+      0,
+      2,
+      4,
+      6,
+      8,
+      10,
+      12,
+      14
+    ]
+  },
+  "fixed_transform": {
+    "scale": 0.6928052805280528,
+    "offset": [
+      14.641848184818485,
+      -1.368712871287073
+    ],
+    "measured_on": "idle frame 0 alpha bbox",
+    "target_body_height_of_body_cell": 0.82,
+    "feet_baseline_of_body_cell": 0.93
+  },
+  "alpha_cleanup": "alpha < 32 cleared, no per-frame normalisation",
+  "import": "VRAM compressed (BPTC/ASTC high quality), no mipmaps",
+  "dash_loop_frames": {
+    "dash_left": [
+      2,
+      3,
+      4
+    ],
+    "dash_right": [
+      1,
+      2,
+      3
+    ]
+  },
+  "notes": "native left/right walk and dash generations (no mirroring).",
+  "sha256": {
+    "mukseon_attack_autosprite_v1.png": "25c5b2a569504bca7809fcd43e77e07416844011c6b47908b5c7e1b35c8a3b2f",
+    "mukseon_dash_left_autosprite_v1.png": "6643821309f0a62167b369dfb59cdf6e11dca9c9f458e2d4737226cdd04692b4",
+    "mukseon_dash_right_autosprite_v1.png": "e1bca95ddd536ae5dbcd3e0110f6138b01425b8bf8f32b7d57dbaacce329dc41",
+    "mukseon_defeat_autosprite_v1.png": "8d6c8c781b306e5a88ffb9b7777231e7690722bcf96cc74adcb09e1ffe2ae79d",
+    "mukseon_idle_autosprite_v1.png": "0dd59412eed41949bb2bffcfa373d7fabeb553f8bd460b2ad7cf65df6210f603",
+    "mukseon_stun_autosprite_v1.png": "4694c28c992dc2a65597bfee499ac712b1216e1628a3a0e4eaf4fa80e2169f07",
+    "mukseon_victory_autosprite_v1.png": "b2e29284fe65f011103bf39496c428521039412ed550abf6484832c1a737b227",
+    "mukseon_walk_left_autosprite_v1.png": "b1d2a785cfeee86235465944a474bc7c166e4cc3694013e60d048fe4ae229e94",
+    "mukseon_walk_right_autosprite_v1.png": "6a98394a897b8a7671e6fb0a2e81e4544d93a50104d3179be6e0239240e25d34"
+  }
+}

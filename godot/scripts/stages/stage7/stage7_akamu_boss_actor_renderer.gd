@@ -4,26 +4,37 @@ const Geometry := preload("res://scripts/stages/stage7/stage7_akamu_geometry_sta
 
 const HitFlashVisual := preload("res://scripts/status/boss_hit_flash_visual.gd")
 
-# Stage 7 Akamu Rigo boss actor renderer.
+# Stage 7 boss actor renderer (runtime variant id stays akamu_rigo; the boss is 묵선).
 #
 # The eight native 4x2 sheets are prewarmed one texture per loading step. The
 # code-native actor remains only as the short loading fallback; once prewarm is
 # complete every runtime pose is selected from the promoted AutoSprite set.
+#
+# 환격전 묵선(2026-09-25): 옛 아카무 리고 닌자 시트를 흑의 자객 묵선(쇠부채·표창) AutoSprite 수채 시트로 바꿨다.
+# 셀은 384(256 몸 셀 + 사방 64 여백)라 몸 크기·발 위치는 옛 256 셀과 같고, 여백은 부채·표창·돌진이
+# 셀 가장자리에서 잘리지 않게 하는 자리다. 그리기 사각형도 같은 비율(1.5배)로 넓힌다.
 
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const StatusEffectOverlayRenderer := preload("res://scripts/status/status_effect_overlay_renderer.gd")
 
-const SHEET_DIR := "res://assets/sprites/bosses/stage7_akamu/"
+const SHEET_DIR := "res://assets/sprites/bosses/stage7_mukseon/"
 const SHEET_PATHS := {
-	"idle": SHEET_DIR + "stage7_akamu_boss_idle.png",
-	"walk_left": SHEET_DIR + "stage7_akamu_boss_walk_left.png",
-	"walk_right": SHEET_DIR + "stage7_akamu_boss_walk_right.png",
-	"attack": SHEET_DIR + "stage7_akamu_boss_attack.png",
-	"dash_left": SHEET_DIR + "stage7_akamu_boss_dash_left.png",
-	"dash_right": SHEET_DIR + "stage7_akamu_boss_dash_right.png",
-	"victory": SHEET_DIR + "stage7_akamu_boss_victory.png",
-	"defeat": SHEET_DIR + "stage7_akamu_boss_defeat.png",
-	"stun": SHEET_DIR + "stage7_akamu_boss_stun.png",
+	"idle": SHEET_DIR + "mukseon_idle_autosprite_v1.png",
+	"walk_left": SHEET_DIR + "mukseon_walk_left_autosprite_v1.png",
+	"walk_right": SHEET_DIR + "mukseon_walk_right_autosprite_v1.png",
+	"attack": SHEET_DIR + "mukseon_attack_autosprite_v1.png",
+	"dash_left": SHEET_DIR + "mukseon_dash_left_autosprite_v1.png",
+	"dash_right": SHEET_DIR + "mukseon_dash_right_autosprite_v1.png",
+	"victory": SHEET_DIR + "mukseon_victory_autosprite_v1.png",
+	"defeat": SHEET_DIR + "mukseon_defeat_autosprite_v1.png",
+	"stun": SHEET_DIR + "mukseon_stun_autosprite_v1.png",
+}
+const SHEET_BODY_CELL := 256.0
+const SHEET_CELL_MARGIN := 64.0
+# 돌진 시트는 선 자세 → 돌진 → 선 자세 원샷이라, 돌진이 이어지는 동안은 돌진 자세 칸만 돈다.
+const DASH_LOOP_FRAMES := {
+	"dash_left": [2, 3, 4],
+	"dash_right": [1, 2, 3],
 }
 const PREWARM_TEXTURE_KEYS := [
 	"idle",
@@ -202,7 +213,13 @@ func get_debug_grid_contract() -> Dictionary:
 		"rows": GRID_ROWS,
 		"frame_count": FRAME_COUNT,
 		"draw_size": DRAW_SIZE,
+		"body_cell": SHEET_BODY_CELL,
+		"cell_margin": SHEET_CELL_MARGIN,
 	}
+
+
+func get_debug_sheet_target_rect(center: Vector2, draw_size: Vector2) -> Rect2:
+	return _sheet_target_rect(center, draw_size)
 
 
 func get_debug_selected_pose(context: Dictionary) -> Dictionary:
@@ -230,9 +247,10 @@ func get_shadow_clone_frame_spec(context: Dictionary) -> Dictionary:
 	if not (texture_value is Texture2D):
 		return {}
 	var texture: Texture2D = texture_value as Texture2D
+	# 분신은 몸 셀(여백 제외 256 영역)만 복제해 옛 셀과 같은 크기·자리에 그려진다.
 	return {
 		"texture": texture,
-		"source_rect": _get_source_rect(texture, int(pose.get("frame", 0))),
+		"source_rect": _get_body_source_rect(texture, int(pose.get("frame", 0))),
 		"tint": SHADOW_CLONE_TINT,
 	}
 
@@ -297,7 +315,7 @@ func _draw_sprite_pose(
 			SUPERSPEED_SPRITE_MODULATE.b,
 			alpha
 		)
-	var target_rect := Rect2(center - draw_size * 0.5, draw_size)
+	var target_rect := _sheet_target_rect(center, draw_size)
 	canvas.draw_texture_rect_region(
 		texture_value as Texture2D,
 		target_rect,
@@ -327,6 +345,19 @@ func _get_source_rect(texture: Texture2D, frame: int) -> Rect2:
 		Vector2(float(safe_frame % GRID_COLS), float(safe_frame / GRID_COLS)) * cell_size,
 		cell_size
 	)
+
+
+# 몸 셀(사방 여백을 뺀 안쪽)만 가리키는 원본 사각형.
+func _get_body_source_rect(texture: Texture2D, frame: int) -> Rect2:
+	var cell := _get_source_rect(texture, frame)
+	var inset := cell.size * (SHEET_CELL_MARGIN / (SHEET_BODY_CELL + SHEET_CELL_MARGIN * 2.0))
+	return Rect2(cell.position + inset, cell.size - inset * 2.0)
+
+
+# 몸 사각형(draw_size)을 여백 비율만큼 사방으로 넓힌 시트 그리기 사각형. 몸 중심·크기는 그대로다.
+func _sheet_target_rect(center: Vector2, draw_size: Vector2) -> Rect2:
+	var grow := draw_size * (SHEET_CELL_MARGIN / SHEET_BODY_CELL)
+	return Rect2(center - draw_size * 0.5 - grow, draw_size + grow * 2.0)
 
 
 func _is_stunned(context: Dictionary) -> bool:
@@ -367,9 +398,13 @@ func _stun_frame(context: Dictionary) -> int:
 
 
 func _dash_frame(context: Dictionary, dash_key: String = "dash_right") -> int:
+	var raw: int = _loop_frame(dash_key)
 	if context.has("boss_dash_frame"):
-		return posmod(int(context.get("boss_dash_frame", 0)), FRAME_COUNT)
-	return _loop_frame(dash_key)
+		raw = int(context.get("boss_dash_frame", 0))
+	var loop_frames: Array = DASH_LOOP_FRAMES.get(dash_key, [])
+	if loop_frames.is_empty():
+		return posmod(raw, FRAME_COUNT)
+	return int(loop_frames[posmod(raw, loop_frames.size())])
 
 
 func _attack_frame(context: Dictionary) -> int:

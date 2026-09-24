@@ -84,6 +84,14 @@ const STAGE6_RUNTIME_PREWARM_MODULE_KEYS := [
 	"stage6_tetriser_pillar_scene_drawer",
 	"stage6_tetriser_boss_skill_hud_renderer",
 ]
+# 8층(우두옥졸, 2026-09-25): 전에는 8층 전용 프리웜 스텝이 없어 보스 렌더러가 시트를 한 번도 읽지 않고
+# 코드 대체 상자만 그렸다. 보스 시트·기둥 배경·기둥 장면·초식 카드를 로딩 중 한 스텝에 한 모듈씩 데운다.
+const STAGE8_RUNTIME_PREWARM_MODULE_KEYS := [
+	"stage8_minotaur_pillar_background",
+	"stage8_minotaur_actor_renderer",
+	"stage8_minotaur_pillar_scene_drawer",
+	"stage8_minotaur_boss_skill_hud_renderer",
+]
 const CHARACTER_INFO_OVERLAY_MODULE_KEY := "character_info_overlay"
 const BATTLE_RESOURCES_MODULE_KEY := "battle_resources"
 const GAME_AUDIO_MODULE_KEY := "game_audio"
@@ -1013,6 +1021,8 @@ func _get_stage_specific_runtime_prewarm_step_count(_owner: Object, current_stag
 			# 프리배틀 영상 스텝(0번, 최우선 — 스레드 VideoStream+숨은 호스트가
 			# 다른 렌더 프리웜과 병행 진행되도록 가장 먼저 시작) + 렌더 4스텝.
 			return 5
+		8:
+			return STAGE8_RUNTIME_PREWARM_MODULE_KEYS.size()
 	return 0
 
 
@@ -1039,6 +1049,9 @@ func _get_stage_runtime_prewarm_step_label(owner: Object, current_stage: int, st
 			return _get_stage6_runtime_prewarm_step_label(stage_step)
 		7:
 			return _get_stage7_runtime_prewarm_step_label(stage_step)
+		8:
+			if stage_step >= 0 and stage_step < STAGE8_RUNTIME_PREWARM_MODULE_KEYS.size():
+				return str(STAGE8_RUNTIME_PREWARM_MODULE_KEYS[stage_step])
 	return "stage%d_step%d" % [current_stage, stage_step]
 
 
@@ -1125,6 +1138,8 @@ func _run_stage_specific_runtime_prewarm_step(
 			return _run_stage6_runtime_prewarm_step(owner, module_getter, stage_step)
 		7:
 			return _run_stage7_runtime_prewarm_step(owner, module_getter, stage_step)
+		8:
+			return _run_stage8_runtime_prewarm_step(owner, module_getter, stage_step)
 	return true
 
 
@@ -1279,6 +1294,16 @@ func _run_stage5_runtime_prewarm_step(owner: Object, module_getter: Callable, st
 					return false
 				return bool(_pillar_live_cache_prewarm.prewarm_step(owner, module_getter))
 			return _prewarm_module_assets_step(module)
+
+
+func _run_stage8_runtime_prewarm_step(owner: Object, module_getter: Callable, stage_step: int) -> bool:
+	if stage_step < 0 or stage_step >= STAGE8_RUNTIME_PREWARM_MODULE_KEYS.size():
+		return true
+	var module_key := str(STAGE8_RUNTIME_PREWARM_MODULE_KEYS[stage_step])
+	var module: Object = _get_module(module_getter, module_key)
+	if module_key == "stage8_minotaur_pillar_scene_drawer":
+		return _prewarm_pillar_scene_assets_step(module, module_getter, _get_selected_character_type(owner))
+	return _prewarm_module_assets_step(module)
 
 
 func _run_stage6_runtime_prewarm_step(owner: Object, module_getter: Callable, stage_step: int) -> bool:

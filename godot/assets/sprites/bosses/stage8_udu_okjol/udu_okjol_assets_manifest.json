@@ -1,0 +1,77 @@
+{
+  "boss": "우두옥졸",
+  "runtime_variant_id": "minotaur",
+  "tower_floor": 8,
+  "decided": "2026-09-25 user accepted concept C and the 환격전 names",
+  "source": "AutoSprite MCP custom animations (turbo, 16 frames @512, removeBg default), each clip starts/ends on the uploaded front watercolor pose",
+  "autosprite_character": "cmufv3739000tcu6vztlklc9n",
+  "front_pose": "cmufv374h000vcu6vyfx1j8pt",
+  "spritesheets": {
+    "idle": "cmufv8i9600052cj0emwu31ny",
+    "walk_right": "cmufv8yh2000lja04zqut8pzl",
+    "attack": "cmufvar1q0001togeddg952ac",
+    "dash_right": "cmufv8na10003sfe43xevyhl1",
+    "stun": "cmufv91b100014fmrsb7auvbd",
+    "victory": "cmufvcrxk000755syuwq3lwlz",
+    "defeat": "cmufv8p9q000rrbtz4fixtdsy",
+    "walk_left": "cmufvsx1k00065nzt4l3udvvv (right-moving walk generated from the mirrored front pose, then mirrored back per cell)",
+    "dash_left": "cmufvt7d8000b5nztazhc45kv (right-moving dash generated from the mirrored front pose, then mirrored back per cell)"
+  },
+  "runtime_grid": {
+    "cols": 4,
+    "rows": 2,
+    "frames": 8,
+    "cell": 384,
+    "body_cell": 256,
+    "margin": 64,
+    "frames_from_source": [
+      0,
+      2,
+      4,
+      6,
+      8,
+      10,
+      12,
+      14
+    ]
+  },
+  "fixed_transform": {
+    "scale": 0.6950993377483443,
+    "offset": [
+      14.054569536423855,
+      -2.3735099337747556
+    ],
+    "measured_on": "idle frame 0 alpha bbox",
+    "target_body_height_of_body_cell": 0.82,
+    "feet_baseline_of_body_cell": 0.93
+  },
+  "alpha_cleanup": "alpha < 32 cleared, no per-frame normalisation",
+  "import": "VRAM compressed (BPTC/ASTC high quality), no mipmaps",
+  "dash_loop_frames": {
+    "dash_left": [
+      2,
+      3,
+      4
+    ],
+    "dash_right": [
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  "notes": "AutoSprite turned the native left walk/dash to face right, so the left sheets come from the mirrored-pose route to keep the spear in the same hand as idle.",
+  "sha256": {
+    "udu_okjol_attack_autosprite_v1.png": "577cc52da94dc7d2594b974fa316e2d3500d3a2833b9a343acdfcca81d5c7d76",
+    "udu_okjol_dash_left_autosprite_v1.png": "22bd2ce13697a720705cab4ef105603bdc2f87b0550d12de6325ea5fda8a58c1",
+    "udu_okjol_dash_right_autosprite_v1.png": "372c8758acc857da37bbced41946fd99f7f199a53b4b138e180480bdaa6b8dba",
+    "udu_okjol_defeat_autosprite_v1.png": "9536ec69a11376c0ac09e5056237460946a87ab83c8ef72da75b2e9afb56ff21",
+    "udu_okjol_idle_autosprite_v1.png": "648189cf908457f2dc5b84cbd67a452935280728c77f0dee036666c5b1771e35",
+    "udu_okjol_stun_autosprite_v1.png": "02dd34476009e3d29e4e5a5035cfd2886d01a18c9602656d1f132339fd344d81",
+    "udu_okjol_victory_autosprite_v1.png": "f63a4450d502db9f1eaf888d132613249ad420efa9e734ed3b8c4afe7609ca36",
+    "udu_okjol_walk_left_autosprite_v1.png": "4bcfcc651f357571e9cf06db6eaee46229ab1afce84b4c76bf606b60d7a6b604",
+    "udu_okjol_walk_right_autosprite_v1.png": "ecd145cecea725100093c007d60d8788d767afca92c899b09d2effe731e42df0"
+  },
+  "mirrored_character": "cmufvrnix0003143h5th3y72j",
+  "mirrored_pose": "cmufvrnjm0005143huwliphsp"
+}

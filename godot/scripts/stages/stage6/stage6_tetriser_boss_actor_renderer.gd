@@ -4,32 +4,36 @@ const Geometry := preload("res://scripts/stages/stage6/stage6_tetriser_geometry.
 
 const HitFlashVisual := preload("res://scripts/status/boss_hit_flash_visual.gd")
 
-# Stage 6 테트리서 boss actor renderer.
+# Stage 6 boss actor renderer (runtime variant id stays tetriser; the boss is 돌무지 장군).
 #
-# AutoSprite로 생성한 16-bit 픽셀아트 7종 시트
-# (idle / walk / attack / dash / victory / defeat / stun)를 우선순위 상태머신으로
-# 렌더한다. 각 시트는 3열 그리드 8프레임, 256px 셀 (768x768).
-# 정체성: 분홍 둥근 차량형 본체 + 파란 바이저/뿔 + 파란 글로우 구체 손 +
-# 파란 구체 바퀴 + 분홍 L자 테트로미노 패널. 좌우 대칭이라 facing flip 불필요.
+# 환격전 돌무지 장군(2026-09-25): 옛 분홍 로봇 테트리서 픽셀 시트를 서낭당 돌탑 요괴(돌무지 장군) AutoSprite
+# 수채 시트 7종(idle / walk / attack / dash / victory / defeat / stun)으로 바꿨다. 각 시트는 4x2 8프레임,
+# 384 셀(256 몸 셀 + 사방 64 여백). 몸 크기·발 위치는 옛 256 셀과 같고 여백은 내려찍기 먼지·돌진 흙먼지·
+# 승리 빛살 자리라, 그리기 사각형도 같은 비율(1.5배)로 넓힌다. 걸음·돌진은 정면 제자리 동작이라 좌우 한 장씩이다.
 # 우선순위(§17.6): defeat > victory > stun > dash > attack > walk > idle.
 # 초인테트리서 발동 중에는 super_scale로 본체가 커진다(state 4a).
 
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const StatusEffectOverlayRenderer := preload("res://scripts/status/status_effect_overlay_renderer.gd")
 
-const SHEET_DIR := "res://assets/sprites/bosses/stage6_tetriser/"
+const SHEET_DIR := "res://assets/sprites/bosses/stage6_dolmuji/"
 const SHEET_PATHS := {
-	"idle": SHEET_DIR + "stage6_tetriser_boss_idle.png",
-	"walk": SHEET_DIR + "stage6_tetriser_boss_walk.png",
-	"attack": SHEET_DIR + "stage6_tetriser_boss_attack.png",
-	"dash": SHEET_DIR + "stage6_tetriser_boss_dash.png",
-	"victory": SHEET_DIR + "stage6_tetriser_boss_victory.png",
-	"defeat": SHEET_DIR + "stage6_tetriser_boss_defeat.png",
-	"stun": SHEET_DIR + "stage6_tetriser_boss_stun.png",
+	"idle": SHEET_DIR + "dolmuji_idle_autosprite_v1.png",
+	"walk": SHEET_DIR + "dolmuji_walk_autosprite_v1.png",
+	"attack": SHEET_DIR + "dolmuji_attack_autosprite_v1.png",
+	"dash": SHEET_DIR + "dolmuji_dash_autosprite_v1.png",
+	"victory": SHEET_DIR + "dolmuji_victory_autosprite_v1.png",
+	"defeat": SHEET_DIR + "dolmuji_defeat_autosprite_v1.png",
+	"stun": SHEET_DIR + "dolmuji_stun_autosprite_v1.png",
 }
 const STATE_ORDER := ["idle", "walk", "attack", "dash", "victory", "defeat", "stun"]
-const SHEET_COLS := 3
+const GRID_COLS := 4
+const GRID_ROWS := 2
 const FRAME_COUNT := 8
+const SHEET_BODY_CELL := 256.0
+const SHEET_CELL_MARGIN := 64.0
+# 돌진 시트는 선 자세 → 내리 돌진 → 선 자세 원샷이라, 돌진이 이어지는 동안은 돌진 자세 칸만 돈다.
+const DASH_LOOP_FRAMES := [2, 3, 4]
 const DRAW_SIZE := Vector2(128.0, 128.0)
 const VISUAL_CENTER_Y_OFFSET := 16.0
 const MOVING_THRESHOLD := 0.16
@@ -173,9 +177,10 @@ func _frame_for_state(state: String, context: Dictionary) -> int:
 			var prog: float = clampf(1.0 - _attack_timer / ATTACK_HOLD_SEC, 0.0, 1.0)
 			return clampi(int(prog * float(FRAME_COUNT)), 0, FRAME_COUNT - 1)
 		"dash":
+			var raw: int = _loop_frame(state)
 			if context.has("boss_dash_frame"):
-				return posmod(int(context.get("boss_dash_frame", 0)), FRAME_COUNT)
-			return _loop_frame(state)
+				raw = int(context.get("boss_dash_frame", 0))
+			return int(DASH_LOOP_FRAMES[posmod(raw, DASH_LOOP_FRAMES.size())])
 		"victory":
 			return clampi(int(context.get("boss_victory_frame", _loop_frame(state))), 0, FRAME_COUNT - 1)
 		"defeat":
@@ -219,12 +224,23 @@ func _draw_frame(canvas: CanvasItem, state: String, frame: int, center: Vector2,
 		canvas.draw_rect(Rect2(center - draw_size * 0.5, draw_size), PLACEHOLDER_FILL)
 		return
 	var tex_size: Vector2 = texture.get_size()
-	var cell_w: float = tex_size.x / float(SHEET_COLS)
-	var cell_h: float = tex_size.y / float(SHEET_COLS)   # 8프레임이 3x3 그리드 → rows == cols == 3
-	var col: int = frame % SHEET_COLS
-	var row: int = int(floor(float(frame) / float(SHEET_COLS)))
+	var cell_w: float = tex_size.x / float(GRID_COLS)
+	var cell_h: float = tex_size.y / float(GRID_ROWS)
+	var safe_frame: int = posmod(frame, FRAME_COUNT)
+	var col: int = safe_frame % GRID_COLS
+	var row: int = int(floor(float(safe_frame) / float(GRID_COLS)))
 	var src := Rect2(Vector2(float(col) * cell_w, float(row) * cell_h), Vector2(cell_w, cell_h))
-	canvas.draw_texture_rect_region(texture, Rect2(center - draw_size * 0.5, draw_size), src)
+	canvas.draw_texture_rect_region(texture, _sheet_target_rect(center, draw_size), src)
+
+
+# 몸 사각형(draw_size)을 여백 비율만큼 사방으로 넓힌 시트 그리기 사각형. 몸 중심·크기는 그대로다.
+func _sheet_target_rect(center: Vector2, draw_size: Vector2) -> Rect2:
+	var grow := draw_size * (SHEET_CELL_MARGIN / SHEET_BODY_CELL)
+	return Rect2(center - draw_size * 0.5 - grow, draw_size + grow * 2.0)
+
+
+func get_debug_sheet_target_rect(center: Vector2, draw_size: Vector2) -> Rect2:
+	return _sheet_target_rect(center, draw_size)
 
 
 func get_asset_status() -> Dictionary:

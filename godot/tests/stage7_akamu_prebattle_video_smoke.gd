@@ -84,6 +84,8 @@ func _init() -> void:
 
 
 func _run() -> void:
+	# 묵선 교체 후 영상은 기본으로 꺼져 있다. 이 씰은 켜진 경로의 수명주기를 계속 검증한다.
+	Stage7AkamuPrebattlePresentation.debug_video_enabled_override = true
 	if not _is_headless_runtime():
 		await _prepare_windowed_runtime()
 	_verify_runtime_asset_contract()

@@ -13,6 +13,11 @@ const VIDEO_DURATION_FALLBACK_SECONDS := 11.50
 const VIDEO_FADE_SECONDS := 0.50
 const VIDEO_THREAD_LOAD_MAX_MSEC := 5000
 const VIDEO_THREAD_LOAD_MAX_POLLS := 600
+# 묵선 교체(2026-09-25): 이 영상은 옛 아카무 리고(붉은 머리 닌자)가 나오는 컷신이라 새 보스와 맞지 않는다.
+# 묵선 영상이 생기기 전까지 끈다(로드·재생 모두 생략, 진입은 영상이 끝난 것처럼 이어진다).
+# 영상 수명주기 씰은 debug_video_enabled_override 로 같은 경로를 계속 검증한다.
+const PREBATTLE_VIDEO_ENABLED := false
+static var debug_video_enabled_override := false
 
 const PHASE_IDLE := "idle"
 const PHASE_LOADING := "loading"
@@ -37,6 +42,8 @@ var _host: Control = null
 
 
 func prewarm_assets_step() -> bool:
+	if not _is_video_enabled():
+		return true
 	if _video_stream != null or _video_load_failed:
 		return true
 	if not FileAccess.file_exists(VIDEO_PATH) and not ResourceLoader.exists(VIDEO_PATH):
@@ -79,6 +86,10 @@ func prewarm_assets_step() -> bool:
 			return true
 
 
+static func _is_video_enabled() -> bool:
+	return PREBATTLE_VIDEO_ENABLED or debug_video_enabled_override
+
+
 func prewarm_stage_entry_step(owner: Object) -> bool:
 	if not prewarm_assets_step():
 		return false
@@ -108,6 +119,11 @@ func begin_video(owner: Object, registry: Object) -> bool:
 			reset_for_stage_entry(stage_id)
 		return false
 	_ensure_entry(stage_id)
+	if not _is_video_enabled():
+		_video_completed_for_entry = true
+		_completion_reason = "disabled"
+		_phase = PHASE_COMPLETE
+		return false
 	if _video_completed_for_entry or _phase == PHASE_COMPLETE:
 		return false
 	if _phase == PHASE_VIDEO or _phase == PHASE_FADE:

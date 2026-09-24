@@ -2,7 +2,12 @@ extends RefCounted
 
 const HitFlashVisual := preload("res://scripts/status/boss_hit_flash_visual.gd")
 
-# Stage 8 미노타우로스 boss actor renderer (Slice 1 bootable placeholder shell).
+# Stage 8 boss actor renderer (Slice 1 bootable placeholder shell; runtime variant id stays minotaur).
+#
+# 환격전 우두옥졸(2026-09-25): 옛 미노타우로스 시트를 저승 우두옥졸(소머리 옥졸·창·오랏줄) AutoSprite 수채
+# 시트 9종으로 바꿨다. 셀은 384(256 몸 셀 + 사방 64 여백)라 몸 크기·발 위치는 256 셀 기준이고, 여백은
+# 창 찌르기·돌진이 셀 가장자리에서 잘리지 않게 하는 자리다. 그리기 사각형도 같은 비율(1.5배)로 넓힌다.
+# 왼쪽 걸음·돌진은 좌우를 뒤집은 기준 자세로 오른쪽 동작을 만든 뒤 칸마다 다시 뒤집었다(창 쥔 손 유지).
 #
 # Ported from stage7_akamu_boss_actor_renderer. Slice 1 preserves the public
 # prewarm / draw / pose-selection / debug contract that the actor renderer +
@@ -23,17 +28,24 @@ const HitFlashVisual := preload("res://scripts/status/boss_hit_flash_visual.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const StatusEffectOverlayRenderer := preload("res://scripts/status/status_effect_overlay_renderer.gd")
 
-const SHEET_DIR := "res://assets/sprites/bosses/stage8_minotaur/"
+const SHEET_DIR := "res://assets/sprites/bosses/stage8_udu_okjol/"
 const SHEET_PATHS := {
-	"idle": SHEET_DIR + "stage8_minotaur_boss_idle.png",
-	"walk_left": SHEET_DIR + "stage8_minotaur_boss_walk_left.png",
-	"walk_right": SHEET_DIR + "stage8_minotaur_boss_walk_right.png",
-	"attack": SHEET_DIR + "stage8_minotaur_boss_attack.png",
-	"dash_left": SHEET_DIR + "stage8_minotaur_boss_dash_left.png",
-	"dash_right": SHEET_DIR + "stage8_minotaur_boss_dash_right.png",
-	"victory": SHEET_DIR + "stage8_minotaur_boss_victory.png",
-	"defeat": SHEET_DIR + "stage8_minotaur_boss_defeat.png",
-	"stun": SHEET_DIR + "stage8_minotaur_boss_stun.png",
+	"idle": SHEET_DIR + "udu_okjol_idle_autosprite_v1.png",
+	"walk_left": SHEET_DIR + "udu_okjol_walk_left_autosprite_v1.png",
+	"walk_right": SHEET_DIR + "udu_okjol_walk_right_autosprite_v1.png",
+	"attack": SHEET_DIR + "udu_okjol_attack_autosprite_v1.png",
+	"dash_left": SHEET_DIR + "udu_okjol_dash_left_autosprite_v1.png",
+	"dash_right": SHEET_DIR + "udu_okjol_dash_right_autosprite_v1.png",
+	"victory": SHEET_DIR + "udu_okjol_victory_autosprite_v1.png",
+	"defeat": SHEET_DIR + "udu_okjol_defeat_autosprite_v1.png",
+	"stun": SHEET_DIR + "udu_okjol_stun_autosprite_v1.png",
+}
+const SHEET_BODY_CELL := 256.0
+const SHEET_CELL_MARGIN := 64.0
+# 돌진 시트는 선 자세 → 돌진 → 선 자세 원샷이라, 돌진이 이어지는 동안은 돌진 자세 칸만 돈다.
+const DASH_LOOP_FRAMES := {
+	"dash_left": [2, 3, 4],
+	"dash_right": [1, 2, 3, 4],
 }
 const PREWARM_TEXTURE_KEYS := [
 	"idle",
@@ -49,12 +61,9 @@ const PREWARM_TEXTURE_KEYS := [
 const GRID_COLS := 4
 const GRID_ROWS := 2
 const FRAME_COUNT := GRID_COLS * GRID_ROWS
-# DRAW_SIZE 결정: 원본(Python) 미노타우로스 소스 프레임은 백업 83x92(4시트, canonical)
-# vs repo 72x80(2시트)로 갈렸다. 미노타우로스는 대형 프레임 보스(Tauren 83x92 급)
-# 이므로 백업 83x92를 소스 종횡비의 기준으로 채택한다(0.902). 화면 렌더 크기는
-# akamu(128x128)의 온스크린 존재감을 유지하되 그 0.902 종횡비를 보존해
-# 128x142(=0.901)로 둔다. 세로로 살짝 큰 실루엣이 뿔 달린 대형 수인 실루엣을 살린다.
-const DRAW_SIZE := Vector2(128.0, 142.0)
+# DRAW_SIZE 결정: 옛 미노타우로스는 83x92 원본 종횡비를 살려 128x142 로 늘려 그렸다. 우두옥졸 시트는
+# 정사각 셀이라 세로로 늘이면 수채 비례가 길쭉해지므로 정사각 142x142 로 둔다(대형 보스 급, 몸 높이는 옛 142 유지).
+const DRAW_SIZE := Vector2(142.0, 142.0)
 const VISUAL_CENTER_Y_OFFSET := 12.0
 const MOVING_THRESHOLD := 0.12
 const MOVE_RELEASE_SEC := 0.12
@@ -202,7 +211,13 @@ func get_debug_grid_contract() -> Dictionary:
 		"rows": GRID_ROWS,
 		"frame_count": FRAME_COUNT,
 		"draw_size": DRAW_SIZE,
+		"body_cell": SHEET_BODY_CELL,
+		"cell_margin": SHEET_CELL_MARGIN,
 	}
+
+
+func get_debug_sheet_target_rect(center: Vector2, draw_size: Vector2) -> Rect2:
+	return _sheet_target_rect(center, draw_size)
 
 
 func get_debug_selected_pose(context: Dictionary) -> Dictionary:
@@ -229,9 +244,10 @@ func get_shadow_clone_frame_spec(context: Dictionary) -> Dictionary:
 	if not (texture_value is Texture2D):
 		return {}
 	var texture: Texture2D = texture_value as Texture2D
+	# 분신은 몸 셀(여백 제외 256 영역)만 복제해 옛 셀과 같은 크기·자리에 그려진다.
 	return {
 		"texture": texture,
-		"source_rect": _get_source_rect(texture, int(pose.get("frame", 0))),
+		"source_rect": _get_body_source_rect(texture, int(pose.get("frame", 0))),
 		"tint": SHADOW_CLONE_TINT,
 	}
 
@@ -282,7 +298,7 @@ func _draw_sprite_pose(
 	var intangible: bool = bool(context.get("stage8_minotaur_boss_ball_intangible", false))
 	var alpha: float = 0.44 if intangible else 1.0
 	var modulate := Color(1.0, 1.0, 1.0, alpha)
-	var target_rect := Rect2(center - draw_size * 0.5, draw_size)
+	var target_rect := _sheet_target_rect(center, draw_size)
 	canvas.draw_texture_rect_region(
 		texture_value as Texture2D,
 		target_rect,
@@ -306,6 +322,19 @@ func _get_source_rect(texture: Texture2D, frame: int) -> Rect2:
 		Vector2(float(safe_frame % GRID_COLS), float(safe_frame / GRID_COLS)) * cell_size,
 		cell_size
 	)
+
+
+# 몸 셀(사방 여백을 뺀 안쪽)만 가리키는 원본 사각형.
+func _get_body_source_rect(texture: Texture2D, frame: int) -> Rect2:
+	var cell := _get_source_rect(texture, frame)
+	var inset := cell.size * (SHEET_CELL_MARGIN / (SHEET_BODY_CELL + SHEET_CELL_MARGIN * 2.0))
+	return Rect2(cell.position + inset, cell.size - inset * 2.0)
+
+
+# 몸 사각형(draw_size)을 여백 비율만큼 사방으로 넓힌 시트 그리기 사각형. 몸 중심·크기는 그대로다.
+func _sheet_target_rect(center: Vector2, draw_size: Vector2) -> Rect2:
+	var grow := draw_size * (SHEET_CELL_MARGIN / SHEET_BODY_CELL)
+	return Rect2(center - draw_size * 0.5 - grow, draw_size + grow * 2.0)
 
 
 func _is_stunned(context: Dictionary) -> bool:
@@ -339,9 +368,13 @@ func _stun_frame(context: Dictionary) -> int:
 
 
 func _dash_frame(context: Dictionary, dash_key: String = "dash_right") -> int:
+	var raw: int = _loop_frame(dash_key)
 	if context.has("boss_dash_frame"):
-		return posmod(int(context.get("boss_dash_frame", 0)), FRAME_COUNT)
-	return _loop_frame(dash_key)
+		raw = int(context.get("boss_dash_frame", 0))
+	var loop_frames: Array = DASH_LOOP_FRAMES.get(dash_key, [])
+	if loop_frames.is_empty():
+		return posmod(raw, FRAME_COUNT)
+	return int(loop_frames[posmod(raw, loop_frames.size())])
 
 
 func _attack_frame(context: Dictionary) -> int:
