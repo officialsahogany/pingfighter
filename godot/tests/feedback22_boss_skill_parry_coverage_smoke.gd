@@ -183,7 +183,7 @@ func _verify_tetriser() -> void:
 		var state := TetriserTetrominoState.new()
 		state.debug_set_timer(0.0)
 		var spend: float = state.update_scheduler(0.0, _stage6_context(), 100.0, false, {"runtime_perk_state": runtime})
-		_expect(_last_call_label(runtime) == "낙하 테트로", "Tetriser parry must reuse the canonical Korean label")
+		_expect(_last_call_label(runtime) == "낙석", "Tetriser parry must reuse the canonical Korean label")
 		_expect(is_equal_approx(spend, TetriserTetrominoState.GAUGE_COST), "Tetriser activation must consume the same gauge with gate OFF or ON")
 		_expect(state.get_count() == (0 if parry_active else 1), "Tetriser gate must suppress only the falling block spawn")
 

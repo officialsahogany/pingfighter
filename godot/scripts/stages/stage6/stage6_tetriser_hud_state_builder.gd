@@ -6,7 +6,7 @@ const TetriserTetrominoState := preload("res://scripts/stages/stage6/stage6_tetr
 const TetriserWallState := preload("res://scripts/stages/stage6/stage6_tetriser_wall_state.gd")
 const BossSkillTriggerClass := preload("res://scripts/stages/common/boss_skill_trigger_class.gd")
 
-const BOSS_NAME := "테트리서"
+const BOSS_NAME := "돌무지 장군"
 
 
 func build_context(
@@ -30,7 +30,7 @@ func build_context(
 		"stage6_boss_skill_hud_skills": [
 			_build_cost_skill(
 				"stage6_tetro_drop",
-				"낙하 테트로",
+				"낙석",
 				Color(0.45, 0.70, 1.0),
 				TetriserTetrominoState.GAUGE_COST,
 				tetromino_state.get_timer_remaining(),
@@ -41,7 +41,7 @@ func build_context(
 			),
 			_build_cost_skill(
 				"stage6_guard",
-				"가드 블록",
+				"돌방패",
 				TetriserGuardState.COLOR,
 				TetriserGuardState.COST_SINGLE,
 				guard_state.get_timer_remaining(),
@@ -52,7 +52,7 @@ func build_context(
 			),
 			_build_cost_skill(
 				"stage6_wall",
-				"테트로 벽",
+				"돌담",
 				Color(0.74, 0.62, 0.48),
 				TetriserWallState.COST,
 				wall_state.get_timer_remaining(),
@@ -116,7 +116,7 @@ func _build_super_skill(boss_gauge: float, super_active: bool) -> Dictionary:
 	var remaining: float = maxf(0.0, TetriserSuperState.ACTIVATE_GAUGE - boss_gauge)
 	return {
 		"id": "stage6_super",
-		"name": "초인테트리서",
+		"name": "천하대장군",
 		"color": Color(1.0, 0.45, 0.18),
 		"progress": clampf(boss_gauge / TetriserSuperState.ACTIVATE_GAUGE, 0.0, 1.0),
 		"cooldown_remaining": remaining,

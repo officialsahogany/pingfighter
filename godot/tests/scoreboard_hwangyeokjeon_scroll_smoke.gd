@@ -177,7 +177,7 @@ func _verify_runtime_name_contract() -> void:
 	_expect(header.resolve_boss_name({"current_stage": 1, "stage1_boss_variant": "dalji"}) == "달지", "Stage 1 Dalji scoreboard name should resolve")
 	_expect(header.resolve_boss_name({"current_stage": 1, "stage1_boss_variant": "gaksi"}) == "각시탈", "Stage 1 Gaksital scoreboard name should resolve")
 	_expect(header.resolve_boss_name({"current_stage": 1, "stage1_boss_variant": "podo"}) == "포도대장", "Stage 1 Pododaejang scoreboard name should resolve")
-	_expect(header.resolve_boss_name({"current_stage": 8}) == "미노타우로스", "Stage 8 scoreboard name should resolve")
+	_expect(header.resolve_boss_name({"current_stage": 8}) == "우두옥졸", "Stage 8 scoreboard name should resolve")
 	LanguageSettings.set_test_locale_override("")
 
 

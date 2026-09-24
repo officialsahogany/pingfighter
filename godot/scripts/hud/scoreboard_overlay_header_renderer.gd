@@ -9,9 +9,9 @@ const BRUSH_FONT: Font = preload("res://assets/fonts/NanumBrushScript-Regular.tt
 const BOSS_NAMES_BY_STAGE := {
 	4: "퐁크",
 	5: "홍련",
-	6: "테트리서",
-	7: "아카무 리고",
-	8: "미노타우로스",
+	6: "돌무지 장군",
+	7: "묵선",
+	8: "우두옥졸",
 }
 const STAGE1_BOSS_NAMES_BY_VARIANT := {
 	"dalji": "달지",

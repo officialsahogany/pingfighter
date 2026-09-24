@@ -6,11 +6,11 @@ const CHROME_FIELDS := ["renderer","rect","scale","font","language","marker_text
 
 const Tray := preload("res://scripts/stages/common/boss_skill_card_tray_drawer.gd")
 
-# Stage 6 테트리서 boss skill HUD renderer (달지식 보스 스킬 카드 HUD).
+# Stage 6 돌무지 장군(식별자 tetriser) boss skill HUD renderer (달지식 보스 스킬 카드 HUD).
 #
 # 기획: docs/stage6_tetriser_port_plan.md §3,§7
 # 원본의 오른쪽 세로 게이지바 대신, 공유 BossSkillCardHudSpec 레이아웃으로
-# 게이지 + 4스킬(낙하 테트로 / 가드 블록 / 테트로 벽 / 초인테트리서)을 카드 스택으로
+# 게이지 + 4초식(낙석 / 돌방패 / 돌담 / 천하대장군, 2026-09-25 이름 교체)을 카드 스택으로
 # 표현한다. 테트리서 전용 스킬카드 텍스처는 아직 없어 카드는 절차적으로 그린다.
 # 카드 데이터는 stage6_tetriser_state.get_hud_context()의
 # `stage6_boss_skill_hud_skills`.
@@ -30,20 +30,20 @@ const PREWARM_SKILL_IDS := ["stage6_tetro_drop", "stage6_guard", "stage6_wall", 
 
 const TOOLTIP_INFO := {
 	"stage6_tetro_drop": {
-		"name": "낙하 테트로", "trigger": "자동(5~10초)", "cooldown": "게이지 30",
-		"description": "테트로미노 블록이 조립되어 낙하·정착합니다. 공/활주/연막으로 파괴.",
+		"name": "낙석", "trigger": "자동(5~10초)", "cooldown": "게이지 30",
+		"description": "돌덩이가 맞물려 떨어진 뒤 쌓입니다. 공/활주/연막으로 파괴.",
 	},
 	"stage6_guard": {
-		"name": "가드 블록", "trigger": "자동(7~15초)", "cooldown": "게이지 50/100",
-		"description": "보스 좌우에 4셀 가로 바를 전개해 상단을 방어합니다(최대 4개).",
+		"name": "돌방패", "trigger": "자동(7~15초)", "cooldown": "게이지 50/100",
+		"description": "보스 좌우에 4칸짜리 가로 돌판을 전개해 상단을 방어합니다(최대 4개).",
 	},
 	"stage6_wall": {
-		"name": "테트로 벽", "trigger": "자동(30초)", "cooldown": "게이지 50",
-		"description": "좌우 가장자리에 테트로 벽을 쌓아 압박합니다(셀 단위 파괴).",
+		"name": "돌담", "trigger": "자동(30초)", "cooldown": "게이지 50",
+		"description": "좌우 가장자리에 돌담을 쌓아 압박합니다(칸 단위 파괴).",
 	},
 	"stage6_super": {
-		"name": "초인테트리서", "trigger": "게이지 500", "cooldown": "발동 중 드레인",
-		"description": "초인 변신: 본체가 커지고 테트로가 거대·공 면역이 되며 큐브로 광선을 쏩니다.",
+		"name": "천하대장군", "trigger": "게이지 500", "cooldown": "발동 중 드레인",
+		"description": "천하대장군 현신: 본체가 커지고 돌덩이가 거대·공 면역이 되며 빛나는 돌에서 광선을 쏩니다.",
 	},
 }
 

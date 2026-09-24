@@ -15,7 +15,9 @@ const STAGE_BOSS_NAMES := {
 	1: "달지",
 	4: "폰크",
 	5: "홍련",
-	6: "테트리서",
+	6: "돌무지 장군",
+	7: "묵선",
+	8: "우두옥졸",
 }
 
 var active: bool = false

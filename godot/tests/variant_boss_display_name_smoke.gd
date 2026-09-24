@@ -305,16 +305,16 @@ func _verify_non_variant_stage_fallbacks_are_unchanged() -> void:
 	var scoreboard_names := {
 		4: "퐁크",
 		5: "홍련",
-		6: "테트리서",
-		7: "아카무 리고",
-		8: "미노타우로스",
+		6: "돌무지 장군",
+		7: "묵선",
+		8: "우두옥졸",
 	}
 	var settlement_names := {
 		4: "퐁크", # Stage 4 now resolves the canonical variant catalog name.
 		5: "홍련",
-		6: "테트리서",
-		7: "스테이지 7 보스",
-		8: "스테이지 8 보스",
+		6: "돌무지 장군",
+		7: "묵선",
+		8: "우두옥졸",
 	}
 	for stage_id in scoreboard_names:
 		var scoreboard_name: String = str(scoreboard.resolve_boss_name({

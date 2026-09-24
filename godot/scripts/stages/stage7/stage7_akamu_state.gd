@@ -31,7 +31,7 @@ const Stage7AkamuStarpointState := preload("res://scripts/stages/stage7/stage7_a
 const BossSkillParryGate := preload("res://scripts/stages/common/boss_skill_parry_gate.gd")
 
 const STAGE_ID := 7
-const BOSS_NAME := "아카무 리고"
+const BOSS_NAME := "묵선"
 const LEGACY_FPS := 60.0
 const MAX_DELTA_SEC := 0.1
 const GAUGE_MAX := Stage7AkamuGaugeState.MAX_VALUE

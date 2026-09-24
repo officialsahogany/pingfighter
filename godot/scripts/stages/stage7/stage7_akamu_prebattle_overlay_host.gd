@@ -143,7 +143,7 @@ func draw_intro_overlay(canvas: CanvasItem) -> void:
 	if title_alpha > 0.0:
 		var scale_factor := minf(local_size.x / GAME_SIZE.x, local_size.y / GAME_SIZE.y)
 		_draw_centered_text(canvas, "STAGE 7", Vector2(local_size.x * 0.5, local_size.y * 0.20), maxi(18, int(round(34.0 * scale_factor))), Color(0.92, 0.96, 1.0, title_alpha))
-		_draw_centered_text(canvas, "아카무 리고", Vector2(local_size.x * 0.5, local_size.y * 0.27), maxi(16, int(round(26.0 * scale_factor))), Color(1.0, 0.36, 0.30, title_alpha))
+		_draw_centered_text(canvas, "묵선", Vector2(local_size.x * 0.5, local_size.y * 0.27), maxi(16, int(round(26.0 * scale_factor))), Color(1.0, 0.36, 0.30, title_alpha))
 		_draw_centered_text(canvas, "SPACE / 클릭으로 건너뛰기", Vector2(local_size.x * 0.5, local_size.y * 0.94), maxi(10, int(round(14.0 * scale_factor))), Color(0.88, 0.90, 0.96, title_alpha * 0.78))
 	if _fade_alpha > 0.0:
 		canvas.draw_rect(Rect2(Vector2.ZERO, local_size), Color(0.0, 0.0, 0.0, _fade_alpha), true)

@@ -13,7 +13,7 @@ const PlayerKnockbackImmunity := preload("res://scripts/stages/common/player_kno
 const BossSkillTriggerClass := preload("res://scripts/stages/common/boss_skill_trigger_class.gd")
 
 const STAGE_ID := 8
-const BOSS_NAME := "미노타우로스"
+const BOSS_NAME := "우두옥졸"
 const LEGACY_FPS := 60.0
 const MAX_DELTA_SEC := 0.1
 const GAUGE_MAX := 500.0

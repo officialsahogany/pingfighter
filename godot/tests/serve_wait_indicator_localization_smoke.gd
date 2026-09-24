@@ -16,9 +16,9 @@ const STAGE1_LABELS_KO := {
 const NON_VARIANT_LABELS_KO := {
 	4: "퐁크 선공",
 	5: "홍련 선공",
-	6: "테트리서 선공",
-	7: "아카무 리고 선공",
-	8: "미노타우로스 선공",
+	6: "돌무지 장군 선공",
+	7: "묵선 선공",
+	8: "우두옥졸 선공",
 }
 
 const LOCALE_CASES := [

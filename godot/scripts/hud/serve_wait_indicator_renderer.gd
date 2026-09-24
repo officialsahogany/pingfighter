@@ -16,9 +16,9 @@ const RESTART_NOTICE_TEXT := "재시작!"
 const NON_VARIANT_BOSS_NAMES_BY_STAGE := {
 	4: "퐁크",
 	5: "홍련",
-	6: "테트리서",
-	7: "아카무 리고",
-	8: "미노타우로스",
+	6: "돌무지 장군",
+	7: "묵선",
+	8: "우두옥졸",
 }
 
 const SERVE_FONT: Font = preload("res://assets/fonts/NeoDunggeunmoPro.ttf")

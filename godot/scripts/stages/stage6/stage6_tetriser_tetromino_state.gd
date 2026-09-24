@@ -104,7 +104,7 @@ func update_scheduler(
 	if available_gauge < GAUGE_COST or _blocks.size() >= MAX_ACTIVE:
 		_timer_sec = 1.0
 		return 0.0
-	if BossSkillParryGate.try_parry("stage6_tetro_drop", "낙하 테트로", context, deps):
+	if BossSkillParryGate.try_parry("stage6_tetro_drop", "낙석", context, deps):
 		arm_timer()
 		return GAUGE_COST
 	spawn(context, super_active)

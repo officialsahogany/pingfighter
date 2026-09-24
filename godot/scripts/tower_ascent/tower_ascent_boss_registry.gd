@@ -73,17 +73,17 @@ const FLOOR_BOSS_SLOTS := {
 		{"slot_id": "floor_05_mukhyeon", "display_name": "흑경술사 묵현", "status": STATUS_PORTED, "stage": 5, "boss_id": "mukhyeon", "variant": "mukhyeon"},
 	],
 	6: [
-		{"slot_id": "floor_06_tetriser", "display_name": "테트리서", "status": STATUS_PORTED, "stage": 6, "boss_id": "tetriser", "variant": "tetriser"},
+		{"slot_id": "floor_06_tetriser", "display_name": "돌무지 장군", "status": STATUS_PORTED, "stage": 6, "boss_id": "tetriser", "variant": "tetriser"},
 		null, # TODO(F6 slot 2): add only a shipped, uniquely identified boss.
 		null, # TODO(F6 slot 3): add only a shipped, uniquely identified boss.
 	],
 	7: [
-		{"slot_id": "floor_07_akamu_rigo", "display_name": "아카무 리고", "status": STATUS_PORTED, "stage": 7, "boss_id": "akamu_rigo", "variant": "akamu_rigo"},
+		{"slot_id": "floor_07_akamu_rigo", "display_name": "묵선", "status": STATUS_PORTED, "stage": 7, "boss_id": "akamu_rigo", "variant": "akamu_rigo"},
 		null, # TODO(F7 slot 2): add only a shipped, uniquely identified boss.
 		null, # TODO(F7 slot 3): add only a shipped, uniquely identified boss.
 	],
 	8: [
-		{"slot_id": "floor_08_minotaur", "display_name": "미노타우로스", "status": STATUS_PORTED, "stage": 8, "boss_id": "minotaur", "variant": "minotaur"},
+		{"slot_id": "floor_08_minotaur", "display_name": "우두옥졸", "status": STATUS_PORTED, "stage": 8, "boss_id": "minotaur", "variant": "minotaur"},
 		null, # TODO(F8 slot 2): add only a shipped, uniquely identified boss.
 		null, # TODO(F8 slot 3): add only a shipped, uniquely identified boss.
 	],
