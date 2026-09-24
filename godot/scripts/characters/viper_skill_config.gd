@@ -62,7 +62,7 @@ const SKILL_DATA := {
 		"cooldown": 15.0,
 		"description": "활주하기 전 위치로 순간이동합니다.\n빠르게 뒷차기를 하며 연계기를 엽니다.\n무영발 또는 혈영참 선행기술.",
 		"how_to_use": "활주 중 또는 직후 S키로 발동",
-		"motion_hint": "잔상 남기고 시작 위치로 텔레포트",
+		"motion_hint": "잔상을 남기고 제자리로 되돌아옴",
 		"effect_type": "shadow_teleport",
 	},
 	"blade_rush": {
@@ -115,9 +115,9 @@ const SKILL_DATA := {
 		"cost": 60.0,
 		"color": Color(180.0 / 255.0, 0.0, 1.0),
 		"cooldown": 40.0,
-		"description": "무영발 반동에 암흑 에너지를 싣습니다.\n선풍각은 지상과 공중 어디서 발동해도 연계됩니다.",
+		"description": "무영발 반동에 암영의 기운을 싣습니다.\n선풍각은 지상과 공중 어디서 발동해도 연계됩니다.",
 		"how_to_use": "무영발 적중 후 S키 또는 아래쪽 방향키",
-		"motion_hint": "암흑반물질 발차기",
+		"motion_hint": "암영 연환각",
 		"effect_type": "wall_dive_purple",
 	},
 	"dark_blade": {
@@ -159,7 +159,7 @@ const SKILL_DATA := {
 		"cost": 220.0,
 		"color": Color(60.0 / 255.0, 220.0 / 255.0, 150.0 / 255.0),
 		"cooldown": 40.0,
-		"description": "바이퍼의 고대 비술로 두 잔영을 나눕니다.\n분신은 플레이어 움직임을 거울처럼 따릅니다.\n좌우에서 공을 가드합니다.",
+		"description": "독영객의 비술로 두 잔영을 나눕니다.\n분신은 플레이어 움직임을 거울처럼 따릅니다.\n좌우에서 공을 가드합니다.",
 		"how_to_use": "A, D, A, D 순서 또는 좌우좌우 입력",
 		"motion_hint": "좌우 분신 소환",
 		"effect_type": "glitch_clone",
@@ -170,7 +170,7 @@ const SKILL_DATA := {
 		"cost": 230.0,
 		"color": Color(1.0, 130.0 / 255.0, 40.0 / 255.0),
 		"cooldown": 70.0,
-		"description": "체내의 화염 에너지를 증폭합니다.\n일정 기간 모든 무공의 유효 경지가 증가합니다.\n골드 보너스도 함께 증가합니다.",
+		"description": "체내의 화기(火氣)를 증폭합니다.\n일정 기간 모든 무공의 유효 경지가 증가합니다.\n골드 보너스도 함께 증가합니다.",
 		"how_to_use": "지상에서 W키 또는 위쪽 방향키를 0.5초 이상 누르기",
 		"motion_hint": "화염 경맥을 열어 기운 분출",
 		"effect_type": "ignition_burst",
@@ -438,9 +438,9 @@ func _localize_skill_data(data: Dictionary, skill_name: String) -> void:
 			data["motion_hint"] = "Wall-jump and rush toward the ball"
 		"phantom_kick":
 			data["korean"] = "Chain Shadowless Kick"
-			data["description"] = "Load dark energy into the rebound from Shadowless Kick."
+			data["description"] = "Load shadow qi into the rebound from Shadowless Kick."
 			data["how_to_use"] = "Press S or Down after Shadowless Kick hits"
-			data["motion_hint"] = "Dark antimatter kick"
+			data["motion_hint"] = "Shadow chain kick"
 		"dark_blade":
 			data["korean"] = "Blood-Shadow Slash"
 			data["description"] = "Within 3 seconds after hitting the ball, fire an empowered aerial slash. On hit, it opens the Shadowless Kick window."
@@ -458,12 +458,12 @@ func _localize_skill_data(data: Dictionary, skill_name: String) -> void:
 			data["motion_hint"] = "Kick off walls twice and rush toward the ball"
 		"dual_glitch":
 			data["korean"] = "Twin-Shadow Doppelganger"
-			data["description"] = "Split two shadows from yourself with an ancient Viper art. The doubles mirror player movement and guard the ball from both sides."
+			data["description"] = "Split two shadows from yourself with a Dokyeong Rogue art. The doubles mirror player movement and guard the ball from both sides."
 			data["how_to_use"] = "Input A, D, A, D or left-right-left-right"
 			data["motion_hint"] = "Summon left and right clones"
 		"ignition_aura":
 			data["korean"] = "Flame Meridian Opening"
-			data["description"] = "Amplify internal fire energy. All perk levels increase for a duration, and gold bonuses increase too."
+			data["description"] = "Stoke the fire qi within. All perk levels increase for a duration, and gold bonuses increase too."
 			data["how_to_use"] = "Hold W or Up for 0.5s on the ground"
 			data["motion_hint"] = "Open the flame meridians and release power"
 		"wall_leap_raid":

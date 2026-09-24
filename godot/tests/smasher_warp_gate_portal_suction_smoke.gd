@@ -31,7 +31,7 @@ const Policy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 const FIELD_WIDTH := 760.0
 const WIDE_WIDTH := 1334.0
 const DELTA := 1.0 / 60.0
-const CONTROL_ROW_TEXT := "포탈 흡입 · 반대편 상단 배출"
+const CONTROL_ROW_TEXT := "문으로 빨려 들어 반대편 위로 나옴"
 
 var _failed := false
 
@@ -704,7 +704,7 @@ func _test_contract7_tooltip_copy() -> void:
 	LanguageSettings.set_test_locale_override("ko")
 	var skill_data: Dictionary = SmasherSkillConfig.new().get_skill_data("warp_gate")
 	var ko_description: String = str(skill_data.get("description", ""))
-	_expect(ko_description.contains("빨아들여") and ko_description.contains("1초 뒤 반대편 상단 포탈"), "KO 설명이 포탈 흡입·1초 뒤 반대편 상단 배출을 설명해야 한다")
+	_expect(ko_description.contains("빨아들여") and ko_description.contains("1초 뒤 반대편 상단 문"), "KO 설명이 포탈 흡입·1초 뒤 반대편 상단 배출을 설명해야 한다")
 	_expect(not ko_description.contains("—") and not ko_description.contains("–"), "KO 설명에 엠대시가 없어야 한다")
 	_expect(ko_description.ends_with("습니다.") or ko_description.ends_with("니다."), "KO 설명은 존댓말이어야 한다")
 	_expect(str(skill_data.get("motion_hint", "")).contains("빨아들임"), "KO motion_hint 가 보스 타구 흡입을 언급해야 한다")

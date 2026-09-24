@@ -131,7 +131,7 @@ func _get_description(weapon_id: String, skill_config_snapshot: Dictionary, weap
 	if weapon_id == "pistol":
 		var ammo_max: int = max(1, int(weapon.get("ammo_max", 5)))
 		return _pick_language_text(
-			"기본 권총은 %d발 탄창을 사용하며 준비음 뒤 조준 지연 후 발사합니다." % ammo_max,
+			"기본 단총통은 %d발을 재어 두며 준비음 뒤 조준 지연 후 발사합니다." % ammo_max,
 			"The basic pistol uses a %d-round magazine and fires after a ready sound and aim delay." % ammo_max,
 			"基础手枪使用%d发弹匣，并在准备音和瞄准延迟后开火。" % ammo_max,
 			"基本拳銃は%d発マガジンを使い、準備音と照準遅延の後に発射します。" % ammo_max,
@@ -187,7 +187,7 @@ func _get_ready_text(weapon_id: String, can_fire: bool, _slingshot_state: Dictio
 func _get_reload_text(weapon_id: String, weapon: Dictionary, _slingshot_state: Dictionary) -> String:
 	if weapon_id == "pistol":
 		return _pick_language_text(
-			"탄약이 0이면 좌클릭으로 150 게이지를 소모해 탄창을 한 발씩 가득 채웁니다.",
+			"탄약이 0이면 좌클릭으로 150 게이지를 소모해 총통에 한 발씩 화약을 재어 가득 채웁니다.",
 			"At 0 ammo, left-click spends 150 gauge to refill the magazine one round at a time.",
 			"弹药为0时，左键消耗150能量并逐发填满弹匣。",
 			"弾薬が0の時、左クリックで150ゲージを消費しマガジンを1発ずつ満たします。",

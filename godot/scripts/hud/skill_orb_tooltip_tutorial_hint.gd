@@ -150,7 +150,7 @@ func get_message_lines() -> Array[String]:
 	var headline: String = headline_template % skill_label if headline_template.find("%s") >= 0 else headline_template
 	var body: String = LanguageSettings.translate(
 		"tutorial.skill_tooltip.notice.body",
-		"링피아에서는 스킬마다 발동 방법이 다릅니다."
+		"환격전에서는 스킬마다 발동 방법이 다릅니다."
 	)
 	var instruction_key: String = "tutorial.skill_tooltip.notice.%s" % _grip_style
 	var instruction_fallback: String

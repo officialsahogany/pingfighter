@@ -88,7 +88,7 @@ const CONTROL_ROWS := {
 	],
 	"warp_gate": [
 		[["key", "S"], ["dim", "또는"], ["key", "↓"], ["accent", "0.5초 홀드 발동"]],
-		[["text", "포탈 흡입 · 반대편 상단 배출"]],
+		[["text", "문으로 빨려 들어 반대편 위로 나옴"]],
 	],
 	"smasher_wheel": [
 		[["key", "A"], ["arrow", "→"], ["key", "W"], ["arrow", "→"], ["key", "D"], ["accent", "우회전 발동"]],
