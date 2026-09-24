@@ -67,17 +67,17 @@ const SFX_BUS_CUE_IDS := [
 const CUE_SPECS := {
 	"supply_radio": {
 		"player_name": "CommandoSupplyRadioSfx",
-		"path": "res://assets/sounds/radio.wav",
+		"path": "res://assets/sounds/commando_horn_call_hwangyeok_v1.wav",
 		"gain_db": -6.0,
 	},
 	"supply_radio_loop": {
 		"player_name": "CommandoSupplyRadioLoopSfx",
-		"path": "res://assets/sounds/radio.wav",
+		"path": "res://assets/sounds/commando_horn_call_hwangyeok_v1.wav",
 		"gain_db": -7.0,
 	},
 	"supply_aircraft": {
 		"player_name": "CommandoSupplyAircraftSfx",
-		"path": "res://assets/sounds/airplane.wav",
+		"path": "res://assets/sounds/commando_skyship_flight_hwangyeok_v1.wav",
 		"gain_db": -3.0980,
 	},
 	"weapon_change": {
@@ -87,12 +87,12 @@ const CUE_SPECS := {
 	},
 	"fire_support_radio": {
 		"player_name": "CommandoFireSupportRadioSfx",
-		"path": "res://assets/sounds/radio.wav",
+		"path": "res://assets/sounds/commando_horn_call_hwangyeok_v1.wav",
 		"gain_db": -5.5,
 	},
 	"fire_support_aircraft": {
 		"player_name": "CommandoFireSupportAircraftSfx",
-		"path": "res://assets/sounds/airplane.wav",
+		"path": "res://assets/sounds/commando_skyship_flight_hwangyeok_v1.wav",
 		"gain_db": -7.5,
 	},
 	"slingshot_fire": {
@@ -157,7 +157,7 @@ const CUE_SPECS := {
 	},
 	"suicide_drone": {
 		"player_name": "CommandoSuicideDroneSfx",
-		"path": "res://assets/sounds/drone.wav",
+		"path": "res://assets/sounds/commando_firebird_flight_hwangyeok_v1.wav",
 		"gain_db": 0.0,
 	},
 }
