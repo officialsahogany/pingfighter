@@ -45,6 +45,7 @@ func _init() -> void:
 		var frame_bbox := _alpha_bbox(frame_image)
 		_expect(frame_bbox.size.x >= 221 and frame_bbox.size.x <= 227, "Chosik socket outer alpha width stays within one live pixel of the accepted ring")
 		_expect(frame_bbox.size.y >= 224 and frame_bbox.size.y <= 230, "Chosik socket outer alpha height retains the compact plum seal")
+		_expect(absf(float(frame_bbox.size.x) / 256.0 - Underlay.PAINTED_WELL_SILHOUETTE_RATIO) <= 0.015, "socket shadow silhouette ratio must match the painted well alpha edge, not the texture rect")
 		for point: Vector2i in [Vector2i(128, 128), Vector2i(80, 128), Vector2i(176, 128), Vector2i(128, 80), Vector2i(128, 176)]:
 			var ink := frame_image.get_pixelv(point)
 			# Source watercolor alpha is 252-253/255: under 2% transmission.
@@ -83,8 +84,7 @@ func _init() -> void:
 	var underlay_source := FileAccess.get_file_as_string("res://scripts/hud/smasher_skill_orb_underlay_renderer.gd")
 	_expect(underlay_source.find("22.0 / 255.0, 81.0 / 255.0, 70.0 / 255.0") >= 0, "six-slot fallback connectors must use the deep-teal dancheong accent")
 	_expect(underlay_source.find("32.0 / 255.0, 193.0 / 255.0, 230.0 / 255.0") < 0, "six-slot fallback connectors must retire the old electric-cyan accent")
-	_expect(underlay_source.find("SLOT_SHADOW_OFFSET_BASE := Vector2(1.0, 2.0)") >= 0, "Chosik socket shadows must stay closely aligned behind their frames")
-	_expect(underlay_source.find("SLOT_SHADOW_RADIUS_INSET_BASE := 1.0") >= 0, "Chosik socket shadows must not exceed the nominal frame radius")
+	_verify_socket_shadow_geometry()
 	_expect(underlay_source.find("frame_radius + 3.0 * scale_factor") < 0, "Chosik socket shadows must retire the oversized legacy disk")
 
 	if _failures.is_empty():
@@ -115,6 +115,19 @@ func _verify_cluster(renderer: Object, path: String, base_angle: float, angle_st
 		_expect(image.get_pixelv(rim_pos).a > ALPHA_THRESHOLD, "%s Chosik cluster must retain the ring at every slot anchor" % label)
 	_expect(_opaque_gauge_annulus_count(image, CLUSTER_CENTER, 58.0, 95.0) < 7000, "%s Chosik cluster must not bake the retired large gauge ring underneath the live gauge" % label)
 	_expect(_opaque_magenta_count(image) == 0, "%s Chosik cluster must not retain opaque magenta" % label)
+
+
+func _verify_socket_shadow_geometry() -> void:
+	# Base units: frame radius = skill_orb_radius 24 + frame_safe_pad 8.
+	var silhouette: float = 32.0 * Underlay.PAINTED_WELL_SILHOUETTE_RATIO
+	var offset: Vector2 = Underlay.SLOT_SHADOW_OFFSET_BASE
+	var outer: float = silhouette + Underlay.SLOT_SHADOW_SPREAD_START_BASE + float(Underlay.SLOT_SHADOW_LAYER_COUNT - 1) * Underlay.SLOT_SHADOW_SPREAD_STEP_BASE
+	_expect(outer - offset.y <= silhouette + 0.5, "socket shadow must stay hidden under the painted rim on the lit top edge")
+	_expect(outer + offset.y - silhouette >= 1.5, "socket shadow must still ground the well below its rim")
+	_expect(outer + offset.y - silhouette <= 4.0, "socket shadow must not spill a wide crescent past the painted rim")
+	_expect(Underlay.SLOT_SHADOW_LAYER_COUNT >= 3, "socket shadow must feather in layers rather than one flat disc")
+	var core_alpha: float = 1.0 - pow(1.0 - Underlay.SLOT_SHADOW_LAYER_COLOR.a, float(Underlay.SLOT_SHADOW_LAYER_COUNT))
+	_expect(core_alpha >= 0.20 and core_alpha <= 0.32, "stacked socket shadow keeps the old contact darkness")
 
 
 func _alpha_bbox(image: Image) -> Rect2i:
