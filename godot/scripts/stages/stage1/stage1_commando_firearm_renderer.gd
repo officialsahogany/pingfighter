@@ -20,6 +20,15 @@ const BOWLING_TRAP_LAUNCH_SHEET_PATH := Stage1CommandoFirearmAssets.BOWLING_TRAP
 const BOWLING_TRAP_SHEET_COLS := Stage1CommandoFirearmAssets.BOWLING_TRAP_SHEET_COLS
 const BOWLING_TRAP_SHEET_ROWS := Stage1CommandoFirearmAssets.BOWLING_TRAP_SHEET_ROWS
 const BOWLING_TRAP_SHEET_FRAME_COUNT := Stage1CommandoFirearmAssets.BOWLING_TRAP_SHEET_FRAME_COUNT
+# 질려포통 세 그림(설치물 512·포획/발사 시트 셀 512)은 단지 배 폭과 바닥선이 서로 다르다(배치 4 원화 실측).
+# 단지 배 폭을 전장 67.5px 로 맞추고 단지 바닥을 설치 자리(trap pos, 필드 바닥 10px 위)에 세워,
+# 설치→포획→발사가 같은 크기·같은 땅에서 이어지고 필드 아래로 잘리지 않게 한다(사용자 2026-09-24 "하단이 안보임").
+const BOWLING_TRAP_SPRITE_CELL := 512.0
+const BOWLING_TRAP_POT_BELLY_WIDTH := 67.5
+const BOWLING_TRAP_INSTALLED_POT := {"belly": 397.0, "ground": 474.0, "top": 75.0}
+const BOWLING_TRAP_CAPTURE_POT := {"belly": 326.0, "ground": 486.0, "top": 39.0}
+const BOWLING_TRAP_LAUNCH_POT := {"belly": 336.0, "ground": 477.0, "top": 12.0}
+const BOWLING_TRAP_GAUGE_GAP := 8.0
 const SUPPORT_AIRCRAFT_TEXTURE_PATH := Stage1CommandoFirearmAssets.SUPPORT_AIRCRAFT_TEXTURE_PATH
 const SUPPORT_BOMB_TEXTURE_PATH := Stage1CommandoFirearmAssets.SUPPORT_BOMB_TEXTURE_PATH
 const SUPPORT_AIRCRAFT_SOURCE_RECT := Rect2(Vector2(270.0, 41.0), Vector2(483.0, 430.0))
@@ -1221,7 +1230,10 @@ func _draw_bowling_trap(canvas: CanvasItem, trap: Dictionary, shake_offset: Vect
 	var body_pos: Vector2 = pos + Vector2(0.0, body_y_offset)
 	if _draw_bowling_trap_runtime_sprite(canvas, body_pos, width, height, state, install_progress, capture_progress):
 		if state == "installing":
-			_draw_bowling_trap_install_gauge(canvas, pos, width, height, install_progress)
+			# 게이지는 단지 몸통 위가 아니라 단지 꼭대기 위에 띄운다.
+			var pot_rect: Rect2 = resolve_bowling_trap_pot_rect(pos, BOWLING_TRAP_INSTALLED_POT)
+			var pot_top: float = pot_rect.position.y + float(BOWLING_TRAP_INSTALLED_POT["top"]) / BOWLING_TRAP_SPRITE_CELL * pot_rect.size.y
+			_draw_bowling_trap_install_gauge(canvas, pos, width, height, install_progress, pot_top - BOWLING_TRAP_GAUGE_GAP - 5.0)
 		return
 	var rect := Rect2(body_pos - Vector2(width, height) * 0.5, Vector2(width, height))
 	var alpha: float = 0.42 + 0.42 * install_progress
@@ -1247,7 +1259,7 @@ func _draw_bowling_trap(canvas: CanvasItem, trap: Dictionary, shake_offset: Vect
 		canvas.draw_circle(hinge, 4.0, _with_alpha(secondary, 0.86 * alpha))
 
 
-func _draw_bowling_trap_runtime_sprite(canvas: CanvasItem, body_pos: Vector2, width: float, height: float, state: String, install_progress: float, capture_progress: float) -> bool:
+func _draw_bowling_trap_runtime_sprite(canvas: CanvasItem, body_pos: Vector2, _width: float, _height: float, state: String, install_progress: float, capture_progress: float) -> bool:
 	var texture: Texture2D = null
 	var frame_index := 0
 	if state == "capturing":
@@ -1257,10 +1269,7 @@ func _draw_bowling_trap_runtime_sprite(canvas: CanvasItem, body_pos: Vector2, wi
 		texture = _get_bowling_trap_installed_texture()
 	if texture == null:
 		return false
-	var draw_side: float = max(width * 1.45, height * 3.65)
-	if state == "capturing":
-		draw_side *= 1.08
-	var draw_center := body_pos + Vector2(0.0, -draw_side * 0.16)
+	var pot: Dictionary = BOWLING_TRAP_CAPTURE_POT if state == "capturing" else BOWLING_TRAP_INSTALLED_POT
 	var source_rect := Rect2(Vector2.ZERO, Vector2(texture.get_width(), texture.get_height()))
 	if state == "capturing":
 		source_rect = _get_bowling_trap_sheet_source_rect(texture, frame_index)
@@ -1269,7 +1278,7 @@ func _draw_bowling_trap_runtime_sprite(canvas: CanvasItem, body_pos: Vector2, wi
 		alpha = clamp(0.45 + 0.55 * install_progress, 0.0, 1.0)
 	canvas.draw_texture_rect_region(
 		texture,
-		Rect2(draw_center - Vector2(draw_side, draw_side) * 0.5, Vector2(draw_side, draw_side)),
+		resolve_bowling_trap_pot_rect(body_pos, pot),
 		source_rect,
 		Color(1.0, 1.0, 1.0, alpha),
 		false,
@@ -1278,9 +1287,17 @@ func _draw_bowling_trap_runtime_sprite(canvas: CanvasItem, body_pos: Vector2, wi
 	return true
 
 
-func _draw_bowling_trap_install_gauge(canvas: CanvasItem, pos: Vector2, width: float, height: float, install_progress: float) -> void:
+# 단지 그림(설치물·포획·발사 셀)을 그릴 사각: 배 폭을 BOWLING_TRAP_POT_BELLY_WIDTH 로, 바닥선을 pos.y 에 맞춘다.
+static func resolve_bowling_trap_pot_rect(pos: Vector2, pot: Dictionary) -> Rect2:
+	var side: float = BOWLING_TRAP_POT_BELLY_WIDTH * BOWLING_TRAP_SPRITE_CELL / float(pot.get("belly", BOWLING_TRAP_SPRITE_CELL))
+	var ground_ratio: float = float(pot.get("ground", BOWLING_TRAP_SPRITE_CELL * 0.5)) / BOWLING_TRAP_SPRITE_CELL
+	return Rect2(Vector2(pos.x - side * 0.5, pos.y - ground_ratio * side), Vector2(side, side))
+
+
+func _draw_bowling_trap_install_gauge(canvas: CanvasItem, pos: Vector2, width: float, height: float, install_progress: float, gauge_y: float = NAN) -> void:
 	var gauge_width: float = width
-	var gauge_rect := Rect2(pos + Vector2(-gauge_width * 0.5, -height * 1.6), Vector2(gauge_width, 5.0))
+	var top: float = pos.y - height * 1.6 if is_nan(gauge_y) else gauge_y
+	var gauge_rect := Rect2(Vector2(pos.x - gauge_width * 0.5, top), Vector2(gauge_width, 5.0))
 	canvas.draw_rect(gauge_rect, _with_alpha(Color(0.05, 0.06, 0.06), 0.72), true)
 	canvas.draw_rect(Rect2(gauge_rect.position, Vector2(gauge_rect.size.x * install_progress, gauge_rect.size.y)), _with_alpha(Color(0.45, 1.0, 0.42), 0.86), true)
 	canvas.draw_rect(gauge_rect, _with_alpha(Color(0.74, 0.84, 0.72), 0.56), false, 1.0)
@@ -1621,16 +1638,14 @@ func _draw_trap_clamp(canvas: CanvasItem, effect: Dictionary, shake_offset: Vect
 		canvas.draw_circle(hinge, 4.0, _with_alpha(secondary, 0.72 * ratio))
 
 
-func _draw_bowling_trap_launch_sprite(canvas: CanvasItem, pos: Vector2, width: float, height: float, progress: float, alpha: float) -> bool:
+func _draw_bowling_trap_launch_sprite(canvas: CanvasItem, pos: Vector2, _width: float, _height: float, progress: float, alpha: float) -> bool:
 	var texture: Texture2D = _get_bowling_trap_launch_sheet_texture()
 	if texture == null:
 		return false
 	var frame_index: int = _get_bowling_trap_sheet_frame(progress)
-	var draw_side: float = max(width * 1.55, height * 3.20)
-	var draw_center := pos + Vector2(0.0, -draw_side * 0.24)
 	canvas.draw_texture_rect_region(
 		texture,
-		Rect2(draw_center - Vector2(draw_side, draw_side) * 0.5, Vector2(draw_side, draw_side)),
+		resolve_bowling_trap_pot_rect(pos, BOWLING_TRAP_LAUNCH_POT),
 		_get_bowling_trap_sheet_source_rect(texture, frame_index),
 		Color(1.0, 1.0, 1.0, clamp(alpha, 0.0, 1.0)),
 		false,

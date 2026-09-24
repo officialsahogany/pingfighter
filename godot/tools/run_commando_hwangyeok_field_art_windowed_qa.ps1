@@ -32,7 +32,7 @@ try {
     if ($exitCode -ne 0 -or $errors.Count -gt 0 -or -not $text.Contains($qaName + ': ok')) {
         throw "Horan field art QA failed (exit=$exitCode); preserved log: $logPath"
     }
-    $required = @('firebird_poses.png','firebird_flap_f0.png','firebird_flap_f3.png','bazooka_shell_up.png','bicha_only.png','bicha_over_released_shell.png','shell_shadow_release.png','shell_shadow_landing.png','bicha_hanji_wind.png','in_game_scale_board.png','field_art_metrics.json')
+    $required = @('firebird_poses.png','firebird_flap_f0.png','firebird_flap_f3.png','bazooka_shell_up.png','bicha_only.png','bicha_over_released_shell.png','shell_shadow_release.png','shell_shadow_landing.png','bicha_hanji_wind.png','trap_installed.png','trap_capturing.png','trap_launch.png','in_game_scale_board.png','field_art_metrics.json')
     foreach ($name in $required) {
         if (-not (Test-Path -LiteralPath (Join-Path $outputDir $name))) { throw "Missing capture: $name" }
     }

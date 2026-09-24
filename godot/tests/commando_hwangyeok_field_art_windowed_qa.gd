@@ -57,6 +57,8 @@ func _run() -> void:
 		return
 	if not await _check_hanji_wind():
 		return
+	if not await _check_bowling_trap_pot():
+		return
 	await _capture_in_game_scale_board()
 	var file := FileAccess.open(_output.path_join("field_art_metrics.json"), FileAccess.WRITE)
 	file.store_string(JSON.stringify(_metrics, "\t"))
@@ -239,6 +241,55 @@ func _check_hanji_wind() -> bool:
 		return false
 	if bright < 40:
 		_fail("hanji wind wisps should lighten the air behind the 비차 (%d pixels)" % bright)
+		return false
+	return true
+
+
+func _check_bowling_trap_pot() -> bool:
+	# 기본 설치 자리(y 740, 필드 바닥 750)에서 단지 밑동이 보이고, 설치·포획·발사 단지가 같은 크기로 그려진다.
+	var pos := Vector2(380.0, 740.0)
+	var trap := {"pos": pos, "state": "armed", "width": 60.0, "height": 20.0, "install_progress": 1.0,
+		"color": Color(0.95, 0.18, 0.24), "secondary": Color(0.22, 0.10, 0.12)}
+	var capturing := trap.duplicate()
+	capturing["state"] = "capturing"
+	capturing["capture_progress"] = 0.0
+	var launch := {"kind": "trap_clamp", "pos": pos, "width": 92.0, "height": 42.0, "timer_frames": 90.0, "max_timer_frames": 90.0,
+		"duration_frames": 90.0, "color": Color(0.95, 0.18, 0.24), "secondary": Color(0.22, 0.10, 0.12)}
+	var shots := [
+		{"label": "trap_installed", "context": {"commando_firearm_bowling_traps": [trap]}},
+		{"label": "trap_capturing", "context": {"commando_firearm_bowling_traps": [capturing]}},
+		{"label": "trap_launch", "context": {"commando_firearm_lingering_effects": [launch]}},
+	]
+	var widths: Array[int] = []
+	var bottoms: Array[int] = []
+	for shot in shots:
+		var image: Image = await _render(shot["context"], shot["label"])
+		if image == null:
+			return false
+		var widest := 0
+		var lowest := -1
+		for y in range(int(pos.y) - 90, VIEW.y):
+			var left := -1
+			var right := -1
+			for x in range(int(pos.x) - 70, int(pos.x) + 70):
+				var c := image.get_pixel(x, y)
+				# 단지 갈색(r > g >= b). 발사 효과의 붉은 바닥 빛(g < b)은 단지가 아니다.
+				if c.r > 0.16 and c.r < 0.66 and c.r > c.b + 0.05 and c.g < c.r and c.g >= c.b:
+					if left < 0:
+						left = x
+					right = x
+			if left >= 0:
+				lowest = y
+				widest = maxi(widest, right - left)
+		widths.append(widest)
+		bottoms.append(lowest)
+	_metrics["bowling_trap_pot"] = {"widths": widths, "lowest_rows": bottoms}
+	for i in range(bottoms.size()):
+		if bottoms[i] < 0 or bottoms[i] > VIEW.y - 5 or bottoms[i] < int(pos.y) - 8:
+			_fail("%s: pot base should sit on the trap line above the field floor (lowest row %d)" % [shots[i]["label"], bottoms[i]])
+			return false
+	if absi(widths[0] - widths[1]) > 6 or absi(widths[0] - widths[2]) > 6:
+		_fail("installed / capture / launch pots should render at one size, widths %s" % str(widths))
 		return false
 	return true
 

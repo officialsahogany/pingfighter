@@ -8,6 +8,7 @@ const Assets := preload("res://scripts/stages/stage1/stage1_commando_firearm_ass
 const Renderer := preload("res://scripts/stages/stage1/stage1_commando_firearm_renderer.gd")
 const DroneState := preload("res://scripts/characters/commando_firearm_suicide_drone_state.gd")
 const SupportProjectileResolver := preload("res://scripts/characters/commando_firearm_support_projectile_resolver.gd")
+const BowlingTrapGeometry := preload("res://scripts/characters/commando_firearm_bowling_trap_geometry.gd")
 
 const FIREBIRD_PATH := "res://assets/sprites/effects/commando_suicide_drone_field_firebird_sheet_hwangyeok_v1.png"
 const BICHA_PATH := "res://assets/sprites/effects/commando_fire_support_bicha_hwangyeok_v1.png"
@@ -25,6 +26,7 @@ func _init() -> void:
 	_verify_support_shell_drop_shadow()
 	_verify_release_offset_matches_resolver()
 	_verify_identity_labels()
+	_verify_bowling_trap_pot_placement()
 	if _failures.is_empty():
 		print("commando_hwangyeok_field_art_smoke: ok")
 		quit(0)
@@ -171,6 +173,63 @@ func _verify_identity_labels() -> void:
 		_expect(layers.has(layer), "visual identity report should expose %s" % layer)
 	for stale in ["suicide_drone:manual_drone_rotor", "bazooka:accelerating_rocket_smoke", "fire_support:aircraft_motion_trails"]:
 		_expect(not layers.has(stale), "visual identity report should not keep the retired %s label" % stale)
+
+
+func _verify_bowling_trap_pot_placement() -> void:
+	# 사용자 2026-09-24 "질려포통이 너무 아래에 있어서 하단이 안보임": 기본 설치 자리(y 740)에서 단지 바닥이 필드(750) 안에
+	# 서야 하고, 설치·포획·발사 세 그림의 단지가 같은 크기·같은 바닥선이어야 한다(상태가 바뀔 때 튀지 않게).
+	var install_pos: Vector2 = BowlingTrapGeometry.get_install_pos(
+		{"player_pos": Vector2(302.5, 700.0), "paddle_width": 155.0, "paddle_height": 50.0}, 760.0, 750.0, 60.0, 20.0, 0.6
+	)
+	_expect(is_equal_approx(install_pos.y, 740.0), "default install position should sit 10px above the field floor (got %s)" % install_pos)
+	for entry in [
+		{"name": "installed", "pot": Renderer.BOWLING_TRAP_INSTALLED_POT, "content_bottom": 474.0},
+		{"name": "capture", "pot": Renderer.BOWLING_TRAP_CAPTURE_POT, "content_bottom": 488.0},
+		{"name": "launch", "pot": Renderer.BOWLING_TRAP_LAUNCH_POT, "content_bottom": 479.0},
+	]:
+		var pot: Dictionary = entry["pot"]
+		var rect: Rect2 = Renderer.resolve_bowling_trap_pot_rect(install_pos, pot)
+		var cell_to_world: float = rect.size.y / Renderer.BOWLING_TRAP_SPRITE_CELL
+		var ground_y: float = rect.position.y + float(pot["ground"]) * cell_to_world
+		_expect(is_equal_approx(ground_y, install_pos.y), "%s pot should stand on the install position (ground %.2f)" % [entry["name"], ground_y])
+		var content_bottom: float = rect.position.y + float(entry["content_bottom"]) * cell_to_world
+		_expect(content_bottom <= 750.0, "%s pot should not run below the field floor (bottom %.2f)" % [entry["name"], content_bottom])
+		_expect(is_equal_approx(rect.get_center().x, install_pos.x), "%s pot should be centred on the trap" % entry["name"])
+	_verify_bowling_trap_pot_constants_match_art()
+
+
+# 크기 맞춤은 상수의 배 폭·바닥선이 실제 원화와 같을 때만 의미가 있다(상수끼리 비교는 항상 참이다).
+# 원본 PNG 첫 칸에서 단지 배 폭(가장 넓은 짙은 갈색 행)과 바닥선(마지막 불투명 행)을 재어 상수와 대조한다.
+func _verify_bowling_trap_pot_constants_match_art() -> void:
+	for entry in [
+		{"name": "installed", "path": Assets.BOWLING_TRAP_INSTALLED_TEXTURE_PATH, "pot": Renderer.BOWLING_TRAP_INSTALLED_POT},
+		{"name": "capture", "path": Assets.BOWLING_TRAP_CAPTURE_SHEET_PATH, "pot": Renderer.BOWLING_TRAP_CAPTURE_POT},
+		{"name": "launch", "path": Assets.BOWLING_TRAP_LAUNCH_SHEET_PATH, "pot": Renderer.BOWLING_TRAP_LAUNCH_POT},
+	]:
+		var image := Image.load_from_file(ProjectSettings.globalize_path(str(entry["path"])))
+		if image == null or image.is_empty():
+			_expect(false, "%s art should load from %s" % [entry["name"], entry["path"]])
+			continue
+		image.convert(Image.FORMAT_RGBA8)
+		var cell := image.get_region(Rect2i(0, 0, 512, 512))
+		var widest := 0
+		var last_opaque_row := -1
+		for y in range(200, 512):
+			var left := -1
+			var right := -1
+			for x in range(512):
+				var c := cell.get_pixel(x, y)
+				if c.a > 0.03:
+					last_opaque_row = y
+				if y <= 500 and y % 2 == 0 and c.a > 0.78 and c.r < 0.59 and c.r > c.b:
+					if left < 0:
+						left = x
+					right = x
+			if left >= 0:
+				widest = maxi(widest, right - left)
+		var pot: Dictionary = entry["pot"]
+		_expect(absf(float(widest) - float(pot["belly"])) <= 6.0, "%s pot belly constant %.0f should match the art (%d)" % [entry["name"], float(pot["belly"]), widest])
+		_expect(absf(float(last_opaque_row + 1) - float(pot["ground"])) <= 6.0, "%s pot ground constant %.0f should match the art (%d)" % [entry["name"], float(pot["ground"]), last_opaque_row + 1])
 
 
 func _expect(condition: bool, message: String) -> void:
