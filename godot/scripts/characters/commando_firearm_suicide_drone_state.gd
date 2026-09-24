@@ -21,6 +21,8 @@ const FIELD_FACING_SPEED_THRESHOLD := 0.8
 const FIELD_FLAP_FRAME_COUNT := 16
 const FIELD_FLAP_FRAMES_PER_STEP := 14.0 / 60.0
 const FIELD_FLAP_SPEED_BOOST := 0.6
+# 화조뢰가 터진 뒤 남기는 화염 장판은 화염병 지대를 빌려 쓰되 지속시간만 절반(사용자 2026-09-24 "50% 감소").
+const FIRE_ZONE_DURATION_SCALE := 0.5
 
 
 static func append_spawn_effects(
@@ -759,7 +761,8 @@ static func trigger_active_item_fire_zone(projectile: Dictionary, deps: Dictiona
 		CommandoFirearmValueUtils.get_vector2(projectile.get("pos", Vector2.ZERO), Vector2.ZERO),
 		null,
 		registry,
-		false
+		false,
+		{"duration_scale": FIRE_ZONE_DURATION_SCALE}
 	)
 	return build_active_item_fire_zone_result()
 
@@ -767,6 +770,6 @@ static func trigger_active_item_fire_zone(projectile: Dictionary, deps: Dictiona
 static func build_active_item_fire_zone_result() -> Dictionary:
 	return {
 		"kind": "fire_zone",
-		"duration_frames": ActiveItemThrowController.MOLOTOV_FIRE_DURATION_FRAMES,
+		"duration_frames": ActiveItemThrowController.MOLOTOV_FIRE_DURATION_FRAMES * FIRE_ZONE_DURATION_SCALE,
 		"source": "active_item_molotov_fire_zone",
 	}

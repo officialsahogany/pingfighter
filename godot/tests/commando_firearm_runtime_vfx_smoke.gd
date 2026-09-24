@@ -229,11 +229,13 @@ class FakeActiveItemRuntime:
 		center: Vector2,
 		_owner: Object = null,
 		_registry: Object = null,
-		play_feedback_audio: bool = true
+		play_feedback_audio: bool = true,
+		source: Dictionary = {}
 	) -> void:
 		molotov_fire_zone_calls.append({
 			"center": center,
 			"play_feedback_audio": play_feedback_audio,
+			"duration_scale": float(source.get("duration_scale", 1.0)),
 		})
 
 

@@ -812,11 +812,12 @@ func trigger_molotov_fire_zone(
 	center: Vector2,
 	owner: Object = null,
 	registry: Object = null,
-	play_feedback_audio: bool = true
+	play_feedback_audio: bool = true,
+	source: Dictionary = {}
 ) -> void:
 	_ensure_helpers_ready()
 	if throw_controller != null and throw_controller.has_method("trigger_molotov_fire_zone"):
-		throw_controller.trigger_molotov_fire_zone(owner, registry, center, play_feedback_audio)
+		throw_controller.trigger_molotov_fire_zone(owner, registry, center, play_feedback_audio, source)
 
 
 func handle_debug_spawn_menu_click(

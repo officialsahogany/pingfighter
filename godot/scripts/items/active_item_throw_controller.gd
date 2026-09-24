@@ -589,10 +589,11 @@ func trigger_molotov_fire_zone(
 	owner: Object,
 	registry: Object,
 	center: Vector2,
-	play_feedback_audio: bool = true
+	play_feedback_audio: bool = true,
+	source: Dictionary = {}
 ) -> void:
 	field_width = PlayfieldWidthPolicy.get_width(owner)
-	throw_molotov.trigger_fire_zone(self, owner, registry, center, play_feedback_audio)
+	throw_molotov.trigger_fire_zone(self, owner, registry, center, play_feedback_audio, source)
 
 
 func get_boomerangs() -> Array[Dictionary]:

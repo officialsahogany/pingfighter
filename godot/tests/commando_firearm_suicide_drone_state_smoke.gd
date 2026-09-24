@@ -2,6 +2,7 @@ extends SceneTree
 
 const CommandoFirearmRuntime := preload("res://scripts/characters/commando_firearm_runtime.gd")
 const CommandoFirearmSuicideDroneState := preload("res://scripts/characters/commando_firearm_suicide_drone_state.gd")
+const ActiveItemThrowController := preload("res://scripts/items/active_item_throw_controller.gd")
 
 var _failures: Array[String] = []
 
@@ -32,11 +33,13 @@ class FakeActiveItemRuntime:
 		center: Vector2,
 		_owner: Object = null,
 		_registry: Object = null,
-		play_feedback_audio: bool = true
+		play_feedback_audio: bool = true,
+		source: Dictionary = {}
 	) -> void:
 		molotov_fire_zone_calls.append({
 			"center": center,
 			"play_feedback_audio": play_feedback_audio,
+			"duration_scale": float(source.get("duration_scale", 1.0)),
 		})
 
 
@@ -455,6 +458,20 @@ func _verify_direct_suicide_drone_state() -> void:
 	_expect((active_item_runtime.molotov_fire_zone_calls[0] as Dictionary).get("center", Vector2.ZERO) == Vector2(11.0, 22.0), "active-item fire-zone helper should use the projectile position")
 	_expect(not bool((active_item_runtime.molotov_fire_zone_calls[0] as Dictionary).get("play_feedback_audio", true)), "active-item fire-zone helper should suppress duplicate molotov feedback audio")
 	_expect(CommandoFirearmSuicideDroneState.trigger_active_item_fire_zone({"pos": Vector2(11.0, 22.0)}, {}).is_empty(), "active-item fire-zone helper should return empty without an active item runtime")
+	# 사용자 2026-09-24: 화조뢰 화염 장판 지속시간 50% 감소. 화염병 지대를 빌리되 절반 길이로.
+	_expect(is_equal_approx(float((active_item_runtime.molotov_fire_zone_calls[0] as Dictionary).get("duration_scale", 1.0)), 0.5), "suicide drone should ask for a half-length molotov fire zone")
+	_expect(is_equal_approx(float(fire_zone_result.get("duration_frames", 0.0)), ActiveItemThrowController.MOLOTOV_FIRE_DURATION_FRAMES * 0.5), "suicide drone fire-zone result should report the halved duration")
+	# 실제 생성 경로: 같은 화염병 지대에서 화조뢰는 75프레임, 화염병 아이템(기본)은 그대로 150프레임.
+	var throw_controller := ActiveItemThrowController.new()
+	throw_controller.trigger_molotov_fire_zone(null, null, Vector2(380.0, 300.0), false, {"duration_scale": CommandoFirearmSuicideDroneState.FIRE_ZONE_DURATION_SCALE})
+	throw_controller.trigger_molotov_fire_zone(null, null, Vector2(380.0, 300.0), false)
+	var zones: Array = throw_controller.molotov_fire_zones
+	_expect(zones.size() == 2, "both fire zones should be created")
+	if zones.size() == 2:
+		var drone_zone: Dictionary = zones[0]
+		var molotov_zone: Dictionary = zones[1]
+		_expect(is_equal_approx(float(drone_zone.get("duration_frames", 0.0)), 75.0) and is_equal_approx(float(drone_zone.get("max_duration_frames", 0.0)), 75.0), "the 화조뢰 fire zone should last 75 frames")
+		_expect(is_equal_approx(float(molotov_zone.get("duration_frames", 0.0)), 150.0), "a plain molotov fire zone should keep 150 frames")
 
 
 func _verify_runtime_delegates_suicide_drone_state() -> void:

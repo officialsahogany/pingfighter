@@ -100,7 +100,8 @@ func trigger_fire_zone(
 	play_feedback_audio: bool = true,
 	source: Dictionary = {}
 ) -> void:
-	var duration_frames: float = _get_float(controller, "MOLOTOV_FIRE_DURATION_FRAMES")
+	# source.duration_scale: 지대를 빌려 쓰는 쪽이 지속시간만 줄이거나 늘린다(화조뢰 0.5, 사용자 2026-09-24).
+	var duration_frames: float = _get_float(controller, "MOLOTOV_FIRE_DURATION_FRAMES") * clampf(float(source.get("duration_scale", 1.0)), 0.05, 4.0)
 	var fire_width: float = _get_commando_range_value(controller, registry, _get_float(controller, "MOLOTOV_FIRE_WIDTH"))
 	var fire_height: float = _get_commando_range_value(controller, registry, _get_float(controller, "MOLOTOV_FIRE_HEIGHT"))
 	var zone_center: Vector2 = _resolve_fire_zone_center(controller, center, fire_width, fire_height)

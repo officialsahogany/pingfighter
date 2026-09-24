@@ -197,7 +197,8 @@ static func build_catalog(tuning: Dictionary) -> Dictionary:
 			},
 			"suicide_drone": {
 				"kind": "fire_zone",
-				"duration_frames": 150.0,
+				# 화염병 지대 150 의 절반(사용자 2026-09-24 화조뢰 화염 장판 50% 감소, 화염병 런타임이 없을 때의 폴백).
+				"duration_frames": 75.0,
 				"width": 150.0,
 				"height": 60.0,
 				"color": Color(1.0, 0.28, 0.08),
