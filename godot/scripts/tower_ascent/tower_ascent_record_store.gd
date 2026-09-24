@@ -9,6 +9,10 @@ const LEAGUE_SECTION := "league_reserved"
 
 const ENDING_STANDARD := "standard_clear"
 const ENDING_TRUE := "true_ending"
+# Run identity stamped onto every committed event so reached floors and clears
+# can be compared per character and league. Optional schema-1 metadata, like the
+# boss fields: older events simply lack it and _same_event ignores it.
+const IDENTITY_KEYS := ["character_id", "runtime_character_id", "league_mode"]
 
 var save_path := SAVE_PATH
 var last_load_summary := "not_loaded"
@@ -24,6 +28,8 @@ var _true_ending_cleared := false
 var _undefeated_true_ending_medal := false
 var _record_events: Dictionary = {}
 var _league_reserved: Dictionary = {}
+# Not persisted state: load()/clear() keep it, only set_run_identity() changes it.
+var _run_identity: Dictionary = {}
 
 
 func set_save_path(path: String) -> void:
@@ -133,6 +139,42 @@ func record_clear(
 	})
 
 
+func set_run_identity(identity: Dictionary) -> void:
+	_run_identity = sanitize_identity(identity)
+
+
+func get_run_identity() -> Dictionary:
+	return _run_identity.duplicate()
+
+
+# Only the live battle scene (the tree's current scene) identifies a real run.
+# Headless fixture flows pass RefCounted or detached owners and stay anonymous,
+# the same production/fixture split the run-save trigger uses, so test runs never
+# enter per-character statistics.
+static func build_live_identity(owner: Object) -> Dictionary:
+	if not is_instance_valid(owner) or not owner is Node:
+		return {}
+	var scene := owner as Node
+	if not scene.is_inside_tree() or scene.get_tree().current_scene != scene:
+		return {}
+	return sanitize_identity({
+		"character_id": scene.get("selected_character_id"),
+		"runtime_character_id": scene.get("selected_runtime_character_id"),
+		"league_mode": scene.get("ai_mode"),
+	})
+
+
+static func sanitize_identity(identity: Dictionary) -> Dictionary:
+	var result := {}
+	for key: String in IDENTITY_KEYS:
+		var value: Variant = identity.get(key)
+		if value is String or value is StringName:
+			var text := str(value).strip_edges()
+			if not text.is_empty():
+				result[key] = text
+	return result
+
+
 func has_fake_ending_clear() -> bool:
 	_ensure_loaded()
 	return not _load_blocked and _fake_ending_cleared
@@ -172,6 +214,9 @@ func _commit_event(event_id: String, payload: Dictionary) -> Dictionary:
 	if int(payload.get("floor", 0)) <= 0:
 		return _result(false, false, "invalid_floor", normalized_event_id)
 	var normalized_payload := payload.duplicate(true)
+	for key: String in _run_identity:
+		if not normalized_payload.has(key):
+			normalized_payload[key] = _run_identity[key]
 	if _record_events.has(normalized_event_id):
 		if not _same_event(_record_events.get(normalized_event_id), normalized_payload):
 			return _result(false, false, "event_id_conflict", normalized_event_id)

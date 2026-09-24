@@ -501,6 +501,8 @@ func _reset_runtime_state(preserve_static_assets: bool = false) -> void:
 	_prepared_resolution_id = ""
 	_phase = PHASE_COMBAT
 	_run_state.reset()
+	# 캐릭터·리그 신원은 런 단위다. 다음 런이나 복원된 런에 이전 값이 남지 않게 비운다.
+	_record_store.set_run_identity({})
 	_run_stats.reset()
 	_run_stats_closed = false
 	_header_subtitle = ""

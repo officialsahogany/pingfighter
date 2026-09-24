@@ -166,6 +166,7 @@ func ensure_run_started(owner: Object, context: Dictionary = {}) -> bool:
 	if _run_state.has_started():
 		_sync_owner_chance_gems(owner)
 		_guardian_spring_node.sync_owner_projection(owner, _run_state, _active_registry)
+		_sync_record_identity(owner)
 		return true
 	var run_id := str(context.get(
 		"run_id",
@@ -177,7 +178,17 @@ func ensure_run_started(owner: Object, context: Dictionary = {}) -> bool:
 		return false
 	_sync_owner_chance_gems(owner)
 	_guardian_spring_node.sync_owner_projection(owner, _run_state, _active_registry)
+	_sync_record_identity(owner)
 	return true
+
+
+# 층 도달·클리어 기록은 대부분 이 관문 직후에 쓰이므로 여기서 실제 전투 씬의 캐릭터·리그를
+# 기록 저장소에 싣는다. 엔딩 경로 선택처럼 소유자 없이 쓰는 기록은 이번 런에 앞서 실은 값을
+# 그대로 쓰고, 픽스처나 null 소유자는 그 값을 지우지 않는다.
+func _sync_record_identity(owner: Object) -> void:
+	var identity: Dictionary = TowerAscentRecordStore.build_live_identity(owner)
+	if not identity.is_empty():
+		_record_store.set_run_identity(identity)
 
 func get_generated_shop_inventory() -> Array[Dictionary]:
 	return _generated_shop_inventory.duplicate(true)
