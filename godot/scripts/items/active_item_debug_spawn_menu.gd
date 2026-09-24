@@ -442,7 +442,7 @@ func _get_debug_item_subtitle(item_name: String) -> String:
 		"wall":
 			return "토벽 설치"
 		"boomerang":
-			return "부메랑 투척"
+			return "회선표 투척"
 		"banana":
 			return "미끄럼 함정"
 		"soap":

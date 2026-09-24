@@ -17,7 +17,7 @@ const TowerCombatOwnerCheckpoint := preload("res://scripts/tower_ascent/tower_co
 const MAPPINGS := [
 	{"perk_id": "master", "perk_name": "축성공", "item_id": "wall", "item_name": "토벽패"},
 	{"perk_id": "neural_helmet", "perk_name": "강신결", "item_id": "aipill", "item_name": "신령환"},
-	{"perk_id": "reinforced_boomerang_gauntlet", "perk_name": "회선철수", "item_id": "boomerang", "item_name": "부메랑"},
+	{"perk_id": "reinforced_boomerang_gauntlet", "perk_name": "회선철수", "item_id": "boomerang", "item_name": "회선표"},
 ]
 
 var _failures: Array[String] = []

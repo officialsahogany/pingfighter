@@ -9,10 +9,10 @@ const ACTIVE_USE_HINT_FORMAT := "%d번 키로 사용"
 const ITEM_NAME_KO := {
 	"aipill": "신령환",
 	"banana": "바나나",
-	"boomerang": "부메랑",
+	"boomerang": "회선표",
 	"dynamite": "폭렬화통",
 	"flare": "환광탄",
-	"tear_gas": "최루탄",
+	"tear_gas": "매운연기통",
 	"gauge_charge": "탕약",
 	"grenade": "폭화탄",
 	"holy_barrier": "금강결계",

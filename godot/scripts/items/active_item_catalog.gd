@@ -164,7 +164,7 @@ func build_item_by_name(item_name: String) -> Dictionary:
 		"cheddar_cheese":
 			item_data = _build_cheese(
 				"cheddar_cheese",
-				"체다치즈",
+				"유락",
 				300.0,
 				1.16,
 				CHEDDAR_CHEESE_ICON_PATH,
@@ -173,7 +173,7 @@ func build_item_by_name(item_name: String) -> Dictionary:
 		"camembert_cheese":
 			item_data = _build_cheese(
 				"camembert_cheese",
-				"까망베르치즈",
+				"소락",
 				400.0,
 				1.18,
 				CAMEMBERT_CHEESE_ICON_PATH,
@@ -182,7 +182,7 @@ func build_item_by_name(item_name: String) -> Dictionary:
 		"emmental_cheese":
 			item_data = _build_cheese(
 				"emmental_cheese",
-				"에멘탈치즈",
+				"제호",
 				500.0,
 				1.20,
 				EMMENTAL_CHEESE_ICON_PATH,
@@ -328,7 +328,7 @@ func _build_ammo_box() -> Dictionary:
 func _build_doping_potion() -> Dictionary:
 	return {
 		"name": "doping_potion",
-		"display_name": "도핑주사기",
+		"display_name": "각성침",
 		"type": "active",
 		"effect": "doping_potion",
 		"chance": 0.0,
@@ -472,13 +472,13 @@ func _build_flare() -> Dictionary:
 func _build_tear_gas() -> Dictionary:
 	return {
 		"name": "tear_gas",
-		"display_name": "최루탄",
+		"display_name": "매운연기통",
 		"type": "active",
 		"effect": "tear_gas",
 		"chance": 0.010,
 		"duration": 960,
 		"cooldown_msec": DEFAULT_COOLDOWN_MSEC,
-		"description": "최루탄을 던져 보스 스킬 쿨타임을 잠시 멈춥니다.",
+		"description": "매운연기통을 던져 보스 스킬 쿨타임을 잠시 멈춥니다.",
 		"icon_path": TEAR_GAS_ICON_PATH,
 		"color": Color(150.0 / 255.0, 160.0 / 255.0, 145.0 / 255.0),
 		"consumable": true,
@@ -667,13 +667,13 @@ func _build_campfire() -> Dictionary:
 func _build_boomerang() -> Dictionary:
 	return {
 		"name": "boomerang",
-		"display_name": "부메랑",
+		"display_name": "회선표",
 		"type": "active",
 		"effect": "boomerang",
 		"chance": 0.015,
 		"duration": 600,
 		"cooldown_msec": DEFAULT_COOLDOWN_MSEC,
-		"description": "보스를 향해 부메랑을 던지고, 돌아오면 다시 회수합니다.",
+		"description": "보스를 향해 회선표를 던지고, 돌아오면 다시 회수합니다.",
 		"icon_path": BOOMERANG_ICON_PATH,
 		"color": Color(200.0 / 255.0, 130.0 / 255.0, 60.0 / 255.0),
 		"consumable": true,

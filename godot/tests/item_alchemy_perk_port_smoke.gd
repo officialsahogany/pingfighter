@@ -56,7 +56,7 @@ func _init() -> void:
 	_expect(str(alchemy_data.get("name", "")) == "환보결", "Treasure-Returning Art should use its adopted Korean Mugong name")
 	_expect(max_level == RuntimePerkProgression.get_authored_max_level("item_recycle"), "Alchemy catalog cap should match the authored progression")
 	_expect(str(alchemy_data.get("tree", "")) == "item", "Alchemy should live in the item tree")
-	_expect(str(alchemy_data.get("detail", "")).contains("부메랑은 제외"), "Alchemy detail should disclose the Boomerang exclusion")
+	_expect(str(alchemy_data.get("detail", "")).contains("회선표는 제외"), "Alchemy detail should disclose the Boomerang exclusion")
 	_expect(ProjectResourceLoader.load_audio_stream("res://assets/sounds/alchemy.wav") != null, "Alchemy sound should load from Godot assets")
 
 	var perk_state := RuntimePerkState.new()
@@ -193,12 +193,12 @@ func _verify_boomerang_excluded_from_recycle() -> void:
 
 func _verify_boomerang_exclusion_localization(catalog: Object) -> void:
 	var expected_tokens := {
-		LanguageSettings.LANGUAGE_ENGLISH: "Boomerang",
+		LanguageSettings.LANGUAGE_ENGLISH: "Returning Dart",
 		LanguageSettings.LANGUAGE_CHINESE: "回旋镖",
-		LanguageSettings.LANGUAGE_JAPANESE: "ブーメラン",
-		LanguageSettings.LANGUAGE_SPANISH: "Bumerán",
-		LanguageSettings.LANGUAGE_PORTUGUESE_BRAZIL: "Bumerangue",
-		LanguageSettings.LANGUAGE_RUSSIAN: "Бумеранг",
+		LanguageSettings.LANGUAGE_JAPANESE: "回旋鏢",
+		LanguageSettings.LANGUAGE_SPANISH: "Dardo de retorno",
+		LanguageSettings.LANGUAGE_PORTUGUESE_BRAZIL: "Dardo de retorno",
+		LanguageSettings.LANGUAGE_RUSSIAN: "Возвратный дротик",
 	}
 	for language_value in expected_tokens:
 		var language: String = str(language_value)

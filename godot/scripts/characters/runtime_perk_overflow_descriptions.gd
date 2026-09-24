@@ -83,7 +83,7 @@ const CONVERTED_TEMPLATES := {
 	},
 	"adversity_armor": {"format": "실점 후 발동 %s%%, 보호 %s초", "keys": ["trigger_chance_pct", "invincible_duration_sec"]},
 	"reinforced_boomerang_gauntlet": {
-		"format": "부메랑 넉백 +%s%%, 스턴 +%s%%, 발사속도 +%s%%, 유도 +%s%%, 스폰 +%s%%",
+		"format": "회선표 넉백 +%s%%, 스턴 +%s%%, 발사속도 +%s%%, 유도 +%s%%, 스폰 +%s%%",
 		"keys": ["boomerang_knockback_pct", "boomerang_stun_pct", "boomerang_launch_speed_pct", "boomerang_homing_pct", "boomerang_spawn_bonus_pct"],
 	},
 	"sensor": {

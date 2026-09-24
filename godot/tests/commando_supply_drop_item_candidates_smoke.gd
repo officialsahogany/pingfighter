@@ -64,7 +64,7 @@ func _verify_catalog_builds_supply_only_items() -> void:
 	_expect(str(ammo_box.get("icon_path", "")).ends_with("ammo_box.png"), "ammo_box should expose its copied Godot icon path")
 	_expect(load(str(ammo_box.get("icon_path", ""))) != null, "ammo_box icon should load as a Godot texture")
 	_expect(bool(ammo_box.get("supply_drop_only", false)), "ammo_box should be supply-drop only, not normal field-spawn")
-	_expect(str(doping_potion.get("display_name", "")) == "도핑주사기", "doping_potion catalog entry should use Korean display text")
+	_expect(str(doping_potion.get("display_name", "")) == "각성침", "doping_potion catalog entry should use Korean display text")
 	_expect(load(str(doping_potion.get("icon_path", ""))) != null, "doping_potion icon should load as a Godot texture")
 	_expect(int(doping_potion.get("duration", 0)) == 480, "doping_potion should preserve the Python 8-second duration")
 	_expect(not ActiveItemCatalog.FIELD_SPAWN_ORDER.has("ammo_box"), "ammo_box should not enter the ordinary field spawn order")

@@ -8,13 +8,13 @@ const EXPECTED_DISPLAY_NAMES := {
 	"gauge_charge": "탕약",
 	"life_elixir": "오색약수",
 	"ammo_box": "탄약상자",
-	"doping_potion": "도핑주사기",
+	"doping_potion": "각성침",
 	"vitamin_pill": "경신단",
 	"aipill": "신령환",
 	"pandora_box": "도깨비 보따리",
 	"grenade": "폭화탄",
 	"flare": "환광탄",
-	"tear_gas": "최루탄",
+	"tear_gas": "매운연기통",
 	"dynamite": "폭렬화통",
 	"molotov": "열화병",
 	"stopwatch": "요술 회중시계",
@@ -24,15 +24,15 @@ const EXPECTED_DISPLAY_NAMES := {
 	"holy_barrier": "금강결계",
 	"dash_boost": "축지부",
 	"wall": "토벽패",
-	"boomerang": "부메랑",
+	"boomerang": "회선표",
 	"banana": "바나나",
 	"soap": "비누",
 	"spider_mine": "귀주뢰",
 	"elixir_of_mastery": "대성영단",
 	"milk_bottle": "우유병",
-	"cheddar_cheese": "체다치즈",
-	"camembert_cheese": "까망베르치즈",
-	"emmental_cheese": "에멘탈치즈",
+	"cheddar_cheese": "유락",
+	"camembert_cheese": "소락",
+	"emmental_cheese": "제호",
 }
 
 var _failures: Array[String] = []
@@ -166,7 +166,7 @@ func _verify_english_catalog_display_names() -> void:
 	LanguageSettings.set_language(LanguageSettings.LANGUAGE_ENGLISH)
 	var catalog := ActiveItemCatalog.new()
 	_expect(str(catalog.build_item_by_name("gauge_charge").get("display_name", "")) == "Herbal Decoction", "English active item catalog should localize Tangyak")
-	_expect(str(catalog.build_item_by_name("doping_potion").get("display_name", "")) == "Doping Injector", "English active item catalog should retain Doping Injector")
+	_expect(str(catalog.build_item_by_name("doping_potion").get("display_name", "")) == "Awakening Needle", "English active item catalog should retain Doping Injector")
 	_expect(str(catalog.build_item_by_name("life_elixir").get("display_name", "")) == "Five-Color Springwater", "English active item catalog should localize Osaek Yaksu")
 	_expect(LanguageSettings.translate_text("오색약수") == "Five-Color Springwater", "English exact-text lane should localize Osaek Yaksu feedback")
 	_expect(str(catalog.build_item_by_name("grenade").get("display_name", "")) == "Gunpowder Bomb", "English active item catalog should localize Pokhwatan")
@@ -183,7 +183,7 @@ func _verify_english_catalog_display_names() -> void:
 	_expect(str(catalog.build_item_by_name("elixir_of_mastery").get("display_name", "")) == "Daeseong Spirit Pill", "English active item catalog should localize Daeseong Yeongdan")
 	_expect(LanguageSettings.translate_text("대성영단") == "Daeseong Spirit Pill", "English exact-text lane should localize Daeseong Yeongdan feedback")
 	_expect(str(catalog.build_item_by_name("milk_bottle").get("display_name", "")) == "Milk Bottle", "English active item catalog should localize Milk Bottle")
-	_expect(str(catalog.build_item_by_name("cheddar_cheese").get("display_name", "")) == "Cheddar Cheese", "English active item catalog should localize Cheddar Cheese")
+	_expect(str(catalog.build_item_by_name("cheddar_cheese").get("display_name", "")) == "Milk Curd", "English active item catalog should localize Cheddar Cheese")
 	LanguageSettings.set_language(LanguageSettings.LANGUAGE_KOREAN)
 
 
@@ -191,7 +191,7 @@ func _verify_chinese_catalog_display_names() -> void:
 	LanguageSettings.set_language(LanguageSettings.LANGUAGE_CHINESE)
 	var catalog := ActiveItemCatalog.new()
 	_expect(str(catalog.build_item_by_name("gauge_charge").get("display_name", "")) == "汤药", "Chinese active item catalog should localize Tangyak")
-	_expect(str(catalog.build_item_by_name("doping_potion").get("display_name", "")) == "兴奋剂注射器", "Chinese active item catalog should retain Doping Injector")
+	_expect(str(catalog.build_item_by_name("doping_potion").get("display_name", "")) == "醒神针", "Chinese active item catalog should retain Doping Injector")
 	_expect(str(catalog.build_item_by_name("life_elixir").get("display_name", "")) == "五色药泉", "Chinese active item catalog should localize Osaek Yaksu")
 	_expect(LanguageSettings.translate_text("오색약수") == "五色药泉", "Chinese exact-text lane should localize Osaek Yaksu feedback")
 	_expect(str(catalog.build_item_by_name("grenade").get("display_name", "")) == "爆火弹", "Chinese active item catalog should localize Pokhwatan")
@@ -208,7 +208,7 @@ func _verify_chinese_catalog_display_names() -> void:
 	_expect(str(catalog.build_item_by_name("elixir_of_mastery").get("display_name", "")) == "大成灵丹", "Chinese active item catalog should localize Daeseong Yeongdan")
 	_expect(LanguageSettings.translate_text("대성영단") == "大成灵丹", "Chinese exact-text lane should localize Daeseong Yeongdan feedback")
 	_expect(str(catalog.build_item_by_name("milk_bottle").get("display_name", "")) == "牛奶瓶", "Chinese active item catalog should localize Milk Bottle")
-	_expect(str(catalog.build_item_by_name("camembert_cheese").get("display_name", "")) == "卡芒贝尔奶酪", "Chinese active item catalog should localize Camembert Cheese")
+	_expect(str(catalog.build_item_by_name("camembert_cheese").get("display_name", "")) == "酥酪", "Chinese active item catalog should localize Camembert Cheese")
 	LanguageSettings.set_language(LanguageSettings.LANGUAGE_KOREAN)
 
 
@@ -216,7 +216,7 @@ func _verify_japanese_catalog_display_names() -> void:
 	LanguageSettings.set_language(LanguageSettings.LANGUAGE_JAPANESE)
 	var catalog := ActiveItemCatalog.new()
 	_expect(str(catalog.build_item_by_name("gauge_charge").get("display_name", "")) == "湯薬", "Japanese active item catalog should localize Tangyak")
-	_expect(str(catalog.build_item_by_name("doping_potion").get("display_name", "")) == "ドーピング注射器", "Japanese active item catalog should retain Doping Injector")
+	_expect(str(catalog.build_item_by_name("doping_potion").get("display_name", "")) == "覚醒針", "Japanese active item catalog should retain Doping Injector")
 	_expect(str(catalog.build_item_by_name("life_elixir").get("display_name", "")) == "五色の薬水", "Japanese active item catalog should localize Osaek Yaksu")
 	_expect(LanguageSettings.translate_text("오색약수") == "五色の薬水", "Japanese exact-text lane should localize Osaek Yaksu feedback")
 	_expect(str(catalog.build_item_by_name("grenade").get("display_name", "")) == "爆火弾", "Japanese active item catalog should localize Pokhwatan")
@@ -233,7 +233,7 @@ func _verify_japanese_catalog_display_names() -> void:
 	_expect(str(catalog.build_item_by_name("elixir_of_mastery").get("display_name", "")) == "大成霊丹", "Japanese active item catalog should localize Daeseong Yeongdan")
 	_expect(LanguageSettings.translate_text("대성영단") == "大成霊丹", "Japanese exact-text lane should localize Daeseong Yeongdan feedback")
 	_expect(str(catalog.build_item_by_name("milk_bottle").get("display_name", "")) == "ミルクボトル", "Japanese active item catalog should localize Milk Bottle")
-	_expect(str(catalog.build_item_by_name("emmental_cheese").get("display_name", "")) == "エメンタールチーズ", "Japanese active item catalog should localize Emmental Cheese")
+	_expect(str(catalog.build_item_by_name("emmental_cheese").get("display_name", "")) == "醍醐", "Japanese active item catalog should localize Emmental Cheese")
 	LanguageSettings.set_language(LanguageSettings.LANGUAGE_KOREAN)
 
 
@@ -241,7 +241,7 @@ func _verify_spanish_catalog_display_names() -> void:
 	LanguageSettings.set_language(LanguageSettings.LANGUAGE_SPANISH)
 	var catalog := ActiveItemCatalog.new()
 	_expect(str(catalog.build_item_by_name("gauge_charge").get("display_name", "")) == "Decocción herbal", "Spanish active item catalog should localize Tangyak")
-	_expect(str(catalog.build_item_by_name("doping_potion").get("display_name", "")) == "Inyector estimulante", "Spanish active item catalog should retain Doping Injector")
+	_expect(str(catalog.build_item_by_name("doping_potion").get("display_name", "")) == "Aguja del despertar", "Spanish active item catalog should retain Doping Injector")
 	_expect(str(catalog.build_item_by_name("life_elixir").get("display_name", "")) == "Agua medicinal de cinco colores", "Spanish active item catalog should localize Osaek Yaksu")
 	_expect(LanguageSettings.translate_text("오색약수") == "Agua medicinal de cinco colores", "Spanish exact-text lane should localize Osaek Yaksu feedback")
 	_expect(str(catalog.build_item_by_name("grenade").get("display_name", "")) == "Bomba de pólvora", "Spanish active item catalog should localize Pokhwatan")
@@ -258,7 +258,7 @@ func _verify_spanish_catalog_display_names() -> void:
 	_expect(str(catalog.build_item_by_name("elixir_of_mastery").get("display_name", "")) == "Píldora espiritual Daeseong", "Spanish active item catalog should localize Daeseong Yeongdan")
 	_expect(LanguageSettings.translate_text("대성영단") == "Píldora espiritual Daeseong", "Spanish exact-text lane should localize Daeseong Yeongdan feedback")
 	_expect(str(catalog.build_item_by_name("milk_bottle").get("display_name", "")) == "Botella de leche", "Spanish active item catalog should localize Milk Bottle")
-	_expect(str(catalog.build_item_by_name("cheddar_cheese").get("display_name", "")) == "Queso cheddar", "Spanish active item catalog should localize Cheddar Cheese")
+	_expect(str(catalog.build_item_by_name("cheddar_cheese").get("display_name", "")) == "Cuajada", "Spanish active item catalog should localize Cheddar Cheese")
 	LanguageSettings.set_language(LanguageSettings.LANGUAGE_KOREAN)
 
 
@@ -266,7 +266,7 @@ func _verify_portuguese_brazil_catalog_display_names() -> void:
 	LanguageSettings.set_language(LanguageSettings.LANGUAGE_PORTUGUESE_BRAZIL)
 	var catalog := ActiveItemCatalog.new()
 	_expect(str(catalog.build_item_by_name("gauge_charge").get("display_name", "")) == "Decocção Herbal", "Brazilian Portuguese active item catalog should localize Tangyak")
-	_expect(str(catalog.build_item_by_name("doping_potion").get("display_name", "")) == "Injetor Estimulante", "Brazilian Portuguese active item catalog should retain Doping Injector")
+	_expect(str(catalog.build_item_by_name("doping_potion").get("display_name", "")) == "Agulha do Despertar", "Brazilian Portuguese active item catalog should retain Doping Injector")
 	_expect(str(catalog.build_item_by_name("life_elixir").get("display_name", "")) == "Água Medicinal das Cinco Cores", "Brazilian Portuguese active item catalog should localize Osaek Yaksu")
 	_expect(LanguageSettings.translate_text("오색약수") == "Água Medicinal das Cinco Cores", "Brazilian Portuguese exact-text lane should localize Osaek Yaksu feedback")
 	_expect(str(catalog.build_item_by_name("grenade").get("display_name", "")) == "Bomba de pólvora", "Brazilian Portuguese active item catalog should localize Pokhwatan")
@@ -286,7 +286,7 @@ func _verify_portuguese_brazil_catalog_display_names() -> void:
 	_expect(str(catalog.build_item_by_name("elixir_of_mastery").get("display_name", "")) == "Pílula Espiritual Daeseong", "Brazilian Portuguese active item catalog should localize Daeseong Yeongdan")
 	_expect(LanguageSettings.translate_text("대성영단") == "Pílula Espiritual Daeseong", "Brazilian Portuguese exact-text lane should localize Daeseong Yeongdan feedback")
 	_expect(str(catalog.build_item_by_name("milk_bottle").get("display_name", "")) == "Garrafa de leite", "Brazilian Portuguese active item catalog should localize Milk Bottle")
-	_expect(str(catalog.build_item_by_name("camembert_cheese").get("display_name", "")) == "Queijo Camembert", "Brazilian Portuguese active item catalog should localize Camembert Cheese")
+	_expect(str(catalog.build_item_by_name("camembert_cheese").get("display_name", "")) == "Coalhada curada", "Brazilian Portuguese active item catalog should localize Camembert Cheese")
 	LanguageSettings.set_language(LanguageSettings.LANGUAGE_KOREAN)
 
 
@@ -294,7 +294,7 @@ func _verify_russian_catalog_display_names() -> void:
 	LanguageSettings.set_language(LanguageSettings.LANGUAGE_RUSSIAN)
 	var catalog := ActiveItemCatalog.new()
 	_expect(str(catalog.build_item_by_name("gauge_charge").get("display_name", "")) == "Травяной отвар", "Russian active item catalog should localize Tangyak")
-	_expect(str(catalog.build_item_by_name("doping_potion").get("display_name", "")) == "Стимулятор", "Russian active item catalog should retain Doping Injector")
+	_expect(str(catalog.build_item_by_name("doping_potion").get("display_name", "")) == "Игла пробуждения", "Russian active item catalog should retain Doping Injector")
 	_expect(str(catalog.build_item_by_name("life_elixir").get("display_name", "")) == "Пятицветная целебная вода", "Russian active item catalog should localize Osaek Yaksu")
 	_expect(LanguageSettings.translate_text("오색약수") == "Пятицветная целебная вода", "Russian exact-text lane should localize Osaek Yaksu feedback")
 	_expect(str(catalog.build_item_by_name("grenade").get("display_name", "")) == "Пороховая бомба", "Russian active item catalog should localize Pokhwatan")
@@ -314,7 +314,7 @@ func _verify_russian_catalog_display_names() -> void:
 	_expect(str(catalog.build_item_by_name("elixir_of_mastery").get("display_name", "")) == "Духовная пилюля «Тэсон»", "Russian active item catalog should localize Daeseong Yeongdan")
 	_expect(LanguageSettings.translate_text("대성영단") == "Духовная пилюля «Тэсон»", "Russian exact-text lane should localize Daeseong Yeongdan feedback")
 	_expect(str(catalog.build_item_by_name("milk_bottle").get("display_name", "")) == "Бутылка молока", "Russian active item catalog should localize Milk Bottle")
-	_expect(str(catalog.build_item_by_name("emmental_cheese").get("display_name", "")) == "Сыр эмменталь", "Russian active item catalog should localize Emmental Cheese")
+	_expect(str(catalog.build_item_by_name("emmental_cheese").get("display_name", "")) == "Топлёное масло", "Russian active item catalog should localize Emmental Cheese")
 	LanguageSettings.set_language(LanguageSettings.LANGUAGE_KOREAN)
 
 
