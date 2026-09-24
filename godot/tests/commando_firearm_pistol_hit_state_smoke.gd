@@ -107,8 +107,8 @@ func _verify_direct_pistol_hit_state() -> void:
 		760.0,
 		750.0,
 		36.0,
-		"헤드샷!",
-		"레그샷!",
+		"머리 관통!",
+		"다리 관통!",
 		6
 	)
 	_expect(int(apply_result.get("next_hit_count", -1)) == 0, "pistol hit apply owner should return the next hit count")

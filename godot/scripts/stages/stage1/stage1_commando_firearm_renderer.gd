@@ -682,7 +682,7 @@ func _draw_pistol_feedbacks(canvas: CanvasItem, feedbacks: Array, shake_offset: 
 		var alpha: float = _pistol_feedback_alpha(progress)
 		var scale: float = _pistol_feedback_scale(progress)
 		var text_pos: Vector2 = Stage1ContextReader.as_vector2(feedback.get("text_pos", Vector2.ZERO), Vector2.ZERO) + shake_offset
-		var text: String = str(feedback.get("text", "헤드샷!" if kind == "headshot" else "레그샷!"))
+		var text: String = str(feedback.get("text", "머리 관통!" if kind == "headshot" else "다리 관통!"))
 		text = LanguageSettings.translate_text(text)
 		var accent: Color = Color(1.0, 0.24, 0.18) if kind == "headshot" else Color(0.35, 1.0, 0.38)
 		var rim: Color = Color(1.0, 0.82, 0.12) if kind == "headshot" else Color(0.72, 0.52, 1.0)
@@ -697,8 +697,9 @@ func _draw_pistol_feedback_text(canvas: CanvasItem, center: Vector2, text: Strin
 	var font: Font = ThemeDB.fallback_font
 	if font == null:
 		return
-	var text_width: float = 150.0 * scale
 	var font_size: int = int(round(20.0 * scale))
+	# 고정 폭 150 은 긴 번역(스페인어·포르투갈어·러시아어 "머리/다리 관통!")을 잘라 그렸다 — 글자 폭이 더 넓으면 칸을 넓힌다.
+	var text_width: float = maxf(150.0 * scale, font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x + 4.0)
 	var baseline: Vector2 = Vector2(center.x - text_width * 0.5, center.y + 8.0 * scale)
 	canvas.draw_string(font, baseline + Vector2(2.0, 2.0), text, HORIZONTAL_ALIGNMENT_CENTER, text_width, font_size, Color(0.03, 0.02, 0.02, 0.78 * alpha))
 	canvas.draw_string(font, baseline + Vector2(-1.0, -1.0), text, HORIZONTAL_ALIGNMENT_CENTER, text_width, font_size, _with_alpha(rim, 0.38 * alpha))

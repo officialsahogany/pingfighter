@@ -1217,7 +1217,7 @@ func _verify_pistol_headshot_legshot_status_and_gauge() -> void:
 	_expect(not bool(head_status_data.get("knockback_active", true)), "pistol headshot stun should freeze the boss in place")
 	var head_feedbacks: Array = _get_array(head_runtime.get_actor_draw_context().get("commando_firearm_pistol_feedbacks", []))
 	_expect(head_feedbacks.size() == 1, "pistol headshot should expose one text feedback draw context")
-	_expect(str(_get_dict(head_feedbacks[0]).get("text", "")) == "헤드샷!", "pistol headshot feedback should use Korean text")
+	_expect(str(_get_dict(head_feedbacks[0]).get("text", "")) == "머리 관통!", "pistol headshot feedback should use Korean text")
 
 	var real_head_runtime := CommandoFirearmRuntime.new()
 	var real_head_status := StatusEffectState.new()
@@ -1252,7 +1252,7 @@ func _verify_pistol_headshot_legshot_status_and_gauge() -> void:
 	_expect(is_equal_approx(abs(float(leg_ai.last_velocity)), CommandoFirearmRuntime.PISTOL_BOSS_KNOCKBACK_POWER), "pistol legshot knockback should use the doubled pistol knockback power")
 	var leg_feedbacks: Array = _get_array(leg_runtime.get_actor_draw_context().get("commando_firearm_pistol_feedbacks", []))
 	_expect(leg_feedbacks.size() == 1, "pistol legshot should expose one text feedback draw context")
-	_expect(str(_get_dict(leg_feedbacks[0]).get("text", "")) == "레그샷!", "pistol legshot feedback should use Korean text")
+	_expect(str(_get_dict(leg_feedbacks[0]).get("text", "")) == "다리 관통!", "pistol legshot feedback should use Korean text")
 	for i in range(61):
 		leg_runtime.update_effects(1.0, Time.get_ticks_msec(), _fire_config(), {"status_effect_state": leg_status})
 	_expect(_get_array(leg_runtime.get_actor_draw_context().get("commando_firearm_pistol_feedbacks", [])).is_empty(), "pistol feedback text should expire after the Python 60-frame timer")
@@ -2049,7 +2049,7 @@ func _verify_stage1_renderer_context_reader() -> void:
 		"commando_firearm_impact_flashes": [{"pos": Vector2(12.0, 18.0)}],
 		"commando_firearm_lingering_effects": [{"pos": Vector2(20.0, 30.0), "kind": "net_field"}],
 		"commando_firearm_shell_casings": [{"pos": Vector2(22.0, 44.0), "weapon_id": "ak47"}],
-		"commando_firearm_pistol_feedbacks": [{"kind": "headshot", "text": "헤드샷!"}],
+		"commando_firearm_pistol_feedbacks": [{"kind": "headshot", "text": "머리 관통!"}],
 		"commando_firearm_pistol_state": {"shot_pending": true, "fire_delay_frames": 12.0},
 		"commando_firearm_support_calls": [{"origin": Vector2(14.0, 26.0), "target": Vector2(20.0, 30.0)}],
 		"commando_firearm_bowling_traps": [{"pos": Vector2(30.0, 40.0), "state": "waiting"}],

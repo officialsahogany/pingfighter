@@ -31,10 +31,10 @@ func _verify_direct_pistol_feedback_state() -> void:
 		boss_rect,
 		Vector2(760.0, 750.0),
 		60.0,
-		"헤드샷!",
-		"레그샷!"
+		"머리 관통!",
+		"다리 관통!"
 	)
-	_expect(str(head_feedback.get("text", "")) == "헤드샷!", "headshot feedback should use Korean text")
+	_expect(str(head_feedback.get("text", "")) == "머리 관통!", "headshot feedback should use Korean text")
 	_expect(head_feedback.get("text_pos", Vector2.ZERO) == Vector2(300.0, 70.0), "feedback text position should preserve legacy clamp math")
 	_expect(head_feedback.get("wave_pos", Vector2.ZERO) == Vector2(380.0, 56.0), "feedback wave position should preserve legacy clamp math")
 	_expect(is_equal_approx(float(head_feedback.get("timer_frames", 0.0)), 60.0), "feedback should preserve timer")
@@ -44,10 +44,10 @@ func _verify_direct_pistol_feedback_state() -> void:
 		boss_rect,
 		Vector2(760.0, 750.0),
 		60.0,
-		"헤드샷!",
-		"레그샷!"
+		"머리 관통!",
+		"다리 관통!"
 	)
-	_expect(str(leg_feedback.get("text", "")) == "레그샷!", "legshot feedback should use Korean text")
+	_expect(str(leg_feedback.get("text", "")) == "다리 관통!", "legshot feedback should use Korean text")
 	_expect(CommandoFirearmPistolFeedbackState.build_feedback("normal", boss_rect, Vector2(760.0, 750.0), 60.0, "H", "L").is_empty(), "unsupported feedback should return empty")
 	var feedback_list: Array = []
 	CommandoFirearmPistolFeedbackState.append_feedback(feedback_list, "legshot", boss_rect, Vector2(760.0, 750.0), 60.0, "H", "L", 2)

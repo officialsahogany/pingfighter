@@ -37,8 +37,8 @@ func _verify_texture_piece_remaster_plan() -> void:
 			{"pos": Vector2(50.0, 60.0), "kind": "blast_field", "width": 168.0, "height": 110.0},
 		],
 		"commando_firearm_pistol_feedbacks": [
-			{"kind": "headshot", "text": "헤드샷!"},
-			{"kind": "legshot", "text": "레그샷!"},
+			{"kind": "headshot", "text": "머리 관통!"},
+			{"kind": "legshot", "text": "다리 관통!"},
 		],
 	})
 
@@ -89,7 +89,7 @@ func _verify_weapon_visual_identity_report() -> void:
 			{"weapon_id": "ak47"},
 		],
 		"commando_firearm_pistol_feedbacks": [
-			{"kind": "headshot", "text": "헤드샷!"},
+			{"kind": "headshot", "text": "머리 관통!"},
 		],
 		"commando_firearm_impact_flashes": [
 			{"weapon_id": "fire_support", "kind": "grenade_explosion", "pos": Vector2(82.0, 42.0), "radius": 190.0},

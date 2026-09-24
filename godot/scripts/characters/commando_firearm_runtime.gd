@@ -524,8 +524,9 @@ static var RUNTIME_CONFIGS: Dictionary = CommandoFirearmRuntimeConfigCatalog.bui
 	"pistol_leg_shot_chance": PISTOL_LEG_SHOT_CHANCE,
 	"pistol_hit_tuning": PISTOL_HIT_TUNING,
 	"pistol_hit_text_timer_frames": PISTOL_HIT_TEXT_TIMER_FRAMES,
-	"pistol_head_shot_label": "헤드샷!",
-	"pistol_leg_shot_label": "레그샷!",
+	# 환격전 표기(사용자 2026-09-24): 외래어 헤드샷/레그샷 → 총통 탄환이 꿰뚫는 "관통". 내부 id(headshot/legshot)는 호환용 유지.
+	"pistol_head_shot_label": "머리 관통!",
+	"pistol_leg_shot_label": "다리 관통!",
 	"pistol_feedback_limit": PISTOL_FEEDBACK_LIMIT,
 	"ak47_boss_damage_hit_threshold": AK47_BOSS_DAMAGE_HIT_THRESHOLD,
 	"hit_event_limit": HIT_EVENT_LIMIT,

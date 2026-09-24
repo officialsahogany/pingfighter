@@ -126,8 +126,8 @@ static func register_runtime_projectile_hit(
 		CommandoFirearmValueUtils.get_dict(options.get("pistol_hit_tuning", {})),
 		Vector2(float(options.get("field_width", 760.0)), float(options.get("field_height", 750.0))),
 		float(options.get("pistol_hit_text_timer_frames", 60.0)),
-		str(options.get("pistol_head_shot_label", "헤드샷!")),
-		str(options.get("pistol_leg_shot_label", "레그샷!")),
+		str(options.get("pistol_head_shot_label", "머리 관통!")),
+		str(options.get("pistol_leg_shot_label", "다리 관통!")),
 		int(options.get("pistol_feedback_limit", 4)),
 		int(options.get("ak47_boss_damage_hit_threshold", 5))
 	)

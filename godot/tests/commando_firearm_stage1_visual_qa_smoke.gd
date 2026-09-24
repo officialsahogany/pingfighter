@@ -213,7 +213,7 @@ func _build_visual_qa_context() -> Dictionary:
 			{"kind": "fire_zone", "pos": Vector2(610.0, 450.0), "width": 150.0, "height": 60.0, "timer_frames": 64.0, "max_timer_frames": 120.0, "color": Color(1.0, 0.42, 0.18), "secondary": Color(0.45, 0.86, 1.0)},
 		],
 		"commando_firearm_pistol_feedbacks": [
-			{"kind": "headshot", "text": "헤드샷!", "text_pos": Vector2(260.0, 82.0), "timer_frames": 45.0, "max_timer_frames": 60.0},
+			{"kind": "headshot", "text": "머리 관통!", "text_pos": Vector2(260.0, 82.0), "timer_frames": 45.0, "max_timer_frames": 60.0},
 		],
 	}
 
