@@ -631,17 +631,18 @@ func _draw_shell_casings(canvas: CanvasItem, casings: Array, shake_offset: Vecto
 		var end: Vector2 = pos + dir * shell_length * 0.5
 		var bounce_count: int = int(shell.get("bounce_count", 0))
 		var airborne: bool = bounce_count < 3 and abs(velocity.y) > 0.5
-		var brass_dark := Color(0.63, 0.46, 0.18, 0.78 * alpha)
-		var brass_base := Color(0.78, 0.61, 0.30, 0.92 * alpha)
-		var brass_light := Color(0.98, 0.82, 0.48, 0.86 * alpha)
+		# 연주총통이 뱉는 것은 놋쇠 탄피가 아니라 다 탄 종이 약포다: 한지빛 말이 + 그을린 끝 + 날 때만 남은 불씨.
+		var paper_dark := Color(0.55, 0.47, 0.36, 0.78 * alpha)
+		var paper_base := Color(0.90, 0.86, 0.76, 0.92 * alpha)
+		var paper_light := Color(0.98, 0.96, 0.90, 0.86 * alpha)
+		var scorch := Color(0.30, 0.20, 0.12, 0.90 * alpha)
 		if airborne:
-			brass_base = Color(0.90, 0.70, 0.36, 0.96 * alpha)
-			brass_light = Color(1.0, 0.88, 0.56, 0.92 * alpha)
-		canvas.draw_line(start, end, brass_dark, shell_width + 1.0, true)
-		canvas.draw_line(start, end, brass_base, shell_width, true)
-		canvas.draw_circle(start - dir, 2.0, Color(0.70, 0.54, 0.23, 0.86 * alpha))
-		canvas.draw_circle(start - dir, 1.0, Color(0.92, 0.72, 0.34, 0.90 * alpha))
-		canvas.draw_line(start + normal, end + normal, brass_light, 1.0, true)
+			paper_base = Color(0.95, 0.91, 0.82, 0.96 * alpha)
+		canvas.draw_line(start, end, paper_dark, shell_width + 1.0, true)
+		canvas.draw_line(start, end, paper_base, shell_width, true)
+		canvas.draw_circle(start - dir, 2.0, scorch)
+		canvas.draw_circle(start - dir, 1.0, Color(1.0, 0.56, 0.20, 0.85 * alpha) if airborne else scorch)
+		canvas.draw_line(start + normal, end + normal, paper_light, 1.0, true)
 
 
 func _draw_impact_flashes(canvas: CanvasItem, flashes: Array, shake_offset: Vector2) -> void:
@@ -1364,11 +1365,13 @@ func _draw_drone_rotor(canvas: CanvasItem, center: Vector2, rotation: float, col
 	canvas.draw_circle(center, rotor_radius * 0.26, _with_alpha(Color(1.0, 0.95, 0.78), 0.82))
 
 
+# 신기화전 착탄 표지: 십자선 대신 붉은 빛무리와 네 방향 불티(텍스처 링·반짝임은 _draw_impact_texture_layers 가 맡는다).
 func _draw_target_marker(canvas: CanvasItem, pos: Vector2, radius: float, ratio: float, color: Color, secondary: Color) -> void:
 	canvas.draw_circle(pos, radius, _with_alpha(color, 0.08 * ratio))
-	canvas.draw_line(pos + Vector2(-radius, 0.0), pos + Vector2(radius, 0.0), _with_alpha(secondary, 0.56 * ratio), 2.0, true)
-	canvas.draw_line(pos + Vector2(0.0, -radius), pos + Vector2(0.0, radius), _with_alpha(secondary, 0.56 * ratio), 2.0, true)
 	canvas.draw_circle(pos, radius * 0.34, _with_alpha(secondary, 0.16 * ratio))
+	for ember_idx in range(4):
+		var angle: float = TAU * float(ember_idx) / 4.0 + PI * 0.25
+		canvas.draw_circle(pos + Vector2(cos(angle), sin(angle)) * radius * 0.78, max(2.0, radius * 0.08), _with_alpha(secondary, 0.50 * ratio))
 
 
 @warning_ignore("shadowed_variable_base_class")
@@ -1380,15 +1383,21 @@ func _draw_support_call_marker(canvas: CanvasItem, call: Dictionary, shake_offse
 	var call_timer: float = max(0.0, float(call.get("call_timer_frames", 0.0)))
 	var delay: float = max(0.0, float(call.get("delay_frames", 0.0)))
 	var pulse: float = 0.35 + 0.65 * abs(sin((call_timer + delay) * 0.12))
+	# 호출 중: 겨눈 길을 선 대신 불티 점으로, 대기 중: 착탄 자리를 십자선 대신 빛무리와 도는 불티 넷으로 알린다.
 	if call_timer > 0.0:
 		canvas.draw_circle(origin, 14.0 + pulse * 4.0, _with_alpha(secondary, 0.12))
 		canvas.draw_circle(origin, 5.0, _with_alpha(secondary, 0.68))
-		canvas.draw_line(origin, target, _with_alpha(color, 0.18), 1.4, true)
+		for dot_idx in range(5):
+			var dot_t: float = (float(dot_idx) + 1.0) / 6.0
+			canvas.draw_circle(origin.lerp(target, dot_t), 2.0, _with_alpha(color, 0.30 * (1.0 - dot_t * 0.5)))
 	if delay > 0.0:
 		var radius: float = 30.0 + pulse * 8.0
-		canvas.draw_line(target + Vector2(-radius, 0.0), target + Vector2(radius, 0.0), _with_alpha(secondary, 0.34), 1.5, true)
-		canvas.draw_line(target + Vector2(0.0, -radius), target + Vector2(0.0, radius), _with_alpha(secondary, 0.34), 1.5, true)
+		canvas.draw_circle(target, radius, _with_alpha(color, 0.06))
+		canvas.draw_circle(target, radius * 0.55, _with_alpha(secondary, 0.10))
 		canvas.draw_circle(target, radius * 0.32, _with_alpha(color, 0.08))
+		for ember_idx in range(4):
+			var angle: float = TAU * float(ember_idx) / 4.0 + PI * 0.25 + (call_timer + delay) * 0.02
+			canvas.draw_circle(target + Vector2(cos(angle), sin(angle)) * radius * 0.78, 3.0, _with_alpha(secondary, 0.45))
 
 
 @warning_ignore("shadowed_variable_base_class")

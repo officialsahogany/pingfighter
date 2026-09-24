@@ -1,6 +1,7 @@
 extends RefCounted
 
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
+const ImpactFlareTextureCache := preload("res://scripts/effects/impact_flare_texture_cache.gd")
 
 # v2(사용자 2026-09-24): 현대 군복 SD 병사 → 조선 군졸 전달병(전립·쪽빛 동달이·붉은 전대, 해동청 물자와 같은
 # 붉은 보자기 궤짝). 256px 셀 4x4(1024 시트) — 셀 크기는 텍스처에서 읽으므로 128 시절과 코드 계약은 같다.
@@ -16,8 +17,13 @@ const FALLBACK_HELMET := Color(0.18, 0.24, 0.16, 1.0)
 const FALLBACK_BOOTS := Color(0.10, 0.10, 0.10, 1.0)
 const FALLBACK_BOX := Color(0.62, 0.45, 0.22, 1.0)
 const FALLBACK_BOX_STRAP := Color(0.32, 0.22, 0.10, 1.0)
-const FALLBACK_RADIO := Color(0.16, 0.18, 0.12, 1.0)
-const FALLBACK_RADIO_LIGHT := Color(1.0, 0.65, 0.30, 1.0)
+# 뿔피리 나팔 끝 = radio_anchor(패들 윗변 가운데) 기준. 뿔피리 호출 시트(horan_rear_horn_call_p2p_v1, 160 셀을
+# 160 그대로 그림) 나팔 윗줄 실측 셀 (101~108, 49~54) → 실전 그리기 사각 (587,590)·앵커 (667,688) 에서 +23,-48.
+const HORN_CALL_BELL_OFFSET := Vector2(24.0, -47.0)
+const HORN_CALL_BLOOM_DRIFT := Vector2(5.0, -5.0)
+const HORN_CALL_SOOT := Color(0.10, 0.07, 0.05, 1.0)
+const HORN_CALL_GLOW := Color(1.0, 0.82, 0.50, 1.0)
+const HORN_CALL_CORE := Color(1.0, 0.95, 0.80, 1.0)
 
 var right_sheet: Texture2D
 var left_sheet: Texture2D
@@ -113,29 +119,20 @@ func _ensure_textures() -> void:
 	prewarm_assets()
 
 
+# 재장약 호출 신호: 몸 자세는 플레이어 렌더러의 뿔피리 호출 시트가 맡고, 여기서는 나팔 끝에서 번지는 소리만 빛으로
+# 그린다(옛 무전기 상자·안테나 대체). 밝은 전장 바닥에서도 읽히게 먹빛 그을음 위에 금빛을 올린다.
 func _draw_radio_cue(canvas: CanvasItem, snapshot: Dictionary, shake_offset: Vector2) -> void:
 	var anchor: Vector2 = _as_vector2(snapshot.get("radio_anchor", Vector2.ZERO), Vector2.ZERO) + shake_offset
 	var alpha: float = clamp(float(snapshot.get("radio_alpha", 1.0)), 0.0, 1.0)
 	var pulse: float = clamp(float(snapshot.get("radio_pulse", 0.0)), 0.0, 1.0)
 	if alpha <= 0.01:
 		return
-	var radio_color := Color(FALLBACK_RADIO.r, FALLBACK_RADIO.g, FALLBACK_RADIO.b, alpha)
-	var light_color := Color(
-		FALLBACK_RADIO_LIGHT.r,
-		FALLBACK_RADIO_LIGHT.g,
-		FALLBACK_RADIO_LIGHT.b,
-		alpha * lerp(0.45, 1.0, pulse)
-	)
-	var body_rect := Rect2(anchor + Vector2(-9.0, -42.0), Vector2(18.0, 26.0))
-	canvas.draw_rect(body_rect, radio_color, true)
-	canvas.draw_line(
-		anchor + Vector2(7.0, -42.0),
-		anchor + Vector2(13.0, -64.0),
-		radio_color,
-		2.4
-	)
-	canvas.draw_circle(anchor + Vector2(13.0, -64.0), 2.6, light_color)
-	canvas.draw_circle(anchor + Vector2(0.0, -30.0), 3.8 + 2.6 * pulse, light_color)
+	var bell: Vector2 = anchor + HORN_CALL_BELL_OFFSET
+	var bloom: Vector2 = bell + HORN_CALL_BLOOM_DRIFT
+	ImpactFlareTextureCache.draw_glow(canvas, bloom, 30.0 + pulse * 6.0, HORN_CALL_SOOT, 0.20 * alpha)
+	ImpactFlareTextureCache.draw_glow(canvas, bloom, 22.0 + pulse * 10.0, HORN_CALL_GLOW, 0.60 * alpha)
+	ImpactFlareTextureCache.draw_glow(canvas, bell, 8.0 + pulse * 3.0, HORN_CALL_CORE, 0.90 * alpha)
+	ImpactFlareTextureCache.draw_sparkle(canvas, bell + HORN_CALL_BLOOM_DRIFT * (1.0 + pulse), 7.0 + pulse * 3.0, HORN_CALL_GLOW, 0.55 * alpha)
 
 
 func _draw_fallback_soldier(

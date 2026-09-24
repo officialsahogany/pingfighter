@@ -1778,19 +1778,18 @@ func _draw_commando_supply_drop_preview(canvas: CanvasItem, rect: Rect2, color: 
 	var preview_bottom: float = float(metrics["bottom"])
 	var floor_y: float = preview_bottom - 2.0
 	var soldier_pos := Vector2(preview_left + 50.0, floor_y)
-	var plane_x: float = preview_left + 12.0 + fposmod(local_progress * 240.0, preview_right - preview_left - 24.0)
-	var crate_phase: float = clamp((local_progress - 0.18) / 0.70, 0.0, 1.0)
-	var crate_pos := Vector2(center_x + 36.0 * sin(crate_phase * PI), preview_top + 12.0 + (floor_y - preview_top - 20.0) * crate_phase)
+	var ship_x: float = preview_left + 12.0 + fposmod(local_progress * 240.0, preview_right - preview_left - 24.0)
+	var bundle_phase: float = clamp((local_progress - 0.18) / 0.70, 0.0, 1.0)
+	var bundle_pos := Vector2(center_x + 36.0 * sin(bundle_phase * PI), preview_top + 12.0 + (floor_y - preview_top - 20.0) * bundle_phase)
 	canvas.draw_line(Vector2(preview_left + 8.0, floor_y), Vector2(preview_right - 8.0, floor_y), _draw_primitives.color8(82, 130, 80, 54), 2.0)
-	_draw_commando_mini_character(canvas, soldier_pos.x, soldier_pos.y, {"pose": "radio"})
-	for signal_idx in range(3):
-		var signal_radius: float = 14.0 + float(signal_idx) * 9.0 + sin(float(time_ms) * 0.006) * 2.0
-		canvas.draw_arc(soldier_pos + Vector2(9.0, -32.0), signal_radius, -PI * 0.75, -PI * 0.22, 18, _draw_primitives.alpha(color, max(45.0, 160.0 - float(signal_idx) * 40.0) / 255.0), 1.5)
-	_draw_commando_plane(canvas, Vector2(plane_x, preview_top + 10.0), color)
-	_draw_commando_parachute_crate(canvas, crate_pos, color, crate_phase)
+	# 해동청: 호란이 뿔피리를 불면 산채의 비행선이 지나가며 보자기 궤짝을 떨어뜨린다(옛 무전병·군용기·낙하산 도식 대체).
+	_draw_commando_mini_character(canvas, soldier_pos.x, soldier_pos.y, {"pose": "horn"})
+	_draw_commando_horn_blast(canvas, soldier_pos + COMMANDO_MINI_HORN_BELL_OFFSET, local_progress)
+	_draw_commando_skyship(canvas, Vector2(ship_x, preview_top + 12.0), color)
+	_draw_commando_supply_bundle(canvas, bundle_pos, color, bundle_phase)
 	for sparkle_idx in range(6):
 		var sparkle_angle: float = float(sparkle_idx) * TAU / 6.0 + local_progress * TAU
-		var sparkle_pos := crate_pos + Vector2(cos(sparkle_angle) * 22.0, sin(sparkle_angle) * 10.0)
+		var sparkle_pos := bundle_pos + Vector2(cos(sparkle_angle) * 22.0, sin(sparkle_angle) * 10.0)
 		canvas.draw_circle(sparkle_pos, 1.8, _draw_primitives.alpha(color, 150.0 / 255.0))
 	_draw_preview_keycap(canvas, Vector2(preview_left + 22.0, preview_top + 14.0), "S")
 	_draw_preview_mouse(canvas, Vector2(preview_left + 44.0, preview_top + 14.0), false)
@@ -1807,21 +1806,23 @@ func _draw_commando_emergency_reload_preview(canvas: CanvasItem, rect: Rect2, co
 	var preview_bottom: float = float(metrics["bottom"])
 	var floor_y: float = preview_bottom - 2.0
 	var soldier_pos := Vector2(center_x - 44.0, floor_y)
-	var magazine_pos := Vector2(center_x + 30.0, floor_y - 26.0)
+	var pouch_pos := Vector2(center_x + 30.0, floor_y - 26.0)
 	canvas.draw_line(Vector2(preview_left + 8.0, floor_y), Vector2(preview_right - 8.0, floor_y), _draw_primitives.color8(130, 72, 64, 54), 2.0)
+	# 재장약: 총통을 든 호란의 약포(화약 주머니)에 납 탄환이 한 알씩 채워진다(옛 권총·탄창 도식 대체).
 	_draw_commando_mini_character(canvas, soldier_pos.x, soldier_pos.y, {"pose": "reload"})
 	_draw_commando_pistol(canvas, soldier_pos + Vector2(25.0, -31.0), color, local_progress)
 	var filled_rounds: int = clampi(int(floor(local_progress * 6.0)), 0, 5)
-	_draw_commando_magazine(canvas, magazine_pos, color, filled_rounds)
-	for arc_idx in range(3):
-		var radius: float = 17.0 + float(arc_idx) * 8.0 + sin(local_progress * TAU) * 2.0
-		canvas.draw_arc(magazine_pos, radius, -PI * 0.20, PI * 1.25, 26, _draw_primitives.alpha(color, max(45.0, 160.0 - float(arc_idx) * 38.0) / 255.0), 2.0)
+	var pulse: float = 0.5 + 0.5 * sin(local_progress * TAU)
+	canvas.draw_circle(pouch_pos, 24.0 + pulse * 4.0, _draw_primitives.alpha(color, 0.08))
+	canvas.draw_circle(pouch_pos, 17.0 + pulse * 2.0, _draw_primitives.alpha(color, 0.10))
+	_draw_commando_powder_pouch(canvas, pouch_pos, color, filled_rounds)
 	for round_idx in range(5):
 		var round_phase: float = clamp(local_progress * 1.4 - float(round_idx) * 0.13, 0.0, 1.0)
 		var start := Vector2(preview_right - 30.0 - float(round_idx) * 8.0, preview_top + 14.0)
-		var finish := magazine_pos + Vector2(-5.0 + float(round_idx) * 3.0, -9.0)
+		var finish := pouch_pos + Vector2(-5.0 + float(round_idx) * 3.0, -9.0)
 		var pos: Vector2 = start.lerp(finish, 1.0 - pow(1.0 - round_phase, 2.0))
-		canvas.draw_rect(Rect2(pos - Vector2(2.0, 5.0), Vector2(4.0, 10.0)), _draw_primitives.color8(255, 215, 115, 180), true)
+		canvas.draw_circle(pos, 4.6, _draw_primitives.alpha(_draw_primitives.color8(255, 214, 140), 0.18))
+		canvas.draw_circle(pos, 2.6, _draw_primitives.color8(206, 210, 216, 220))
 	_draw_preview_keycap(canvas, Vector2(preview_left + 24.0, preview_top + 14.0), "↓")
 	_draw_preview_arrow(canvas, Vector2(preview_left + 42.0, preview_top + 14.0))
 	_draw_preview_keycap(canvas, Vector2(preview_left + 60.0, preview_top + 14.0), "↓")
@@ -1848,90 +1849,139 @@ func _draw_commando_firearm_preview(canvas: CanvasItem, rect: Rect2, effect_type
 		"firearm_trap":
 			_draw_commando_trap_marker(canvas, target + Vector2(-8.0, 32.0), color, local_progress)
 		"firearm_drone":
-			_draw_commando_drone(canvas, target + Vector2(-10.0, -10.0), color, local_progress)
+			_draw_commando_firebird(canvas, target + Vector2(-10.0, -10.0), color, local_progress)
 		"firearm_net":
 			_draw_commando_net_projectile(canvas, muzzle, target, color, local_progress)
 		"firearm_bazooka":
-			_draw_commando_rocket(canvas, muzzle, target, color, local_progress)
+			_draw_commando_cannon_shell(canvas, muzzle, target, color, local_progress)
 		_:
 			_draw_commando_bullets(canvas, muzzle, target, color, local_progress, effect_type == "firearm_ak47")
 	_draw_preview_mouse(canvas, Vector2(preview_left + 22.0, preview_top + 14.0), true)
 	_draw_preview_keycap(canvas, Vector2(preview_left + 44.0, preview_top + 14.0), "SP")
 
 
-func _draw_commando_plane(canvas: CanvasItem, center: Vector2, color: Color) -> void:
-	var body := Rect2(center + Vector2(-20.0, -4.0), Vector2(34.0, 8.0))
-	canvas.draw_rect(body, _draw_primitives.color8(58, 76, 64, 220), true)
-	canvas.draw_rect(Rect2(body.position + Vector2(4.0, -3.0), Vector2(10.0, 4.0)), _draw_primitives.color8(176, 205, 168, 230), true)
-	var wing := PackedVector2Array([
-		center + Vector2(-4.0, -3.0),
-		center + Vector2(18.0, -17.0),
-		center + Vector2(10.0, -2.0),
-		center + Vector2(-5.0, 10.0),
-	])
-	canvas.draw_colored_polygon(wing, _draw_primitives.alpha(color, 170.0 / 255.0))
-	canvas.draw_line(center + Vector2(-20.0, 3.0), center + Vector2(-28.0, 10.0), _draw_primitives.color8(58, 76, 64, 210), 3.0)
+# 뿔피리 소리는 선 대신 번지는 빛 세 겹으로 보인다.
+func _draw_commando_horn_blast(canvas: CanvasItem, bell: Vector2, progress: float) -> void:
+	for wave_idx in range(3):
+		var wave_phase: float = fposmod(progress * 2.0 + float(wave_idx) / 3.0, 1.0)
+		var bloom_center := bell + Vector2(wave_phase * 7.0, -wave_phase * 7.0)
+		canvas.draw_circle(bloom_center, 4.0 + wave_phase * 14.0, _draw_primitives.alpha(_draw_primitives.color8(255, 214, 140), 0.18 * (1.0 - wave_phase)))
+	canvas.draw_circle(bell, 3.0, _draw_primitives.alpha(_draw_primitives.color8(255, 236, 190), 0.70))
 
 
-func _draw_commando_parachute_crate(canvas: CanvasItem, center: Vector2, color: Color, phase: float) -> void:
+# 해동청 비행선 축소 도식: 한지 기낭 + 단청 띠 + 짐배(전장 그림 commando_supply_aircraft v2 와 같은 구성).
+func _draw_commando_skyship(canvas: CanvasItem, center: Vector2, color: Color) -> void:
+	_draw_primitives.draw_ellipse(canvas, Rect2(center + Vector2(-22.0, -9.0), Vector2(44.0, 18.0)), _draw_primitives.color8(236, 226, 200, 235), true)
+	for band_x in [-12.0, 10.0]:
+		canvas.draw_rect(Rect2(center + Vector2(band_x, -7.0), Vector2(3.0, 14.0)), _draw_primitives.color8(46, 122, 112, 220), true)
+	canvas.draw_rect(Rect2(center + Vector2(-19.0, 2.0), Vector2(38.0, 2.0)), _draw_primitives.color8(178, 52, 44, 200), true)
+	var rope: Color = _draw_primitives.color8(90, 70, 50, 170)
+	canvas.draw_line(center + Vector2(-12.0, 7.0), center + Vector2(-11.0, 14.0), rope, 1.0)
+	canvas.draw_line(center + Vector2(12.0, 7.0), center + Vector2(11.0, 14.0), rope, 1.0)
+	canvas.draw_colored_polygon(PackedVector2Array([
+		center + Vector2(-15.0, 14.0),
+		center + Vector2(15.0, 14.0),
+		center + Vector2(11.0, 19.0),
+		center + Vector2(-11.0, 19.0),
+	]), _draw_primitives.color8(112, 74, 42, 235))
+	canvas.draw_circle(center + Vector2(0.0, -1.0), 2.0, _draw_primitives.alpha(color, 180.0 / 255.0))
+
+
+# 한지 낙하산 + 붉은 보자기 궤짝 축소 도식(전장 그림 commando_supply_parachute_crate v2 와 같은 구성).
+func _draw_commando_supply_bundle(canvas: CanvasItem, center: Vector2, color: Color, phase: float) -> void:
 	var canopy_center := center + Vector2(0.0, -20.0)
-	var canopy_rect := Rect2(canopy_center - Vector2(22.0, 13.0), Vector2(44.0, 24.0))
-	_draw_primitives.draw_ellipse_arc(canvas, canopy_rect, PI, TAU, _draw_primitives.alpha(color, 185.0 / 255.0), 2.0)
-	canvas.draw_line(canopy_center + Vector2(-18.0, 0.0), center + Vector2(-9.0, -7.0), _draw_primitives.color8(210, 226, 204, 150), 1.0)
-	canvas.draw_line(canopy_center + Vector2(18.0, 0.0), center + Vector2(9.0, -7.0), _draw_primitives.color8(210, 226, 204, 150), 1.0)
-	canvas.draw_line(canopy_center, center + Vector2(0.0, -7.0), _draw_primitives.color8(210, 226, 204, 150), 1.0)
-	var crate_rect := Rect2(center - Vector2(12.0, 8.0), Vector2(24.0, 16.0))
-	_draw_primitives.draw_panel(canvas, crate_rect, _draw_primitives.color8(96, 84, 54, 230), _draw_primitives.alpha(color, 190.0 / 255.0), 2.0, 2.0)
-	canvas.draw_line(crate_rect.position + Vector2(3.0, 3.0), crate_rect.end - Vector2(3.0, 3.0), _draw_primitives.color8(196, 166, 92, 170), 1.0)
-	canvas.draw_line(Vector2(crate_rect.end.x - 3.0, crate_rect.position.y + 3.0), Vector2(crate_rect.position.x + 3.0, crate_rect.end.y - 3.0), _draw_primitives.color8(196, 166, 92, 170), 1.0)
+	var dome := PackedVector2Array()
+	for step in range(13):
+		var angle: float = PI + PI * float(step) / 12.0
+		dome.append(canopy_center + Vector2(cos(angle) * 20.0, sin(angle) * 12.0))
+	canvas.draw_colored_polygon(dome, _draw_primitives.color8(238, 230, 208, 225))
+	canvas.draw_rect(Rect2(canopy_center + Vector2(-20.0, -2.0), Vector2(40.0, 2.0)), _draw_primitives.color8(46, 122, 112, 210), true)
+	var rope: Color = _draw_primitives.color8(210, 200, 176, 160)
+	canvas.draw_line(canopy_center + Vector2(-17.0, 0.0), center + Vector2(-8.0, -7.0), rope, 1.0)
+	canvas.draw_line(canopy_center + Vector2(17.0, 0.0), center + Vector2(8.0, -7.0), rope, 1.0)
+	canvas.draw_line(canopy_center, center + Vector2(0.0, -7.0), rope, 1.0)
+	var box_rect := Rect2(center - Vector2(11.0, 7.0), Vector2(22.0, 15.0))
+	_draw_primitives.draw_panel(canvas, box_rect, _draw_primitives.color8(168, 46, 40, 235), _draw_primitives.color8(120, 84, 48, 220), 1.5, 2.0)
+	canvas.draw_rect(Rect2(Vector2(center.x - 1.5, box_rect.position.y), Vector2(3.0, box_rect.size.y)), _draw_primitives.color8(222, 188, 110, 200), true)
+	canvas.draw_circle(center + Vector2(0.0, -7.0), 2.5, _draw_primitives.color8(222, 188, 110, 230))
 	if phase >= 0.94:
-		canvas.draw_arc(center, 20.0 + (phase - 0.94) * 80.0, 0.0, TAU, 28, _draw_primitives.alpha(color, 120.0 / 255.0), 2.0)
+		canvas.draw_circle(center, 16.0 + (phase - 0.94) * 90.0, _draw_primitives.alpha(color, 0.16))
 
 
-func _draw_commando_pistol(canvas: CanvasItem, center: Vector2, color: Color, progress: float) -> void:
-	var body := Rect2(center + Vector2(-8.0, -4.0), Vector2(20.0, 7.0))
-	canvas.draw_rect(body, _draw_primitives.color8(35, 38, 36, 235), true)
-	canvas.draw_rect(Rect2(body.position + Vector2(2.0, 1.0), Vector2(9.0, 2.0)), _draw_primitives.alpha(color, 150.0 / 255.0), true)
-	canvas.draw_rect(Rect2(center + Vector2(-7.0, 2.0), Vector2(5.0, 10.0)), _draw_primitives.color8(64, 54, 42, 235), true)
+# 호란의 총통: 짧은 청동 통 + 죽절 띠 두 줄 + 나무 손잡이(옛 권총 도식 대체). 쏘면 불꽃과 흰 연기가 번진다.
+func _draw_commando_pistol(canvas: CanvasItem, center: Vector2, _color: Color, progress: float) -> void:
+	canvas.draw_rect(Rect2(center + Vector2(-8.0, -4.0), Vector2(22.0, 7.0)), _draw_primitives.color8(92, 74, 46, 240), true)
+	for band_x in [-3.0, 6.0]:
+		canvas.draw_rect(Rect2(center + Vector2(band_x, -5.0), Vector2(2.0, 9.0)), _draw_primitives.color8(196, 158, 86, 235), true)
+	canvas.draw_rect(Rect2(center + Vector2(12.0, -5.0), Vector2(3.0, 9.0)), _draw_primitives.color8(60, 46, 30, 240), true)
+	canvas.draw_rect(Rect2(center + Vector2(-13.0, -2.0), Vector2(6.0, 4.0)), _draw_primitives.color8(110, 76, 44, 235), true)
 	if progress > 0.45:
-		canvas.draw_line(center + Vector2(13.0, -1.0), center + Vector2(23.0, -1.0), _draw_primitives.alpha(color, 170.0 / 255.0), 2.0)
+		var flash: float = clamp(1.0 - (progress - 0.45) * 4.0, 0.0, 1.0)
+		canvas.draw_circle(center + Vector2(19.0, -0.5), 4.0 + flash * 3.0, _draw_primitives.alpha(_draw_primitives.color8(255, 196, 110), 0.55 * flash))
+		canvas.draw_circle(center + Vector2(24.0, -3.0), 3.0 + (1.0 - flash) * 3.0, _draw_primitives.alpha(_draw_primitives.color8(226, 222, 212), 0.30 * (1.0 - flash * 0.5)))
 
 
-func _draw_commando_magazine(canvas: CanvasItem, center: Vector2, color: Color, filled_rounds: int) -> void:
-	var mag_rect := Rect2(center - Vector2(9.0, 18.0), Vector2(18.0, 36.0))
-	_draw_primitives.draw_panel(canvas, mag_rect, _draw_primitives.color8(34, 37, 34, 232), _draw_primitives.alpha(color, 120.0 / 255.0), 2.0, 3.0)
-	for round_idx in range(5):
-		var slot_y: float = mag_rect.end.y - 6.0 - float(round_idx) * 6.0
-		var round_color: Color = _draw_primitives.color8(255, 216, 118, 220) if round_idx < filled_rounds else _draw_primitives.color8(80, 82, 76, 190)
-		canvas.draw_rect(Rect2(Vector2(center.x - 5.0, slot_y - 2.0), Vector2(10.0, 3.0)), round_color, true)
+# 재장약 약포: 가죽 화약 주머니에 납 탄환 다섯 알(옛 탄창 도식 대체).
+func _draw_commando_powder_pouch(canvas: CanvasItem, center: Vector2, color: Color, filled_rounds: int) -> void:
+	var pouch := Rect2(center - Vector2(11.0, 14.0), Vector2(22.0, 30.0))
+	_draw_primitives.draw_panel(canvas, pouch, _draw_primitives.color8(112, 72, 40, 235), _draw_primitives.alpha(color, 120.0 / 255.0), 2.0, 8.0)
+	canvas.draw_rect(Rect2(center + Vector2(-8.0, -17.0), Vector2(16.0, 4.0)), _draw_primitives.color8(82, 52, 30, 240), true)
+	canvas.draw_circle(center + Vector2(6.0, -19.0), 2.0, _draw_primitives.color8(178, 52, 44, 230))
+	for ball_idx in range(5):
+		var row: int = 0 if ball_idx < 3 else 1
+		var column: float = float(ball_idx) if row == 0 else float(ball_idx - 3) + 0.5
+		var slot := center + Vector2(-6.0 + column * 6.0, 8.0 - float(row) * 6.0)
+		var ball_color: Color = _draw_primitives.color8(206, 210, 216, 235) if ball_idx < filled_rounds else _draw_primitives.color8(70, 50, 34, 200)
+		canvas.draw_circle(slot, 2.4, ball_color)
 
 
+# 신기화전: 비차가 부른 불화살이 떨어질 자리를 붉은 빛무리로 알린다(옛 십자선 도식 대체).
 func _draw_commando_support_marker(canvas: CanvasItem, center: Vector2, color: Color, progress: float) -> void:
-	canvas.draw_arc(center, 18.0 + sin(progress * TAU) * 3.0, 0.0, TAU, 36, _draw_primitives.alpha(color, 180.0 / 255.0), 2.0)
-	canvas.draw_line(center + Vector2(-16.0, 0.0), center + Vector2(16.0, 0.0), _draw_primitives.alpha(color, 190.0 / 255.0), 1.5)
-	canvas.draw_line(center + Vector2(0.0, -16.0), center + Vector2(0.0, 16.0), _draw_primitives.alpha(color, 190.0 / 255.0), 1.5)
-	for shell_idx in range(3):
-		var shell_pos := center + Vector2(-14.0 + float(shell_idx) * 14.0, -42.0 + progress * 38.0)
-		canvas.draw_line(shell_pos, shell_pos + Vector2(0.0, 13.0), _draw_primitives.color8(255, 138, 76, 170), 3.0)
+	var pulse: float = 0.5 + 0.5 * sin(progress * TAU)
+	canvas.draw_circle(center, 20.0 + pulse * 3.0, _draw_primitives.alpha(color, 0.12))
+	canvas.draw_circle(center, 11.0 + pulse * 2.0, _draw_primitives.alpha(color, 0.20))
+	canvas.draw_circle(center, 4.0, _draw_primitives.alpha(_draw_primitives.color8(255, 214, 140), 0.70))
+	for arrow_idx in range(3):
+		var head := center + Vector2(-14.0 + float(arrow_idx) * 14.0, -40.0 + progress * 36.0)
+		canvas.draw_line(head - Vector2(0.0, 14.0), head, _draw_primitives.color8(120, 84, 48, 220), 1.5)
+		canvas.draw_circle(head - Vector2(0.0, 14.0), 2.0, _draw_primitives.color8(224, 220, 200, 200))
+		canvas.draw_circle(head, 6.0, _draw_primitives.alpha(_draw_primitives.color8(255, 180, 90), 0.22))
+		canvas.draw_circle(head, 3.5, _draw_primitives.color8(255, 148, 64, 210))
 
 
+# 질려포통: 마름쇠를 채운 질항아리(옛 덫 도식 대체). 공이 다가오면 항아리가 흔들린다.
 func _draw_commando_trap_marker(canvas: CanvasItem, center: Vector2, color: Color, progress: float) -> void:
-	var trap_rect := Rect2(center - Vector2(18.0, 7.0), Vector2(36.0, 14.0))
-	_draw_primitives.draw_panel(canvas, trap_rect, _draw_primitives.color8(56, 46, 40, 230), _draw_primitives.alpha(color, 130.0 / 255.0), 2.0, 5.0)
-	for tooth_idx in range(5):
-		var tooth_x: float = trap_rect.position.x + 5.0 + float(tooth_idx) * 6.0
-		canvas.draw_line(Vector2(tooth_x, trap_rect.position.y + 2.0), Vector2(tooth_x + 3.0, trap_rect.position.y - 8.0 - sin(progress * TAU) * 3.0), _draw_primitives.color8(220, 224, 210, 190), 1.5)
-	canvas.draw_circle(center + Vector2(-26.0 + progress * 52.0, -16.0), 7.0, _draw_primitives.alpha(color, 190.0 / 255.0))
+	var wobble: float = sin(progress * TAU * 2.0) * 1.5
+	var jar_center := center + Vector2(wobble, -3.0)
+	_draw_primitives.draw_ellipse(canvas, Rect2(jar_center - Vector2(13.0, 11.0), Vector2(26.0, 22.0)), _draw_primitives.color8(120, 88, 52, 240), true)
+	canvas.draw_rect(Rect2(jar_center + Vector2(-7.0, -15.0), Vector2(14.0, 5.0)), _draw_primitives.color8(92, 64, 38, 240), true)
+	canvas.draw_rect(Rect2(jar_center + Vector2(-12.0, -2.0), Vector2(24.0, 2.0)), _draw_primitives.alpha(color, 130.0 / 255.0), true)
+	for spike_idx in range(5):
+		var angle: float = -PI * 0.9 + float(spike_idx) * PI * 0.2
+		var dir := Vector2(cos(angle), sin(angle))
+		var root: Vector2 = jar_center + dir * 12.0
+		canvas.draw_line(root, root + dir * (4.0 + sin(progress * TAU) * 1.5), _draw_primitives.color8(210, 210, 196, 200), 1.5)
+	canvas.draw_circle(center + Vector2(-26.0 + progress * 52.0, -24.0), 6.0, _draw_primitives.alpha(color, 190.0 / 255.0))
 
 
-func _draw_commando_drone(canvas: CanvasItem, center: Vector2, color: Color, progress: float) -> void:
-	var hover: float = sin(progress * TAU) * 5.0
-	var body_center := center + Vector2(0.0, hover)
-	_draw_primitives.draw_panel(canvas, Rect2(body_center - Vector2(12.0, 6.0), Vector2(24.0, 12.0)), _draw_primitives.color8(44, 50, 48, 230), _draw_primitives.alpha(color, 130.0 / 255.0), 2.0, 4.0)
-	for arm_dir in [-1.0, 1.0]:
-		canvas.draw_line(body_center + Vector2(arm_dir * 10.0, -2.0), body_center + Vector2(arm_dir * 24.0, -8.0), _draw_primitives.color8(90, 110, 90, 190), 2.0)
-		canvas.draw_arc(body_center + Vector2(arm_dir * 28.0, -10.0), 7.0, 0.0, TAU, 18, _draw_primitives.alpha(color, 150.0 / 255.0), 1.5)
-	canvas.draw_circle(body_center, 3.0, _draw_primitives.color8(255, 96, 70, 220))
+# 화조뢰: 비격진천뢰를 움켜쥔 불새(옛 드론 도식 대체). 날갯짓은 위아래로 여닫힌다.
+func _draw_commando_firebird(canvas: CanvasItem, center: Vector2, color: Color, progress: float) -> void:
+	var body := center + Vector2(0.0, sin(progress * TAU) * 4.0)
+	var wing_tip_y: float = -12.0 - sin(progress * TAU * 3.0) * 6.0
+	var flame: Color = _draw_primitives.color8(255, 120, 48, 225)
+	var ember: Color = _draw_primitives.color8(255, 196, 96, 230)
+	for side in [-1.0, 1.0]:
+		canvas.draw_colored_polygon(PackedVector2Array([
+			body + Vector2(side * 3.0, -2.0),
+			body + Vector2(side * 22.0, wing_tip_y),
+			body + Vector2(side * 14.0, 2.0),
+		]), flame)
+	_draw_primitives.draw_ellipse(canvas, Rect2(body - Vector2(7.0, 5.0), Vector2(14.0, 10.0)), ember, true)
+	canvas.draw_circle(body + Vector2(7.0, -4.0), 3.0, ember)
+	for tail_idx in range(3):
+		canvas.draw_circle(body + Vector2(-8.0 - float(tail_idx) * 5.0, 3.0 + float(tail_idx) * 2.0), 3.5 - float(tail_idx), _draw_primitives.alpha(flame, 0.8 - float(tail_idx) * 0.22))
+	canvas.draw_circle(body + Vector2(0.0, 10.0), 4.5, _draw_primitives.color8(38, 36, 40, 240))
+	canvas.draw_circle(body + Vector2(2.0, 5.0), 1.5, _draw_primitives.alpha(color, 200.0 / 255.0))
 
 
 func _draw_commando_net_projectile(canvas: CanvasItem, start: Vector2, target: Vector2, color: Color, progress: float) -> void:
@@ -1948,58 +1998,84 @@ func _draw_commando_net_projectile(canvas: CanvasItem, start: Vector2, target: V
 		canvas.draw_line(Vector2(net_rect.position.x, y), Vector2(net_rect.end.x, y), _draw_primitives.alpha(color, 170.0 / 255.0), 1.0)
 
 
-func _draw_commando_rocket(canvas: CanvasItem, start: Vector2, target: Vector2, color: Color, progress: float) -> void:
-	var rocket_pos: Vector2 = start.lerp(target, progress)
+# 벽력완구: 불붙은 심지를 단 쇠알이 포물선으로 날아가 터진다(옛 로켓 도식 대체).
+func _draw_commando_cannon_shell(canvas: CanvasItem, start: Vector2, target: Vector2, color: Color, progress: float) -> void:
+	var arc_height: float = 26.0
+	var shell_pos: Vector2 = start.lerp(target, progress) + Vector2(0.0, -sin(progress * PI) * arc_height)
+	for trail_idx in range(4):
+		var trail_phase: float = max(0.0, progress - float(trail_idx + 1) * 0.05)
+		var trail_pos: Vector2 = start.lerp(target, trail_phase) + Vector2(0.0, -sin(trail_phase * PI) * arc_height)
+		canvas.draw_circle(trail_pos, 3.0 - float(trail_idx) * 0.5, _draw_primitives.alpha(_draw_primitives.color8(210, 206, 196), 0.30 - float(trail_idx) * 0.06))
+	canvas.draw_circle(shell_pos, 5.5, _draw_primitives.color8(40, 38, 42, 240))
+	canvas.draw_circle(shell_pos + Vector2(-1.5, -1.5), 1.6, _draw_primitives.color8(120, 118, 124, 200))
+	canvas.draw_circle(shell_pos + Vector2(3.0, -5.0), 2.0, _draw_primitives.color8(255, 176, 72, 230))
+	if progress > 0.82:
+		var burst: float = (progress - 0.82) / 0.18
+		canvas.draw_circle(target, 6.0 + burst * 22.0, _draw_primitives.alpha(_draw_primitives.color8(255, 150, 60), 0.35 * (1.0 - burst)))
+		canvas.draw_circle(target, 4.0 + burst * 10.0, _draw_primitives.alpha(color, 0.30 * (1.0 - burst)))
+
+
+# 삼안속총은 세 구멍에서 한꺼번에, 연주총통은 연달아: 납 탄환이 불티 꼬리를 끌고 날아간다(옛 탄두 궤적 대체).
+func _draw_commando_bullets(canvas: CanvasItem, start: Vector2, target: Vector2, color: Color, progress: float, rapid: bool) -> void:
 	var dir: Vector2 = (target - start).normalized()
 	var side := Vector2(-dir.y, dir.x)
-	canvas.draw_colored_polygon(PackedVector2Array([
-		rocket_pos + dir * 12.0,
-		rocket_pos - dir * 10.0 + side * 5.0,
-		rocket_pos - dir * 7.0,
-		rocket_pos - dir * 10.0 - side * 5.0,
-	]), _draw_primitives.color8(88, 92, 86, 230))
-	for flame_idx in range(4):
-		var flame_pos := rocket_pos - dir * (12.0 + float(flame_idx) * 5.0)
-		canvas.draw_circle(flame_pos, max(2.0, 6.0 - float(flame_idx)), _draw_primitives.color8(255, 154, 58, max(70.0, 190.0 - float(flame_idx) * 34.0)))
-	if progress > 0.82:
-		canvas.draw_arc(target, 28.0 * ((progress - 0.82) / 0.18), 0.0, TAU, 32, _draw_primitives.alpha(color, 180.0 / 255.0), 2.0)
+	var shots: Array[Vector2] = []
+	if rapid:
+		for shot_idx in range(5):
+			shots.append(Vector2(fposmod(progress + float(shot_idx) * 0.16, 1.0), 0.0))
+	else:
+		for barrel_idx in range(3):
+			shots.append(Vector2(fposmod(progress, 1.0), float(barrel_idx - 1) * 5.0))
+	for shot in shots:
+		var pos: Vector2 = start.lerp(target, shot.x) + side * shot.y
+		for spark_idx in range(3):
+			canvas.draw_circle(pos - dir * (4.0 + float(spark_idx) * 4.0), 2.2 - float(spark_idx) * 0.5, _draw_primitives.alpha(_draw_primitives.color8(255, 184, 96), 0.45 - float(spark_idx) * 0.12))
+		canvas.draw_circle(pos, 5.0, _draw_primitives.alpha(color, 0.14))
+		canvas.draw_circle(pos, 2.6, _draw_primitives.color8(206, 210, 216, 235))
 
 
-func _draw_commando_bullets(canvas: CanvasItem, start: Vector2, target: Vector2, color: Color, progress: float, rapid: bool) -> void:
-	var burst_count: int = 5 if rapid else 2
-	for bullet_idx in range(burst_count):
-		var bullet_phase: float = fposmod(progress + float(bullet_idx) * (0.16 if rapid else 0.34), 1.0)
-		var pos: Vector2 = start.lerp(target, bullet_phase)
-		canvas.draw_line(pos - Vector2(10.0, 0.0), pos + Vector2(6.0, 0.0), _draw_primitives.color8(255, 214, 105, 210), 2.0)
-		canvas.draw_circle(pos + Vector2(7.0, 0.0), 2.0, _draw_primitives.alpha(color, 160.0 / 255.0))
+# 호란 축소 도식: 금발 쪽머리 두 개 + 호피 두루마기(크림 바탕 먹 줄무늬) + 짙은 속옷(옛 녹색 군복·헬멧 도식 대체).
+# "horn" 자세의 뿔피리 나팔 끝 위치(발밑 기준) — 소리 빛무리가 여기서 번진다.
+const COMMANDO_MINI_HORN_BELL_OFFSET := Vector2(19.0, -63.0)
 
 
 func _draw_commando_mini_character(canvas: CanvasItem, cx: float, cy: float, options: Dictionary = {}) -> void:
 	var pose: String = str(options.get("pose", "idle"))
 	var alpha: float = float(options.get("alpha", 1.0))
 	var tint: Color = _draw_primitives.get_color(options.get("tint", Color.WHITE), Color.WHITE)
-	var armor: Color = _draw_primitives.tint(_draw_primitives.color8(78, 112, 58, 235.0 * alpha), tint)
-	var armor_dark: Color = _draw_primitives.tint(_draw_primitives.color8(44, 66, 42, 235.0 * alpha), tint)
-	var trim: Color = _draw_primitives.tint(_draw_primitives.color8(154, 188, 104, 225.0 * alpha), tint)
-	var skin: Color = _draw_primitives.tint(_draw_primitives.color8(218, 176, 128, 235.0 * alpha), tint)
+	var pelt: Color = _draw_primitives.tint(_draw_primitives.color8(232, 212, 172, 240.0 * alpha), tint)
+	var stripe: Color = _draw_primitives.tint(_draw_primitives.color8(62, 46, 34, 225.0 * alpha), tint)
+	var cloth: Color = _draw_primitives.tint(_draw_primitives.color8(54, 48, 60, 235.0 * alpha), tint)
+	var hair: Color = _draw_primitives.tint(_draw_primitives.color8(232, 190, 104, 240.0 * alpha), tint)
+	var skin: Color = _draw_primitives.tint(_draw_primitives.color8(236, 196, 154, 240.0 * alpha), tint)
 	canvas.draw_circle(Vector2(cx, cy - 2.0), 16.0, _draw_primitives.alpha(Color.BLACK, 0.22 * alpha))
-	canvas.draw_line(Vector2(cx - 6.0, cy - 12.0), Vector2(cx - 11.0, cy - 2.0), armor_dark, 4.0)
-	canvas.draw_line(Vector2(cx + 6.0, cy - 12.0), Vector2(cx + 11.0, cy - 2.0), armor_dark, 4.0)
-	_draw_primitives.draw_panel(canvas, Rect2(Vector2(cx - 11.0, cy - 39.0), Vector2(22.0, 28.0)), armor, Color.TRANSPARENT, 0.0, 5.0)
-	canvas.draw_rect(Rect2(Vector2(cx - 6.0, cy - 34.0), Vector2(12.0, 6.0)), trim, true)
-	_draw_primitives.draw_ellipse(canvas, Rect2(Vector2(cx - 11.0, cy - 56.0), Vector2(22.0, 18.0)), armor_dark, true)
-	_draw_primitives.draw_ellipse(canvas, Rect2(Vector2(cx - 8.0, cy - 51.0), Vector2(16.0, 8.0)), skin, true)
-	canvas.draw_rect(Rect2(Vector2(cx - 8.0, cy - 49.0), Vector2(16.0, 3.0)), _draw_primitives.color8(42, 52, 48, 230.0 * alpha), true)
-	if pose == "radio":
-		canvas.draw_line(Vector2(cx - 9.0, cy - 33.0), Vector2(cx - 23.0, cy - 43.0), armor_dark, 3.0)
-		canvas.draw_rect(Rect2(Vector2(cx - 27.0, cy - 47.0), Vector2(7.0, 11.0)), _draw_primitives.color8(28, 34, 30, 235.0 * alpha), true)
-		canvas.draw_line(Vector2(cx - 24.0, cy - 47.0), Vector2(cx - 29.0, cy - 55.0), trim, 1.0)
+	canvas.draw_line(Vector2(cx - 5.0, cy - 12.0), Vector2(cx - 8.0, cy - 2.0), cloth, 4.0)
+	canvas.draw_line(Vector2(cx + 5.0, cy - 12.0), Vector2(cx + 8.0, cy - 2.0), cloth, 4.0)
+	_draw_primitives.draw_panel(canvas, Rect2(Vector2(cx - 9.0, cy - 38.0), Vector2(18.0, 27.0)), cloth, Color.TRANSPARENT, 0.0, 4.0)
+	_draw_primitives.draw_panel(canvas, Rect2(Vector2(cx - 13.0, cy - 39.0), Vector2(9.0, 30.0)), pelt, Color.TRANSPARENT, 0.0, 4.0)
+	_draw_primitives.draw_panel(canvas, Rect2(Vector2(cx + 4.0, cy - 39.0), Vector2(9.0, 30.0)), pelt, Color.TRANSPARENT, 0.0, 4.0)
+	for stripe_idx in range(3):
+		var stripe_y: float = cy - 33.0 + float(stripe_idx) * 8.0
+		canvas.draw_rect(Rect2(Vector2(cx - 12.0, stripe_y), Vector2(6.0, 2.0)), stripe, true)
+		canvas.draw_rect(Rect2(Vector2(cx + 6.0, stripe_y + 3.0), Vector2(6.0, 2.0)), stripe, true)
+	_draw_primitives.draw_ellipse(canvas, Rect2(Vector2(cx - 8.0, cy - 53.0), Vector2(16.0, 15.0)), skin, true)
+	_draw_primitives.draw_ellipse(canvas, Rect2(Vector2(cx - 9.0, cy - 56.0), Vector2(18.0, 9.0)), hair, true)
+	canvas.draw_circle(Vector2(cx - 8.0, cy - 57.0), 4.0, hair)
+	canvas.draw_circle(Vector2(cx + 8.0, cy - 57.0), 4.0, hair)
+	if pose == "horn":
+		# 뿔피리를 입에 대고 하늘로 분다(옛 무전기 자세 대체).
+		var horn: Color = _draw_primitives.tint(_draw_primitives.color8(236, 222, 186, 240.0 * alpha), tint)
+		canvas.draw_line(Vector2(cx + 7.0, cy - 33.0), Vector2(cx + 9.0, cy - 44.0), cloth, 3.0)
+		canvas.draw_line(Vector2(cx + 4.0, cy - 46.0), Vector2(cx + 10.0, cy - 51.0), horn, 3.0)
+		canvas.draw_line(Vector2(cx + 10.0, cy - 51.0), Vector2(cx + 17.0, cy - 60.0), horn, 4.0)
+		canvas.draw_circle(Vector2(cx, cy) + COMMANDO_MINI_HORN_BELL_OFFSET, 4.0, horn)
+		canvas.draw_circle(Vector2(cx + 9.0, cy - 52.0), 1.2, _draw_primitives.tint(_draw_primitives.color8(178, 52, 44, 230.0 * alpha), tint))
 	elif pose == "reload":
-		canvas.draw_line(Vector2(cx + 9.0, cy - 33.0), Vector2(cx + 22.0, cy - 29.0), armor_dark, 3.0)
-		canvas.draw_line(Vector2(cx - 9.0, cy - 32.0), Vector2(cx + 10.0, cy - 25.0), armor_dark, 3.0)
+		canvas.draw_line(Vector2(cx + 8.0, cy - 33.0), Vector2(cx + 22.0, cy - 29.0), cloth, 3.0)
+		canvas.draw_line(Vector2(cx - 8.0, cy - 32.0), Vector2(cx + 10.0, cy - 25.0), cloth, 3.0)
 	else:
-		canvas.draw_line(Vector2(cx + 9.0, cy - 33.0), Vector2(cx + 27.0, cy - 32.0), armor_dark, 3.0)
-		canvas.draw_line(Vector2(cx - 9.0, cy - 33.0), Vector2(cx - 20.0, cy - 25.0), armor_dark, 3.0)
+		canvas.draw_line(Vector2(cx + 8.0, cy - 33.0), Vector2(cx + 27.0, cy - 32.0), cloth, 3.0)
+		canvas.draw_line(Vector2(cx - 8.0, cy - 33.0), Vector2(cx - 20.0, cy - 25.0), cloth, 3.0)
 
 
 func _split_key_letters(value: String) -> Array:
