@@ -640,14 +640,14 @@ func _capsule_actions() -> Array[Dictionary]:
 	return [
 		{
 			"id": "guardian_spring:first_pick:maribo",
-			"label": "마리보",
+			"label": "물보라",
 			"cost_text": "무료",
 			"enabled": true,
 			"payload": {
 				"operation": "first_pick",
 				"pet_id": "maribo",
 				"choice": {
-					"name": "마리보",
+					"name": "물보라",
 					"description": "첫 수호령을 맞이합니다.",
 					"guardian_blind_preview": true,
 				},

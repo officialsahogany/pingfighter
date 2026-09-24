@@ -320,7 +320,7 @@ func _init() -> void:
 	_expect(LanguageSettings.translate_text("스킬 강화!") == "무공 수련!", "Korean perk modal title should use the martial training copy")
 	_expect(LanguageSettings.translate_text("새 스킬 획득!") == "새 초식 습득!", "Korean character unlock title should use 초식")
 	_expect(LanguageSettings.translate_text("초식") == "초식", "Korean character active-skill badge should use 초식")
-	_expect(LanguageSettings.translate_text("액티브 스킬") == "액티브 스킬", "Lingpet active-skill terminology must remain unresolved and unchanged")
+	_expect(LanguageSettings.translate_text("술법") == "술법", "수호령 술법 용어는 한국어 표시 단계에서 다시 바뀌지 않는다")
 	_expect(PerkFusionLocalization.text("card_name") == "무공 합일", "Korean fusion card should use 무공 합일")
 	_expect(PerkFusionLocalization.text("commit") == "합일", "Korean fusion action button should use 합일")
 	_expect(PerkFusionLocalization.text("level_fusion") == "합일", "Korean fusion badge should use 합일")

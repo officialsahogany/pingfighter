@@ -429,7 +429,7 @@ static func tooltip_info(skill: Dictionary = {}) -> Dictionary:
 		"trigger": "자동발동",
 		"cooldown_seconds": cooldown_seconds,
 		"cooldown": "" if no_cooldown else _localized_cooldown_text(cooldown_seconds),
-		"description": "마리보가 물의 창을 던집니다. 상대 진영 벽에 닿으면 5초 동안 가로로 넓은 물장판을 만듭니다.",
+		"description": "물보라가 물의 창을 던집니다. 상대 진영 벽에 닿으면 5초 동안 가로로 넓은 물장판을 만듭니다.",
 	}
 	info["trigger"] = trigger_label
 	info["description"] = description

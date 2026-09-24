@@ -323,7 +323,7 @@ func _test_p17_switch_transition_retires_mount() -> void:
 	owner.set("lingpet_slots", ["maribo"])
 	var slots: Array = runtime._collection_state.get_battle_slots_from_owner(owner)
 	var maribo_slot := slots.find("maribo")
-	_expect("P17 사전: 마리보 슬롯 존재", maribo_slot >= 0)
+	_expect("P17 사전: 물보라 슬롯 존재", maribo_slot >= 0)
 	_expect("P17 사전: 탑승 상태", bool(runtime._mount_state.is_mounted()))
 	var switched := bool(runtime.switch_lingpet_slot(maribo_slot, owner))
 	_expect("P17: 실 switch_lingpet_slot 성공", switched)

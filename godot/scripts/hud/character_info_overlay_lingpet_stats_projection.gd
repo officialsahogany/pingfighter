@@ -35,7 +35,7 @@ static func build_stats(
 	var skill_id := str(snapshot.get("companion_skill_id", "")).strip_edges()
 	var skill_name := str(snapshot.get("companion_skill_name", "")).strip_edges()
 	if skill_name.is_empty():
-		skill_name = "액티브 스킬"
+		skill_name = "술법"
 	var active_cooldown := float(snapshot.get("companion_skill_cooldown_duration", 40.0))
 	var second_skill_id := str(snapshot.get("companion_skill_id_1", "")).strip_edges()
 	var second_skill_name := str(snapshot.get("companion_skill_name_1", "")).strip_edges()
@@ -58,11 +58,11 @@ static func build_stats(
 	if appearance_rate > 0.0:
 		rows.append(make_display_stat_row("출현율", CharacterInfoOverlayFormatter.format_percent_text(appearance_rate * 100.0), stat_buff_color, "사라졌다 다시 나타나기까지의 대기가 짧아지는 정도입니다. 높을수록 더 자주 등장합니다."))
 	if not skill_id.is_empty():
-		rows.insert(3, make_display_stat_row("액티브 쿨타임", CharacterInfoOverlayFormatter.format_seconds_text(active_cooldown), Color.WHITE, LanguageSettings.translate_text("%s을(를) 다시 사용할 수 있게 되는 시간입니다.") % skill_name))
+		rows.insert(3, make_display_stat_row("술법 쿨타임", CharacterInfoOverlayFormatter.format_seconds_text(active_cooldown), Color.WHITE, LanguageSettings.translate_text("%s을(를) 다시 사용할 수 있게 되는 시간입니다.") % skill_name))
 	if not second_skill_id.is_empty():
 		var projected_count := rows.size() + 1
 		if row_budget_can_fit(row_budget_rect, projected_count):
-			rows.insert(mini(4, rows.size()), make_display_stat_row("2nd 액티브 쿨타임", CharacterInfoOverlayFormatter.format_seconds_text(second_active_cooldown), Color.WHITE, "%s을(를) 다시 사용할 수 있게 되는 시간입니다." % second_skill_name))
+			rows.insert(mini(4, rows.size()), make_display_stat_row("2번째 술법 쿨타임", CharacterInfoOverlayFormatter.format_seconds_text(second_active_cooldown), Color.WHITE, "%s을(를) 다시 사용할 수 있게 되는 시간입니다." % second_skill_name))
 	return rows
 
 

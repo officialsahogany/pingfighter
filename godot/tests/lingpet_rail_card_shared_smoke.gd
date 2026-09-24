@@ -285,7 +285,7 @@ func _verify_build_entry_states() -> void:
 	lunabi_runtime.snapshot = {
 		"companion_skill_id": "lunabi_headbutt",
 		"companion_skill_name": "월각돌진",
-		"companion_skill_description": "달벳이 상대 패들을 향해 돌진합니다.",
+		"companion_skill_description": "달뿔이가 상대 패들을 향해 돌진합니다.",
 		"companion_skill_card_path": "res://assets/sprites/lingpet/lunabi_headbutt_skillcard_imagegen_v1.png",
 		"companion_skill_cooldown": 12.0,
 		"companion_skill_cooldown_duration": 30.0,
@@ -426,7 +426,7 @@ func _verify_tooltip_info() -> void:
 		"label": "월각돌진",
 		"trigger_label": "자동",
 		"cooldown_total": 30.0,
-		"description": "달벳이 돌진합니다.",
+		"description": "달뿔이가 돌진합니다.",
 	})
 	_expect(str(lunabi_info.get("name", "")) == "월각돌진", "tooltip should use the live Lunabi Moonhorn Charge label")
 	_expect(absf(float(lunabi_info.get("cooldown_seconds", 0.0)) - 30.0) <= 0.01, "tooltip should expose Lunabi Headbutt's 30s cooldown")

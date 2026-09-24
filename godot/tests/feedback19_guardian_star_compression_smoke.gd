@@ -725,7 +725,7 @@ func _verify_all_display_consumers_and_locales() -> void:
 
 		var fake_offer := {
 			"pet_id": "maribo",
-			"display_name": "마리보",
+			"display_name": "물보라",
 			"price_gold": 0,
 			"applied_roll_count": 4,
 			"reward_summary": [],

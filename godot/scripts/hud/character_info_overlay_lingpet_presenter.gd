@@ -786,7 +786,7 @@ static func get_display_name(lingpet_id: String) -> String:
 		return LingpetCatalog.get_display_name(lingpet_id)
 	match lingpet_id:
 		"maribo":
-			return "마리보"
+			return "물보라"
 		"":
 			return "수호령"
 		_:
@@ -828,26 +828,26 @@ static func _unlock_candidate_spec(pet_id: String, choice_key: String, candidate
 static func _unlock_choice_title(choice_key: String) -> String:
 	match choice_key:
 		"active":
-			return "액티브 선택"
+			return "술법 선택"
 		"passive":
-			return "패시브 선택"
+			return "가호 선택"
 		"second_active":
-			return "2nd 액티브 선택"
+			return "2번째 술법 선택"
 		"second_passive":
-			return "2nd 패시브 선택"
-	return "스킬 선택"
+			return "2번째 가호 선택"
+	return "술법·가호 선택"
 
 
 static func _unlock_choice_subtitle(choice_key: String) -> String:
 	match choice_key:
 		"active":
-			return "액티브 후보"
+			return "술법 후보"
 		"passive":
-			return "패시브 후보"
+			return "가호 후보"
 		"second_active":
-			return "2nd 액티브 후보"
+			return "2번째 술법 후보"
 		"second_passive":
-			return "2nd 패시브 후보"
+			return "2번째 가호 후보"
 	return "후보"
 
 
@@ -910,17 +910,17 @@ static func _build_stats_legacy(
 	var skill_id: String = str(snapshot.get("companion_skill_id", "")).strip_edges()
 	var skill_name: String = str(snapshot.get("companion_skill_name", "")).strip_edges()
 	if skill_name == "":
-		skill_name = "액티브 스킬"
+		skill_name = "술법"
 	var active_cooldown: float = float(snapshot.get("companion_skill_cooldown_duration", 40.0))
 	var second_skill_id: String = str(snapshot.get("companion_skill_id_1", "")).strip_edges()
 	var second_skill_name: String = str(snapshot.get("companion_skill_name_1", "")).strip_edges()
 	if second_skill_name == "":
-		second_skill_name = "2nd active"
+		second_skill_name = "2번째 술법"
 	var second_active_cooldown: float = float(snapshot.get("companion_skill_cooldown_duration_1", 0.0))
 	var defense_rate: float = float(snapshot.get("companion_defense_rate", 0.0))
 	var appearance_rate: float = float(snapshot.get("companion_appearance_rate", 0.0))
 	var speed_display: float = speed_default / speed_display_px_per_point
-	# Tooltips describe the ACTUAL equipped lingpet, not a hardcoded "마리보".
+	# Tooltips describe the ACTUAL equipped lingpet, not a hardcoded "물보라".
 	var pet_name: String = str(snapshot.get("title", "")).strip_edges()
 	if pet_name == "":
 		pet_name = "수호령"
@@ -939,11 +939,11 @@ static func _build_stats_legacy(
 	if appearance_rate > 0.0:
 		rows.append(make_display_stat_row("출현율", CharacterInfoOverlayFormatter.format_percent_text(appearance_rate * 100.0), stat_buff_color, "사라졌다 다시 나타나기까지의 대기가 짧아지는 정도입니다. 높을수록 더 자주 등장합니다."))
 	if skill_id != "":
-		rows.insert(3, make_display_stat_row("액티브 쿨타임", CharacterInfoOverlayFormatter.format_seconds_text(active_cooldown), Color.WHITE, LanguageSettings.translate_text("%s을(를) 다시 사용할 수 있게 되는 시간입니다.") % skill_name))
+		rows.insert(3, make_display_stat_row("술법 쿨타임", CharacterInfoOverlayFormatter.format_seconds_text(active_cooldown), Color.WHITE, LanguageSettings.translate_text("%s을(를) 다시 사용할 수 있게 되는 시간입니다.") % skill_name))
 	if second_skill_id != "":
 		var projected_count := rows.size() + 1
 		if _lingpet_row_budget_can_fit(row_budget_rect, projected_count):
-			rows.insert(mini(4, rows.size()), make_display_stat_row("2nd 액티브 쿨타임", CharacterInfoOverlayFormatter.format_seconds_text(second_active_cooldown), Color.WHITE, "%s을(를) 다시 사용할 수 있게 되는 시간입니다." % second_skill_name))
+			rows.insert(mini(4, rows.size()), make_display_stat_row("2번째 술법 쿨타임", CharacterInfoOverlayFormatter.format_seconds_text(second_active_cooldown), Color.WHITE, "%s을(를) 다시 사용할 수 있게 되는 시간입니다." % second_skill_name))
 	return rows
 
 

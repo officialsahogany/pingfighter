@@ -97,7 +97,7 @@ func _verify_result_copy_has_all_seven_languages() -> void:
 
 func _candidates() -> Array:
 	return [
-		{"type": "active_skill", "label": "액티브 스킬 +1", "weight": 1000.0},
+		{"type": "active_skill", "label": "술법 +1", "weight": 1000.0},
 		{"type": "gauge", "label": "기력 획득량 증가", "weight": 1.0},
 		{"type": "mobility", "label": "이동속도 증가", "weight": 1.0},
 	]

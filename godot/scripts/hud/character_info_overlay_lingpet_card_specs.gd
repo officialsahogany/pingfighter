@@ -10,7 +10,7 @@ static func get_display_name(lingpet_id: String) -> String:
 		return LanguageSettings.translate_text(LingpetCatalog.get_display_name(lingpet_id))
 	match lingpet_id:
 		"maribo":
-			return LanguageSettings.translate_text("마리보")
+			return LanguageSettings.translate_text("물보라")
 		"":
 			return LanguageSettings.translate_text("수호령")
 		_:
@@ -23,18 +23,18 @@ static func get_skill_specs(snapshot: Dictionary, stat_buff_color: Color) -> Arr
 	if not skill_id.is_empty():
 		var skill_name := str(snapshot.get("companion_skill_name", "")).strip_edges()
 		if skill_name.is_empty():
-			skill_name = "액티브 스킬"
+			skill_name = "술법"
 		var active_cooldown := float(snapshot.get("companion_skill_cooldown_duration", 0.0))
 		var skill_description := str(snapshot.get("companion_skill_description", "")).strip_edges()
 		if skill_description.is_empty():
-			skill_description = "수호령이 전투 중 자동으로 사용하는 액티브 스킬입니다."
+			skill_description = "수호령이 전투 중 자동으로 사용하는 술법입니다."
 		var icon_texture_id := str(snapshot.get("companion_skill_icon_path", "")).strip_edges()
 		var skill_level := int(snapshot.get("companion_skill_level", 0))
 		var active_level_label := "%s · " % _format_skill_level(skill_level) if skill_level > 0 else ""
 		specs.append({
 			"id": skill_id,
 			"title": skill_name,
-			"subtitle": LanguageSettings.translate_text("액티브 · %s쿨타임 %s") % [active_level_label, LanguageSettings.translate_text(CharacterInfoOverlayFormatter.format_seconds_text(active_cooldown))],
+			"subtitle": LanguageSettings.translate_text("술법 · %s쿨타임 %s") % [active_level_label, LanguageSettings.translate_text(CharacterInfoOverlayFormatter.format_seconds_text(active_cooldown))],
 			"body": skill_description,
 			"color": Color(80.0 / 255.0, 220.0 / 255.0, 1.0),
 			"badge": "A",
@@ -50,7 +50,7 @@ static func get_skill_specs(snapshot: Dictionary, stat_buff_color: Color) -> Arr
 		var second_active_cooldown := float(snapshot.get("companion_skill_cooldown_duration_1", 0.0))
 		var second_skill_description := str(snapshot.get("companion_skill_description_1", "")).strip_edges()
 		if second_skill_description.is_empty():
-			second_skill_description = "두 번째 액티브 슬롯에 장착된 수호령 스킬입니다."
+			second_skill_description = "두 번째 술법 슬롯에 장착된 수호령 술법입니다."
 		var second_icon_texture_id := str(snapshot.get("companion_skill_icon_path_1", "")).strip_edges()
 		var second_skill_level := int(snapshot.get("companion_skill_level_1", 0))
 		var second_active_level_label := "%s / " % _format_skill_level(second_skill_level) if second_skill_level > 0 else ""
@@ -73,11 +73,11 @@ static func get_skill_specs(snapshot: Dictionary, stat_buff_color: Color) -> Arr
 	if not passive_id.is_empty():
 		var passive_name := str(snapshot.get("companion_passive_skill_name", "")).strip_edges()
 		if passive_name.is_empty():
-			passive_name = "패시브 스킬"
+			passive_name = "가호"
 		var passive_description := str(snapshot.get("companion_passive_skill_description", "")).strip_edges()
 		if passive_description.is_empty():
-			passive_description = "수호령에게 배정된 패시브 스킬입니다."
-		var passive_subtitle := LanguageSettings.translate_text("패시브")
+			passive_description = "수호령에게 배정된 가호입니다."
+		var passive_subtitle := LanguageSettings.translate_text("가호")
 		var passive_level := int(snapshot.get("companion_passive_skill_level", 0))
 		if passive_level > 0:
 			passive_subtitle += " · %s" % _format_skill_level(passive_level)
@@ -115,7 +115,7 @@ static func get_skill_specs(snapshot: Dictionary, stat_buff_color: Color) -> Arr
 		specs.append({
 			"id": fallback_passive_id,
 			"title": fallback_passive_title,
-			"subtitle": LanguageSettings.translate_text("패시브") + " · " + LanguageSettings.translate_text("받아치기") + " +" + CharacterInfoOverlayFormatter.format_percent_text(gauge_bonus_pct),
+			"subtitle": LanguageSettings.translate_text("가호") + " · " + LanguageSettings.translate_text("받아치기") + " +" + CharacterInfoOverlayFormatter.format_percent_text(gauge_bonus_pct),
 			"body": fallback_passive_description,
 			"color": stat_buff_color,
 			"badge": "P",
@@ -128,7 +128,7 @@ static func get_skill_specs(snapshot: Dictionary, stat_buff_color: Color) -> Arr
 			second_passive_name = LanguageSettings.format_guardian_slot_label("passive", true)
 		var second_passive_description := str(snapshot.get("companion_passive_skill_description_1", "")).strip_edges()
 		if second_passive_description.is_empty():
-			second_passive_description = "두 번째 패시브 슬롯에 장착된 수호령 스킬입니다."
+			second_passive_description = "두 번째 가호 슬롯에 장착된 수호령 가호입니다."
 		var second_passive_subtitle := LanguageSettings.format_guardian_slot_label("passive", true)
 		var second_passive_level := int(snapshot.get("companion_passive_skill_level_1", 0))
 		if second_passive_level > 0:
@@ -191,7 +191,7 @@ static func unlock_candidate_spec(pet_id: String, choice_key: String, candidate_
 		title = candidate_id
 	var body := str(entry.get("description", "")).strip_edges()
 	if body.is_empty():
-		body = "선택하면 이 스킬이 수호령 슬롯에 고정됩니다."
+		body = "선택하면 이 힘이 수호령 슬롯에 고정됩니다."
 	var icon_path := str(entry.get("icon_texture_path", "")).strip_edges()
 	if not active_choice and icon_path.is_empty():
 		icon_path = LingpetCatalog.get_passive_icon_path(pet_id, candidate_id)
@@ -211,24 +211,24 @@ static func unlock_candidate_spec(pet_id: String, choice_key: String, candidate_
 static func unlock_choice_title(choice_key: String) -> String:
 	match choice_key:
 		"active":
-			return "액티브 선택"
+			return "술법 선택"
 		"passive":
-			return "패시브 선택"
+			return "가호 선택"
 		"second_active":
-			return "2nd 액티브 선택"
+			return "2번째 술법 선택"
 		"second_passive":
-			return "2nd 패시브 선택"
-	return "스킬 선택"
+			return "2번째 가호 선택"
+	return "술법·가호 선택"
 
 
 static func unlock_choice_subtitle(choice_key: String) -> String:
 	match choice_key:
 		"active":
-			return "액티브 후보"
+			return "술법 후보"
 		"passive":
-			return "패시브 후보"
+			return "가호 후보"
 		"second_active":
-			return "2nd 액티브 후보"
+			return "2번째 술법 후보"
 		"second_passive":
-			return "2nd 패시브 후보"
+			return "2번째 가호 후보"
 	return "후보"

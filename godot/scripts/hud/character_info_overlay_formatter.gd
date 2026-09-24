@@ -97,7 +97,7 @@ static func character_type_label(character_type: String) -> String:
 	if character_type == "soldier":
 		return "산군포수"
 	if character_type == "blacksmith":
-		return "발토르"
+		return "야장"
 	if character_type == "optimus":
 		return "옵티머스"
 	return "격령사"

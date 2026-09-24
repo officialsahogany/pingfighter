@@ -85,7 +85,7 @@ const TEXT := LanguageSettingsData.TEXT
 
 # 환격전 표시 용어 리브랜딩. 기존 한국어 문구는 번역 키로도 쓰이므로 소스 키를
 # 한꺼번에 폐기하지 않고, 한국어 표시 단계에서만 새 세계관 용어로 정규화한다.
-# 수호령의 액티브/패시브 스킬은 별도 체계이므로 여기서 일반 "스킬"은 치환하지 않는다.
+# 수호령 용어(술법·가호, 2026-09-25)는 원문에서 바꿨으므로 여기서 일반 "스킬"은 치환하지 않는다.
 const KOREAN_MARTIAL_TERM_OVERRIDES := {
 	"리커버리 스킬": "경신보",
 	"스킬 강화!": "무공 수련!",
@@ -98,7 +98,7 @@ const KOREAN_MARTIAL_TERM_OVERRIDES := {
 # 외래어 정리(2026-09-24 사용자 결정): 한국어 표시 단계에서 대시·대쉬 → 활주, 보스 스킬 → 보스 초식.
 # 위와 같은 이유로 번역 키(한국어 원문)는 그대로 둔다. 합성어가 일반 치환보다 먼저 온다.
 # 활주·초식은 받침이 대시·스킬과 같아 조사가 그대로 맞는다(스킬로 → 초식으로만 예외).
-# 수호령의 액티브/패시브 스킬 용어는 따로 정하기로 해 여기서 건드리지 않는다.
+# 수호령 용어는 원문에서 술법·가호로 바꿨다(2026-09-25 사용자 결정).
 const KOREAN_LOANWORD_REPLACEMENTS := [
 	["대쉬토큰", "활주구슬"],
 	["대시토큰", "활주구슬"],
@@ -599,7 +599,7 @@ static func format_guardian_slot_label(slot_kind: String, second: bool = false) 
 			LANGUAGE_SPANISH: return "Pasiva" if passive else "Activa"
 			LANGUAGE_PORTUGUESE_BRAZIL: return "Passiva" if passive else "Ativa"
 			LANGUAGE_RUSSIAN: return "Пассивный" if passive else "Активный"
-			_: return "패시브" if passive else "액티브"
+			_: return "가호" if passive else "술법"
 	match get_language():
 		LANGUAGE_ENGLISH: return "Second passive" if passive else "Second active"
 		LANGUAGE_CHINESE: return "第二被动" if passive else "第二主动"
@@ -607,7 +607,7 @@ static func format_guardian_slot_label(slot_kind: String, second: bool = false) 
 		LANGUAGE_SPANISH: return "Segunda pasiva" if passive else "Segunda activa"
 		LANGUAGE_PORTUGUESE_BRAZIL: return "Segunda passiva" if passive else "Segunda ativa"
 		LANGUAGE_RUSSIAN: return "Второй пассивный" if passive else "Второй активный"
-		_: return "두 번째 패시브" if passive else "두 번째 액티브"
+		_: return "두 번째 가호" if passive else "두 번째 술법"
 
 
 # 성장형 무공의 경지와 단일/카운트형 무공의 분류 태그를 한 경로에서 결정한다.

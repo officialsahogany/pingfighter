@@ -29,12 +29,12 @@ const ENHANCEMENT_EARNED_UNLOCKS_KEY := "enhancement_earned_unlocks"
 
 # Localization coverage scans this label map for the enhancement store.
 const LABEL_BY_REWARD_TYPE := {
-	REWARD_TYPE_ACTIVE_UNLOCK: "액티브 스킬 해금",
-	REWARD_TYPE_PASSIVE_UNLOCK: "패시브 스킬 해금",
-	REWARD_TYPE_SECOND_ACTIVE_UNLOCK: "2번째 액티브 스킬 해금",
-	REWARD_TYPE_SECOND_PASSIVE_UNLOCK: "2번째 패시브 스킬 해금",
-	REWARD_TYPE_ACTIVE_SKILL: "액티브 스킬 +1",
-	REWARD_TYPE_PASSIVE_SKILL: "패시브 스킬 +1",
+	REWARD_TYPE_ACTIVE_UNLOCK: "술법 해금",
+	REWARD_TYPE_PASSIVE_UNLOCK: "가호 해금",
+	REWARD_TYPE_SECOND_ACTIVE_UNLOCK: "2번째 술법 해금",
+	REWARD_TYPE_SECOND_PASSIVE_UNLOCK: "2번째 가호 해금",
+	REWARD_TYPE_ACTIVE_SKILL: "술법 +1",
+	REWARD_TYPE_PASSIVE_SKILL: "가호 +1",
 	REWARD_TYPE_MOBILITY: "기동 강화",
 	REWARD_TYPE_DEFENSE: "방어 강화",
 	REWARD_TYPE_GAUGE: "기력 강화",

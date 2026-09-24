@@ -8,8 +8,8 @@ const LingpetCurrentProfile := preload(
 )
 
 const LABELS := {
-	LingpetEnhancementBuffStore.REWARD_TYPE_ACTIVE_SKILL: "액티브 스킬 +1",
-	LingpetEnhancementBuffStore.REWARD_TYPE_PASSIVE_SKILL: "패시브 스킬 +1",
+	LingpetEnhancementBuffStore.REWARD_TYPE_ACTIVE_SKILL: "술법 +1",
+	LingpetEnhancementBuffStore.REWARD_TYPE_PASSIVE_SKILL: "가호 +1",
 	LingpetEnhancementBuffStore.REWARD_TYPE_MOBILITY: "기동 강화",
 	LingpetEnhancementBuffStore.REWARD_TYPE_DEFENSE: "방어 강화",
 	LingpetEnhancementBuffStore.REWARD_TYPE_GAUGE: "기력 강화",

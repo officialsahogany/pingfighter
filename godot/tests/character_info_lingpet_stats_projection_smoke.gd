@@ -37,10 +37,10 @@ func _verify_companion_rows_and_budget() -> void:
 	var spacious_rows := _build(snapshot, Rect2(Vector2.ZERO, Vector2(560.0, 360.0)))
 	_expect(_has_label(spacious_rows, "이동 속도"), "companion rows should include movement speed")
 	_expect(_has_label(spacious_rows, "방어율"), "patrol companion should include defense rate")
-	_expect(_has_label(spacious_rows, "2nd 액티브"), "spacious row budget should include second active cooldown")
+	_expect(_has_label(spacious_rows, "2번째 술법"), "spacious row budget should include second active cooldown")
 	_expect(not _has_label(spacious_rows, "교감"), "retired affinity must not occupy a companion row")
 	var tight_rows := _build(snapshot, Rect2(Vector2.ZERO, Vector2(560.0, 340.0)))
-	_expect(_has_label(tight_rows, "2nd 액티브"), "retiring affinity should free the tight-budget row for the second active cooldown")
+	_expect(_has_label(tight_rows, "2번째 술법"), "retiring affinity should free the tight-budget row for the second active cooldown")
 	_expect(not _has_label(tight_rows, "교감"), "tight row budget must not restore retired affinity")
 	var flight_snapshot := snapshot.duplicate(true)
 	flight_snapshot["companion_defense_rate"] = 0.0
@@ -76,7 +76,7 @@ func _verify_presenter_boundary_contract() -> void:
 func _full_snapshot() -> Dictionary:
 	return {
 		"state": "companion",
-		"title": "파루키라스",
+		"title": "불미르",
 		"companion_patrol_speed_default": 120.0,
 		"companion_patrol_speed_min": 70.0,
 		"companion_patrol_speed_max": 135.0,

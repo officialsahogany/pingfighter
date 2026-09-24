@@ -39,7 +39,7 @@ func _verify_catalog_entry() -> void:
 		"character_type": "smasher",
 	}, [])
 	_expect(rahoset_hatch.has("rahoset"), "Rahoset should enter the random hatch pool after production promotion")
-	_expect(LingpetCatalog.get_display_name("rahoset") == "라호세트", "Rahoset should expose the accepted Korean display name")
+	_expect(LingpetCatalog.get_display_name("rahoset") == "황사랑", "Rahoset should expose the accepted Korean display name")
 	_expect(LingpetCatalog.get_motion_style("rahoset") == "sortie_flight", "Rahoset should keep its airborne movement style")
 	var active_pool := LingpetCatalog.get_active_skill_pool("rahoset")
 	_expect(active_pool.size() == 1, "Rahoset should expose exactly one active skill now that the Sand Prison runtime shipped")

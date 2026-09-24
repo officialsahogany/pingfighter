@@ -552,7 +552,7 @@ func _verify_skill_names_localize() -> void:
 	var snapshot := {
 		"current_guardian": {
 			"pet_id": "rahoset",
-			"display_name": "라호세트",
+			"display_name": "황사랑",
 			"stats": {},
 			"active_skills": [{
 				"name": "황사진옥",

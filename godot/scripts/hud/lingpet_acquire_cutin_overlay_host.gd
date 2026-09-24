@@ -224,7 +224,7 @@ var _pet_texture_prewarm_pet_id := ""
 var _pet_texture_prewarm_index := 0
 var _pet_texture_prewarm_finished_for := ""
 var _asset_pet_id := ""
-var _title_text := "마리보"
+var _title_text := "물보라"
 var _cutin_art: Texture2D = null
 var _cutin_anim_sheet: Texture2D = null
 var _cutin_anim_manifest := FALLBACK_CUTIN_ANIM_MANIFEST
@@ -476,7 +476,7 @@ func draw(canvas: CanvasItem, runtime: Object, view_size: Vector2) -> void:
 			# If the player clicks before threaded prewarm finishes, resolve the
 			# imported sheet here so the click Live2D action never disappears.
 			# 정적 정면 모델(front_presentation_model="static")은 이 폴백을 타면
-			# 안 된다 — _get_fallback_visual_path가 마리보 시트를 돌려줘 다른 펫의
+			# 안 된다 — _get_fallback_visual_path가 물보라 시트를 돌려줘 다른 펫의
 			# 퇴장 컷이 재생된다. 정적 펫은 시트를 null로 두고 아래
 			# _draw_dismiss_action의 정적 원화 분기가 그린다.
 			_cutin_dismiss_sheet = _load_catalog_texture(pet_id, "cutin_dismiss_anim")

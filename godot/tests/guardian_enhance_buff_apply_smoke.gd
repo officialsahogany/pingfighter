@@ -286,7 +286,7 @@ func _build_result_detail_for_candidate(
 
 
 # 사용자 2026-09-22: 방어율은 강화로 80% 까지. 생산 경로(라이브 후보 빌더 -> 컨텍스트
-# 바닥값 기록 -> 스택 적용 -> 프로필 실효치)를 관통해 지상형 마리보(기본 0.30)가
+# 바닥값 기록 -> 스택 적용 -> 프로필 실효치)를 관통해 지상형 물보라(기본 0.30)가
 # 정확히 80% 에서 멈추고, 마지막 스택 결과 문구가 실제 붙은 양만 말하는지 봉인한다.
 func _verify_defense_lane_reaches_eighty_percent() -> void:
 	var fixture := _make_runtime_fixture()

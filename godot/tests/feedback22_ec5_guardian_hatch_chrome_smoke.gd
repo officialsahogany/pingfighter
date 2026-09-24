@@ -235,8 +235,8 @@ func _verify_replace_value_metric_seal(host: Object) -> void:
 	var safe_rect := label_rect.grow(-REPLACE_VALUE_SAFE_MARGIN)
 	_expect(label_rect.has_area(), "production UI-007 Replace button must publish its label rect")
 	for case_value in [
-		{"name": "마리보", "snapshot": _snapshot_with_current_name("마리보")},
-		{"name": "파루키라스", "snapshot": _snapshot_with_current_name("파루키라스")},
+		{"name": "물보라", "snapshot": _snapshot_with_current_name("물보라")},
+		{"name": "불미르", "snapshot": _snapshot_with_current_name("불미르")},
 	]:
 		var case := case_value as Dictionary
 		var layout: Dictionary = host.get_choice_text_layout_for_tests(
@@ -300,14 +300,14 @@ func _long_snapshot() -> Dictionary:
 	return {
 		"active": true,
 		"pending_pet_id": "nekuring",
-		"pending_display_name": "네쿠링",
+		"pending_display_name": "곡두",
 		"replacement_skill_name": "백골궁수진",
 		"replacement_skill_icon_path": "",
 		"absorb_only": true,
-		"slots": [{"display_name": "파루키라스"}],
+		"slots": [{"display_name": "불미르"}],
 		"replacement_guardian": {
 			"pet_id": "nekuring",
-			"display_name": "네쿠링",
+			"display_name": "곡두",
 			"art_path": "",
 		},
 	}

@@ -101,8 +101,8 @@ func _verify_unlock_projection() -> void:
 	]
 	_expect(CharacterInfoOverlayLingpetCardSpecs.count_open_unlock_options(options) == 2, "unlock count should ignore locked and single-candidate choices")
 	_expect(str(CharacterInfoOverlayLingpetCardSpecs.first_open_unlock_option(options).get("choice_key", "")) == "second_active", "first-open projection should preserve source order")
-	_expect(CharacterInfoOverlayLingpetCardSpecs.unlock_choice_title("second_active") == "2nd 액티브 선택", "second-active title should remain authored Korean copy")
-	_expect(CharacterInfoOverlayLingpetCardSpecs.unlock_choice_subtitle("passive") == "패시브 후보", "passive candidate subtitle should remain authored Korean copy")
+	_expect(CharacterInfoOverlayLingpetCardSpecs.unlock_choice_title("second_active") == "2번째 술법 선택", "second-active title should remain authored Korean copy")
+	_expect(CharacterInfoOverlayLingpetCardSpecs.unlock_choice_subtitle("passive") == "가호 후보", "passive candidate subtitle should remain authored Korean copy")
 	var candidate := CharacterInfoOverlayLingpetCardSpecs.unlock_candidate_spec("maribo", "active", "maribo_hydro_sphere", Color.GREEN, Color.CYAN)
 	_expect(str(candidate.get("id", "")) == "maribo_hydro_sphere", "active unlock candidate should preserve catalog id")
 	_expect(str(candidate.get("card_texture_path", "")).find("maribo_hydro_sphere") >= 0, "active unlock candidate should preserve card art path")

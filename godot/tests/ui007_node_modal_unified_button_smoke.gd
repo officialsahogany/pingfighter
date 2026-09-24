@@ -184,7 +184,7 @@ func _setup(surface: String) -> void:
 		]
 		if surface == "spring_back":
 			actions.clear()
-			for pet: Array in [["koyora", "코요라"], ["rajun", "라준"], ["maribo", "마리보"]]:
+			for pet: Array in [["koyora", "코요라"], ["rajun", "라준"], ["maribo", "물보라"]]:
 				actions.append({"id": "guardian_spring:browse_candidate:" + str(pet[0]), "label": str(pet[1]), "enabled": true, "cost_text": "800", "payload": {"operation": "browse_candidate", "pet_id": str(pet[0]), "choice": {"name": str(pet[1])}}})
 	else:
 		for index in range(6):

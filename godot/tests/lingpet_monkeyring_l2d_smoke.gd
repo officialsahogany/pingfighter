@@ -27,7 +27,7 @@ func _verify_catalog_entry() -> void:
 	_expect(LingpetCatalog.has_pet("monkeyring"), "Monkeyring should be debug-activatable through the lingpet catalog")
 	_expect(LingpetCatalog.is_pet_enabled("monkeyring"), "Monkeyring should now be a live hatch-pool pet")
 	_expect(LingpetCatalog.get_debug_pet_ids().has("monkeyring"), "Monkeyring should still be reachable from the F7 picker")
-	_expect(LingpetCatalog.get_display_name("monkeyring") == "빠나몽", "Monkeyring display name should be Korean")
+	_expect(LingpetCatalog.get_display_name("monkeyring") == "잔나비", "Monkeyring display name should be Korean")
 	_expect(LingpetCatalog.get_visual_path("monkeyring", "cutin_art") == root + "/monkeyring_cutin_art.png", "Monkeyring should own the Hwangyeokjeon cutin art")
 	_expect(LingpetCatalog.get_visual_path("monkeyring", "cutin_anim") == root + "/monkeyring_cutin_anim.png", "Monkeyring should own the Hwangyeokjeon HQ seamless acquisition sheet")
 	_expect(LingpetCatalog.get_visual_path("monkeyring", "cutin_dismiss_anim") == root + "/monkeyring_click_reaction_anim.png", "Monkeyring acquisition dismiss should reuse the HQ Hwangyeokjeon click sheet")

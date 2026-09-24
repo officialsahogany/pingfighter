@@ -273,7 +273,7 @@ func _verify_hail_hit_whole_block(runtime: Object, registry: FakeRegistry, owner
 
 
 func _verify_volty_self_explosion_whole_block(runtime: Object, registry: FakeRegistry, owner: FakeOwner) -> void:
-	# 볼탄 폭탄 서프라이즈 self-explosion (LOCATION_BOTTOM) stuns + knocks the
+	# 쾅쇠 폭탄 서프라이즈 self-explosion (LOCATION_BOTTOM) stuns + knocks the
 	# player. 부동갑주 must block that incoming CC as a whole hit — the bomb
 	# still detonates, but the player takes no stun/knockback.
 	runtime.reset_round(registry)

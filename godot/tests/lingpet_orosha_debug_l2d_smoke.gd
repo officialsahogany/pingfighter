@@ -37,7 +37,7 @@ func _verify_catalog_entry() -> void:
 	_expect(LingpetCatalog.get_pet_ids().has("orosha"), "enabled pet ids should include live Orosha")
 	_expect(LingpetCatalog.get_debug_pet_ids().has("orosha"), "debug pet ids should include live Orosha for F7 selection")
 	_expect(LingpetCatalog.get_pet_ids(true).has("orosha"), "all pet ids should include Orosha metadata")
-	_expect(LingpetCatalog.get_display_name("orosha") == "오로샤", "Orosha should expose the accepted Korean display name")
+	_expect(LingpetCatalog.get_display_name("orosha") == "업구렁이", "Orosha should expose the accepted Korean display name")
 	_expect(LingpetCatalog.get_motion_style("orosha") == "patrol", "Orosha should use the grounded patrol movement style")
 	_expect(_active_pool_has(LingpetCatalog.get_active_skill_pool("orosha"), "orosha_star_coil"), "Orosha should expose the shipped Star Coil active runtime")
 	_expect(LingpetCatalog.get_active_skill_runtime_kind("orosha_star_coil") == "star_coil", "Orosha Star Coil should route through the star_coil runtime kind")

@@ -12,7 +12,7 @@ static func _get_display_name(lingpet_id: String) -> String:
 		return LanguageSettings.translate_text(LingpetCatalog.get_display_name(lingpet_id))
 	match lingpet_id:
 		"maribo":
-			return LanguageSettings.translate_text("마리보")
+			return LanguageSettings.translate_text("물보라")
 		"":
 			return LanguageSettings.translate_text("수호령")
 		_:

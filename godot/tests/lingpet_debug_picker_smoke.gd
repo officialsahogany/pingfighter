@@ -269,7 +269,7 @@ func _verify_catalog_and_source_wiring() -> void:
 
 func _verify_red_dragon_click_live2d_catalog_wiring() -> void:
 	_expect(LingpetCatalog.has_pet("red_dragon"), "Red Dragon should be a debug-activatable lingpet catalog entry")
-	_expect(LingpetCatalog.get_display_name("red_dragon") == "파루키라스", "Red Dragon catalog display name should be Farukiras")
+	_expect(LingpetCatalog.get_display_name("red_dragon") == "불미르", "Red Dragon catalog display name should be Farukiras")
 	_expect(
 		LingpetCatalog.get_visual_path("red_dragon", "click_reaction_anim") == "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/red_dragon/red_dragon_click_reaction_anim.png",
 		"Red Dragon should wire the Hwangyeokjeon click Live2D reaction sheet"
@@ -424,7 +424,7 @@ func _verify_f7_opens_lingpet_debug_picker() -> void:
 	_expect(hatch_candidates.has("onimaru"), "Onimaru should now enter the random hatch pool")
 	_expect(hatch_candidates.has("rabi"), "Rabi should now enter the random hatch pool")
 	_expect(hatch_candidates.has("rahoset"), "Rahoset should now enter the random hatch pool")
-	_expect(LingpetCatalog.get_display_name("rahoset") == "라호세트", "Rahoset catalog display name should use the accepted Korean name")
+	_expect(LingpetCatalog.get_display_name("rahoset") == "황사랑", "Rahoset catalog display name should use the accepted Korean name")
 	_expect(LingpetCatalog.get_motion_style("rahoset") == "sortie_flight", "Rahoset should use the airborne sortie-flight movement style")
 	_expect(
 		LingpetCatalog.get_visual_path("rahoset", "cutin_art") == "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/rahoset/rahoset_cutin_art.png"
@@ -756,7 +756,7 @@ func _verify_f7_opens_lingpet_debug_picker() -> void:
 		and cutin_host_source.find("\"nekuring\": 98") >= 0,
 		"Nekuring acquisition dismiss should register its current 14x7/98 medium-res dismiss sheet contract"
 	)
-	_expect(LingpetCatalog.get_display_name("nekuring") == "네쿠링", "Nekuring catalog display name should use the accepted Korean name")
+	_expect(LingpetCatalog.get_display_name("nekuring") == "곡두", "Nekuring catalog display name should use the accepted Korean name")
 	_expect(
 		LingpetCatalog.get_visual_path("nekuring", "cutin_art") == "res://assets/sprites/lingpet/nekuring_cutin_art.png"
 		and LingpetCatalog.get_visual_path("nekuring", "cutin_anim") == "res://assets/sprites/lingpet/nekuring_cutin_anim.png"

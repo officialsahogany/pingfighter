@@ -1379,25 +1379,25 @@ func _get_display_name(pet_id: String, entry: Dictionary) -> String:
 		"maribo":
 			return "\ub9c8\ub9ac\ubcf4"
 		"lunabi":
-			return "달벳"
+			return "달뿔이"
 		"milkring":
-			return "밀쿠"
+			return "보얀소"
 		"volty":
-			return "볼탄"
+			return "쾅쇠"
 		"orbi":
-			return "세라비"
+			return "자미"
 		"koyora":
 			return "살각시"
 		"nekuring":
-			return "네쿠링"
+			return "곡두"
 		"monkeyring":
-			return "빠나몽"
+			return "잔나비"
 		"rabi":
 			return "모락모랑"
 		"onimaru":
 			return "방망깨비"
 		"rahoset":
-			return "라호세트"
+			return "황사랑"
 	var fallback := str(entry.get("display_name", pet_id))
 	return fallback if fallback.strip_edges() != "" else "\ubbf8\ud655\uc778 \ub9c1\ud3ab"
 

@@ -74,7 +74,7 @@ const TOOLTIP_WIDTH := 390.0
 const TOOLTIP_TEXT_SIZE := 12
 const TOOLTIP_LINE_HEIGHT := 17.0
 const _COPY_BY_LANGUAGE := {
-	"ko": {"skill_none": "없음", "title": "새 수호령 부화", "subtitle": "동행 방식을 선택하세요", "replace": "교체", "replace_desc": "현재 수호령과 교체", "absorb": "흡수", "absorb_desc": "수호령강화 최대 5회", "absorb_only": "수집 완료 · 흡수 전용", "cancel": "ESC: 흡수", "base_note": "개체 보정은 교체 확정 후 결정됩니다.", "passive_note": "획득 시 공용 패시브 풀에서 1개가 결정됩니다.", "passive_pending_title": "획득 후 결정", "compare_title": "수호령 교체", "compare_subtitle": "능력치와 스킬을 비교하세요", "current_guardian": "기존 수호령", "replacement_guardian": "교체 대상", "cancel_action": "취소", "confirm": "확인", "confirm_question": "%s로 교체하시겠습니까?", "back_hint": "ESC: 이전 화면"},
+	"ko": {"skill_none": "없음", "title": "새 수호령 부화", "subtitle": "동행 방식을 선택하세요", "replace": "교체", "replace_desc": "현재 수호령과 교체", "absorb": "흡수", "absorb_desc": "수호령강화 최대 5회", "absorb_only": "수집 완료 · 흡수 전용", "cancel": "ESC: 흡수", "base_note": "개체 보정은 교체 확정 후 결정됩니다.", "passive_note": "획득 시 공용 가호 풀에서 1개가 결정됩니다.", "passive_pending_title": "획득 후 결정", "compare_title": "수호령 교체", "compare_subtitle": "능력치와 스킬을 비교하세요", "current_guardian": "기존 수호령", "replacement_guardian": "교체 대상", "cancel_action": "취소", "confirm": "확인", "confirm_question": "%s로 교체하시겠습니까?", "back_hint": "ESC: 이전 화면"},
 	"en": {"skill_none": "None", "title": "New Guardian Spirit", "subtitle": "Choose how to receive it", "replace": "Replace", "replace_desc": "Replace the current guardian", "absorb": "Absorb", "absorb_desc": "Gain up to 5 Guardian Enhancements", "absorb_only": "Collected · Absorb only", "cancel": "ESC: Absorb", "base_note": "Individual stat bonuses are rolled after replacement is confirmed.", "passive_note": "One passive is chosen from the shared pool when acquired.", "passive_pending_title": "Chosen on acquisition", "compare_title": "Replace Guardian Spirit", "compare_subtitle": "Compare stats and skills", "current_guardian": "Current Guardian", "replacement_guardian": "Replacement", "cancel_action": "Cancel", "confirm": "Confirm", "confirm_question": "Replace with %s?", "back_hint": "ESC: Back"},
 	"zh": {"skill_none": "无", "title": "新守护灵", "subtitle": "选择接收方式", "replace": "替换", "replace_desc": "替换当前守护灵", "absorb": "吸收", "absorb_desc": "最多获得5次守护灵强化", "absorb_only": "已收集 · 仅可吸收", "cancel": "ESC：吸收", "base_note": "确认替换后决定个体属性加成。", "passive_note": "获得时从公共被动池中决定1个被动。", "passive_pending_title": "获得后决定", "compare_title": "替换守护灵", "compare_subtitle": "比较能力值与技能", "current_guardian": "当前守护灵", "replacement_guardian": "替换对象", "cancel_action": "取消", "confirm": "确认", "confirm_question": "确定替换为%s吗？", "back_hint": "ESC：返回"},
 	"ja": {"skill_none": "なし", "title": "新しい守護霊", "subtitle": "受け入れ方を選択", "replace": "交代", "replace_desc": "現在の守護霊と交代", "absorb": "吸収", "absorb_desc": "守護霊強化を最大5回獲得", "absorb_only": "収集済み · 吸収のみ", "cancel": "ESC：吸収", "base_note": "交代確定後に個体補正が決まります。", "passive_note": "獲得時に共通パッシブプールから1つ決まります。", "passive_pending_title": "獲得後に決定", "compare_title": "守護霊の交代", "compare_subtitle": "能力値とスキルを比較", "current_guardian": "現在の守護霊", "replacement_guardian": "交代対象", "cancel_action": "キャンセル", "confirm": "確認", "confirm_question": "%sと交代しますか？", "back_hint": "ESC：戻る"},
@@ -623,7 +623,7 @@ func _draw_comparison_skill_entry(
 	_draw_text(
 		canvas,
 		Vector2(text_x, top_y + 16.0),
-		LanguageSettings.translate_text("액티브 스킬" if is_active else "패시브"),
+		LanguageSettings.translate_text("술법" if is_active else "가호"),
 		COMPARE_SKILL_FONT_SIZE,
 		Color(0.48, 0.96, 0.86),
 		true
@@ -858,7 +858,7 @@ func _draw_guardian_tooltip(
 		_draw_right_aligned_text(canvas, Vector2(tooltip_rect.end.x - 14.0, y), str(row.get("value", "")), 11, Color(0.90, 1.0, 0.96))
 		y += 16.0
 	y += 4.0
-	_draw_tooltip_section_label(canvas, Vector2(x, y), LanguageSettings.translate_text("액티브 스킬"))
+	_draw_tooltip_section_label(canvas, Vector2(x, y), LanguageSettings.translate_text("술법"))
 	y += 19.0
 	var skill_icon_rect := Rect2(Vector2(x, y - 12.0), Vector2(38.0, 38.0))
 	_draw_skill_icon_box(canvas, skill_icon_rect, str(layout.get("skill_icon_path", "")), Color(0.38, 0.88, 1.0), "A")
@@ -868,7 +868,7 @@ func _draw_guardian_tooltip(
 		_draw_text(canvas, Vector2(x, y), str(line_value), TOOLTIP_TEXT_SIZE, Color(0.80, 0.89, 0.95), false)
 		y += TOOLTIP_LINE_HEIGHT
 	y += 7.0
-	_draw_tooltip_section_label(canvas, Vector2(x, y), LanguageSettings.translate_text("패시브"))
+	_draw_tooltip_section_label(canvas, Vector2(x, y), LanguageSettings.translate_text("가호"))
 	y += 19.0
 	var passive_icon_rect := Rect2(Vector2(x, y - 12.0), Vector2(38.0, 38.0))
 	_draw_skill_icon_box(canvas, passive_icon_rect, str(layout.get("passive_icon_path", "")), Color(0.48, 0.96, 0.72), "?")

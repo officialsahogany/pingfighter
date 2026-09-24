@@ -727,7 +727,7 @@ func _verify_actual_runtime_and_input_route() -> void:
 	spring.restore_state({
 		"soul_summoning_owned": true,
 		"first_pick_completed": true,
-		"active_guardian": {"pet_id": "maribo", "display_name": "마리보"},
+		"active_guardian": {"pet_id": "maribo", "display_name": "물보라"},
 	})
 	_seed_old_companion_skill_state(runtime, owner, registry, "maribo")
 

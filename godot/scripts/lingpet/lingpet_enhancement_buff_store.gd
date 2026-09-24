@@ -505,9 +505,9 @@ static func _make_reward_card(
 	if skill_slot > 0:
 		card["skill_slot"] = skill_slot
 		if reward_type == REWARD_TYPE_ACTIVE_SKILL and skill_slot == 2:
-			card["label"] = "2번째 액티브 스킬 +1"
+			card["label"] = "2번째 술법 +1"
 		elif reward_type == REWARD_TYPE_PASSIVE_SKILL and skill_slot == 2:
-			card["label"] = "2번째 패시브 스킬 +1"
+			card["label"] = "2번째 가호 +1"
 	return card
 
 

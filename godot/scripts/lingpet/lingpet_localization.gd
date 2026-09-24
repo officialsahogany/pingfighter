@@ -4,48 +4,48 @@ extends RefCounted
 # cycle. LanguageSettings consults this owner before its general-purpose table.
 const LOCALE_INDEX := {"en": 0, "zh": 1, "ja": 2, "es": 3, "pt-BR": 4, "ru": 5}
 const TEXT_BY_SOURCE := {
-	"2번째 액티브 스킬 해금": ["Unlock a second active skill", "解锁第二个主动技能", "2つ目のアクティブスキルを解放", "Desbloquea una segunda habilidad activa", "Desbloqueia uma segunda habilidade ativa", "Открывает второе активное умение"],
-	"2번째 패시브 스킬 해금": ["Unlock a second passive skill", "解锁第二个被动技能", "2つ目のパッシブスキルを解放", "Desbloquea una segunda habilidad pasiva", "Desbloqueia uma segunda habilidade passiva", "Открывает второе пассивное умение"],
+	"2번째 술법 해금": ["Unlock a second active skill", "解锁第二个主动技能", "2つ目のアクティブスキルを解放", "Desbloquea una segunda habilidad activa", "Desbloqueia uma segunda habilidade ativa", "Открывает второе активное умение"],
+	"2번째 가호 해금": ["Unlock a second passive skill", "解锁第二个被动技能", "2つ目のパッシブスキルを解放", "Desbloquea una segunda habilidad pasiva", "Desbloqueia uma segunda habilidade passiva", "Открывает второе пассивное умение"],
 	"수호령": ["Guardian Spirit", "守护灵", "守護霊", "Espíritu guardián", "Espírito guardião", "Дух-хранитель"],
-	"액티브 스킬": ["Active Skill", "主动技能", "アクティブスキル", "Habilidad activa", "Habilidade ativa", "Активное умение"],
-	"패시브 스킬": ["Passive Skill", "被动技能", "パッシブスキル", "Habilidad pasiva", "Habilidade passiva", "Пассивное умение"],
+	"술법": ["Active Skill", "主动技能", "アクティブスキル", "Habilidad activa", "Habilidade ativa", "Активное умение"],
+	"가호": ["Passive Skill", "被动技能", "パッシブスキル", "Habilidad pasiva", "Habilidade passiva", "Пассивное умение"],
 	"패시브": ["Passive", "被动", "パッシブ", "Pasiva", "Passiva", "Пассивное"],
-	"액티브 · %s쿨타임 %s": ["Active · %sCooldown %s", "主动 · %s冷却 %s", "アクティブ · %sクールタイム %s", "Activa · %sRecarga %s", "Ativa · %sRecarga %s", "Активное · %sПерезарядка %s"],
+	"술법 · %s쿨타임 %s": ["Active · %sCooldown %s", "主动 · %s冷却 %s", "アクティブ · %sクールタイム %s", "Activa · %sRecarga %s", "Ativa · %sRecarga %s", "Активное · %sПерезарядка %s"],
 	"받아치기": ["Return", "回击", "打ち返し", "Devolución", "Rebatida", "Отбитие"],
 	"이동": ["Movement", "移动", "移動", "Movimiento", "Movimento", "Движение"],
 	"추적": ["Tracking", "追踪", "追跡", "Rastreo", "Rastreamento", "Поиск"],
 	"전이": ["Warp", "传送", "転移", "Teletransporte", "Teletransporte", "Перенос"],
-	"액티브 선택": ["Choose Active", "选择主动技能", "アクティブを選択", "Elegir activa", "Escolher ativa", "Выбор активного умения"],
-	"패시브 선택": ["Choose Passive", "选择被动技能", "パッシブを選択", "Elegir pasiva", "Escolher passiva", "Выбор пассивного умения"],
-	"2nd 액티브 선택": ["Choose Second Active", "选择第二主动技能", "第2アクティブを選択", "Elegir segunda activa", "Escolher segunda ativa", "Выбор второго активного умения"],
-	"2nd 패시브 선택": ["Choose Second Passive", "选择第二被动技能", "第2パッシブを選択", "Elegir segunda pasiva", "Escolher segunda passiva", "Выбор второго пассивного умения"],
-	"스킬 선택": ["Choose Skill", "选择技能", "スキルを選択", "Elegir habilidad", "Escolher habilidade", "Выбор умения"],
-	"액티브 후보": ["Active Candidate", "主动技能候选", "アクティブ候補", "Activa disponible", "Opção de ativa", "Вариант активного умения"],
-	"패시브 후보": ["Passive Candidate", "被动技能候选", "パッシブ候補", "Pasiva disponible", "Opção de passiva", "Вариант пассивного умения"],
-	"2nd 액티브 후보": ["Second Active Candidate", "第二主动技能候选", "第2アクティブ候補", "Segunda activa disponible", "Opção de segunda ativa", "Вариант второго активного умения"],
-	"2nd 패시브 후보": ["Second Passive Candidate", "第二被动技能候选", "第2パッシブ候補", "Segunda pasiva disponible", "Opção de segunda passiva", "Вариант второго пассивного умения"],
+	"술법 선택": ["Choose Active", "选择主动技能", "アクティブを選択", "Elegir activa", "Escolher ativa", "Выбор активного умения"],
+	"가호 선택": ["Choose Passive", "选择被动技能", "パッシブを選択", "Elegir pasiva", "Escolher passiva", "Выбор пассивного умения"],
+	"2번째 술법 선택": ["Choose Second Active", "选择第二主动技能", "第2アクティブを選択", "Elegir segunda activa", "Escolher segunda ativa", "Выбор второго активного умения"],
+	"2번째 가호 선택": ["Choose Second Passive", "选择第二被动技能", "第2パッシブを選択", "Elegir segunda pasiva", "Escolher segunda passiva", "Выбор второго пассивного умения"],
+	"술법·가호 선택": ["Choose Skill", "选择技能", "スキルを選択", "Elegir habilidad", "Escolher habilidade", "Выбор умения"],
+	"술법 후보": ["Active Candidate", "主动技能候选", "アクティブ候補", "Activa disponible", "Opção de ativa", "Вариант активного умения"],
+	"가호 후보": ["Passive Candidate", "被动技能候选", "パッシブ候補", "Pasiva disponible", "Opção de passiva", "Вариант пассивного умения"],
+	"2번째 술법 후보": ["Second Active Candidate", "第二主动技能候选", "第2アクティブ候補", "Segunda activa disponible", "Opção de segunda ativa", "Вариант второго активного умения"],
+	"2번째 가호 후보": ["Second Passive Candidate", "第二被动技能候选", "第2パッシブ候補", "Segunda pasiva disponible", "Opção de segunda passiva", "Вариант второго пассивного умения"],
 	"후보": ["Candidate", "候选", "候補", "Opción", "Opção", "Вариант"],
-	"수호령이 전투 중 자동으로 사용하는 액티브 스킬입니다.": ["An active skill the guardian spirit uses automatically in battle.", "守护灵在战斗中自动使用的主动技能。", "守護霊が戦闘中に自動で使うアクティブスキルです。", "Habilidad activa que el espíritu guardián usa automáticamente en combate.", "Habilidade ativa que o espírito guardião usa automaticamente em combate.", "Активное умение, которое дух-хранитель автоматически применяет в бою."],
-	"두 번째 액티브 슬롯에 장착된 수호령 스킬입니다.": ["The guardian spirit skill equipped in the second active slot.", "装备在第二主动栏位的守护灵技能。", "第2アクティブ枠に装備した守護霊のスキルです。", "Habilidad del espíritu guardián equipada en la segunda ranura activa.", "Habilidade do espírito guardião equipada no segundo espaço de ativa.", "Умение духа-хранителя во второй активной ячейке."],
-	"수호령에게 배정된 패시브 스킬입니다.": ["The passive skill assigned to this guardian spirit.", "分配给该守护灵的被动技能。", "この守護霊に割り当てられたパッシブスキルです。", "Habilidad pasiva asignada a este espíritu guardián.", "Habilidade passiva atribuída a este espírito guardião.", "Пассивное умение, назначенное этому духу-хранителю."],
-	"두 번째 패시브 슬롯에 장착된 수호령 스킬입니다.": ["The guardian spirit skill equipped in the second passive slot.", "装备在第二被动栏位的守护灵技能。", "第2パッシブ枠に装備した守護霊のスキルです。", "Habilidad del espíritu guardián equipada en la segunda ranura pasiva.", "Habilidade do espírito guardião equipada no segundo espaço de passiva.", "Умение духа-хранителя во второй пассивной ячейке."],
+	"수호령이 전투 중 자동으로 사용하는 술법입니다.": ["An active skill the guardian spirit uses automatically in battle.", "守护灵在战斗中自动使用的主动技能。", "守護霊が戦闘中に自動で使うアクティブスキルです。", "Habilidad activa que el espíritu guardián usa automáticamente en combate.", "Habilidade ativa que o espírito guardião usa automaticamente em combate.", "Активное умение, которое дух-хранитель автоматически применяет в бою."],
+	"두 번째 술법 슬롯에 장착된 수호령 술법입니다.": ["The guardian spirit skill equipped in the second active slot.", "装备在第二主动栏位的守护灵技能。", "第2アクティブ枠に装備した守護霊のスキルです。", "Habilidad del espíritu guardián equipada en la segunda ranura activa.", "Habilidade do espírito guardião equipada no segundo espaço de ativa.", "Умение духа-хранителя во второй активной ячейке."],
+	"수호령에게 배정된 가호입니다.": ["The passive skill assigned to this guardian spirit.", "分配给该守护灵的被动技能。", "この守護霊に割り当てられたパッシブスキルです。", "Habilidad pasiva asignada a este espíritu guardián.", "Habilidade passiva atribuída a este espírito guardião.", "Пассивное умение, назначенное этому духу-хранителю."],
+	"두 번째 가호 슬롯에 장착된 수호령 가호입니다.": ["The guardian spirit skill equipped in the second passive slot.", "装备在第二被动栏位的守护灵技能。", "第2パッシブ枠に装備した守護霊のスキルです。", "Habilidad del espíritu guardián equipada en la segunda ranura pasiva.", "Habilidade do espírito guardião equipada no segundo espaço de passiva.", "Умение духа-хранителя во второй пассивной ячейке."],
 	"플레이어가 공을 받아칠 때 기력 획득량이 증가합니다.": ["Increases energy gained when the player returns the ball.", "玩家回击球时，获得的气力增加。", "プレイヤーが球を打ち返したときの気力獲得量が増えます。", "Aumenta la energía obtenida cuando el jugador devuelve la pelota.", "Aumenta a energia obtida quando o jogador rebate a bola.", "Увеличивает получение энергии, когда игрок отбивает мяч."],
-	"선택하면 이 스킬이 수호령 슬롯에 고정됩니다.": ["Selecting this skill locks it into the guardian spirit's slot.", "选择后，该技能将固定在守护灵栏位中。", "選ぶと、このスキルが守護霊の枠に固定されます。", "Al elegir esta habilidad, queda fijada en la ranura del espíritu guardián.", "Ao escolher esta habilidade, ela fica fixa no espaço do espírito guardião.", "Выбранное умение закрепляется в ячейке духа-хранителя."],
+	"선택하면 이 힘이 수호령 슬롯에 고정됩니다.": ["Selecting this skill locks it into the guardian spirit's slot.", "选择后，该技能将固定在守护灵栏位中。", "選ぶと、このスキルが守護霊の枠に固定されます。", "Al elegir esta habilidad, queda fijada en la ranura del espíritu guardián.", "Ao escolher esta habilidade, ela fica fixa no espaço do espírito guardião.", "Выбранное умение закрепляется в ячейке духа-хранителя."],
 	"백린": ["Baekrin", "白麟", "白麟", "Baekrin", "Baekrin", "Пэкрин"],
 	"살각시": ["Salgaksi", "萨尔嘉希", "サルガクシ", "Salgaksi", "Salgaksi", "Сальгакси"],
 	"벼락여우": ["Thunder Fox", "雷狐", "雷狐", "Zorro del trueno", "Raposa do trovão", "Грозовой лис"],
-	"달벳": ["Dalbet", "月蝠", "ダルベット", "Dalbet", "Dalbet", "Дальбет"],
-	"마리보": ["Maribo", "玛里波", "マリボ", "Maribo", "Maribo", "Марибо"],
-	"밀쿠": ["Milku", "米尔库", "ミルク", "Milku", "Milku", "Милку"],
-	"빠나몽": ["Ppanamong", "芭娜蒙", "パナモン", "Ppanamong", "Ppanamong", "Ппанамон"],
-	"네쿠링": ["Nekuring", "奈库铃", "ネクリン", "Nekuring", "Nekuring", "Некурин"],
+	"달뿔이": ["Dalppuri", "月角灵", "ダルップリ", "Dalppuri", "Dalppuri", "Дальппури"],
+	"물보라": ["Mulbora", "水花", "ムルボラ", "Mulbora", "Mulbora", "Мульбора"],
+	"보얀소": ["Boyanso", "白乳牛", "ボヤンソ", "Boyanso", "Boyanso", "Поянсо"],
+	"잔나비": ["Jannabi", "猿灵", "チャンナビ", "Jannabi", "Jannabi", "Чаннаби"],
+	"곡두": ["Gokdu", "幻魂", "コクトゥ", "Gokdu", "Gokdu", "Кокту"],
 	"방망깨비": ["Bangmangkkaebi", "棒槌鬼", "バンマンケビ", "Bangmangkkaebi", "Bangmangkkaebi", "Панманккэби"],
-	"세라비": ["Serabi", "瑟拉碧", "セラビ", "Serabi", "Serabi", "Сераби"],
-	"오로샤": ["Orosha", "奥罗莎", "オロシャ", "Orosha", "Orosha", "Ороша"],
+	"자미": ["Jami", "紫微", "ジャミ", "Jami", "Jami", "Чами"],
+	"업구렁이": ["Eopgureongi", "宅神蟒", "オプクロンイ", "Eopgureongi", "Eopgureongi", "Опкурони"],
 	"모락모랑": ["Morakmorang", "莫拉莫朗", "モラクモラン", "Morakmorang", "Morakmorang", "Моракморан"],
-	"라호세트": ["Rahoset", "拉霍塞特", "ラホセット", "Rahoset", "Rahoset", "Рахосет"],
-	"파루키라스": ["Parukiras", "帕鲁奇拉斯", "パルキラス", "Parukiras", "Parukiras", "Парукирас"],
-	"볼탄": ["Voltan", "沃尔坦", "ボルタン", "Voltan", "Voltan", "Волтан"],
+	"황사랑": ["Hwangsarang", "黄沙郎", "ファンサラン", "Hwangsarang", "Hwangsarang", "Хвансаран"],
+	"불미르": ["Bulmir", "火龙", "プルミル", "Bulmir", "Bulmir", "Пульмир"],
+	"쾅쇠": ["Kwangsoe", "轰铁", "クァンセ", "Kwangsoe", "Kwangsoe", "Кхвансве"],
 	"백린이 5초 동안 목린으로 변신해 신령환처럼 공을 자동으로 막습니다. 가드에 성공할 때마다 공의 공격 속도가 15% 증가합니다.": [
 		"Baekrin transforms into Mokrin for 5 seconds and automatically blocks the ball like a spirit ring. Each successful block increases the ball's attack speed by 15%.",
 		"白麟变身为木麟，持续5秒，像神灵环一样自动挡球。每次成功防御都会使球的攻击速度提高15%。",
@@ -86,13 +86,13 @@ const TEXT_BY_SOURCE := {
 		"Raposa do trovão dispara um orbe elétrico em linha reta. Ele começa rápido, desacelera e explode no campo adversário, eletrocutando o chefe que tocar nas faíscas. A partir de 2 estrelas, após o choque terminar, pequenas faíscas surgem ao redor da explosão a cada 0,3 segundo: 3 vezes com 2 estrelas e 5 com 3. Se o chefe permanecer perto e tocar uma faísca, sofre mais 0,5 segundo de choque.",
 		"Грозовой лис выпускает по прямой шар молнии. Он летит быстро, постепенно замедляется и взрывается на стороне противника, поражая босса током при касании искр. С 2 звёзд после окончания электрошока вокруг места взрыва вспыхивают искры с интервалом 0,3 секунды: 3 раза на 2 звёздах и 5 раз на 3. Если босс остаётся рядом и касается искры, электрошок действует ещё 0,5 секунды."
 	],
-	"달벳이 상대를 향해 돌진해 밀쳐냅니다. 2성부터 돌진을 2회, 3성부터 3회 연속으로 날립니다. 2성부터는 20% 확률로 2초간 기를 모아 단일 월각강타(넉백 +30%·1초 기절)를 날리고, 3성에서는 25% 확률·넉백 +50%·1.5초 기절로 강화됩니다. 상대가 이동 중이면 빗나갈 수 있습니다.": [
-		"Dalbet charges at the opponent and knocks it back. It charges twice in succession from 2 stars and 3 times from 3 stars. At 2 stars, it has a 20% chance to charge energy for 2 seconds and deliver a single Moonhorn Smash: +30% knockback and a 1-second stun. At 3 stars, this improves to a 25% chance, +50% knockback, and a 1.5-second stun. A moving opponent can evade the attack.",
-		"月蝠向对手冲锋并将其击退。2星起连续冲锋2次，3星起为3次。2星起有20%的概率蓄力2秒，施展单次月角重击（击退+30%、眩晕1秒）；3星时提升为25%概率、击退+50%、眩晕1.5秒。对手移动时可能躲开攻击。",
-		"ダルベットが相手へ突進して吹き飛ばします。2つ星からは2回、3つ星からは3回連続で突進します。2つ星では20%の確率で2秒間力をため、月角強打を1回放ちます（ノックバック+30%・1秒気絶）。3つ星では発動率25%・ノックバック+50%・1.5秒気絶に強化されます。移動中の相手には外れることがあります。",
-		"Dalbet carga contra el rival y lo empuja. Desde 2 estrellas encadena 2 cargas; desde 3, encadena 3. Con 2 estrellas tiene un 20% de probabilidad de concentrar energía durante 2 segundos y asestar un único Golpe del cuerno lunar: +30% de empuje y 1 segundo de aturdimiento. Con 3 estrellas mejora al 25% de probabilidad, +50% de empuje y 1,5 segundos de aturdimiento. Puede fallar si el rival se mueve.",
-		"Dalbet avança contra o adversário e o empurra. A partir de 2 estrelas, faz 2 investidas seguidas; com 3, faz 3. Com 2 estrelas, tem 20% de chance de concentrar energia por 2 segundos e desferir um único Golpe do chifre lunar: +30% de repulsão e 1 segundo de atordoamento. Com 3 estrelas, melhora para 25% de chance, +50% de repulsão e 1,5 segundo de atordoamento. Pode errar se o adversário se mover.",
-		"Дальбет бросается на противника и отталкивает его. С 2 звёзд выполняет 2 рывка подряд, с 3 — 3 рывка. На 2 звёздах с вероятностью 20% копит энергию 2 секунды и наносит один Удар лунного рога: отталкивание +30% и оглушение на 1 секунду. На 3 звёздах шанс повышается до 25%, отталкивание — до +50%, оглушение — до 1,5 секунды. Движущийся противник может уклониться."
+	"달뿔이가 상대를 향해 돌진해 밀쳐냅니다. 2성부터 돌진을 2회, 3성부터 3회 연속으로 날립니다. 2성부터는 20% 확률로 2초간 기를 모아 단일 월각강타(넉백 +30%·1초 기절)를 날리고, 3성에서는 25% 확률·넉백 +50%·1.5초 기절로 강화됩니다. 상대가 이동 중이면 빗나갈 수 있습니다.": [
+		"Dalppuri charges at the opponent and knocks it back. It charges twice in succession from 2 stars and 3 times from 3 stars. At 2 stars, it has a 20% chance to charge energy for 2 seconds and deliver a single Moonhorn Smash: +30% knockback and a 1-second stun. At 3 stars, this improves to a 25% chance, +50% knockback, and a 1.5-second stun. A moving opponent can evade the attack.",
+		"月角灵向对手冲锋并将其击退。2星起连续冲锋2次，3星起为3次。2星起有20%的概率蓄力2秒，施展单次月角重击（击退+30%、眩晕1秒）；3星时提升为25%概率、击退+50%、眩晕1.5秒。对手移动时可能躲开攻击。",
+		"ダルップリが相手へ突進して吹き飛ばします。2つ星からは2回、3つ星からは3回連続で突進します。2つ星では20%の確率で2秒間力をため、月角強打を1回放ちます（ノックバック+30%・1秒気絶）。3つ星では発動率25%・ノックバック+50%・1.5秒気絶に強化されます。移動中の相手には外れることがあります。",
+		"Dalppuri carga contra el rival y lo empuja. Desde 2 estrellas encadena 2 cargas; desde 3, encadena 3. Con 2 estrellas tiene un 20% de probabilidad de concentrar energía durante 2 segundos y asestar un único Golpe del cuerno lunar: +30% de empuje y 1 segundo de aturdimiento. Con 3 estrellas mejora al 25% de probabilidad, +50% de empuje y 1,5 segundos de aturdimiento. Puede fallar si el rival se mueve.",
+		"Dalppuri avança contra o adversário e o empurra. A partir de 2 estrelas, faz 2 investidas seguidas; com 3, faz 3. Com 2 estrelas, tem 20% de chance de concentrar energia por 2 segundos e desferir um único Golpe do chifre lunar: +30% de repulsão e 1 segundo de atordoamento. Com 3 estrelas, melhora para 25% de chance, +50% de repulsão e 1,5 segundo de atordoamento. Pode errar se o adversário se mover.",
+		"Дальппури бросается на противника и отталкивает его. С 2 звёзд выполняет 2 рывка подряд, с 3 — 3 рывка. На 2 звёздах с вероятностью 20% копит энергию 2 секунды и наносит один Удар лунного рога: отталкивание +30% и оглушение на 1 секунду. На 3 звёздах шанс повышается до 25%, отталкивание — до +50%, оглушение — до 1,5 секунды. Движущийся противник может уклониться."
 	],
 	"성급에 따라 속도와 수가 늘어나는 물방울을 발사합니다. 상대가 닿으면 2.0~4.0초 동안 물방울에 갇혀 움직일 수 없고, 2성부터 낮은 확률로 공에 터지지 않는 거대 무지개 물방울이 먼저 나갑니다.": [
 		"Fires bubbles that become faster and more numerous with star rank. An opponent that touches one is trapped and unable to move for 2.0–4.0 seconds. From 2 stars, there is a small chance to fire a giant rainbow bubble first; the ball cannot pop it.",
@@ -110,53 +110,53 @@ const TEXT_BY_SOURCE := {
 		"Arremessa uma lança imbuída de energia aquática. Ao atingir uma parede do campo adversário, cria uma poça larga na horizontal que dura 5 segundos.",
 		"Бросает копьё, наполненное силой воды. Попав в стену на стороне противника, оно создаёт широкую горизонтальную водную зону на 5 секунд."
 	],
-	"밀쿠가 3초 동안 우유병을 제조합니다. 우유병은 성급에 따라 플레이어 몸집과 이미지 크기를 12~20% 키우며, 2성부터는 생산마다 30% 확률로 우유병 대신 유락이 나옵니다. 유락은 크기 증가에 더해 기력 구슬도 함께 회복합니다.": [
-		"Milku takes 3 seconds to make a milk bottle. Depending on star rank, it increases the player's body and visual size by 12–20%. From 2 stars, each production has a 30% chance to yield milk curd instead. Milk curd increases size and also restores energy orbs.",
-		"米尔库花费3秒制作一瓶牛奶。牛奶依星级使玩家体型和外观尺寸增大12~20%。2星起，每次制作有30%的概率产出乳酪来代替牛奶。乳酪除了增大体型，还会恢复气力球。",
-		"ミルクが3秒かけて牛乳瓶を作ります。牛乳は星ランクに応じてプレイヤーの体格と見た目の大きさを12～20%拡大します。2つ星からは生産ごとに30%の確率で牛乳の代わりに乳酪ができます。乳酪は体を大きくするだけでなく、気力玉も回復します。",
-		"Milku tarda 3 segundos en producir una botella de leche. Según el rango de estrellas, aumenta el tamaño corporal y visual del jugador un 12–20%. Desde 2 estrellas, cada producción tiene un 30% de probabilidad de dar cuajada en su lugar. La cuajada también restaura orbes de energía, además de aumentar el tamaño.",
-		"Milku leva 3 segundos para produzir uma garrafa de leite. Conforme o nível de estrelas, ela aumenta o tamanho corporal e visual do jogador em 12–20%. A partir de 2 estrelas, cada produção tem 30% de chance de gerar coalhada no lugar do leite. Além de aumentar o tamanho, a coalhada restaura orbes de energia.",
-		"Милку за 3 секунды делает бутылку молока. В зависимости от звёздного ранга молоко увеличивает тело и изображение игрока на 12–20%. С 2 звёзд каждая порция с вероятностью 30% заменяется творогом. Творог не только увеличивает размер, но и восстанавливает сферы энергии."
+	"보얀소가 3초 동안 우유병을 제조합니다. 우유병은 성급에 따라 플레이어 몸집과 이미지 크기를 12~20% 키우며, 2성부터는 생산마다 30% 확률로 우유병 대신 유락이 나옵니다. 유락은 크기 증가에 더해 기력 구슬도 함께 회복합니다.": [
+		"Boyanso takes 3 seconds to make a milk bottle. Depending on star rank, it increases the player's body and visual size by 12–20%. From 2 stars, each production has a 30% chance to yield milk curd instead. Milk curd increases size and also restores energy orbs.",
+		"白乳牛花费3秒制作一瓶牛奶。牛奶依星级使玩家体型和外观尺寸增大12~20%。2星起，每次制作有30%的概率产出乳酪来代替牛奶。乳酪除了增大体型，还会恢复气力球。",
+		"ボヤンソが3秒かけて牛乳瓶を作ります。牛乳は星ランクに応じてプレイヤーの体格と見た目の大きさを12～20%拡大します。2つ星からは生産ごとに30%の確率で牛乳の代わりに乳酪ができます。乳酪は体を大きくするだけでなく、気力玉も回復します。",
+		"Boyanso tarda 3 segundos en producir una botella de leche. Según el rango de estrellas, aumenta el tamaño corporal y visual del jugador un 12–20%. Desde 2 estrellas, cada producción tiene un 30% de probabilidad de dar cuajada en su lugar. La cuajada también restaura orbes de energía, además de aumentar el tamaño.",
+		"Boyanso leva 3 segundos para produzir uma garrafa de leite. Conforme o nível de estrelas, ela aumenta o tamanho corporal e visual do jogador em 12–20%. A partir de 2 estrelas, cada produção tem 30% de chance de gerar coalhada no lugar do leite. Além de aumentar o tamanho, a coalhada restaura orbes de energia.",
+		"Поянсо за 3 секунды делает бутылку молока. В зависимости от звёздного ранга молоко увеличивает тело и изображение игрока на 12–20%. С 2 звёзд каждая порция с вероятностью 30% заменяется творогом. Творог не только увеличивает размер, но и восстанавливает сферы энергии."
 	],
-	"밀쿠가 보스를 향해 빠른 우유 투사체를 연속 발사합니다. 맞은 보스는 성급에 따라 0.3~0.7초 기절하고, 호란의 단총통 기준 넉백 8~16을 받습니다. 2성부터는 발사마다 30% 확률로 일반 사격 대신 메가 우유 난사가 나갑니다.": [
-		"Milku fires rapid milk projectiles at the boss. Depending on star rank, hits stun the boss for 0.3–0.7 seconds and apply 8–16 knockback on the same scale as Horan's Hand Cannon. From 2 stars, each firing has a 30% chance to become a Mega Milk Barrage instead of normal shots.",
-		"米尔库向首领连续发射快速的牛奶弹。命中后依星级使首领眩晕0.3~0.7秒，并造成以虎兰短铳为基准的8~16点击退。2星起，每次射击有30%的概率以超级牛奶扫射代替普通射击。",
-		"ミルクがボスへ高速の牛乳弾を連射します。命中したボスは星ランクに応じて0.3～0.7秒気絶し、ホランの短銃筒と同じ基準で8～16のノックバックを受けます。2つ星からは射撃ごとに30%の確率で、通常射撃がメガミルク乱射に変わります。",
-		"Milku dispara rápidos proyectiles de leche contra el jefe. Según el rango de estrellas, cada impacto lo aturde durante 0,3–0,7 segundos y aplica 8–16 de empuje, en la misma escala que el cañón de mano de Horan. Desde 2 estrellas, cada disparo tiene un 30% de probabilidad de convertirse en una Megarráfaga de leche.",
-		"Milku dispara rápidos projéteis de leite contra o chefe. Conforme o nível de estrelas, os impactos atordoam por 0,3–0,7 segundo e causam 8–16 de repulsão, na mesma escala do canhão de mão de Horan. A partir de 2 estrelas, cada disparo tem 30% de chance de virar uma Rajada gigante de leite no lugar dos tiros normais.",
-		"Милку быстро обстреливает босса молочными снарядами. В зависимости от звёздного ранга попадание оглушает на 0,3–0,7 секунды и даёт 8–16 отталкивания по шкале ручной пушки Хоран. С 2 звёзд каждый выстрел с вероятностью 30% заменяется Мегаобстрелом молоком."
+	"보얀소가 보스를 향해 빠른 우유 투사체를 연속 발사합니다. 맞은 보스는 성급에 따라 0.3~0.7초 기절하고, 호란의 단총통 기준 넉백 8~16을 받습니다. 2성부터는 발사마다 30% 확률로 일반 사격 대신 메가 우유 난사가 나갑니다.": [
+		"Boyanso fires rapid milk projectiles at the boss. Depending on star rank, hits stun the boss for 0.3–0.7 seconds and apply 8–16 knockback on the same scale as Horan's Hand Cannon. From 2 stars, each firing has a 30% chance to become a Mega Milk Barrage instead of normal shots.",
+		"白乳牛向首领连续发射快速的牛奶弹。命中后依星级使首领眩晕0.3~0.7秒，并造成以虎兰短铳为基准的8~16点击退。2星起，每次射击有30%的概率以超级牛奶扫射代替普通射击。",
+		"ボヤンソがボスへ高速の牛乳弾を連射します。命中したボスは星ランクに応じて0.3～0.7秒気絶し、ホランの短銃筒と同じ基準で8～16のノックバックを受けます。2つ星からは射撃ごとに30%の確率で、通常射撃がメガミルク乱射に変わります。",
+		"Boyanso dispara rápidos proyectiles de leche contra el jefe. Según el rango de estrellas, cada impacto lo aturde durante 0,3–0,7 segundos y aplica 8–16 de empuje, en la misma escala que el cañón de mano de Horan. Desde 2 estrellas, cada disparo tiene un 30% de probabilidad de convertirse en una Megarráfaga de leche.",
+		"Boyanso dispara rápidos projéteis de leite contra o chefe. Conforme o nível de estrelas, os impactos atordoam por 0,3–0,7 segundo e causam 8–16 de repulsão, na mesma escala do canhão de mão de Horan. A partir de 2 estrelas, cada disparo tem 30% de chance de virar uma Rajada gigante de leite no lugar dos tiros normais.",
+		"Поянсо быстро обстреливает босса молочными снарядами. В зависимости от звёздного ранга попадание оглушает на 0,3–0,7 секунды и даёт 8–16 отталкивания по шкале ручной пушки Хоран. С 2 звёзд каждый выстрел с вероятностью 30% заменяется Мегаобстрелом молоком."
 	],
-	"빠나몽이 배 주머니에서 바나나를 꺼내 보스 진영 바닥에 던집니다. 성급이 오르면 바나나가 두 개로 늘고 더 멀리 미끄러집니다.": [
-		"Ppanamong takes a banana from its belly pouch and tosses it onto the boss's field. Higher star ranks increase the number to two bananas and make them slide farther.",
-		"芭娜蒙从腹部口袋里掏出香蕉，扔到首领场地的地面上。星级提升后，香蕉增至两根，并会滑得更远。",
-		"パナモンが腹のポケットからバナナを取り出し、ボス陣地の床へ投げます。星ランクが上がるとバナナが2本に増え、より遠くまで滑ります。",
-		"Ppanamong saca un plátano de su bolsa abdominal y lo lanza al suelo del campo del jefe. Al subir el rango de estrellas, lanza dos plátanos y estos se deslizan más lejos.",
-		"Ppanamong tira uma banana da bolsa na barriga e a joga no chão do campo do chefe. Com mais estrelas, passa a lançar duas bananas, que deslizam mais longe.",
-		"Ппанамон достаёт банан из сумки на животе и бросает на пол в поле босса. С ростом звёздного ранга бананов становится два, и они скользят дальше."
+	"잔나비가 배 주머니에서 바나나를 꺼내 보스 진영 바닥에 던집니다. 성급이 오르면 바나나가 두 개로 늘고 더 멀리 미끄러집니다.": [
+		"Jannabi takes a banana from its belly pouch and tosses it onto the boss's field. Higher star ranks increase the number to two bananas and make them slide farther.",
+		"猿灵从腹部口袋里掏出香蕉，扔到首领场地的地面上。星级提升后，香蕉增至两根，并会滑得更远。",
+		"チャンナビが腹のポケットからバナナを取り出し、ボス陣地の床へ投げます。星ランクが上がるとバナナが2本に増え、より遠くまで滑ります。",
+		"Jannabi saca un plátano de su bolsa abdominal y lo lanza al suelo del campo del jefe. Al subir el rango de estrellas, lanza dos plátanos y estos se deslizan más lejos.",
+		"Jannabi tira uma banana da bolsa na barriga e a joga no chão do campo do chefe. Com mais estrelas, passa a lançar duas bananas, que deslizam mais longe.",
+		"Чаннаби достаёт банан из сумки на животе и бросает на пол в поле босса. С ростом звёздного ранга бананов становится два, и они скользят дальше."
 	],
-	"빠나몽이 산왕호령으로 접근하는 공을 위쪽으로 튕겨냅니다. 성급이 오르면 포효 반경과 순간 반사 배율이 커집니다.": [
-		"Ppanamong uses Mountain King's Roar to deflect an approaching ball upward. Higher star ranks increase the roar's radius and the instant reflection multiplier.",
-		"芭娜蒙以山王号令将接近的球弹向上方。星级越高，咆哮范围和瞬间反弹倍率越大。",
-		"パナモンが山王号令で接近する球を上へ弾き返します。星ランクが上がると、咆哮の範囲と瞬間反射倍率が大きくなります。",
-		"Ppanamong usa Rugido del rey de la montaña para desviar hacia arriba la pelota que se acerca. Un mayor rango de estrellas aumenta el radio del rugido y el multiplicador de reflexión instantánea.",
-		"Ppanamong usa Rugido do rei da montanha para rebater para cima a bola que se aproxima. Mais estrelas aumentam o raio do rugido e o multiplicador de reflexão instantânea.",
-		"Ппанамон использует Рёв горного царя, чтобы отбить приближающийся мяч вверх. С ростом звёздного ранга увеличиваются радиус рёва и множитель мгновенного отражения."
+	"잔나비가 산왕호령으로 접근하는 공을 위쪽으로 튕겨냅니다. 성급이 오르면 포효 반경과 순간 반사 배율이 커집니다.": [
+		"Jannabi uses Mountain King's Roar to deflect an approaching ball upward. Higher star ranks increase the roar's radius and the instant reflection multiplier.",
+		"猿灵以山王号令将接近的球弹向上方。星级越高，咆哮范围和瞬间反弹倍率越大。",
+		"チャンナビが山王号令で接近する球を上へ弾き返します。星ランクが上がると、咆哮の範囲と瞬間反射倍率が大きくなります。",
+		"Jannabi usa Rugido del rey de la montaña para desviar hacia arriba la pelota que se acerca. Un mayor rango de estrellas aumenta el radio del rugido y el multiplicador de reflexión instantánea.",
+		"Jannabi usa Rugido do rei da montanha para rebater para cima a bola que se aproxima. Mais estrelas aumentam o raio do rugido e o multiplicador de reflexão instantânea.",
+		"Чаннаби использует Рёв горного царя, чтобы отбить приближающийся мяч вверх. С ростом звёздного ранга увеличиваются радиус рёва и множитель мгновенного отражения."
 	],
-	"네쿠링이 플레이어 진영에 백골호신진을 펼칩니다. 성급이 오를수록 호신진 폭이 넓어지며, 2성부터 20%/40% 확률로 호신진을 1개 더 설치합니다.": [
-		"Nekuring creates a Bone Guardian Formation on the player's side. Its width grows with star rank. At 2 stars, there is a 20% chance to place 1 extra formation; at 3 stars, the chance is 40%.",
-		"奈库铃在玩家场地布下白骨护身阵。星级越高，护身阵越宽。2星时有20%的概率额外布下1个护身阵，3星时概率提升至40%。",
-		"ネクリンがプレイヤー陣地に白骨護身陣を展開します。星ランクが高いほど陣の幅が広がります。2つ星では20%、3つ星では40%の確率で陣を1つ追加します。",
-		"Nekuring crea una Formación guardiana ósea en el campo del jugador. Su anchura aumenta con el rango de estrellas. Con 2 estrellas tiene un 20% de probabilidad de crear 1 formación adicional; con 3 estrellas, un 40%.",
-		"Nekuring cria uma Formação guardiã óssea no campo do jogador. Sua largura aumenta com o nível de estrelas. Com 2 estrelas, há 20% de chance de criar 1 formação extra; com 3 estrelas, a chance é de 40%.",
-		"Некурин создаёт Костяной защитный строй на стороне игрока. Его ширина растёт со звёздным рангом. На 2 звёздах с вероятностью 20% появляется 1 дополнительный строй; на 3 звёздах шанс равен 40%."
+	"곡두가 플레이어 진영에 백골호신진을 펼칩니다. 성급이 오를수록 호신진 폭이 넓어지며, 2성부터 20%/40% 확률로 호신진을 1개 더 설치합니다.": [
+		"Gokdu creates a Bone Guardian Formation on the player's side. Its width grows with star rank. At 2 stars, there is a 20% chance to place 1 extra formation; at 3 stars, the chance is 40%.",
+		"幻魂在玩家场地布下白骨护身阵。星级越高，护身阵越宽。2星时有20%的概率额外布下1个护身阵，3星时概率提升至40%。",
+		"コクトゥがプレイヤー陣地に白骨護身陣を展開します。星ランクが高いほど陣の幅が広がります。2つ星では20%、3つ星では40%の確率で陣を1つ追加します。",
+		"Gokdu crea una Formación guardiana ósea en el campo del jugador. Su anchura aumenta con el rango de estrellas. Con 2 estrellas tiene un 20% de probabilidad de crear 1 formación adicional; con 3 estrellas, un 40%.",
+		"Gokdu cria uma Formação guardiã óssea no campo do jogador. Sua largura aumenta com o nível de estrelas. Com 2 estrelas, há 20% de chance de criar 1 formação extra; com 3 estrelas, a chance é de 40%.",
+		"Кокту создаёт Костяной защитный строй на стороне игрока. Его ширина растёт со звёздным рангом. На 2 звёздах с вероятностью 20% появляется 1 дополнительный строй; на 3 звёздах шанс равен 40%."
 	],
-	"네쿠링이 플레이어 진영에 백골궁수진을 펼칩니다. 성급이 오를수록 화살 발사 간격이 짧아지며, 2성부터 황금 궁수가 나타나 3발을 동시에 쏠 수 있습니다. 3성은 30% 확률로 궁수 2마리를 소환합니다.": [
-		"Nekuring summons a Bone Archer Formation on the player's side. Higher star ranks shorten the interval between shots. From 2 stars, a golden archer can appear and fire 3 arrows at once. At 3 stars, there is a 30% chance to summon 2 archers.",
-		"奈库铃在玩家场地布下白骨弓阵。星级越高，射箭间隔越短。2星起可能出现黄金弓手，同时射出3支箭。3星时有30%的概率召唤2名弓手。",
-		"ネクリンがプレイヤー陣地に白骨弓兵陣を展開します。星ランクが高いほど矢の発射間隔が短くなります。2つ星からは黄金の弓兵が現れ、3本の矢を同時に放つことがあります。3つ星では30%の確率で弓兵を2体召喚します。",
-		"Nekuring invoca una Formación de arqueros óseos en el campo del jugador. Un mayor rango de estrellas acorta el intervalo entre disparos. Desde 2 estrellas puede aparecer un arquero dorado que dispara 3 flechas a la vez. Con 3 estrellas hay un 30% de probabilidad de invocar 2 arqueros.",
-		"Nekuring invoca uma Formação de arqueiros ósseos no campo do jogador. Mais estrelas reduzem o intervalo entre disparos. A partir de 2 estrelas, pode surgir um arqueiro dourado que dispara 3 flechas de uma vez. Com 3 estrelas, há 30% de chance de invocar 2 arqueiros.",
-		"Некурин призывает Строй костяных лучников на стороне игрока. Чем выше звёздный ранг, тем короче пауза между выстрелами. С 2 звёзд может появиться золотой лучник, стреляющий 3 стрелами сразу. На 3 звёздах с вероятностью 30% призываются 2 лучника."
+	"곡두가 플레이어 진영에 백골궁수진을 펼칩니다. 성급이 오를수록 화살 발사 간격이 짧아지며, 2성부터 황금 궁수가 나타나 3발을 동시에 쏠 수 있습니다. 3성은 30% 확률로 궁수 2마리를 소환합니다.": [
+		"Gokdu summons a Bone Archer Formation on the player's side. Higher star ranks shorten the interval between shots. From 2 stars, a golden archer can appear and fire 3 arrows at once. At 3 stars, there is a 30% chance to summon 2 archers.",
+		"幻魂在玩家场地布下白骨弓阵。星级越高，射箭间隔越短。2星起可能出现黄金弓手，同时射出3支箭。3星时有30%的概率召唤2名弓手。",
+		"コクトゥがプレイヤー陣地に白骨弓兵陣を展開します。星ランクが高いほど矢の発射間隔が短くなります。2つ星からは黄金の弓兵が現れ、3本の矢を同時に放つことがあります。3つ星では30%の確率で弓兵を2体召喚します。",
+		"Gokdu invoca una Formación de arqueros óseos en el campo del jugador. Un mayor rango de estrellas acorta el intervalo entre disparos. Desde 2 estrellas puede aparecer un arquero dorado que dispara 3 flechas a la vez. Con 3 estrellas hay un 30% de probabilidad de invocar 2 arqueros.",
+		"Gokdu invoca uma Formação de arqueiros ósseos no campo do jogador. Mais estrelas reduzem o intervalo entre disparos. A partir de 2 estrelas, pode surgir um arqueiro dourado que dispara 3 flechas de uma vez. Com 3 estrelas, há 30% de chance de invocar 2 arqueiros.",
+		"Кокту призывает Строй костяных лучников на стороне игрока. Чем выше звёздный ранг, тем короче пауза между выстрелами. С 2 звёзд может появиться золотой лучник, стреляющий 3 стрелами сразу. На 3 звёздах с вероятностью 30% призываются 2 лучника."
 	],
 	"방망깨비가 시전 순간의 상대 위치로 돌진해 그 자리에 뿔을 박는 단일 박치기입니다. 보스가 착지 전 그 자리를 벗어나면 빈 벽을 들이받고, 충격 폭발 반경 안에 남아 있으면 기절시킵니다. 성급이 오를수록 착지 충격 폭발과 스턴 적용 반경이 함께 넓어지고(약 80→160px), 적중한 상대의 기절 시간이 2.0초→3.5초로 늘어납니다. 단, 박치기 직후 방망깨비 자신도 잠시 행동불능에 빠지는데, 이 자기 기절은 성급이 오를수록 5.0초→2.0초로 짧아집니다.": [
 		"Bangmangkkaebi makes a single horn-first charge at the opponent's position when the skill is cast. If the boss moves away before impact, the charge hits an empty wall; a boss still within the blast radius is stunned. Higher star ranks expand both the impact blast and stun radius from about 80 to 160 px, and increase the target's stun from 2.0 to 3.5 seconds. Bangmangkkaebi is also briefly stunned after the headbutt, but this self-stun decreases from 5.0 to 2.0 seconds as star rank rises.",
@@ -166,29 +166,29 @@ const TEXT_BY_SOURCE := {
 		"Bangmangkkaebi faz uma única investida com o chifre na posição do adversário no momento da ativação. Se o chefe sair antes do impacto, ele bate numa parede vazia; se permanecer no raio da explosão, fica atordoado. Com mais estrelas, os raios da explosão e do atordoamento aumentam de cerca de 80 para 160 px, e o atordoamento do alvo passa de 2,0 para 3,5 segundos. Após a cabeçada, Bangmangkkaebi também fica atordoado, mas esse efeito diminui de 5,0 para 2,0 segundos conforme ganha estrelas.",
 		"Панманккэби делает один рывок рогом в точку, где противник находился при активации. Если босс уходит до приземления, удар приходится в пустую стену; босс в радиусе взрыва получает оглушение. С ростом звёздного ранга радиусы взрыва и оглушения увеличиваются примерно с 80 до 160 пикселей, а оглушение цели — с 2,0 до 3,5 секунды. После удара Панманккэби сам ненадолго оглушается, но с ростом ранга это оглушение сокращается с 5,0 до 2,0 секунды."
 	],
-	"세라비가 신비로운 보라색 빛가루 마법을 보스에게 쏘아 올립니다. 명중하면 보스 몸집이 작아지고 이동 속도가 느려져 공을 막기 어려워집니다. 성급이 높을수록 투사체가 더 빠르고 유도가 강해지며, 보스를 더 작게·더 오래(약 2.4~4초)·더 느리게 만듭니다.": [
-		"Serabi fires a spell of mysterious purple light dust at the boss. On hit, it shrinks and slows the boss, making the ball harder to defend. Higher star ranks make the projectile faster with stronger homing, and shrink and slow the boss more for longer, about 2.4–4 seconds.",
-		"瑟拉碧向首领发射神秘的紫色光粉魔法。命中后，首领体型缩小、移动减慢，更难挡住球。星级越高，弹体越快、追踪越强，缩小和减速效果也越强，持续时间更长（约2.4~4秒）。",
-		"セラビが神秘的な紫の光の粉をボスへ放ちます。命中するとボスが小さくなり、移動速度も下がるため、球を防ぎにくくなります。星ランクが高いほど弾速と誘導が強まり、縮小と減速の効果も強く、長く続きます（約2.4～4秒）。",
-		"Serabi lanza polvo mágico de luz violeta contra el jefe. Al acertar, lo encoge y ralentiza, dificultándole defender la pelota. Un mayor rango de estrellas acelera el proyectil y mejora su seguimiento, además de encoger y ralentizar más al jefe durante más tiempo: unos 2,4–4 segundos.",
-		"Serabi dispara um feitiço de pó de luz violeta contra o chefe. Ao acertar, reduz o tamanho e a velocidade do chefe, dificultando a defesa da bola. Mais estrelas aumentam a velocidade e a perseguição do projétil, além de encolher e desacelerar mais o chefe por mais tempo: cerca de 2,4–4 segundos.",
-		"Сераби выпускает в босса таинственную фиолетовую светящуюся пыль. При попадании босс уменьшается и замедляется, поэтому ему труднее отбивать мяч. С ростом звёздного ранга снаряд летит быстрее и лучше наводится, а уменьшение и замедление усиливаются и действуют дольше — около 2,4–4 секунд."
+	"자미가 신비로운 보라색 빛가루 마법을 보스에게 쏘아 올립니다. 명중하면 보스 몸집이 작아지고 이동 속도가 느려져 공을 막기 어려워집니다. 성급이 높을수록 투사체가 더 빠르고 유도가 강해지며, 보스를 더 작게·더 오래(약 2.4~4초)·더 느리게 만듭니다.": [
+		"Jami fires a spell of mysterious purple light dust at the boss. On hit, it shrinks and slows the boss, making the ball harder to defend. Higher star ranks make the projectile faster with stronger homing, and shrink and slow the boss more for longer, about 2.4–4 seconds.",
+		"紫微向首领发射神秘的紫色光粉魔法。命中后，首领体型缩小、移动减慢，更难挡住球。星级越高，弹体越快、追踪越强，缩小和减速效果也越强，持续时间更长（约2.4~4秒）。",
+		"ジャミが神秘的な紫の光の粉をボスへ放ちます。命中するとボスが小さくなり、移動速度も下がるため、球を防ぎにくくなります。星ランクが高いほど弾速と誘導が強まり、縮小と減速の効果も強く、長く続きます（約2.4～4秒）。",
+		"Jami lanza polvo mágico de luz violeta contra el jefe. Al acertar, lo encoge y ralentiza, dificultándole defender la pelota. Un mayor rango de estrellas acelera el proyectil y mejora su seguimiento, además de encoger y ralentizar más al jefe durante más tiempo: unos 2,4–4 segundos.",
+		"Jami dispara um feitiço de pó de luz violeta contra o chefe. Ao acertar, reduz o tamanho e a velocidade do chefe, dificultando a defesa da bola. Mais estrelas aumentam a velocidade e a perseguição do projétil, além de encolher e desacelerar mais o chefe por mais tempo: cerca de 2,4–4 segundos.",
+		"Чами выпускает в босса таинственную фиолетовую светящуюся пыль. При попадании босс уменьшается и замедляется, поэтому ему труднее отбивать мяч. С ростом звёздного ранга снаряд летит быстрее и лучше наводится, а уменьшение и замедление усиливаются и действуют дольше — около 2,4–4 секунд."
 	],
-	"세라비가 시공의 힘으로 중력을 왜곡해 공을 보스 진영 쪽으로 끌어올립니다. 성급이 높을수록 중력이 강해지고 지속 시간도 길어집니다.": [
-		"Serabi bends gravity with the power of space and time, pulling the ball upward toward the boss's field. Higher star ranks strengthen the pull and extend its duration.",
-		"瑟拉碧以时空之力扭曲重力，将球向上拉向首领场地。星级越高，引力越强，持续时间越长。",
-		"セラビが時空の力で重力をゆがめ、球をボス陣地の方へ引き上げます。星ランクが高いほど重力が強まり、持続時間も延びます。",
-		"Serabi distorsiona la gravedad con el poder del espacio y el tiempo y atrae la pelota hacia arriba, al campo del jefe. Un mayor rango de estrellas refuerza la atracción y prolonga su duración.",
-		"Serabi distorce a gravidade com o poder do espaço e do tempo, puxando a bola para cima, em direção ao campo do chefe. Mais estrelas aumentam a força da atração e sua duração.",
-		"Сераби искажает гравитацию силой пространства и времени, притягивая мяч вверх, к полю босса. Чем выше звёздный ранг, тем сильнее и дольше действует притяжение."
+	"자미가 시공의 힘으로 중력을 왜곡해 공을 보스 진영 쪽으로 끌어올립니다. 성급이 높을수록 중력이 강해지고 지속 시간도 길어집니다.": [
+		"Jami bends gravity with the power of space and time, pulling the ball upward toward the boss's field. Higher star ranks strengthen the pull and extend its duration.",
+		"紫微以时空之力扭曲重力，将球向上拉向首领场地。星级越高，引力越强，持续时间越长。",
+		"ジャミが時空の力で重力をゆがめ、球をボス陣地の方へ引き上げます。星ランクが高いほど重力が強まり、持続時間も延びます。",
+		"Jami distorsiona la gravedad con el poder del espacio y el tiempo y atrae la pelota hacia arriba, al campo del jefe. Un mayor rango de estrellas refuerza la atracción y prolonga su duración.",
+		"Jami distorce a gravidade com o poder do espaço e do tempo, puxando a bola para cima, em direção ao campo do chefe. Mais estrelas aumentam a força da atração e sua duração.",
+		"Чами искажает гравитацию силой пространства и времени, притягивая мяч вверх, к полю босса. Чем выше звёздный ранг, тем сильнее и дольше действует притяжение."
 	],
-	"오로샤가 가까운 벽을 굴러 올라가 보스를 별자리 고리로 휘감아 1.5~3.5초 동안 이동 속도를 60% 늦춥니다. 둔화가 끝나면 반대편 벽으로 굴러 내려옵니다.": [
-		"Orosha rolls up the nearest wall and coils around the boss in a starry ring, reducing its movement speed by 60% for 1.5–3.5 seconds. When the slow ends, Orosha rolls down the opposite wall.",
-		"奥罗莎沿最近的墙壁滚上去，以星环缠绕首领，使其移动速度降低60%，持续1.5~3.5秒。减速结束后，从对面的墙壁滚下来。",
-		"オロシャが近くの壁を転がって上り、星座の輪でボスを包んで移動速度を60%下げます。効果は1.5～3.5秒続き、終了後は反対側の壁を転がって下ります。",
-		"Orosha sube rodando por la pared más cercana y rodea al jefe con un anillo estelar, reduciendo su velocidad de movimiento un 60% durante 1,5–3,5 segundos. Cuando termina la ralentización, baja rodando por la pared opuesta.",
-		"Orosha sobe rolando pela parede mais próxima e envolve o chefe num anel estelar, reduzindo sua velocidade de movimento em 60% por 1,5–3,5 segundos. Ao terminar a lentidão, desce rolando pela parede oposta.",
-		"Ороша закатывается по ближайшей стене и обвивает босса звёздным кольцом, снижая скорость его передвижения на 60% на 1,5–3,5 секунды. Когда замедление заканчивается, Ороша скатывается по противоположной стене."
+	"업구렁이가 가까운 벽을 굴러 올라가 보스를 별자리 고리로 휘감아 1.5~3.5초 동안 이동 속도를 60% 늦춥니다. 둔화가 끝나면 반대편 벽으로 굴러 내려옵니다.": [
+		"Eopgureongi rolls up the nearest wall and coils around the boss in a starry ring, reducing its movement speed by 60% for 1.5–3.5 seconds. When the slow ends, Eopgureongi rolls down the opposite wall.",
+		"宅神蟒沿最近的墙壁滚上去，以星环缠绕首领，使其移动速度降低60%，持续1.5~3.5秒。减速结束后，从对面的墙壁滚下来。",
+		"オプクロンイが近くの壁を転がって上り、星座の輪でボスを包んで移動速度を60%下げます。効果は1.5～3.5秒続き、終了後は反対側の壁を転がって下ります。",
+		"Eopgureongi sube rodando por la pared más cercana y rodea al jefe con un anillo estelar, reduciendo su velocidad de movimiento un 60% durante 1,5–3,5 segundos. Cuando termina la ralentización, baja rodando por la pared opuesta.",
+		"Eopgureongi sobe rolando pela parede mais próxima e envolve o chefe num anel estelar, reduzindo sua velocidade de movimento em 60% por 1,5–3,5 segundos. Ao terminar a lentidão, desce rolando pela parede oposta.",
+		"Опкурони закатывается по ближайшей стене и обвивает босса звёздным кольцом, снижая скорость его передвижения на 60% на 1,5–3,5 секунды. Когда замедление заканчивается, Опкурони скатывается по противоположной стене."
 	],
 	"모락모랑이 맵 중앙에 유령 분신 2개를 소환하여 공을 삼킨 뒤 상대 방향으로 다시 쏘아냅니다.": [
 		"Morakmorang summons 2 ghost doubles at the center of the field. They swallow the ball and fire it back toward the opponent.",
@@ -206,47 +206,47 @@ const TEXT_BY_SOURCE := {
 		"Morakmorang invoca duplos com Arte do duplo espiritual: 2 a partir de 2 estrelas e 3 a partir de 3 estrelas. Mais estrelas também aumentam sua duração. Os duplos flutuam livremente pelo campo do jogador e rebatem a bola com o corpo.",
 		"Моракморан призывает двойников с помощью Искусства духовного двойника: 2 двойника с 2 звёзд и 3 с 3 звёзд. С ростом ранга они остаются дольше. Двойники свободно парят на стороне игрока и отбивают мяч телом."
 	],
-	"라호세트가 보스 주위에 황사진옥을 세웁니다. 생성 시간은 1성 1.5초에서 3성 0.7초로 짧아지고, 생성 중 보스가 진옥 밖으로 빠져나가면 MISS가 되어 진옥이 모래바람에 쓸려 사라집니다. 붙잡히면 감금 시간이 1성 2.3초에서 3성 4초까지 늘어나며 보스의 좌우 이동 범위가 진옥 안으로 제한됩니다. 2성은 30%로 1회, 3성은 50%로 최대 2회 다시 소환합니다.": [
-		"Rahoset raises a Yellow-Sand Prison around the boss. Formation time falls from 1.5 seconds at 1 star to 0.7 seconds at 3 stars. If the boss escapes during formation, the skill misses and the prison blows away in a sandstorm. A trapped boss can move sideways only within the prison. Confinement lasts 2.3 seconds at 1 star and 4 seconds at 3 stars. At 2 stars, there is a 30% chance to summon it again once; at 3 stars, a 50% chance for up to 2 repeat summons.",
-		"拉霍塞特在首领周围升起黄沙禁狱。成形时间从1星的1.5秒缩短至3星的0.7秒。若首领在成形期间逃出禁狱，则未命中，禁狱会被沙暴吹散。被困后，首领只能在禁狱内左右移动；囚禁时间从1星的2.3秒延长至3星的4秒。2星时有30%的概率再次召唤1次，3星时有50%的概率再次召唤，最多2次。",
-		"ラホセットがボスの周囲に黄砂禁獄を築きます。形成時間は1つ星の1.5秒から3つ星の0.7秒へ短縮します。形成中にボスが外へ逃げると失敗し、牢は砂嵐に流されて消えます。捕らえたボスは牢内でしか左右に動けません。拘束時間は1つ星の2.3秒から3つ星の4秒へ延びます。2つ星では30%の確率で1回、3つ星では50%の確率で最大2回、追加で召喚します。",
-		"Rahoset levanta una Prisión de arena amarilla alrededor del jefe. Su formación se acorta de 1,5 segundos con 1 estrella a 0,7 con 3. Si el jefe escapa mientras se forma, falla y una tormenta de arena disipa la prisión. Si queda atrapado, solo puede moverse lateralmente dentro de ella. El encierro dura de 2,3 segundos con 1 estrella a 4 con 3. Con 2 estrellas hay un 30% de probabilidad de invocarla 1 vez más; con 3, un 50% de repetirla hasta 2 veces.",
-		"Rahoset ergue uma Prisão de areia amarela ao redor do chefe. A formação diminui de 1,5 segundo com 1 estrela para 0,7 com 3. Se o chefe escapar durante a formação, a habilidade erra e a prisão se desfaz numa tempestade de areia. Se for preso, só pode se mover lateralmente dentro dela. A prisão dura de 2,3 segundos com 1 estrela a 4 com 3. Com 2 estrelas, há 30% de chance de invocá-la mais 1 vez; com 3, há 50% de chance de até 2 novas invocações.",
-		"Рахосет возводит вокруг босса Темницу жёлтых песков. Время создания сокращается с 1,5 секунды на 1 звезде до 0,7 на 3. Если босс успевает сбежать, умение промахивается, а темницу сметает песчаная буря. Пойманный босс может двигаться влево и вправо только внутри темницы. Заточение длится от 2,3 секунды на 1 звезде до 4 секунд на 3. На 2 звёздах с вероятностью 30% темница призывается ещё 1 раз; на 3 звёздах с вероятностью 50% возможны до 2 повторных призывов."
+	"황사랑이 보스 주위에 황사진옥을 세웁니다. 생성 시간은 1성 1.5초에서 3성 0.7초로 짧아지고, 생성 중 보스가 진옥 밖으로 빠져나가면 MISS가 되어 진옥이 모래바람에 쓸려 사라집니다. 붙잡히면 감금 시간이 1성 2.3초에서 3성 4초까지 늘어나며 보스의 좌우 이동 범위가 진옥 안으로 제한됩니다. 2성은 30%로 1회, 3성은 50%로 최대 2회 다시 소환합니다.": [
+		"Hwangsarang raises a Yellow-Sand Prison around the boss. Formation time falls from 1.5 seconds at 1 star to 0.7 seconds at 3 stars. If the boss escapes during formation, the skill misses and the prison blows away in a sandstorm. A trapped boss can move sideways only within the prison. Confinement lasts 2.3 seconds at 1 star and 4 seconds at 3 stars. At 2 stars, there is a 30% chance to summon it again once; at 3 stars, a 50% chance for up to 2 repeat summons.",
+		"黄沙郎在首领周围升起黄沙禁狱。成形时间从1星的1.5秒缩短至3星的0.7秒。若首领在成形期间逃出禁狱，则未命中，禁狱会被沙暴吹散。被困后，首领只能在禁狱内左右移动；囚禁时间从1星的2.3秒延长至3星的4秒。2星时有30%的概率再次召唤1次，3星时有50%的概率再次召唤，最多2次。",
+		"ファンサランがボスの周囲に黄砂禁獄を築きます。形成時間は1つ星の1.5秒から3つ星の0.7秒へ短縮します。形成中にボスが外へ逃げると失敗し、牢は砂嵐に流されて消えます。捕らえたボスは牢内でしか左右に動けません。拘束時間は1つ星の2.3秒から3つ星の4秒へ延びます。2つ星では30%の確率で1回、3つ星では50%の確率で最大2回、追加で召喚します。",
+		"Hwangsarang levanta una Prisión de arena amarilla alrededor del jefe. Su formación se acorta de 1,5 segundos con 1 estrella a 0,7 con 3. Si el jefe escapa mientras se forma, falla y una tormenta de arena disipa la prisión. Si queda atrapado, solo puede moverse lateralmente dentro de ella. El encierro dura de 2,3 segundos con 1 estrella a 4 con 3. Con 2 estrellas hay un 30% de probabilidad de invocarla 1 vez más; con 3, un 50% de repetirla hasta 2 veces.",
+		"Hwangsarang ergue uma Prisão de areia amarela ao redor do chefe. A formação diminui de 1,5 segundo com 1 estrela para 0,7 com 3. Se o chefe escapar durante a formação, a habilidade erra e a prisão se desfaz numa tempestade de areia. Se for preso, só pode se mover lateralmente dentro dela. A prisão dura de 2,3 segundos com 1 estrela a 4 com 3. Com 2 estrelas, há 30% de chance de invocá-la mais 1 vez; com 3, há 50% de chance de até 2 novas invocações.",
+		"Хвансаран возводит вокруг босса Темницу жёлтых песков. Время создания сокращается с 1,5 секунды на 1 звезде до 0,7 на 3. Если босс успевает сбежать, умение промахивается, а темницу сметает песчаная буря. Пойманный босс может двигаться влево и вправо только внутри темницы. Заточение длится от 2,3 секунды на 1 звезде до 4 секунд на 3. На 2 звёздах с вероятностью 30% темница призывается ещё 1 раз; на 3 звёздах с вероятностью 50% возможны до 2 повторных призывов."
 	],
-	"파루키라스가 용의 화염을 뿜어 공을 타격하고 가속시킵니다. 사라진 불꽃은 짧은 화염 지대를 남겨 보스를 둔화시키고 바깥으로 밀어냅니다.": [
-		"Parukiras breathes dragonfire that strikes and accelerates the ball. Fading flames leave a brief burning area that slows the boss and pushes it outward.",
-		"帕鲁奇拉斯喷出龙焰，击中球并使其加速。消散的火焰会短暂留下燃烧区域，使首领减速并将其向外推开。",
-		"パルキラスが龍の炎を吐き、球を打って加速させます。消えた炎は短時間の火炎地帯を残し、ボスを減速させて外側へ押し出します。",
-		"Parukiras exhala fuego de dragón que golpea y acelera la pelota. Al apagarse, las llamas dejan brevemente una zona ardiente que ralentiza al jefe y lo empuja hacia fuera.",
-		"Parukiras exala fogo de dragão que atinge e acelera a bola. Ao desaparecer, as chamas deixam por pouco tempo uma área em chamas que desacelera o chefe e o empurra para fora.",
-		"Парукирас выдыхает драконье пламя, которое бьёт по мячу и ускоряет его. Затухающие языки пламени ненадолго оставляют горящую зону, замедляющую босса и выталкивающую его наружу."
+	"불미르가 용의 화염을 뿜어 공을 타격하고 가속시킵니다. 사라진 불꽃은 짧은 화염 지대를 남겨 보스를 둔화시키고 바깥으로 밀어냅니다.": [
+		"Bulmir breathes dragonfire that strikes and accelerates the ball. Fading flames leave a brief burning area that slows the boss and pushes it outward.",
+		"火龙喷出龙焰，击中球并使其加速。消散的火焰会短暂留下燃烧区域，使首领减速并将其向外推开。",
+		"プルミルが龍の炎を吐き、球を打って加速させます。消えた炎は短時間の火炎地帯を残し、ボスを減速させて外側へ押し出します。",
+		"Bulmir exhala fuego de dragón que golpea y acelera la pelota. Al apagarse, las llamas dejan brevemente una zona ardiente que ralentiza al jefe y lo empuja hacia fuera.",
+		"Bulmir exala fogo de dragão que atinge e acelera a bola. Ao desaparecer, as chamas deixam por pouco tempo uma área em chamas que desacelera o chefe e o empurra para fora.",
+		"Пульмир выдыхает драконье пламя, которое бьёт по мячу и ускоряет его. Затухающие языки пламени ненадолго оставляют горящую зону, замедляющую босса и выталкивающую его наружу."
 	],
-	"파루키라스가 거대한 날갯짓으로 2.5초 동안 좌우 횡풍과 완만한 상승풍을 일으킵니다. 공은 회오리에 감긴 듯 빙글빙글 휩쓸리며 보스 쪽으로 떠밀려 가고, 날아가는 용 그림자가 닿으면 보스 방향으로 되받아칩니다.": [
-		"Parukiras beats its mighty wings, creating side-to-side crosswinds and a gentle updraft for 2.5 seconds. The ball swirls as if caught in a vortex and drifts toward the boss. Contact with the flying dragon's shadow returns the ball toward the boss.",
-		"帕鲁奇拉斯振动巨翼，制造左右横风和柔和的上升气流，持续2.5秒。球如卷入旋风般旋转，并被推向首领；碰到飞龙的影子时，会被击回首领方向。",
-		"パルキラスが大きく羽ばたき、2.5秒間、左右の横風と緩やかな上昇気流を起こします。球は渦に巻かれたように回りながらボス側へ流され、飛ぶ龍の影に触れるとボスへ打ち返されます。",
-		"Parukiras bate sus enormes alas y crea vientos laterales y una suave corriente ascendente durante 2,5 segundos. La pelota gira como atrapada en un remolino y se desplaza hacia el jefe. Si toca la sombra del dragón en vuelo, sale devuelta hacia el jefe.",
-		"Parukiras bate suas enormes asas e cria ventos laterais e uma suave corrente ascendente por 2,5 segundos. A bola gira como se estivesse num redemoinho e é levada em direção ao chefe. Ao tocar a sombra do dragão em voo, é rebatida na direção do chefe.",
-		"Парукирас взмахивает огромными крыльями, создавая боковые порывы и мягкий восходящий поток на 2,5 секунды. Мяч кружится словно в вихре и уносится к боссу. Коснувшись тени летящего дракона, мяч отбивается в сторону босса."
+	"불미르가 거대한 날갯짓으로 2.5초 동안 좌우 횡풍과 완만한 상승풍을 일으킵니다. 공은 회오리에 감긴 듯 빙글빙글 휩쓸리며 보스 쪽으로 떠밀려 가고, 날아가는 용 그림자가 닿으면 보스 방향으로 되받아칩니다.": [
+		"Bulmir beats its mighty wings, creating side-to-side crosswinds and a gentle updraft for 2.5 seconds. The ball swirls as if caught in a vortex and drifts toward the boss. Contact with the flying dragon's shadow returns the ball toward the boss.",
+		"火龙振动巨翼，制造左右横风和柔和的上升气流，持续2.5秒。球如卷入旋风般旋转，并被推向首领；碰到飞龙的影子时，会被击回首领方向。",
+		"プルミルが大きく羽ばたき、2.5秒間、左右の横風と緩やかな上昇気流を起こします。球は渦に巻かれたように回りながらボス側へ流され、飛ぶ龍の影に触れるとボスへ打ち返されます。",
+		"Bulmir bate sus enormes alas y crea vientos laterales y una suave corriente ascendente durante 2,5 segundos. La pelota gira como atrapada en un remolino y se desplaza hacia el jefe. Si toca la sombra del dragón en vuelo, sale devuelta hacia el jefe.",
+		"Bulmir bate suas enormes asas e cria ventos laterais e uma suave corrente ascendente por 2,5 segundos. A bola gira como se estivesse num redemoinho e é levada em direção ao chefe. Ao tocar a sombra do dragão em voo, é rebatida na direção do chefe.",
+		"Пульмир взмахивает огромными крыльями, создавая боковые порывы и мягкий восходящий поток на 2,5 секунды. Мяч кружится словно в вихре и уносится к боссу. Коснувшись тени летящего дракона, мяч отбивается в сторону босса."
 	],
-	"볼탄이 시한폭탄을 공에 부착합니다. 폭탄은 공과 양쪽 진영 사이를 오가다가 폭발하며, 플레이어 쪽에서는 약한 스턴과 넉백, 상대 쪽에서는 강한 스턴과 넉백을 일으킵니다. 성급이 오를수록 상대 폭발의 스턴과 넉백이 강해지고, 자폭 시 받는 피해는 줄며, 쿨타임도 짧아집니다. 2성부터는 자폭 직전 일정 확률로 폭탄이 상대에게 날아가 대신 폭발하며, 성급이 오를수록 이 확률이 높아집니다.": [
-		"Voltan attaches a time bomb to the ball. The bomb travels between the ball and both sides before exploding: a weak stun and knockback on the player's side, or strong stun and knockback on the opponent's side. Higher star ranks strengthen the enemy-side blast, reduce the harm from a self-explosion, and shorten the cooldown. From 2 stars, just before a self-explosion, the bomb has a chance to fly to the opponent and explode there instead. This chance increases with star rank.",
-		"沃尔坦将定时炸弹装在球上。炸弹在球与双方场地之间转移，最终爆炸：在玩家一侧造成较弱的眩晕和击退，在对方一侧则更强。星级越高，对方爆炸的眩晕和击退越强，自爆影响越小，冷却也越短。2星起，自爆前有一定概率将炸弹抛向对手，改在对方处爆炸；星级越高，该概率越大。",
-		"ボルタンが球に時限爆弾を取り付けます。爆弾は球と両陣営の間を移りながら、最後に爆発します。プレイヤー側では弱い気絶とノックバック、相手側では強い効果が発生します。星ランクが上がるほど相手側の効果が強まり、自爆の影響とクールタイムは減ります。2つ星からは自爆直前に一定確率で爆弾が相手へ飛び、そちらで爆発します。この確率は星ランクとともに上がります。",
-		"Voltan fija una bomba de tiempo a la pelota. La bomba pasa entre la pelota y ambos campos hasta explotar: causa un aturdimiento y empuje leves en el lado del jugador, o fuertes en el lado rival. Un mayor rango de estrellas potencia la explosión enemiga, reduce el perjuicio de la explosión propia y acorta la recarga. Desde 2 estrellas, justo antes de explotar en el lado propio, puede volar hacia el rival y estallar allí. Esta probabilidad aumenta con el rango.",
-		"Voltan prende uma bomba-relógio à bola. A bomba passa entre a bola e os dois campos até explodir: causa atordoamento e repulsão leves no lado do jogador, ou fortes no lado adversário. Mais estrelas fortalecem a explosão inimiga, reduzem o impacto da explosão no próprio lado e encurtam a recarga. A partir de 2 estrelas, pouco antes de explodir no próprio lado, a bomba pode voar até o adversário e explodir lá. Essa chance aumenta com o nível de estrelas.",
-		"Волтан крепит к мячу бомбу с таймером. Она перемещается между мячом и обеими сторонами, а затем взрывается: на стороне игрока оглушение и отталкивание слабые, на стороне противника — сильные. С ростом звёздного ранга вражеский взрыв усиливается, вред от взрыва на своей стороне уменьшается, а перезарядка сокращается. С 2 звёзд перед взрывом на своей стороне бомба может перелететь к противнику и взорваться там. Этот шанс растёт с рангом."
+	"쾅쇠가 시한폭탄을 공에 부착합니다. 폭탄은 공과 양쪽 진영 사이를 오가다가 폭발하며, 플레이어 쪽에서는 약한 스턴과 넉백, 상대 쪽에서는 강한 스턴과 넉백을 일으킵니다. 성급이 오를수록 상대 폭발의 스턴과 넉백이 강해지고, 자폭 시 받는 피해는 줄며, 쿨타임도 짧아집니다. 2성부터는 자폭 직전 일정 확률로 폭탄이 상대에게 날아가 대신 폭발하며, 성급이 오를수록 이 확률이 높아집니다.": [
+		"Kwangsoe attaches a time bomb to the ball. The bomb travels between the ball and both sides before exploding: a weak stun and knockback on the player's side, or strong stun and knockback on the opponent's side. Higher star ranks strengthen the enemy-side blast, reduce the harm from a self-explosion, and shorten the cooldown. From 2 stars, just before a self-explosion, the bomb has a chance to fly to the opponent and explode there instead. This chance increases with star rank.",
+		"轰铁将定时炸弹装在球上。炸弹在球与双方场地之间转移，最终爆炸：在玩家一侧造成较弱的眩晕和击退，在对方一侧则更强。星级越高，对方爆炸的眩晕和击退越强，自爆影响越小，冷却也越短。2星起，自爆前有一定概率将炸弹抛向对手，改在对方处爆炸；星级越高，该概率越大。",
+		"クァンセが球に時限爆弾を取り付けます。爆弾は球と両陣営の間を移りながら、最後に爆発します。プレイヤー側では弱い気絶とノックバック、相手側では強い効果が発生します。星ランクが上がるほど相手側の効果が強まり、自爆の影響とクールタイムは減ります。2つ星からは自爆直前に一定確率で爆弾が相手へ飛び、そちらで爆発します。この確率は星ランクとともに上がります。",
+		"Kwangsoe fija una bomba de tiempo a la pelota. La bomba pasa entre la pelota y ambos campos hasta explotar: causa un aturdimiento y empuje leves en el lado del jugador, o fuertes en el lado rival. Un mayor rango de estrellas potencia la explosión enemiga, reduce el perjuicio de la explosión propia y acorta la recarga. Desde 2 estrellas, justo antes de explotar en el lado propio, puede volar hacia el rival y estallar allí. Esta probabilidad aumenta con el rango.",
+		"Kwangsoe prende uma bomba-relógio à bola. A bomba passa entre a bola e os dois campos até explodir: causa atordoamento e repulsão leves no lado do jogador, ou fortes no lado adversário. Mais estrelas fortalecem a explosão inimiga, reduzem o impacto da explosão no próprio lado e encurtam a recarga. A partir de 2 estrelas, pouco antes de explodir no próprio lado, a bomba pode voar até o adversário e explodir lá. Essa chance aumenta com o nível de estrelas.",
+		"Кхвансве крепит к мячу бомбу с таймером. Она перемещается между мячом и обеими сторонами, а затем взрывается: на стороне игрока оглушение и отталкивание слабые, на стороне противника — сильные. С ростом звёздного ранга вражеский взрыв усиливается, вред от взрыва на своей стороне уменьшается, а перезарядка сокращается. С 2 звёзд перед взрывом на своей стороне бомба может перелететь к противнику и взорваться там. Этот шанс растёт с рангом."
 	],
-	"볼탄이 개틀링 탱크로 변신해 1초 동안 전개한 뒤 3초 동안 상대를 향해 난사합니다. 맞은 대상은 호란의 연발 화기와 같은 짧은 스턴과 넉백을 받습니다.": [
-		"Voltan transforms into a Gatling tank, deploys for 1 second, then fires at the opponent for 3 seconds. Hits apply the same brief stun and knockback as Horan's automatic firearm.",
-		"沃尔坦变成加特林坦克，展开1秒后向对手扫射3秒。命中的目标受到与虎兰连发火器相同的短暂眩晕和击退。",
-		"ボルタンがガトリング戦車に変身し、1秒かけて展開した後、3秒間相手へ乱射します。命中した相手は、ホランの連射火器と同じ短い気絶とノックバックを受けます。",
-		"Voltan se transforma en un tanque Gatling, se despliega durante 1 segundo y dispara al rival durante 3 segundos. Los impactos causan el mismo aturdimiento breve y empuje que el arma automática de Horan.",
-		"Voltan se transforma num tanque Gatling, leva 1 segundo para se preparar e dispara contra o adversário por 3 segundos. Os impactos causam o mesmo atordoamento breve e a mesma repulsão da arma automática de Horan.",
-		"Волтан превращается в танк с пулемётом Гатлинга, разворачивается за 1 секунду и обстреливает противника 3 секунды. Попадания дают такое же короткое оглушение и отталкивание, как автоматическое оружие Хоран."
+	"쾅쇠가 개틀링 탱크로 변신해 1초 동안 전개한 뒤 3초 동안 상대를 향해 난사합니다. 맞은 대상은 호란의 연발 화기와 같은 짧은 스턴과 넉백을 받습니다.": [
+		"Kwangsoe transforms into a Gatling tank, deploys for 1 second, then fires at the opponent for 3 seconds. Hits apply the same brief stun and knockback as Horan's automatic firearm.",
+		"轰铁变成加特林坦克，展开1秒后向对手扫射3秒。命中的目标受到与虎兰连发火器相同的短暂眩晕和击退。",
+		"クァンセがガトリング戦車に変身し、1秒かけて展開した後、3秒間相手へ乱射します。命中した相手は、ホランの連射火器と同じ短い気絶とノックバックを受けます。",
+		"Kwangsoe se transforma en un tanque Gatling, se despliega durante 1 segundo y dispara al rival durante 3 segundos. Los impactos causan el mismo aturdimiento breve y empuje que el arma automática de Horan.",
+		"Kwangsoe se transforma num tanque Gatling, leva 1 segundo para se preparar e dispara contra o adversário por 3 segundos. Os impactos causam o mesmo atordoamento breve e a mesma repulsão da arma automática de Horan.",
+		"Кхвансве превращается в танк с пулемётом Гатлинга, разворачивается за 1 секунду и обстреливает противника 3 секунды. Попадания дают такое же короткое оглушение и отталкивание, как автоматическое оружие Хоран."
 	],
-	"공을 직접 받아치면 기력 +40 / 목린변신과 백린의안장을 액티브 스킬로 얻습니다. 패시브 효과는 획득 시 공용 풀에서 결정됩니다.": [
+	"공을 직접 받아치면 기력 +40 / 목린변신과 백린의안장을 술법으로 얻습니다. 가호는 획득 시 공용 풀에서 결정됩니다.": [
 		"Direct ball returns grant +40 energy. Gains Mokrin Transformation and Baekrin's Saddle as active skills. Its passive is assigned from the shared pool when acquired.",
 		"直接回击球时气力+40。获得木麟变身和白麟之鞍作为主动技能。被动效果在获得时从通用技能池中决定。",
 		"直接球を打ち返すと気力+40。木麟変身と白麟の鞍をアクティブスキルとして獲得します。パッシブ効果は入手時に共通プールから決まります。",
@@ -254,7 +254,7 @@ const TEXT_BY_SOURCE := {
 		"Rebater a bola diretamente concede +40 de energia. Recebe Transformação de Mokrin e Sela de Baekrin como habilidades ativas. A passiva é definida a partir do conjunto comum ao obtê-lo.",
 		"Прямое отражение мяча даёт +40 энергии. Получает активные умения «Превращение Мокрина» и «Седло Пэкрина». Пассивное умение выбирается из общего набора при получении духа."
 	],
-	"공을 직접 받아치면 기력 +40 / 획득 시 홍사조종술 또는 목우저주진 중 하나를 액티브 스킬로 얻습니다. 패시브 효과는 획득 시 공용 풀에서 결정됩니다.": [
+	"공을 직접 받아치면 기력 +40 / 획득 시 홍사조종술 또는 목우저주진 중 하나를 술법으로 얻습니다. 가호는 획득 시 공용 풀에서 결정됩니다.": [
 		"Direct ball returns grant +40 energy. On acquisition, gains either Crimson-Thread Puppetry or Wooden-Effigy Curse Ward as its active skill. Its passive is assigned from the shared pool at the same time.",
 		"直接回击球时气力+40。获得时从红丝操偶术和木偶诅咒阵中取得一个主动技能。被动效果同时从通用技能池中决定。",
 		"直接球を打ち返すと気力+40。入手時に紅糸操偶術か木偶呪詛陣のどちらかをアクティブスキルとして獲得します。パッシブ効果も入手時に共通プールから決まります。",
@@ -262,7 +262,7 @@ const TEXT_BY_SOURCE := {
 		"Rebater a bola diretamente concede +40 de energia. Ao obtê-lo, recebe Marionete de fio carmesim ou Selo amaldiçoado do boneco de madeira como ativa. A passiva é definida nessa ocasião a partir do conjunto comum.",
 		"Прямое отражение мяча даёт +40 энергии. При получении духа открывается одно из активных умений: «Кукловодство алой нитью» или «Проклятая формация деревянных кукол». Тогда же пассивное умение выбирается из общего набора."
 	],
-	"공을 직접 받아치면 기력 +40 / 뇌령주는 25초마다 일직선으로 발사되어 상대 진영에서 폭발하고 닿은 보스를 0.8~1.6초(성급별) 감전시킵니다. 패시브 효과는 획득 시 공용 풀에서 결정됩니다.": [
+	"공을 직접 받아치면 기력 +40 / 뇌령주는 25초마다 일직선으로 발사되어 상대 진영에서 폭발하고 닿은 보스를 0.8~1.6초(성급별) 감전시킵니다. 가호는 획득 시 공용 풀에서 결정됩니다.": [
 		"Direct ball returns grant +40 energy. Every 25 seconds, Thunder-Spirit Orb fires in a straight line and explodes on the opponent's side, shocking the boss on contact for 0.8–1.6 seconds depending on star rank. Its passive is assigned from the shared pool when acquired.",
 		"直接回击球时气力+40。雷灵珠每25秒沿直线发射，在对方场地爆炸，使接触的首领感电0.8~1.6秒（依星级而定）。被动效果在获得时从通用技能池中决定。",
 		"直接球を打ち返すと気力+40。雷霊珠を25秒ごとに直線状に放ち、相手陣地で爆発させます。触れたボスは星ランクに応じて0.8～1.6秒感電します。パッシブ効果は入手時に共通プールから決まります。",
@@ -278,7 +278,7 @@ const TEXT_BY_SOURCE := {
 		"Voa livremente por todo o campo; às vezes sai da tela e volta. Rebate a bola com as asas ao tocá-la. Investida do chifre lunar: avança e empurra o adversário a cada 30 segundos. Mais estrelas aumentam a distância de repulsão (+10–40%) e as investidas seguidas (2 com 2 estrelas; 3 com 3). A partir de 2 estrelas, pode preparar um Golpe do chifre lunar com forte repulsão e atordoamento.",
 		"Свободно летает по всему полю, иногда покидая экран и возвращаясь. При касании отбивает мяч крыльями. Рывок лунного рога: каждые 30 секунд бросается на противника и отталкивает его. С ростом ранга растут дальность отталкивания (+10–40%) и число рывков подряд (2 на 2 звёздах, 3 на 3). С 2 звёзд может накопить силу для Удара лунного рога с мощным отталкиванием и оглушением."
 	],
-	"수호령이 공을 직접 튕기면 기력 +40 / 창해수창 또는 수옥결계 중 획득 시 선택된 액티브를 자동 사용합니다. 패시브 효과는 획득 시 공용 풀에서 결정됩니다.": [
+	"수호령이 공을 직접 튕기면 기력 +40 / 창해수창 또는 수옥결계 중 획득 시 선택된 술법을 자동 사용합니다. 가호는 획득 시 공용 풀에서 결정됩니다.": [
 		"Direct ball returns by the guardian spirit grant +40 energy. Automatically uses the active selected on acquisition: Ocean-Tide Spear or Water-Prison Ward. Its passive is assigned from the shared pool when acquired.",
 		"守护灵直接弹回球时气力+40。自动使用获得时选定的主动技能：沧海水枪或水狱结界。被动效果在获得时从通用技能池中决定。",
 		"守護霊が直接球を弾くと気力+40。入手時に選ばれた蒼海水槍か水獄結界を自動で使います。パッシブ効果は入手時に共通プールから決まります。",
@@ -294,7 +294,7 @@ const TEXT_BY_SOURCE := {
 		"Rebater a bola diretamente concede +40 de energia. Elixir de leite branco produz uma garrafa que aumenta o tamanho a cada 50/44,28/37 segundos. A partir de 2 estrelas, há 30% de chance de produzir coalhada, que também restaura energia. Rajada de leite branco dispara contra o chefe a cada 30/25,6/20 segundos. A partir de 2 estrelas, tem 30% de chance de lançar uma Rajada gigante de leite.",
 		"Прямое отражение мяча даёт +40 энергии. Эликсир белого молока создаёт увеличивающее тело молоко каждые 50/44,28/37 секунд. С 2 звёзд с вероятностью 30% вместо него появляется творог, который также восстанавливает энергию. Залп белого молока обстреливает босса каждые 30/25,6/20 секунд. С 2 звёзд с вероятностью 30% срабатывает Мегаобстрел молоком."
 	],
-	"공을 직접 받아치면 기력 +40 / 획득 시 파초미끄럼 또는 산왕호령 중 하나를 액티브 스킬로 얻습니다. 패시브 효과는 획득 시 공용 풀에서 결정됩니다.": [
+	"공을 직접 받아치면 기력 +40 / 획득 시 파초미끄럼 또는 산왕호령 중 하나를 술법으로 얻습니다. 가호는 획득 시 공용 풀에서 결정됩니다.": [
 		"Direct ball returns grant +40 energy. On acquisition, gains either Plantain Slip or Mountain King's Roar as its active skill. Its passive is assigned from the shared pool at the same time.",
 		"直接回击球时气力+40。获得时从芭蕉滑步和山王号令中取得一个主动技能。被动效果同时从通用技能池中决定。",
 		"直接球を打ち返すと気力+40。入手時に芭蕉滑りか山王号令のどちらかをアクティブスキルとして獲得します。パッシブ効果も入手時に共通プールから決まります。",
@@ -302,7 +302,7 @@ const TEXT_BY_SOURCE := {
 		"Rebater a bola diretamente concede +40 de energia. Ao obtê-lo, recebe Escorregão de banana-da-terra ou Rugido do rei da montanha como ativa. A passiva é definida nessa ocasião a partir do conjunto comum.",
 		"Прямое отражение мяча даёт +40 энергии. При получении духа открывается одно из активных умений: «Скольжение на банановой кожуре» или «Рёв горного царя». Тогда же пассивное умение выбирается из общего набора."
 	],
-	"공을 직접 받아치면 기력 +40 / 획득 시 백골궁수진 또는 백골호신진 중 하나를 액티브 스킬로 얻습니다. 패시브 효과는 획득 시 공용 풀에서 결정됩니다.": [
+	"공을 직접 받아치면 기력 +40 / 획득 시 백골궁수진 또는 백골호신진 중 하나를 술법으로 얻습니다. 가호는 획득 시 공용 풀에서 결정됩니다.": [
 		"Direct ball returns grant +40 energy. On acquisition, gains either Bone Archer Formation or Bone Guardian Formation as its active skill. Its passive is assigned from the shared pool at the same time.",
 		"直接回击球时气力+40。获得时从白骨弓阵和白骨护身阵中取得一个主动技能。被动效果同时从通用技能池中决定。",
 		"直接球を打ち返すと気力+40。入手時に白骨弓兵陣か白骨護身陣のどちらかをアクティブスキルとして獲得します。パッシブ効果も入手時に共通プールから決まります。",
@@ -310,7 +310,7 @@ const TEXT_BY_SOURCE := {
 		"Rebater a bola diretamente concede +40 de energia. Ao obtê-lo, recebe Formação de arqueiros ósseos ou Formação guardiã óssea como ativa. A passiva é definida nessa ocasião a partir do conjunto comum.",
 		"Прямое отражение мяча даёт +40 энергии. При получении духа открывается одно из активных умений: «Строй костяных лучников» или «Костяной защитный строй». Тогда же пассивное умение выбирается из общего набора."
 	],
-	"공을 직접 받아치면 기력 +40 / 귀각충: 30초마다 시전 순간의 상대 위치로 돌진해 뿔을 박는 단일 박치기입니다. 보스가 그 자리에 남아 있으면 기절하고, 벗어나면 빈 벽 충돌만 발생합니다. 성급이 오를수록 도달·명중 범위와 상대 기절(2.0~3.5초)이 커지고 자기 기절(5.0~2.0초)은 짧아집니다. 패시브 효과는 획득 시 공용 풀에서 결정됩니다.": [
+	"공을 직접 받아치면 기력 +40 / 귀각충: 30초마다 시전 순간의 상대 위치로 돌진해 뿔을 박는 단일 박치기입니다. 보스가 그 자리에 남아 있으면 기절하고, 벗어나면 빈 벽 충돌만 발생합니다. 성급이 오를수록 도달·명중 범위와 상대 기절(2.0~3.5초)이 커지고 자기 기절(5.0~2.0초)은 짧아집니다. 가호는 획득 시 공용 풀에서 결정됩니다.": [
 		"Direct ball returns grant +40 energy. Demon-Horn Charge: every 30 seconds, makes one horn-first charge at the opponent's position at cast time. A boss that stays there is stunned; if it moves away, the charge hits an empty wall. Higher star ranks increase reach, hit area, and enemy stun (2.0–3.5 seconds), while reducing self-stun (5.0–2.0 seconds). Its passive is assigned from the shared pool when acquired.",
 		"直接回击球时气力+40。鬼角冲：每30秒向施放瞬间对手所在的位置发动一次角撞。首领留在原地则被眩晕，离开则只会撞上空墙。星级越高，到达及命中范围越大，敌方眩晕延长（2.0~3.5秒），自身眩晕缩短（5.0~2.0秒）。被动效果在获得时从通用技能池中决定。",
 		"直接球を打ち返すと気力+40。鬼角衝：30秒ごとに発動時の相手の位置へ突進し、角を突き立てます。ボスが残っていれば気絶させ、離れていれば壁への空振りになります。星ランクに応じて到達・命中範囲と相手の気絶時間（2.0～3.5秒）が増え、自身の気絶時間（5.0～2.0秒）は短くなります。パッシブ効果は入手時に共通プールから決まります。",
@@ -318,7 +318,7 @@ const TEXT_BY_SOURCE := {
 		"Rebater a bola diretamente concede +40 de energia. Investida do chifre demoníaco: a cada 30 segundos, avança uma vez contra a posição do adversário na ativação. Se o chefe ficar, será atordoado; se sair, a investida atinge uma parede vazia. Mais estrelas aumentam o alcance, a área de impacto e o atordoamento inimigo (2,0–3,5 segundos), reduzindo o próprio (5,0–2,0 segundos). A passiva é definida a partir do conjunto comum ao obtê-lo.",
 		"Прямое отражение мяча даёт +40 энергии. Рывок демонического рога: каждые 30 секунд выполняет один рывок в позицию противника на момент активации. Оставшийся там босс оглушается; если он уходит, удар приходится в пустую стену. Ранг увеличивает досягаемость, область попадания и оглушение врага (2,0–3,5 секунды), сокращая собственное оглушение (5,0–2,0 секунды). Пассивное умение выбирается из общего набора при получении духа."
 	],
-	"공을 직접 받아치면 기력 +40 / 지맥역류 또는 축신주 중 획득 시 선택된 액티브를 자동 사용합니다(성급↑ = 효과↑·지속↑). 패시브 효과는 획득 시 공용 풀에서 결정됩니다.": [
+	"공을 직접 받아치면 기력 +40 / 지맥역류 또는 축신주 중 획득 시 선택된 술법을 자동 사용합니다(성급↑ = 효과↑·지속↑). 가호는 획득 시 공용 풀에서 결정됩니다.": [
 		"Direct ball returns grant +40 energy. Automatically uses the active selected on acquisition: Geomantic Reversal or Shrinking Curse. Higher star ranks increase its effect and duration. Its passive is assigned from the shared pool when acquired.",
 		"直接回击球时气力+40。自动使用获得时选定的主动技能：地脉逆流或缩身咒。星级越高，效果越强、持续越久。被动效果在获得时从通用技能池中决定。",
 		"直接球を打ち返すと気力+40。入手時に選ばれた地脈逆流か縮身呪を自動で使います。星ランクが高いほど効果が強まり、長く続きます。パッシブ効果は入手時に共通プールから決まります。",
@@ -326,15 +326,15 @@ const TEXT_BY_SOURCE := {
 		"Rebater a bola diretamente concede +40 de energia. Usa automaticamente a ativa escolhida ao obtê-lo: Reversão geomântica ou Maldição redutora. Mais estrelas aumentam o efeito e a duração. A passiva é definida a partir do conjunto comum ao obtê-lo.",
 		"Прямое отражение мяча даёт +40 энергии. Автоматически использует выбранное при получении активное умение: «Обратный ток земных жил» или «Проклятие уменьшения». Ранг усиливает эффект и продлевает его действие. Пассивное умение выбирается из общего набора при получении духа."
 	],
-	"오로샤는 가까운 벽을 타고 올라가 보스를 별자리 고리뱀으로 휘감는 별똬리를 자동 발동합니다. 보스 위치는 고정하지 않고 이동 속도만 잠시 늦춥니다.": [
-		"Orosha automatically uses Star Coil, climbing the nearest wall and wrapping around the boss as a starry serpent ring. It briefly slows the boss's movement without holding it in place.",
-		"奥罗莎自动施展星环缠绕，爬上最近的墙壁，以星座环蛇缠住首领。不会固定首领的位置，只会暂时降低其移动速度。",
-		"オロシャが近くの壁を上り、星座の環蛇でボスを包むスターコイルを自動発動します。ボスをその場に固定せず、移動速度だけを短時間下げます。",
-		"Orosha usa Espiral estelar automáticamente: sube por la pared más cercana y rodea al jefe como una serpiente estelar. Solo reduce su velocidad de movimiento brevemente; no lo inmoviliza.",
-		"Orosha usa Espiral Estelar automaticamente: sobe pela parede mais próxima e envolve o chefe como uma serpente estelar. Apenas reduz sua velocidade de movimento por pouco tempo, sem prendê-lo no lugar.",
-		"Ороша автоматически применяет Звёздную спираль: взбирается по ближайшей стене и обвивает босса кольцом звёздной змеи. На короткое время снижает скорость босса, но не удерживает его на месте."
+	"업구렁이는 가까운 벽을 타고 올라가 보스를 별자리 고리뱀으로 휘감는 별똬리를 자동 발동합니다. 보스 위치는 고정하지 않고 이동 속도만 잠시 늦춥니다.": [
+		"Eopgureongi automatically uses Star Coil, climbing the nearest wall and wrapping around the boss as a starry serpent ring. It briefly slows the boss's movement without holding it in place.",
+		"宅神蟒自动施展星环缠绕，爬上最近的墙壁，以星座环蛇缠住首领。不会固定首领的位置，只会暂时降低其移动速度。",
+		"オプクロンイが近くの壁を上り、星座の環蛇でボスを包むスターコイルを自動発動します。ボスをその場に固定せず、移動速度だけを短時間下げます。",
+		"Eopgureongi usa Espiral estelar automáticamente: sube por la pared más cercana y rodea al jefe como una serpiente estelar. Solo reduce su velocidad de movimiento brevemente; no lo inmoviliza.",
+		"Eopgureongi usa Espiral Estelar automaticamente: sobe pela parede mais próxima e envolve o chefe como uma serpente estelar. Apenas reduz sua velocidade de movimento por pouco tempo, sem prendê-lo no lugar.",
+		"Опкурони автоматически применяет Звёздную спираль: взбирается по ближайшей стене и обвивает босса кольцом звёздной змеи. На короткое время снижает скорость босса, но не удерживает его на месте."
 	],
-	"공을 직접 받아치면 기력 +40 / 획득 시 혼령분신술 또는 쌍혼소환 중 하나를 액티브 스킬로 얻습니다. 패시브 효과는 획득 시 공용 풀에서 결정됩니다.": [
+	"공을 직접 받아치면 기력 +40 / 획득 시 혼령분신술 또는 쌍혼소환 중 하나를 술법으로 얻습니다. 가호는 획득 시 공용 풀에서 결정됩니다.": [
 		"Direct ball returns grant +40 energy. On acquisition, gains either Spirit Doppelganger Art or Twin-Spirit Summon as its active skill. Its passive is assigned from the shared pool at the same time.",
 		"直接回击球时气力+40。获得时从魂灵分身术和双魂召唤中取得一个主动技能。被动效果同时从通用技能池中决定。",
 		"直接球を打ち返すと気力+40。入手時に魂霊分身術か双魂召喚のどちらかをアクティブスキルとして獲得します。パッシブ効果も入手時に共通プールから決まります。",
@@ -342,7 +342,7 @@ const TEXT_BY_SOURCE := {
 		"Rebater a bola diretamente concede +40 de energia. Ao obtê-lo, recebe Arte do duplo espiritual ou Invocação dos espíritos gêmeos como ativa. A passiva é definida nessa ocasião a partir do conjunto comum.",
 		"Прямое отражение мяча даёт +40 энергии. При получении духа открывается одно из активных умений: «Искусство духовного двойника» или «Призыв парных духов». Тогда же пассивное умение выбирается из общего набора."
 	],
-	"공을 직접 받아치면 기력 +40 / 황사진옥: 30초마다 보스 주위에 진옥을 세웁니다. 생성(1성 1.5초~3성 0.7초) 중 보스가 빠져나가면 MISS, 붙잡히면 감금(1성 2.3초~3성 4초) 동안 좌우 이동이 진옥 안으로 제한됩니다. 2성은 30%로 1회, 3성은 50%로 최대 2회 다시 소환합니다. 패시브 효과는 획득 시 공용 풀에서 결정됩니다.": [
+	"공을 직접 받아치면 기력 +40 / 황사진옥: 30초마다 보스 주위에 진옥을 세웁니다. 생성(1성 1.5초~3성 0.7초) 중 보스가 빠져나가면 MISS, 붙잡히면 감금(1성 2.3초~3성 4초) 동안 좌우 이동이 진옥 안으로 제한됩니다. 2성은 30%로 1회, 3성은 50%로 최대 2회 다시 소환합니다. 가호는 획득 시 공용 풀에서 결정됩니다.": [
 		"Direct ball returns grant +40 energy. Yellow-Sand Prison: every 30 seconds, raises a prison around the boss. If the boss escapes during formation (1.5 seconds at 1 star, 0.7 at 3), it misses. A trapped boss can move sideways only inside the prison for 2.3 seconds at 1 star to 4 seconds at 3. At 2 stars, there is a 30% chance for 1 repeat summon; at 3 stars, a 50% chance for up to 2. Its passive is assigned from the shared pool when acquired.",
 		"直接回击球时气力+40。黄沙禁狱：每30秒在首领周围升起禁狱。若首领在成形期间（1星1.5秒、3星0.7秒）逃出，则未命中。被困后，只能在禁狱内左右移动，持续1星2.3秒至3星4秒。2星时有30%的概率再次召唤1次，3星时有50%的概率再次召唤，最多2次。被动效果在获得时从通用技能池中决定。",
 		"直接球を打ち返すと気力+40。黄砂禁獄：30秒ごとにボスの周囲に牢を築きます。形成中（1つ星で1.5秒、3つ星で0.7秒）に逃げられると失敗します。捕らえると、1つ星で2.3秒、3つ星で4秒の間、牢内でしか左右に動けなくします。2つ星では30%の確率で1回、3つ星では50%の確率で最大2回追加召喚します。パッシブ効果は入手時に共通プールから決まります。",
@@ -350,7 +350,7 @@ const TEXT_BY_SOURCE := {
 		"Rebater a bola diretamente concede +40 de energia. Prisão de areia amarela: cerca o chefe a cada 30 segundos. Erra se ele fugir durante a formação (1,5 segundo com 1 estrela; 0,7 com 3). Se for preso, só se move lateralmente dentro dela por 2,3 segundos com 1 estrela ou 4 com 3. Com 2 estrelas, há 30% de chance de repetir 1 vez; com 3, há 50% de chance de até 2 repetições. A passiva é definida a partir do conjunto comum ao obtê-lo.",
 		"Прямое отражение мяча даёт +40 энергии. Темница жёлтых песков: каждые 30 секунд окружает босса. Если он сбегает при создании (1,5 секунды на 1 звезде, 0,7 на 3), умение промахивается. Пойманный босс движется влево и вправо только внутри: 2,3 секунды на 1 звезде, 4 на 3. На 2 звёздах с вероятностью 30% возможен 1 повторный призыв; на 3 — с вероятностью 50% до 2 повторов. Пассивное умение выбирается из общего набора при получении духа."
 	],
-	"공을 직접 받아치면 기력 +40 / 획득 시 용염토식 또는 비룡풍진 중 하나를 액티브 스킬로 얻습니다. 패시브 효과는 획득 시 공용 풀에서 결정됩니다.": [
+	"공을 직접 받아치면 기력 +40 / 획득 시 용염토식 또는 비룡풍진 중 하나를 술법으로 얻습니다. 가호는 획득 시 공용 풀에서 결정됩니다.": [
 		"Direct ball returns grant +40 energy. On acquisition, gains either Dragonflame Breath or Soaring Dragon Gale as its active skill. Its passive is assigned from the shared pool at the same time.",
 		"直接回击球时气力+40。获得时从龙炎吐息和飞龙风阵中取得一个主动技能。被动效果同时从通用技能池中决定。",
 		"直接球を打ち返すと気力+40。入手時に龍炎吐息か飛龍風陣のどちらかをアクティブスキルとして獲得します。パッシブ効果も入手時に共通プールから決まります。",

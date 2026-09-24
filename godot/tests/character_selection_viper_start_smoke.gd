@@ -78,7 +78,7 @@ func _run() -> void:
 	_expect(str(LanguageSettingsData.EXACT_TEXT_ES.get("독영객", "")) == "Pícara Dokyeong" and str(LanguageSettingsData.EXACT_TEXT_PT_BR_OVERRIDES.get("독영객", "")) == "Andarilha Dokyeong" and str(LanguageSettingsData.EXACT_TEXT_RU_OVERRIDES.get("독영객", "")) == "Странница Докён", "direct class-label translation should cover Spanish, Brazilian Portuguese, and Russian")
 	_expect(str(smasher.get("class_name", "")) == "신계 · 격령사", "Han Miryang select card should use the approved celestial spirit-striker class")
 	_expect(str(commando.get("class_name", "")) == "산군포수", "Horan select card should use Sangun Gunner as the class name")
-	_expect(str(baltor.get("class_name", "")) == "발토르", "Baltor select card should keep Baltor as the class name")
+	_expect(str(baltor.get("class_name", "")) == "야장", "벼리 select card should show 야장 as the class name")
 	_expect(str(optimus.get("class_name", "")) == "옵티머스", "Optimus select card should keep Optimus as the class name")
 	_expect(bool(smasher.get("unlocked", false)), "Smasher should remain playable from a fresh character-select state")
 	_expect(bool(commando.get("unlocked", false)), "Commando should remain playable from a fresh character-select state")

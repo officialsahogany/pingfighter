@@ -327,7 +327,7 @@ func _verify_new_guardian_portrait_and_tooltip_payload() -> void:
 	_expect(str(info.get("skill_icon_path", "")) == str(snapshot.get("replacement_skill_icon_path", "")), "guardian art tooltip must preserve the active skill icon")
 	_expect(str(info.get("skill_description", "")).find("진옥") >= 0, "guardian art tooltip must present the active skill details")
 	_expect(str(info.get("passive_title", "")).strip_edges() != "", "guardian art tooltip must visibly label the pending passive slot")
-	_expect(str(info.get("passive_note", "")).find("공용 패시브") >= 0, "guardian art tooltip must explain the random passive")
+	_expect(str(info.get("passive_note", "")).find("공용 가호") >= 0, "guardian art tooltip must explain the random passive")
 	var art_rect := LingpetOverflowChoiceOverlayHost.new().get_new_pet_art_rect_for_tests(Vector2(760.0, 750.0))
 	_expect(art_rect.size.x >= 64.0 and art_rect.size.y >= 64.0, "new guardian portrait must keep the approved visible hover target")
 

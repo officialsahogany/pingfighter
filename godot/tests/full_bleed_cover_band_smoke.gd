@@ -6,7 +6,7 @@ extends SceneTree
 #   2) 공 생성 연출의 균일 플래시(stage_ball_spawn_intro_fx_host: 클립 밖 덮개 층),
 #   3) 3층 쿠로미 각성 어둡기(stage3_actor_renderer)
 #   4) 전장 크기만 받던 덮개 4곳: 바이퍼 환영각 정지 어둡기(viper_skill_kick_effect_renderer), 바알 장화 시네마틱 틴트
-#      (baal_boots_effect_renderer), 루미온 낙뢰·빠나몽 포효 화면 플래시(lingpet_solar_bolt/wild_roar_renderer) — 호출자가
+#      (baal_boots_effect_renderer), 루미온 낙뢰·잔나비 포효 화면 플래시(lingpet_solar_bolt/wild_roar_renderer) — 호출자가
 #      전장 단위 띠(letterbox_band)를 넘기고 WideFloor.cover_rect_for_band 로 덮는다
 # 가 풀블리드 세로 띠까지 덮는지, 760 레거시·띠 0 컨텍스트는 종전 전장 사각형인지 봉인한다. 좌우 띠(액자 기둥)는 덮지 않는다.
 const View := preload("res://scripts/core/battle_view_layout.gd")
@@ -227,7 +227,7 @@ func _field_size_covers(band: float, expected: Rect2) -> void:
 		var flat := RectRecorder.new()
 		renderer._draw_screen_flash(flat, effects, field_size, 0.2, 0.6)
 		_expect(not flat.rects.is_empty() and flat.rects[0] == field_rect, "solar bolt flash without a band stays the field rect")
-	# 빠나몽 포효 화면 플래시
+	# 잔나비 포효 화면 플래시
 	var roar := _compile(ROAR_PATH, ["func _draw_screen_flash(\n\tcanvas: CanvasItem,"])
 	if roar != null and roar.can_instantiate():
 		var renderer: Object = roar.new()

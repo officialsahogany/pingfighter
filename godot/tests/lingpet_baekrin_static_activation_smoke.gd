@@ -7,7 +7,7 @@ extends SceneTree
 #  - A5 엔트리 검증(파일 실재 포함) · 정적 모델 판정 · 스킬/디스패처 계약
 #  - 페이로드 화이트리스트: transform_duration이 카탈로그→launch payload로 전달
 #  - D5a/D5c 레이아웃 메타 · 별칭 1×1·1f 메타
-#  - 호스트 dismiss 로드 게이트: 정적 펫은 외래(마리보) 폴백 시트를 로드하지 않음
+#  - 호스트 dismiss 로드 게이트: 정적 펫은 외래(물보라) 폴백 시트를 로드하지 않음
 #  - 전투 클릭: false + 무음(스파이 오디오 0콜) — 98f 키 자체가 카탈로그에 없음
 #  - Y1: 정보창 Live2D 맵 미등재(정적 원화 자연 폴백 유지)
 #  - D15: 백린 활성 상태에서 launch → is_mokrin_transform_active 왕복
@@ -339,7 +339,7 @@ func _test_host_dismiss_load_gate() -> void:
 	viewport.size = Vector2i(400, 300)
 	root.add_child(viewport)
 
-	# 정적 펫: dismiss 시트가 null로 남아야 한다 (외래 마리보 폴백 차단).
+	# 정적 펫: dismiss 시트가 null로 남아야 한다 (외래 물보라 폴백 차단).
 	var host := AcquireCutinOverlayHost.new()
 	var runtime := StubCutinRuntime.new()
 	var probe := HostDrawProbe.new()
@@ -351,7 +351,7 @@ func _test_host_dismiss_load_gate() -> void:
 	await process_frame
 	_expect("정적 펫(baekrin): dismiss 시트 미로드 (null 유지)", host._cutin_dismiss_sheet == null)
 
-	# 대조군(dynamic 마리보): 같은 경로에서 폴백/시트 로드가 일어난다. 스파스 검증
+	# 대조군(dynamic 물보라): 같은 경로에서 폴백/시트 로드가 일어난다. 스파스 검증
 	# 환경에서 imported 텍스처가 없으면 판별 불가라 명시 SKIP.
 	var maribo_path := LingpetCatalog.get_visual_path("maribo", "cutin_dismiss_anim")
 	var maribo_loadable: bool = ProjectResourceLoader.load_imported_texture(maribo_path, "", "") != null

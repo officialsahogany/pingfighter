@@ -237,23 +237,23 @@ func _verify_lingpet_panel_surface(language: String) -> void:
 	# constants so a new enhancement type cannot ship Korean-only.
 	var surface_texts: Array[String] = [
 		"수호령", "수호령 알", "수호령 없음", "수호령 알 없음", "미해금", "미획득",
-		"동행 중", "하트 공명", "액티브 스킬", "패시브 스킬",
-		"2번째 액티브 스킬 +1", "2번째 패시브 스킬 +1",
-		"방어", "방어율", "출현율", "액티브 쿨타임", "받아치기", "이동", "추적", "전이",
+		"동행 중", "하트 공명", "술법", "가호",
+		"2번째 술법 +1", "2번째 가호 +1",
+		"방어", "방어율", "출현율", "술법 쿨타임", "받아치기", "이동", "추적", "전이",
 		"미장착",
 		"공에 맞을 때마다 금이 가고, 가득 차면 수호령이 깨어납니다.",
 		"수련 난이도에서 한미량으로 플레이하면 첫 수호령 알이 나타납니다.",
-		"수호령이 전투 중 자동으로 사용하는 액티브 스킬입니다.",
-		"수호령에게 배정된 패시브 스킬입니다.",
+		"수호령이 전투 중 자동으로 사용하는 술법입니다.",
+		"수호령에게 배정된 가호입니다.",
 	]
 	for reward_label in LingpetGuardianRunState.LABEL_BY_REWARD_TYPE.values():
 		surface_texts.append(str(reward_label))
 	for korean_text in surface_texts:
 		_expect_no_hangul(LanguageSettings.translate_text(korean_text), "LINGPET_SURFACE[%s] %s" % [language, korean_text])
 	_expect_no_hangul(LanguageSettings.translate_text("공 충돌 %s") % "1 / 3", "LINGPET_SURFACE[%s] egg subtitle" % language)
-	_expect_no_hangul(LanguageSettings.translate_text("액티브 · %s쿨타임 %s") % ["Lv.2 · ", LanguageSettings.translate_text("18초")], "LINGPET_SURFACE[%s] active skill subtitle" % language)
+	_expect_no_hangul(LanguageSettings.translate_text("술법 · %s쿨타임 %s") % ["Lv.2 · ", LanguageSettings.translate_text("18초")], "LINGPET_SURFACE[%s] active skill subtitle" % language)
 	_expect_no_hangul(LanguageSettings.translate_text("%s을(를) 다시 사용할 수 있게 되는 시간입니다.") % "X", "LINGPET_SURFACE[%s] cooldown tooltip" % language)
-	for picker_text in ["액티브 선택", "패시브 선택", "2nd 액티브 선택", "2nd 패시브 선택", "스킬 선택", "액티브 후보", "패시브 후보", "2nd 액티브 후보", "2nd 패시브 후보", "후보", "+%d 대기", "선택하면 이 스킬이 수호령 슬롯에 고정됩니다."]:
+	for picker_text in ["술법 선택", "가호 선택", "2번째 술법 선택", "2번째 가호 선택", "술법·가호 선택", "술법 후보", "가호 후보", "2번째 술법 후보", "2번째 가호 후보", "후보", "+%d 대기", "선택하면 이 힘이 수호령 슬롯에 고정됩니다."]:
 		_expect_no_hangul(LanguageSettings.translate_text(picker_text), "LINGPET_PICKER_SURFACE[%s] %s" % [language, picker_text])
 	for skill_name in _lingpet_picker_candidate_names():
 		_expect_no_hangul(LanguageSettings.translate_text(skill_name), "LINGPET_PICKER_SKILL_NAME[%s] %s" % [language, skill_name])
