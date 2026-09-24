@@ -478,7 +478,7 @@ func _build_tear_gas() -> Dictionary:
 		"chance": 0.010,
 		"duration": 960,
 		"cooldown_msec": DEFAULT_COOLDOWN_MSEC,
-		"description": "매운연기통을 던져 보스 스킬 쿨타임을 잠시 멈춥니다.",
+		"description": "매운연기통을 던져 보스 초식 쿨타임을 잠시 멈춥니다.",
 		"icon_path": TEAR_GAS_ICON_PATH,
 		"color": Color(150.0 / 255.0, 160.0 / 255.0, 145.0 / 255.0),
 		"consumable": true,

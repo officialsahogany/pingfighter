@@ -50,7 +50,7 @@ const DATA := {
 	"dual_catalyst": {"name": "이중 촉매", "detail": "모든 무혼 소모 활동의 비용이 1 감소합니다.", "detail_en": "Every activity that spends Martial Souls costs 1 less.", "rarity": "rare", "runtime_enabled": true},
 	"linked_arsenal": {"name": "연환병장", "detail": "보유한 활주구슬마다 액티브 아이템 슬롯이 1칸 늘어납니다.", "rarity": "rare", "runtime_enabled": true},
 	"returning_light_step": {"name": "회광환보", "detail": "발동 가능한 활주 토큰이 없고 실점이 임박하면 30% 확률로 공의 예상 낙하지점으로 순간이동합니다.", "rarity": "rare", "runtime_enabled": true},
-	"spellbreaker_guard": {"name": "파법호신결", "detail": "공을 받아칠 때 12% 확률로 5초간 파법결계를 펼칩니다. 결계 중 패링 가능한 보스 스킬을 무효화하며 해당 스킬의 사용은 소모됩니다.", "rarity": "rare", "runtime_enabled": true},
+	"spellbreaker_guard": {"name": "파법호신결", "detail": "공을 받아칠 때 12% 확률로 5초간 파법결계를 펼칩니다. 결계 중 패링 가능한 보스 초식을 무효화하며 해당 초식의 사용은 소모됩니다.", "rarity": "rare", "runtime_enabled": true},
 	"spectral_twin_throw": {"name": "허실쌍투", "detail": "투척 아이템 사용 시 30% 확률로 허상 투사체를 1개 더 날립니다. 허상은 실체와 같은 충돌·설치 효과를 내지만 아이템으로 회수되지 않습니다.", "rarity": "rare", "runtime_enabled": true},
 	"overflow": {"name": "오버플로우", "rarity": "reserved", "runtime_enabled": false},
 	"magnet_burst": {"name": "자석 방출", "rarity": "reserved", "runtime_enabled": false},

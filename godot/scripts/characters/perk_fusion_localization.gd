@@ -194,7 +194,7 @@ const BYPRODUCT_DETAIL_KO := {
 	"dual_catalyst": "모든 무혼 소모 비용 -1",
 	"linked_arsenal": "보유한 활주구슬마다 액티브 아이템 슬롯 +1",
 	"returning_light_step": "활주 토큰 0·실점 임박 시 30% 확률로 공의 낙하지점으로 순간이동",
-	"spellbreaker_guard": "공을 받아칠 때 12% 확률로 5초 결계, 결계 중 패링 가능한 보스 스킬 무효화",
+	"spellbreaker_guard": "공을 받아칠 때 12% 확률로 5초 결계, 결계 중 패링 가능한 보스 초식 무효화",
 	"spectral_twin_throw": "투척 시 30% 확률로 동일 효과 허상 1발 추가, 회수 불가",
 }
 const BYPRODUCT_DETAIL_EN := {

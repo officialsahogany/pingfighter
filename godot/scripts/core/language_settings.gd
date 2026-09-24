@@ -95,6 +95,21 @@ const KOREAN_MARTIAL_TERM_OVERRIDES := {
 	"스킬 슬롯": "초식 슬롯",
 	"대표 스킬": "대표 초식",
 }
+# 외래어 정리(2026-09-24 사용자 결정): 한국어 표시 단계에서 대시·대쉬 → 활주, 보스 스킬 → 보스 초식.
+# 위와 같은 이유로 번역 키(한국어 원문)는 그대로 둔다. 합성어가 일반 치환보다 먼저 온다.
+# 활주·초식은 받침이 대시·스킬과 같아 조사가 그대로 맞는다(스킬로 → 초식으로만 예외).
+# 수호령의 액티브/패시브 스킬 용어는 따로 정하기로 해 여기서 건드리지 않는다.
+const KOREAN_LOANWORD_REPLACEMENTS := [
+	["대쉬토큰", "활주구슬"],
+	["대시토큰", "활주구슬"],
+	["대시 토큰", "활주구슬"],
+	["하프대쉬", "짧은 활주"],
+	["자동대쉬", "자동 활주"],
+	["대쉬", "활주"],
+	["대시", "활주"],
+	["보스 스킬로", "보스 초식으로"],
+	["보스 스킬", "보스 초식"],
+]
 const MARTIAL_BRAND_TEXT := {
 	"신화 퍽": {
 		LANGUAGE_KOREAN: "절세무공", LANGUAGE_ENGLISH: "Peerless Martial Art",
@@ -490,7 +505,11 @@ static func _translate_korean_martial_terms(text: String) -> String:
 	# More specific phrases must be replaced before the generic perk noun.
 	visible_text = visible_text.replace("신화 퍽", "절세무공")
 	visible_text = visible_text.replace("퍽 융합", "무공 합일")
-	return visible_text.replace("퍽", "무공")
+	visible_text = visible_text.replace("퍽", "무공")
+	if visible_text.contains("대시") or visible_text.contains("대쉬") or visible_text.contains("보스 스킬"):
+		for pair in KOREAN_LOANWORD_REPLACEMENTS:
+			visible_text = visible_text.replace(str(pair[0]), str(pair[1]))
+	return visible_text
 
 
 static func format_character_stats_title(personal_name: String) -> String:
