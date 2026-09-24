@@ -20,8 +20,9 @@ const Geometry := preload("res://scripts/stages/stage7/stage7_akamu_geometry_sta
 const FIELD_SIZE := Vector2(WidthPolicy.DEFAULT_PLAYFIELD_WIDTH, WidthPolicy.PLAYFIELD_HEIGHT)
 const CLONE_VISUAL_CENTER_Y_OFFSET := 12.0
 const ESCAPE_VISUAL_CENTER_Y_OFFSET := 12.0
-const CLONE_COLOR := Color(0.38, 0.28, 0.62, 0.42)
-const SHADOW_CLONE_TINT := Color(150.0 / 255.0, 150.0 / 255.0, 180.0 / 255.0)
+# 2026-09-25 묵선: 분신·허깨비의 코드 폴백도 먹 그림자 + 진홍(옛 보랏빛 분신·시안 홀로그램·CMY 글리치 줄).
+const CLONE_COLOR := Color(0.18, 0.13, 0.15, 0.42)
+const SHADOW_CLONE_TINT := Color(0.30, 0.25, 0.30)
 const TEMP_GOLDEN_CLONE_TINT := Color(1.0, 0.82, 0.32)
 const TEMP_GOLDEN_CLONE_GLOW_ALPHA := 0.35
 const TEMP_GOLDEN_CLONE_GLOW_RADIUS_SCALE := 1.15
@@ -81,13 +82,13 @@ const SUPERSPEED_BAR_FILL_COLOR := Color(1.0, 200.0 / 255.0, 60.0 / 255.0)
 # 보스 본체 DRAW_SIZE(128x128)와 동일 계열, visual_scale로 난쟁이 축소 반영.
 const GHOST_SPRITE_SIZE := Vector2(128.0, 128.0)
 const ESCAPE_COLOR := Color(0.38, 0.78, 0.94, 0.72)
-const HOLOGRAM_COLOR := Color(0.62, 0.90, 1.0, 0.72)
+const HOLOGRAM_COLOR := Color(0.28, 0.22, 0.26, 0.72)
 const CLOUD_EXPAND_SIDE := 253.0
 const CLOUD_EXPAND_TOP := 138.0
 const CLONE_GLITCH_COLORS := [
-	Color(0.0, 1.0, 1.0),
-	Color(1.0, 0.0, 1.0),
-	Color(1.0, 1.0, 0.0),
+	Color(0.92, 0.30, 0.22),
+	Color(0.20, 0.14, 0.16),
+	Color(1.0, 0.62, 0.34),
 ]
 
 # 그림자분신 스프라이트 프레임 소스(보스 액터 렌더러). 부모 액터 렌더러가
@@ -1583,8 +1584,8 @@ func _draw_escape_silhouette(
 ) -> void:
 	var draw_size := _resolve_escape_draw_size(payload_size) * visual_scale
 	# 원본 파리티: 탈출 잔상은 보스 이미지 알파 고스트, 홀로그램 허수아비도
-	# 보스 이미지 페이드(여기에 Godot 강화로 시안 틴트 + 스캔라인 유지).
-	var sprite_modulate := Color(0.75, 0.95, 1.0, alpha * 0.9) if is_hologram \
+	# 보스 이미지 페이드(2026-09-25 묵선: 옛 시안 틴트 + 스캔라인 → 먹빛 허깨비 + 옅은 진홍 줄).
+	var sprite_modulate := Color(0.30, 0.25, 0.30, alpha * 0.9) if is_hologram \
 		else Color(0.92, 0.98, 1.0, alpha)
 	if _draw_boss_frame_ghost(canvas, center, GHOST_SPRITE_SIZE * visual_scale, sprite_modulate):
 		if is_hologram:
@@ -1596,7 +1597,7 @@ func _draw_escape_silhouette(
 				canvas.draw_line(
 					Vector2(sprite_rect.position.x + stripe_shift, stripe_y),
 					Vector2(sprite_rect.end.x + stripe_shift, stripe_y),
-					Color(0.70, 0.96, 1.0, alpha * 0.46),
+					Color(0.92, 0.30, 0.22, alpha * 0.30),
 					1.5,
 					true
 				)

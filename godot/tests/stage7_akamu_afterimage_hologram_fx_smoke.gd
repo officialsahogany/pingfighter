@@ -467,10 +467,25 @@ func _verify_channel_uniforms(host: Node) -> void:
 		float(material.get_shader_parameter("alpha_scale")) > 0.0,
 		"hologram alpha envelope should reach the shader"
 	)
+	# 2026-09-25 묵선: 허깨비는 이제 먹 그림자다. 셰이더 기본값(찢김 0.5·스캔 0.45·시안 틴트)이 아니라
+	# 호스트가 실은 값인지 본다: 찢김·스캔·색분리 0, 먹 틴트, 진홍 테 빛.
 	_expect(
-		float(material.get_shader_parameter("glitch")) > 0.0
-			and float(material.get_shader_parameter("scan_depth")) > 0.0,
-		"hologram should carry live glitch and fill-scanline strength"
+		is_zero_approx(float(material.get_shader_parameter("glitch")))
+			and is_zero_approx(float(material.get_shader_parameter("scan_depth")))
+			and is_zero_approx(float(material.get_shader_parameter("chroma_local"))),
+		"the ink decoy must switch the hologram tear, scan and colour split off"
+	)
+	var decoy_tint: Variant = material.get_shader_parameter("tint")
+	var decoy_hot: Variant = material.get_shader_parameter("hot_color")
+	_expect(
+		# 먹 틴트 휘도는 약 0.32(분신 가독성용으로 한 단계 밝힘), 옛 시안 홀로그램은 약 0.84.
+		decoy_tint is Color and (decoy_tint as Color).get_luminance() < 0.45
+			and (decoy_tint as Color).b < (decoy_tint as Color).r + 0.1,
+		"the decoy body must be ink-dark, not the cyan hologram tint (got %s)" % str(decoy_tint)
+	)
+	_expect(
+		decoy_hot is Color and (decoy_hot as Color).r > (decoy_hot as Color).b + 0.4,
+		"the decoy rim light must be crimson (got %s)" % str(decoy_hot)
 	)
 
 	var ribbon: Node = host.get_node_or_null(

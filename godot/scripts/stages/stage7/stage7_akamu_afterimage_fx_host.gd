@@ -17,6 +17,11 @@ var _perf_content_host: RefCounted = preload("res://scripts/core/battle_perf_par
 #   3) 분신 — 본체와 갈리는 접지 발광 + 상시 스캔이 걸린 글리치 몸통. 등장과
 #      소멸이 같은 절단선 하나로 표현된다.
 #
+# 2026-09-25 묵선(환격전화): 위 1)~3)의 찢김·색분리·스캔 밴드·주사 띠·간섭 노이즈·플리커를 모두 끄고
+# 먹 그림자 몸통 + 진홍 테 빛(묵선의 진홍 띠)으로 바꿨다. 셰이더는 그대로이고 유니폼만 바뀐다:
+# 공통 묶음이 글리치 계열을 0 으로 싣고, 채널 묶음과 프레임 갱신은 더는 글리치 값을 올리지 않는다.
+# 증발 절단선(진홍 경계)·림 발광·접지 발광·붕괴 섬광은 남는다.
+#
 # 합성 역할 분리(=셰이더 2장 근거, smasher_plasma_fx_host 선례와 동일):
 #   실체 = MIX (`stage7_akamu_hologram_glitch.gdshader`)
 #   빛   = ADD (`stage7_akamu_afterimage.gdshader`)
@@ -69,71 +74,50 @@ const TRAIL_RIBBON_WIDTH_PX := 54.0
 const COLLAPSE_FLASH_SEC := 0.34
 const COLLAPSE_FLASH_SIZE_PX := 300.0
 
-# 채널 팔레트. 홀로그램/탈출은 시안 계열, 초고속은 주황 계열, 분신은 본체와
-# 갈리도록 차가운 보랏빛(그림자) 또는 금색(황금 분신)이다.
-const HOLOGRAM_TINT := Color(0.62, 0.90, 1.0)
-const HOLOGRAM_HOT := Color(0.82, 0.99, 1.0)
-const ESCAPE_TINT := Color(0.72, 0.94, 1.0)
-const ESCAPE_HOT := Color(0.90, 1.0, 1.0)
+# 채널 팔레트. 허깨비(옛 홀로그램)·탈출 잔상·그림자 분신은 먹 그림자 몸통에 진홍 테 빛, 초고속은
+# 주황 계열, 황금 분신은 금색이다(옛 시안 홀로그램·보랏빛 분신은 2026-09-25 에 걷었다).
+const HOLOGRAM_TINT := Color(0.36, 0.30, 0.34)
+const HOLOGRAM_HOT := Color(0.96, 0.36, 0.26)
+const ESCAPE_TINT := Color(0.38, 0.31, 0.34)
+const ESCAPE_HOT := Color(0.96, 0.42, 0.30)
 const SUPERSPEED_GHOST_TINT := Color(1.0, 0.66, 0.30)
 const SUPERSPEED_GHOST_HOT := Color(1.0, 0.86, 0.52)
 const SUPERSPEED_TRAIL_CORE := Color(1.0, 0.72, 0.34)
 const SUPERSPEED_TRAIL_EDGE := Color(1.0, 0.26, 0.06)
-const SHADOW_CLONE_TINT := Color(0.52, 0.60, 1.0)
-const SHADOW_CLONE_HOT := Color(0.74, 0.92, 1.0)
-const SHADOW_CLONE_GLOW := Color(0.46, 0.36, 0.96)
+const SHADOW_CLONE_TINT := Color(0.34, 0.28, 0.33)
+const SHADOW_CLONE_HOT := Color(0.94, 0.32, 0.24)
+const SHADOW_CLONE_GLOW := Color(0.86, 0.26, 0.18)
 const GOLDEN_CLONE_TINT := Color(1.0, 0.82, 0.32)
 const GOLDEN_CLONE_HOT := Color(1.0, 0.96, 0.66)
 const GOLDEN_CLONE_GLOW := Color(1.0, 0.74, 0.22)
 
 # --- 채널별 정적 유니폼 묶음 (드로 경로 무할당) --------------------------------
+# 먹 그림자 공통값: 찢김·색분리·스캔 밴드·주사 띠·간섭 노이즈·플리커 0. 채널 묶음은 이 값을 덮지 않는다.
 const GLITCH_COMMON_PARAMS := {
-	"cut_edge_width": 0.05,
+	"cut_edge_width": 0.07,
 	"tear_bands": 18.0,
+	"glitch": 0.0,
+	"chroma_local": 0.0,
+	"scan_depth": 0.0,
+	"sweep_gain": 0.0,
+	"noise_depth": 0.0,
+	"flicker": 0.0,
 }
 const SUPERSPEED_GHOST_PARAMS := {
-	"glitch": 0.42,
-	"chroma_local": 0.020,
-	"scan_density": 16.0,
-	"scan_speed": 1.6,
-	"scan_depth": 0.30,
-	"sweep_gain": 0.55,
-	"sweep_speed": 1.10,
-	"noise_depth": 0.14,
-	"flicker": 0.18,
 	"rim_gain": 1.45,
 	"source_color_mix": 0.18,
 	"cut_low": 0.0,
 }
 const ESCAPE_GHOST_PARAMS := {
-	"scan_density": 22.0,
-	"scan_speed": 1.1,
-	"scan_depth": 0.34,
-	"sweep_gain": 0.70,
-	"sweep_speed": 0.85,
-	"noise_depth": 0.16,
-	"flicker": 0.10,
 	"rim_gain": 1.25,
 	"source_color_mix": 0.10,
 }
 const HOLOGRAM_BODY_PARAMS := {
-	"scan_density": 30.0,
-	"scan_speed": 0.9,
-	"scan_depth": 0.48,
-	"sweep_gain": 1.05,
-	"sweep_speed": 0.62,
-	"noise_depth": 0.20,
 	"rim_gain": 1.35,
 	"source_color_mix": 0.0,
 }
 const CLONE_BODY_PARAMS := {
-	"scan_density": 24.0,
-	"scan_speed": 0.8,
-	"scan_depth": 0.42,
-	"sweep_gain": 0.62,
-	"sweep_speed": 0.48,
-	"noise_depth": 0.15,
-	"rim_gain": 1.30,
+	"rim_gain": 1.60,
 }
 const WAKE_LIGHT_PARAMS := {
 	"intensity": 1.15,
@@ -145,7 +129,7 @@ const WAKE_LIGHT_PARAMS := {
 	"taper": 1.5,
 	"sparkle": 0.55,
 	"pulse_depth": 0.0,
-	"chroma_uv": 0.014,
+	"chroma_uv": 0.0,
 }
 const TRAIL_LIGHT_PARAMS := {
 	"intensity": 0.95,
@@ -157,7 +141,7 @@ const TRAIL_LIGHT_PARAMS := {
 	"taper": 2.1,
 	"sparkle": 0.40,
 	"pulse_depth": 0.0,
-	"chroma_uv": 0.012,
+	"chroma_uv": 0.0,
 }
 # 방사형 광원(접지 발광 / 헤일로 / 섬광)은 진행축 항을 끄고 저주파 맥동만 쓴다.
 const RADIAL_LIGHT_PARAMS := {
@@ -168,7 +152,7 @@ const RADIAL_LIGHT_PARAMS := {
 	"head_bias": 0.5,
 	"sparkle": 0.32,
 	"pulse_speed": 3.6,
-	"chroma_uv": 0.010,
+	"chroma_uv": 0.0,
 }
 
 static var _glitch_shader: Shader = null
@@ -556,8 +540,6 @@ func _sync_escape_ghosts(
 			)
 			if material != null:
 				_apply_params(material, ESCAPE_GHOST_PARAMS)
-				material.set_shader_parameter("glitch", 0.30 + progress * 0.40)
-				material.set_shader_parameter("chroma_local", 0.012 + progress * 0.020)
 				# 탈출 잔상은 후반부에 위에서부터 증발한다.
 				material.set_shader_parameter("cut_low", clampf((progress - 0.62) / 0.38, 0.0, 1.0))
 			slot += 1
@@ -610,9 +592,6 @@ func _sync_hologram(
 	)
 	if material != null:
 		_apply_params(material, HOLOGRAM_BODY_PARAMS)
-		material.set_shader_parameter("glitch", 0.34 + progress * 0.52)
-		material.set_shader_parameter("chroma_local", 0.014 + progress * 0.026)
-		material.set_shader_parameter("flicker", 0.14 + progress * 0.30)
 		# 붕괴: 후반 45% 구간에서 위 -> 아래로 증발한다.
 		material.set_shader_parameter("cut_low", clampf((progress - 0.55) / 0.45, 0.0, 1.0))
 	var halo_material := _apply_light_sprite(
@@ -687,18 +666,9 @@ func _sync_clones(
 			)
 			if material != null:
 				_apply_params(material, CLONE_BODY_PARAMS)
-				# 본체는 스캔/글리치가 없다. 분신은 상시 스캔이 걸려 있어
-				# 한눈에 갈린다. 소멸 중에는 글리치가 급격히 오른다.
-				material.set_shader_parameter(
-					"glitch",
-					(0.30 + death_progress * 0.55) if dying else 0.18
-				)
-				material.set_shader_parameter(
-					"chroma_local",
-					(0.012 + death_progress * 0.028) if dying else 0.010
-				)
-				material.set_shader_parameter("flicker", 0.28 if dying else 0.06)
-				material.set_shader_parameter("source_color_mix", 0.35 if golden else 0.05)
+				# 분신은 먹 그림자 몸통이라 원색 본체와 한눈에 갈린다. 원색을 18% 남겨 묵선의 진홍 띠가
+				# 옅게 비친다. 소멸은 위에서부터 진홍 경계로 타들어 가는 절단선 하나로 보인다.
+				material.set_shader_parameter("source_color_mix", 0.35 if golden else 0.18)
 				material.set_shader_parameter("cut_low", cut_low)
 			var glow_material := _apply_light_sprite(
 				_clone_glows[slot],

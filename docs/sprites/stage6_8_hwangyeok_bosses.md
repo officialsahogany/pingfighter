@@ -53,8 +53,18 @@ the front top-left, crack light on the camera-facing faces, a warmer tint as the
 soft gold zone ring in place of the blue line. The laser and Crystal Shield keep their fx hosts.
 Seal: `stage6_dolmuji_stone_render_smoke` (headless legs plus a windowed pixel leg with a neon control patch).
 
+## Floor 7 ink clones
+
+The shadow clones, the escape decoy (formerly a hologram) and the escape and superspeed afterimages keep their
+fx host and shaders, but they no longer tear, colour-split, scan, sweep, flicker or show interference noise:
+the common uniform bundle carries zeros and no channel raises them again. Clone, decoy and escape bodies are
+ink shadows with a crimson rim (the colour of 묵선's sash) and burn away from the top along a crimson edge;
+golden clones stay gold. The renderer's code fallback uses the same ink and crimson palette. Seal:
+`stage7_akamu_afterimage_hologram_fx_smoke` checks that the decoy carries zero tear, scan and split, an ink
+tint and a crimson rim.
+
 ## Still to redesign
 
-Boss skill cards (floors 6, 7 and 8), floor 6/8 pillar and floor 8 centre-field art, the floor 6 Crystal
-Shield crystals, the floor 7 shuriken/clone procedural visuals, and the legacy result-screen
-victory/defeat sheets.
+Boss skill cards (floors 6, 7 and 8), floor 6/8 pillar and floor 8 centre-field art, the neon trim lines in
+the floor 7 background art, the floor 6 Crystal Shield crystals, the floor 7 wind aura (cyan) and cloud cast
+circles (violet), and the legacy result-screen victory/defeat sheets.
