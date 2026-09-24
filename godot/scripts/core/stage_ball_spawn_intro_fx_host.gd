@@ -6,9 +6,11 @@ const ProjectResourceLoader := preload("res://scripts/resources/project_resource
 const StageBallSpawnIntroTextureCache := preload("res://scripts/core/stage_ball_spawn_intro_texture_cache.gd")
 const WritheEmber := preload("res://scripts/effects/writhe_ember_material.gd")
 
-const VORTEX_TEXTURE_PATH := "res://assets/sprites/core/ball_spawn/stage_ball_spawn_vortex_imagegen_v1.png"
-const ORBIT_RINGS_TEXTURE_PATH := "res://assets/sprites/core/ball_spawn/stage_ball_spawn_orbit_rings_imagegen_v1.png"
-const RAY_BURST_TEXTURE_PATH := "res://assets/sprites/core/ball_spawn/stage_ball_spawn_ray_burst_imagegen_v1.png"
+# 환격전 색(9/24): 은하수 청보라 소용돌이·네온 고리·청록 빛살 → 같은 모양의 금빛 화기 소용돌이·금/옥/주홍 고리·금빛 빛살
+# (원본 imagegen v1 을 오프라인 재채색, 모양·알파 그대로). 원본 파일은 남겨 둔다.
+const VORTEX_TEXTURE_PATH := "res://assets/sprites/core/ball_spawn/stage_ball_spawn_vortex_hwangyeok_v1.png"
+const ORBIT_RINGS_TEXTURE_PATH := "res://assets/sprites/core/ball_spawn/stage_ball_spawn_orbit_rings_hwangyeok_v1.png"
+const RAY_BURST_TEXTURE_PATH := "res://assets/sprites/core/ball_spawn/stage_ball_spawn_ray_burst_hwangyeok_v1.png"
 const PREWARM_TIME_BUDGET_USEC := 8000
 const GAME_SIZE := Vector2(760.0, 750.0)
 var _game_size := GAME_SIZE
@@ -33,12 +35,12 @@ const RAY_BURST_QUAD_SIZE := 540.0
 const PHASE1_INFLOW_EMISSION_RADIUS := 330.0
 const STAGE_TINT_TABLE := {
 	1: Color(1.00, 0.90, 0.45, 1.0),
-	2: Color(0.65, 1.00, 0.55, 1.0),
-	3: Color(1.00, 0.70, 0.95, 1.0),
+	2: Color(0.70, 1.00, 0.78, 1.0),
+	3: Color(1.00, 0.76, 0.72, 1.0),
 	4: Color(1.00, 0.85, 0.55, 1.0),
-	5: Color(0.55, 0.85, 1.00, 1.0),
+	5: Color(1.00, 0.62, 0.46, 1.0),
 	6: Color(1.00, 0.55, 0.30, 1.0),
-	7: Color(0.70, 0.55, 1.00, 1.0),
+	7: Color(0.94, 0.62, 0.70, 1.0),
 }
 
 class PlayfieldAccentLayer:
@@ -549,7 +551,7 @@ func _draw_clipped_accents(canvas: CanvasItem) -> void:
 		var width: float = 1.4 + 1.6 * pulse + fx_launch_burst * 2.2
 		var start: Vector2 = ball_pos + Vector2(cos(angle), sin(angle)) * (ball_render_radius * (1.2 + fx_launch_burst))
 		var end: Vector2 = ball_pos + Vector2(cos(angle), sin(angle)) * length
-		canvas.draw_line(start, end, _tinted_color(Color(0.68, 0.94, 1.0, ray_alpha * (0.45 + 0.55 * pulse))), width, true)
+		canvas.draw_line(start, end, _tinted_color(Color(1.00, 0.90, 0.65, ray_alpha * (0.45 + 0.55 * pulse))), width, true)
 
 
 # 클립 밖 균일 플래시(전장 + 위·아래 띠). 균일 색이라 클립 없이도 전장 밖으로 새는 형태가 없다.
@@ -560,11 +562,11 @@ func _draw_flash_cover(canvas: CanvasItem) -> void:
 	if phase == 1:
 		var flash: float = clamp(fx_phase1_flash, 0.0, 1.0)
 		if flash > 0.01:
-			canvas.draw_rect(cover, _tinted_color(Color(0.65, 0.90, 1.0, flash * 0.20)), true)
+			canvas.draw_rect(cover, _tinted_color(Color(1.00, 0.90, 0.65, flash * 0.20)), true)
 		return
 	var flash_alpha: float = fx_flash * 0.12 + fx_launch_burst * 0.10
 	if flash_alpha > 0.01:
-		canvas.draw_rect(cover, _tinted_color(Color(0.58, 0.88, 1.0, flash_alpha)), true)
+		canvas.draw_rect(cover, _tinted_color(Color(1.00, 0.88, 0.60, flash_alpha)), true)
 
 
 func _build_children() -> void:
@@ -976,7 +978,7 @@ func _update_shards() -> void:
 		sprite.position = ball_pos + final_offset + scatter + jitter
 		sprite.scale = Vector2(draw_scale, draw_scale) * (0.84 + 0.16 * eased)
 		sprite.rotation = entry.spin * (1.0 - eased) * (1.35 + 0.18 * sin(elapsed_sec * 8.0 + entry.angle))
-		sprite.modulate = Color(0.86, 0.96, 1.0, clamp(ball_alpha * (1.0 - max(0.0, eased - 0.72) / 0.28), 0.0, 0.88))
+		sprite.modulate = Color(1.0, 0.95, 0.84, clamp(ball_alpha * (1.0 - max(0.0, eased - 0.72) / 0.28), 0.0, 0.88))
 
 
 func _sync_particles() -> void:
@@ -990,7 +992,7 @@ func _sync_particles() -> void:
 			phase1_mat.radial_accel_max = -150.0 * pull
 			phase1_mat.tangential_accel_min = -110.0 * pull
 			phase1_mat.tangential_accel_max = 110.0 * pull
-			phase1_mat.color = _tinted_color(Color(0.62 + fx_phase1_flash * 0.22, 0.86, 1.0, 0.45 + fx_phase1_intensity * 0.35))
+			phase1_mat.color = _tinted_color(Color(1.0, 0.80 + fx_phase1_flash * 0.14, 0.44 + fx_phase1_flash * 0.30, 0.45 + fx_phase1_intensity * 0.35))
 	if _condense_particles != null:
 		_condense_particles.position = ball_pos
 		_condense_particles.emitting = _ray_burst_absorb_particles_active or (_running and phase == 2 and ball_alpha > 0.05)
@@ -1005,7 +1007,7 @@ func _sync_particles() -> void:
 				condense_mat.damping_max = 54.0
 				condense_mat.scale_min = 0.030
 				condense_mat.scale_max = 0.120
-				condense_mat.color = _tinted_color(Color(1.0, 0.86, 1.0, 0.86))
+				condense_mat.color = _tinted_color(Color(1.00, 0.88, 0.86, 0.86))
 			else:
 				condense_mat.radial_accel_min = -260.0
 				condense_mat.radial_accel_max = -90.0
@@ -1015,7 +1017,7 @@ func _sync_particles() -> void:
 				condense_mat.damping_max = 42.0
 				condense_mat.scale_min = 0.025
 				condense_mat.scale_max = 0.085
-				condense_mat.color = _tinted_color(Color(0.86, 0.76, 1.0, 0.72))
+				condense_mat.color = _tinted_color(Color(1.00, 0.76, 0.78, 0.72))
 	if _launch_particles != null:
 		_launch_particles.position = ball_pos
 		_launch_particles.emitting = _running and phase == 3 and phase_progress < 0.82
@@ -1023,7 +1025,7 @@ func _sync_particles() -> void:
 		if mat != null:
 			var trail_dir := Vector3(0.0, -1.0, 0.0) if player_serves else Vector3(0.0, 1.0, 0.0)
 			mat.direction = trail_dir
-			mat.color = _tinted_color(Color(0.66, 0.92, 1.0, 0.78))
+			mat.color = _tinted_color(Color(1.00, 0.90, 0.65, 0.78))
 
 
 func _draw_phase1_accents(canvas: CanvasItem) -> void:
@@ -1037,7 +1039,7 @@ func _draw_phase1_accents(canvas: CanvasItem) -> void:
 		var length: float = 110.0 + intensity * 74.0 + 18.0 * sin(elapsed_sec * 4.0 + float(i))
 		var start: Vector2 = start_pos + Vector2(cos(angle), sin(angle)) * inner
 		var end: Vector2 = start_pos + Vector2(cos(angle), sin(angle)) * length
-		var col := _tinted_color(Color(0.58 + 0.24 * pulse, 0.82, 1.0, ray_alpha * (0.35 + 0.65 * pulse)))
+		var col := _tinted_color(Color(1.0, 0.76 + 0.14 * pulse, 0.40 + 0.20 * pulse, ray_alpha * (0.35 + 0.65 * pulse)))
 		canvas.draw_line(start, end, col, 1.0 + intensity * 1.5 + flash * 2.4, true)
 
 
@@ -1075,15 +1077,15 @@ void fragment() {
 	float band = max(0.0, spiral_a) * 0.62 + max(0.0, spiral_b) * 0.38;
 	float ring_phase = fract(r * (5.8 + intensity * 3.2) - elapsed * (0.48 + intensity * 1.45));
 	float rings = smoothstep(0.48, 0.40, abs(ring_phase - 0.5));
-	float scan = 0.72 + 0.28 * sin((UV.y + UV.x * 0.14) * 180.0 + elapsed * 18.0);
+	float scan = 0.84 + 0.16 * sin(angle * 3.0 + r * 9.0 - elapsed * 1.6);
 	float core_pull = smoothstep(0.72, 0.0, r) * phase_progress;
 	float alpha = (0.10 + intensity * 0.36) * pull_mask * scan * (band * 0.45 + rings * 0.34 + core_pull * 0.26);
 	alpha += flash * smoothstep(0.88, 0.0, r) * 0.26;
-	vec3 cyan = vec3(0.28, 0.82, 1.0);
-	vec3 magenta = vec3(1.0, 0.48, 0.94);
-	vec3 white_blue = vec3(0.84, 0.96, 1.0);
-	vec3 color = mix(cyan, magenta, clamp(max(0.0, spiral_b) + r * 0.25, 0.0, 1.0));
-	color = mix(color, white_blue, flash * 0.55 + core_pull * 0.18);
+	vec3 gold = vec3(1.0, 0.72, 0.30);
+	vec3 vermilion = vec3(0.96, 0.38, 0.22);
+	vec3 hanji = vec3(1.0, 0.95, 0.84);
+	vec3 color = mix(gold, vermilion, clamp(max(0.0, spiral_b) + r * 0.25, 0.0, 1.0));
+	color = mix(color, hanji, flash * 0.55 + core_pull * 0.18);
 	COLOR = vec4(color * tint_color.rgb, clamp(alpha * tint_color.a, 0.0, 0.78));
 }
 """
@@ -1116,10 +1118,10 @@ void fragment() {
 	float spiral_band = max(0.0, spiral) * outer_mask;
 	float ring_phase = fract(r * (5.2 + launch_burst * 2.4) - elapsed * (0.82 + launch_burst * 1.6));
 	float ring = smoothstep(0.50, 0.42, abs(ring_phase - 0.5)) * outer_mask;
-	float scan = 0.72 + 0.28 * sin(UV.y * 138.0 + elapsed * 22.0);
+	float scan = 0.84 + 0.16 * sin(angle * 3.0 + r * 11.0 - elapsed * 2.2);
 	float core = smoothstep(0.42, 0.0, r) * (0.48 + 0.52 * sin(elapsed * 13.0));
 	float alpha = core_alpha * scan * (core * 0.36 + spiral_band * 0.22 + ring * 0.34 + launch_burst * inner_mask * 0.24);
-	vec3 color = mix(vec3(0.30, 0.72, 1.0), vec3(0.96, 0.72, 1.0), clamp(spiral_band + phase_progress * 0.35, 0.0, 1.0));
+	vec3 color = mix(vec3(1.0, 0.74, 0.32), vec3(1.0, 0.88, 0.70), clamp(spiral_band + phase_progress * 0.35, 0.0, 1.0));
 	COLOR = vec4(color * tint_color.rgb, clamp(alpha * tint_color.a, 0.0, 0.85));
 }
 """
@@ -1144,7 +1146,7 @@ static func _build_phase1_inflow_process_material() -> ParticleProcessMaterial:
 	mat.damping_max = 32.0
 	mat.scale_min = 0.026
 	mat.scale_max = 0.088
-	mat.color = Color(0.62, 0.86, 1.0, 0.64)
+	mat.color = Color(1.00, 0.89, 0.64, 0.64)
 	mat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
 	mat.emission_sphere_radius = PHASE1_INFLOW_EMISSION_RADIUS
 	return mat
@@ -1165,7 +1167,7 @@ static func _build_particle_process_material(direction: Vector3, launch: bool) -
 	mat.damping_max = 90.0 if launch else 42.0
 	mat.scale_min = 0.035 if launch else 0.025
 	mat.scale_max = 0.105 if launch else 0.085
-	mat.color = Color(0.66, 0.92, 1.0, 0.78) if launch else Color(0.86, 0.76, 1.0, 0.72)
+	mat.color = Color(1.00, 0.90, 0.65, 0.78) if launch else Color(1.00, 0.76, 0.78, 0.72)
 	mat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
 	mat.emission_sphere_radius = 16.0 if launch else 76.0
 	return mat

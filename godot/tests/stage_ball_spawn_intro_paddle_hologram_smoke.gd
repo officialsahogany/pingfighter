@@ -7,9 +7,10 @@ extends SceneTree
 #     blocking intro): `active = true` and `progress` advances 0 -> 1
 #   * outside the intro: paddle renders at full visibility
 #
-# Also covers the multi-pass plan helper so the cyan / magenta ghosts shut
-# off late in the materialize window and noise / edge-glow gates flip in the
-# intended order.
+# Also covers the multi-pass plan helper. 환격전 강신(2026-09-24): the two ghost
+# passes are dark ink spreading left / right (no cyan / magenta RGB split), and
+# the VR-era scanlines, cyan edge-glow lines and digital flicker are gone; the
+# gold ember motes (noise) still shut off late in the window.
 
 const StageBallSpawnIntro := preload("res://scripts/core/stage_ball_spawn_intro.gd")
 const PaddleHologramGlitchRenderer := preload("res://scripts/effects/paddle_hologram_glitch_renderer.gd")
@@ -25,6 +26,7 @@ func _init() -> void:
 	_test_pass_plan_alpha_progression()
 	_test_pass_plan_ghost_window()
 	_test_pass_plan_late_progress_cleanup()
+	_test_pass_plan_ink_bleed_has_no_vr_glitch()
 	if _failures.is_empty():
 		print("stage_ball_spawn_intro_paddle_hologram_smoke: ok")
 		quit(0)
@@ -99,13 +101,31 @@ func _test_pass_plan_ghost_window() -> void:
 
 
 func _test_pass_plan_late_progress_cleanup() -> void:
-	# At progress >= 0.9 scanlines and noise should both be off; edge glow
-	# should be on; the post-materialize visual should read as a clean sprite
-	# with only the edge glow tail.
+	# At progress >= 0.9 the ember motes are off and the sprite reads clean.
 	var late: Dictionary = PaddleHologramGlitchRenderer.compute_pass_plan(0.95, 0)
 	_expect(bool(late.get("scanlines_active", true)), false, "late: scanlines off")
 	_expect(bool(late.get("noise_active", true)), false, "late: noise off")
-	_expect(bool(late.get("edge_glow_active", false)), true, "late: edge glow on")
+	_expect(bool(late.get("edge_glow_active", true)), false, "late: no cyan edge-glow line")
+
+
+func _test_pass_plan_ink_bleed_has_no_vr_glitch() -> void:
+	# Across the whole window: never a digital flicker-hide beat, never scanlines or edge lines,
+	# and the ghost passes are dark ink rather than cyan / magenta light.
+	for step in range(11):
+		var progress: float = float(step) / 10.0
+		for time_msec in [0, 137, 1024, 7777]:
+			var plan: Dictionary = PaddleHologramGlitchRenderer.compute_pass_plan(progress, int(time_msec))
+			_expect(bool(plan.get("flicker_hidden", true)), false, "ink: no flicker-hide at p=%.1f t=%d" % [progress, int(time_msec)])
+			_expect(bool(plan.get("scanlines_active", true)), false, "ink: no scanlines at p=%.1f" % progress)
+			_expect(bool(plan.get("edge_glow_active", true)), false, "ink: no edge line at p=%.1f" % progress)
+			for key in ["cyan_modulate", "magenta_modulate"]:
+				var ghost: Color = plan.get(key, Color.WHITE)
+				if not (ghost.r < 0.3 and ghost.g < 0.3 and ghost.b < 0.3):
+					_failures.append("ink: %s should be dark ink at p=%.1f, got %s" % [key, progress, str(ghost)])
+	var early: Dictionary = PaddleHologramGlitchRenderer.compute_pass_plan(0.2, 0)
+	var ink: Color = early.get("cyan_modulate", Color.TRANSPARENT)
+	if not (ink.a > 0.2):
+		_failures.append("ink: early ink ghost should be visible (a > 0.2), got %f" % ink.a)
 
 
 func _expect(actual, expected, label: String) -> void:

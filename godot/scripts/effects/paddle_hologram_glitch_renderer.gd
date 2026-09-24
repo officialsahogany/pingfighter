@@ -2,6 +2,10 @@ extends RefCounted
 
 # Paddle hologram materialize / glitch reveal helper.
 #
+# 환격전 강신(9/24): VR 시절 홀로그램 등장(청록·자홍 RGB 분리, 주사선, 디지털 잡티, 윗·아랫변 청록 선, 깜빡 사라짐)을
+# 먹 번짐 등장으로 바꾼다. 알파 상승 곡선과 계획 키 이름(호환)은 그대로 두고, 두 잔상 패스는 좌우로 번지는 먹빛,
+# 잡티는 금빛 불티(둥근 점), 주사선·가장자리 선·깜빡임은 끈다. 아래 Python 파리티 설명은 옛 동작 기록이다.
+#
 # Mirrors `apply_hologram_materialize_effect()` in pingfighter.py §122577.
 # The original Python helper allocates a fresh SRCALPHA Surface every frame
 # and writes per-row jitter, RGB ghost split, scanlines, noise particles,
@@ -46,18 +50,13 @@ const _NOISE_COUNT_MAX := 12
 #   noise_alpha_scale     : float — alpha multiplier for noise dots
 #   edge_glow_active      : bool  — draw the top / bottom edge glow lines
 #   edge_glow_alpha       : float — alpha for the edge glow lines
-static func compute_pass_plan(progress: float, time_msec: int) -> Dictionary:
+static func compute_pass_plan(progress: float, _time_msec: int) -> Dictionary:
 	var clamped_progress: float = clamp(progress, 0.0, 1.0)
 
 	# Flicker (Python §122596-122605): for low progress the sprite occasionally
 	# vanishes for a single frame.
+	# 먹 번짐은 깜빡이지 않는다(옛 디지털 깜빡임 제거). 시각 인자는 호출 호환용으로만 남는다.
 	var flicker_hidden: bool = false
-	if clamped_progress < 0.7:
-		var flicker_frequency: float = 0.03 - clamped_progress * 0.025
-		var flicker_visible: bool = sin(float(time_msec) * flicker_frequency * 10.0) > 0.0
-		var random_flicker: bool = randf() < (0.3 - clamped_progress * 0.4)
-		if random_flicker and not flicker_visible:
-			flicker_hidden = true
 
 	var base_alpha_normalized: float = (50.0 + clamped_progress * 205.0) / 255.0
 
@@ -69,21 +68,14 @@ static func compute_pass_plan(progress: float, time_msec: int) -> Dictionary:
 	var ghost_alpha_normalized: float = (50.0 / 255.0) * ghost_offset_strength
 	var ghost_tint_strength: float = (30.0 / 255.0) * ghost_offset_strength
 
-	var cyan_modulate := Color(
-		max(0.0, 1.0 - ghost_tint_strength),
-		1.0,
-		1.0,
-		ghost_alpha_normalized
-	)
-	var magenta_modulate := Color(
-		1.0,
-		max(0.0, 1.0 - ghost_tint_strength),
-		1.0,
-		ghost_alpha_normalized
-	)
+	# 두 잔상 패스 = 좌우로 번지는 먹빛(키 이름 cyan/magenta 는 액터 렌더러 호환용).
+	var ink_alpha: float = clamp(ghost_alpha_normalized * 2.2 + ghost_tint_strength, 0.0, 0.55)
+	var cyan_modulate := Color(0.10, 0.08, 0.07, ink_alpha)
+	var magenta_modulate := Color(0.16, 0.11, 0.08, ink_alpha * 0.8)
 
 	# Scanlines (Python §122610-122624): spacing tightens from 8 px to 3 px.
-	var scanlines_active: bool = clamped_progress < 0.9
+	# 주사선은 VR 표현이라 끈다(간격·알파 키는 호환용으로 남긴다).
+	var scanlines_active: bool = false
 	var scanline_spacing_px: int = max(2, int(round(8.0 - clamped_progress * 5.0)))
 	var scanline_alpha: float = clamp((1.0 - clamped_progress) * 0.30, 0.0, 1.0)
 
@@ -93,7 +85,8 @@ static func compute_pass_plan(progress: float, time_msec: int) -> Dictionary:
 	var noise_alpha_scale: float = clamp(1.0 - clamped_progress, 0.0, 1.0)
 
 	# Edge glow (Python §122683-122690): fades in after progress 0.3.
-	var edge_glow_active: bool = clamped_progress > 0.3
+	# 윗·아랫변 청록 선은 싸구려 선 연출이라 끈다(알파 키는 호환용).
+	var edge_glow_active: bool = false
 	var edge_glow_alpha: float = clamp((clamped_progress - 0.3) * 0.40, 0.0, 0.40)
 
 	return {
@@ -156,18 +149,16 @@ static func draw_overlays(canvas: CanvasItem, visual_rect: Rect2, plan: Dictiona
 			var nx: float = visual_rect.position.x + randf() * visual_rect.size.x
 			var ny: float = visual_rect.position.y + randf() * visual_rect.size.y
 			var noise_size: float = 1.0 + randf() * 2.0
+			# 먹 번짐 사이로 튀는 금빛 불티(둥근 점). 옛 청록·자홍 사각 잡티 대체.
 			var color_choice: int = randi() % 3
 			var noise_color: Color
 			if color_choice == 0:
-				noise_color = Color(0.0, 1.0, 1.0, 0.6 * alpha_scale)
+				noise_color = Color(1.0, 0.82, 0.42, 0.7 * alpha_scale)
 			elif color_choice == 1:
-				noise_color = Color(1.0, 0.0, 1.0, 0.6 * alpha_scale)
+				noise_color = Color(0.98, 0.50, 0.30, 0.6 * alpha_scale)
 			else:
-				noise_color = Color(1.0, 1.0, 1.0, 0.8 * alpha_scale)
-			canvas.draw_rect(
-				Rect2(nx, ny, noise_size, noise_size),
-				noise_color
-			)
+				noise_color = Color(1.0, 0.96, 0.86, 0.8 * alpha_scale)
+			canvas.draw_circle(Vector2(nx, ny), noise_size * 0.7, noise_color)
 
 	if bool(plan.get("edge_glow_active", false)):
 		var glow_alpha: float = float(plan.get("edge_glow_alpha", 0.0))

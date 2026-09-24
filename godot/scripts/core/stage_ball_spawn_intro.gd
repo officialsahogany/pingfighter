@@ -104,7 +104,7 @@ var particle_spawn_timer := 0.0
 var chain_spawn_timer := 0.0
 
 var fog_alpha := 0.0
-var fog_color := Color(0.85, 0.81, 0.90, 1.0)
+var fog_color := Color(0.90, 0.87, 0.81, 1.0)
 var core_glow_radius := 0.0
 var core_glow_alpha := 0.0
 var atmosphere_renderer: Object = StageBallSpawnIntroAtmosphereRenderer.new()
@@ -706,17 +706,17 @@ func _draw_outro_residual(canvas: CanvasItem, ball_state: Dictionary, outro_alph
 		glow_texture,
 		Rect2(pos.x - halo_diam * 0.5, pos.y - halo_diam * 0.5, halo_diam, halo_diam),
 		false,
-		Color(0.46, 0.86, 1.0, outro_alpha * 0.20)
+		Color(1.00, 0.85, 0.49, outro_alpha * 0.20)
 	)
 	var ring_radius: float = radius * (1.75 + sin(elapsed_sec * 5.0) * 0.08)
-	canvas.draw_arc(pos, ring_radius, 0.0, TAU, 40, Color(0.76, 0.96, 1.0, outro_alpha * 0.40), 1.35, true)
+	canvas.draw_arc(pos, ring_radius, 0.0, TAU, 40, Color(1.00, 0.93, 0.76, outro_alpha * 0.40), 1.35, true)
 	var dot_count := 6
 	for i in range(dot_count):
 		var ang: float = elapsed_sec * 2.0 + TAU * float(i) / float(dot_count)
 		var dot_pos: Vector2 = pos + Vector2(cos(ang), sin(ang)) * ring_radius
 		var dot_alpha: float = outro_alpha * (0.32 + 0.22 * sin(elapsed_sec * 6.0 + float(i)))
 		if dot_alpha > 0.03:
-			canvas.draw_circle(dot_pos, 1.25, Color(0.92, 1.0, 0.92, dot_alpha))
+			canvas.draw_circle(dot_pos, 1.25, Color(1.00, 0.98, 0.92, dot_alpha))
 
 
 func _draw_haze_clouds(canvas: CanvasItem, phase: int) -> void:

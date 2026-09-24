@@ -6,14 +6,14 @@ func make_quantum_particle(rng: RandomNumberGenerator, start_pos: Vector2, max_r
 	var dist: float = max_radius * rng.randf_range(0.78, 1.18)
 	var color_idx: int = rng.randi_range(0, 7)
 	var palette: Array = [
-		[Color(0.55, 0.85, 1.0), Color(0.31, 0.63, 1.0)],
-		[Color(0.78, 0.50, 1.0), Color(0.71, 0.39, 1.0)],
-		[Color(1.0, 0.78, 0.92), Color(1.0, 0.55, 0.86)],
-		[Color(0.50, 1.0, 0.92), Color(0.24, 0.90, 1.0)],
+		[Color(1.00, 0.87, 0.57), Color(1.00, 0.80, 0.34)],
+		[Color(1.00, 0.53, 0.56), Color(1.00, 0.42, 0.46)],
+		[Color(1.00, 0.82, 0.78), Color(1.00, 0.62, 0.55)],
+		[Color(1.00, 0.86, 0.53), Color(1.00, 0.78, 0.28)],
 		[Color(1.0, 0.85, 0.51), Color(1.0, 0.78, 0.31)],
-		[Color(0.55, 1.0, 0.69), Color(0.39, 1.0, 0.59)],
+		[Color(0.62, 1.00, 0.82), Color(0.48, 1.00, 0.76)],
 		[Color(1.0, 0.55, 0.51), Color(1.0, 0.47, 0.39)],
-		[Color(1.0, 1.0, 1.0), Color(0.86, 0.86, 1.0)],
+		[Color(1.0, 1.0, 1.0), Color(1.00, 0.96, 0.86)],
 	]
 	var pair: Array = palette[color_idx]
 	var base_size: float = rng.randf_range(2.6, 6.8)
@@ -49,9 +49,9 @@ func make_quantum_particle(rng: RandomNumberGenerator, start_pos: Vector2, max_r
 
 func make_vortex_ring(rng: RandomNumberGenerator, start_pos: Vector2, radius: float) -> Dictionary:
 	var palette: Array = [
-		[Color(0.43, 0.75, 1.0), Color(0.84, 0.92, 1.0)],
-		[Color(0.75, 0.47, 1.0), Color(0.94, 0.86, 1.0)],
-		[Color(1.0, 0.65, 0.85), Color(1.0, 0.92, 0.96)],
+		[Color(1.00, 0.84, 0.46), Color(1.00, 0.95, 0.84)],
+		[Color(1.00, 0.50, 0.53), Color(1.00, 0.86, 0.87)],
+		[Color(1.00, 0.62, 0.55), Color(1.00, 0.98, 0.92)],
 	]
 	var idx: int = rng.randi_range(0, palette.size() - 1)
 	return {
@@ -84,10 +84,10 @@ func make_starfield_dot(rng: RandomNumberGenerator, game_width: float, game_heig
 
 func make_haze_cloud(rng: RandomNumberGenerator, game_width: float, game_height: float) -> Dictionary:
 	var palette: Array = [
-		Color(0.55, 0.75, 1.0),
-		Color(0.78, 0.62, 1.0),
-		Color(1.0, 0.72, 0.92),
-		Color(0.66, 0.92, 1.0),
+		Color(1.00, 0.87, 0.57),
+		Color(1.00, 0.60, 0.63),
+		Color(1.00, 0.62, 0.55),
+		Color(1.00, 0.90, 0.65),
 	]
 	return {
 		"pos": Vector2(rng.randf_range(80.0, game_width - 80.0), rng.randf_range(80.0, game_height - 80.0)),
@@ -110,15 +110,15 @@ func make_lightning_bolt(
 	branch_depth: int
 ) -> Dictionary:
 	var color_pool: Array = [
-		Color(0.78, 0.90, 1.0),
-		Color(0.90, 0.78, 1.0),
-		Color(1.0, 1.0, 0.94),
-		Color(0.86, 1.0, 1.0),
-		Color(1.0, 0.86, 1.0),
+		Color(1.00, 0.93, 0.78),
+		Color(1.00, 0.78, 0.79),
+		Color(1.00, 0.98, 0.94),
+		Color(1.00, 0.96, 0.86),
+		Color(1.00, 0.88, 0.86),
 		Color(1.0, 1.0, 1.0),
-		Color(0.71, 1.0, 0.90),
+		Color(1.00, 0.93, 0.70),
 		Color(1.0, 0.90, 0.78),
-		Color(0.82, 0.82, 1.0),
+		Color(1.00, 0.95, 0.82),
 	]
 	var color: Color = color_pool[rng.randi_range(0, color_pool.size() - 1)]
 	var thickness: int = rng.randi_range(1, 3) if is_main else rng.randi_range(1, 2)
@@ -177,13 +177,13 @@ func make_lightning_segments(rng: RandomNumberGenerator, start_pt: Vector2, end_
 
 func make_electric_arc(rng: RandomNumberGenerator, center: Vector2, radius: float) -> Dictionary:
 	var palette: Array = [
-		Color(0.59, 0.78, 1.0),
-		Color(0.78, 0.59, 1.0),
+		Color(1.00, 0.88, 0.61),
+		Color(1.00, 0.60, 0.63),
 		Color(1.0, 1.0, 0.78),
-		Color(0.78, 1.0, 1.0),
-		Color(0.62, 1.0, 0.86),
-		Color(1.0, 0.78, 0.90),
-		Color(0.90, 0.86, 1.0),
+		Color(1.00, 0.93, 0.78),
+		Color(1.00, 0.93, 0.70),
+		Color(1.00, 0.82, 0.78),
+		Color(1.00, 0.96, 0.86),
 	]
 	var noise: Array = []
 	for _i in range(8):
@@ -205,9 +205,9 @@ func make_electric_arc(rng: RandomNumberGenerator, center: Vector2, radius: floa
 
 func make_hologram_ring(rng: RandomNumberGenerator, center: Vector2, radius: float) -> Dictionary:
 	var base_color_pool: Array = [
-		Color(0.39, 0.78, 1.0),
-		Color(0.59, 0.39, 1.0),
-		Color(0.39, 1.0, 0.78),
+		Color(1.00, 0.83, 0.42),
+		Color(0.98, 0.50, 0.32),
+		Color(0.48, 1.00, 0.76),
 	]
 	var seg_count: int = rng.randi_range(14, 22)
 	var distortion: Array = []
@@ -219,7 +219,7 @@ func make_hologram_ring(rng: RandomNumberGenerator, center: Vector2, radius: flo
 		"radius": radius,
 		"target_radius": radius,
 		"flicker_phase": rng.randf_range(0.0, TAU),
-		"flicker_speed": rng.randf_range(8.0, 15.0),
+		"flicker_speed": rng.randf_range(2.5, 4.5),
 		"base_color": base_color_pool[rng.randi_range(0, base_color_pool.size() - 1)],
 		"thickness": rng.randf_range(1.0, 2.0),
 		"segments": seg_count,
@@ -233,9 +233,9 @@ func make_spark(rng: RandomNumberGenerator, pos: Vector2, direction: float) -> D
 	var color_pool: Array = [
 		Color(1.0, 1.0, 0.78),
 		Color(1.0, 0.78, 0.39),
-		Color(0.78, 0.86, 1.0),
+		Color(1.00, 0.93, 0.78),
 		Color(1.0, 1.0, 1.0),
-		Color(1.0, 0.78, 1.0),
+		Color(1.00, 0.82, 0.78),
 		Color(0.78, 1.0, 0.90),
 		Color(1.0, 0.94, 0.59),
 	]
@@ -256,10 +256,10 @@ func make_spark(rng: RandomNumberGenerator, pos: Vector2, direction: float) -> D
 
 func make_energy_ring(rng: RandomNumberGenerator, center: Vector2, start_radius: float) -> Dictionary:
 	var palette: Array = [
-		Color(0.59, 0.78, 1.0),
-		Color(0.78, 0.59, 1.0),
+		Color(1.00, 0.88, 0.61),
+		Color(1.00, 0.60, 0.63),
 		Color(1.0, 0.78, 0.59),
-		Color(0.59, 1.0, 0.78),
+		Color(0.65, 1.00, 0.84),
 	]
 	var lifetime: float = rng.randf_range(0.30, 0.60)
 	return {

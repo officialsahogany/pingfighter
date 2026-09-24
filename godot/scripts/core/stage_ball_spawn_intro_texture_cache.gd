@@ -108,15 +108,15 @@ static func get_ball_body_texture() -> ImageTexture:
 			var t: float = d / radius
 			var col := Color(0.0, 0.0, 0.0, 0.0)
 			if t <= 1.08:
-				col = _blend_over(col, Color(0.10, 0.30, 0.78, 0.45 * smoothstep(1.08, 0.98, t)))
+				col = _blend_over(col, Color(0.78, 0.59, 0.13, 0.45 * smoothstep(1.08, 0.98, t)))
 			if t <= 1.0:
-				col = _blend_over(col, Color(0.20, 0.50, 0.95, smoothstep(1.0, 0.94, t)))
+				col = _blend_over(col, Color(0.95, 0.74, 0.24, smoothstep(1.0, 0.94, t)))
 			if t <= 0.86:
-				col = _blend_over(col, Color(0.32, 0.65, 1.0, 0.85 * smoothstep(0.86, 0.74, t)))
+				col = _blend_over(col, Color(1.00, 0.81, 0.35, 0.85 * smoothstep(0.86, 0.74, t)))
 			if t <= 0.66:
-				col = _blend_over(col, Color(0.50, 0.82, 1.0, 0.75 * smoothstep(0.66, 0.50, t)))
+				col = _blend_over(col, Color(1.00, 0.86, 0.53, 0.75 * smoothstep(0.66, 0.50, t)))
 			if t <= 0.46:
-				col = _blend_over(col, Color(0.70, 0.93, 1.0, 0.70 * smoothstep(0.46, 0.26, t)))
+				col = _blend_over(col, Color(1.00, 0.90, 0.65, 0.70 * smoothstep(0.46, 0.26, t)))
 
 			var hl_dx: float = px - highlight_x
 			var hl_dy: float = py - highlight_y

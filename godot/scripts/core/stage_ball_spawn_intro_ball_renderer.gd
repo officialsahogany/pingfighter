@@ -35,14 +35,14 @@ func draw_landing_shockwave(
 		var ra: float = fade * (0.55 - float(i) * 0.12)
 		if ra <= 0.02:
 			continue
-		canvas.draw_arc(center, rr, 0.0, TAU, 40, Color(0.78, 0.94, 1.0, ra), 2.5 + float(i) * 0.6, true)
+		canvas.draw_arc(center, rr, 0.0, TAU, 40, Color(1.00, 0.93, 0.78, ra), 2.5 + float(i) * 0.6, true)
 
 	var bloom_diam: float = ball_render_radius * 6.0 * (0.5 + t * 0.5)
 	canvas.draw_texture_rect(
 		glow_texture,
 		Rect2(center.x - bloom_diam * 0.5, center.y - bloom_diam * 0.5, bloom_diam, bloom_diam),
 		false,
-		Color(0.85, 0.96, 1.0, fade * 0.42),
+		Color(1.00, 0.95, 0.85, fade * 0.42),
 	)
 
 
@@ -57,10 +57,10 @@ func draw_phase3_trail(
 		return
 	var ghost_colors: Array = [
 		Color(1.0, 1.0, 1.0),
-		Color(0.84, 0.90, 1.0),
-		Color(0.71, 0.78, 1.0),
-		Color(0.62, 0.71, 0.94),
-		Color(0.55, 0.63, 0.86),
+		Color(1.00, 0.95, 0.84),
+		Color(1.00, 0.90, 0.65),
+		Color(0.94, 0.84, 0.61),
+		Color(0.86, 0.77, 0.56),
 	]
 	@warning_ignore("integer_division")
 	var step: int = max(1, trail_len / 8)
@@ -104,7 +104,7 @@ func draw_ball(
 		ball_texture,
 		Rect2(pos.x - halo_diam * 0.5, pos.y - halo_diam * 0.5, halo_diam, halo_diam),
 		false,
-		Color(0.42, 0.78, 1.0, alpha * 0.22),
+		Color(1.00, 0.83, 0.45, alpha * 0.22),
 	)
 
 	var chroma_off: float = radius * 0.10 + sin(t * 3.4) * radius * 0.04
@@ -115,13 +115,13 @@ func draw_ball(
 		ball_texture,
 		Rect2(pink_pos.x - chroma_diam * 0.5, pink_pos.y - chroma_diam * 0.5, chroma_diam, chroma_diam),
 		false,
-		Color(1.0, 0.62, 0.88, alpha * 0.32),
+		Color(1.00, 0.62, 0.55, alpha * 0.32),
 	)
 	canvas.draw_texture_rect(
 		ball_texture,
 		Rect2(cyan_pos.x - chroma_diam * 0.5, cyan_pos.y - chroma_diam * 0.5, chroma_diam, chroma_diam),
 		false,
-		Color(0.40, 0.92, 1.0, alpha * 0.34),
+		Color(1.00, 0.83, 0.43, alpha * 0.34),
 	)
 
 	var ring_radius: float = radius * 1.55 + sin(t * 7.0) * radius * 0.12
@@ -132,7 +132,7 @@ func draw_ball(
 		var beat: float = 0.5 + 0.5 * sin(ang * 3.0 + t * 6.0)
 		var ring_alpha: float = alpha * (0.30 + 0.60 * pow(beat, 2.0))
 		if ring_alpha > 0.04:
-			canvas.draw_circle(rp, 1.4, Color(0.72, 0.94, 1.0, ring_alpha))
+			canvas.draw_circle(rp, 1.4, Color(1.00, 0.90, 0.65, ring_alpha))
 
 	var orbital_count: int = 5
 	for i in range(orbital_count):
@@ -145,7 +145,7 @@ func draw_ball(
 			glow_texture,
 			Rect2(op.x - od * 0.5, op.y - od * 0.5, od, od),
 			false,
-			Color(0.85, 0.96, 1.0, alpha * 0.85),
+			Color(1.00, 0.95, 0.85, alpha * 0.85),
 		)
 		canvas.draw_circle(op, 1.6, Color(1.0, 1.0, 1.0, alpha))
 
@@ -172,7 +172,7 @@ func draw_ball(
 	if star_alpha > 0.04:
 		var sl_h: float = radius * 5.5
 		var sl_v: float = radius * 3.6
-		var streak_color: Color = Color(0.92, 0.97, 1.0, star_alpha)
+		var streak_color: Color = Color(1.00, 0.98, 0.92, star_alpha)
 		canvas.draw_line(pos + Vector2(-sl_h, 0.0), pos + Vector2(sl_h, 0.0), streak_color, 1.6, true)
 		canvas.draw_line(pos + Vector2(0.0, -sl_v), pos + Vector2(0.0, sl_v), streak_color, 1.4, true)
 		var diag_color: Color = Color(1.0, 1.0, 1.0, star_alpha * 0.55)
@@ -199,4 +199,4 @@ func draw_phase_flash(
 		alpha = max(alpha, 0.11 * (1.0 - pp / 0.14))
 	if alpha <= 0.0:
 		return
-	canvas.draw_rect(Rect2(0.0, 0.0, game_width, game_height), Color(0.62, 0.88, 1.0, alpha))
+	canvas.draw_rect(Rect2(0.0, 0.0, game_width, game_height), Color(1.00, 0.89, 0.64, alpha))

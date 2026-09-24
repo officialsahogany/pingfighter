@@ -68,10 +68,10 @@ func draw_starfield(
 		return
 
 	var hue_palette: Array = [
-		Color(0.78, 0.92, 1.0),
+		Color(1.00, 0.93, 0.78),
 		Color(1.0, 0.92, 0.78),
-		Color(0.92, 0.78, 1.0),
-		Color(0.78, 1.0, 0.92),
+		Color(1.00, 0.78, 0.79),
+		Color(0.78, 1.00, 0.90),
 		Color(1.0, 1.0, 1.0),
 	]
 	for star in starfield:
@@ -122,8 +122,8 @@ func draw_god_rays(
 		var p1: Vector2 = start_pos + dir * 18.0
 		var p2: Vector2 = start_pos + dir * ray_len
 		var ra: float = clamp(intensity * 0.32 * brightness, 0.0, 1.0)
-		canvas.draw_line(p1, p2, Color(0.78, 0.90, 1.0, ra * 0.35), 4.0, true)
-		canvas.draw_line(p1, p2, Color(0.95, 0.98, 1.0, ra * 0.85), 1.4, true)
+		canvas.draw_line(p1, p2, Color(1.00, 0.93, 0.78, ra * 0.35), 4.0, true)
+		canvas.draw_line(p1, p2, Color(1.00, 0.98, 0.95, ra * 0.85), 1.4, true)
 
 
 func draw_aurora_fog(

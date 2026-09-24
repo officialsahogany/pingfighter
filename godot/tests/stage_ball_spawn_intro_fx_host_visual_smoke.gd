@@ -84,7 +84,7 @@ func _verify_host_layers_and_stage_tint() -> void:
 	_expect(bool(status.get("intro_renderer_clipped_to_playfield", false)), "ball spawn intro `_draw_spawn` must render inside the clipped playfield bridge, not on the battle scene canvas")
 	_expect(bool(status.get("particles_local_to_clip", false)), "ball spawn FX particles should simulate in the clipped playfield space")
 	_expect(bool(status.get("phase1_inflow_radius_safe", false)), "phase 1 inflow particles should spawn inside the playfield bounds")
-	_expect(status.get("stage_tint", Color.WHITE) == Color(0.55, 0.85, 1.0, 1.0), "stage tint should use Stage 5 cyan")
+	_expect(status.get("stage_tint", Color.WHITE) == Color(1.00, 0.62, 0.46, 1.0), "stage tint should use the Stage 5 홍련 vermilion (환격전 palette, 2026-09-24)")
 
 	host.sync_state({
 		"visible": true,

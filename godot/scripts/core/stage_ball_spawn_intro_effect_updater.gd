@@ -49,7 +49,7 @@ func update_electric_arc(
 
 
 func update_hologram_ring(
-	rng: RandomNumberGenerator,
+	_rng: RandomNumberGenerator,
 	h: Dictionary,
 	dt: float,
 	new_center: Vector2
@@ -57,8 +57,9 @@ func update_hologram_ring(
 	h.flicker_phase += h.flicker_speed * dt
 	h.center = new_center
 	h.radius += (h.target_radius - h.radius) * 0.1
+	# 봉인 고리는 떨지 않는다: 처음 흔들림은 곧 가라앉아 둥근 원으로 정착한다(옛 매 프레임 무작위 떨림 제거).
 	for i in range(h.distortion.size()):
-		h.distortion[i] = clamp(h.distortion[i] + rng.randf_range(-1.0, 1.0), -5.0, 5.0)
+		h.distortion[i] = float(h.distortion[i]) * 0.90
 
 
 func update_spark(sp: Dictionary, dt: float) -> void:

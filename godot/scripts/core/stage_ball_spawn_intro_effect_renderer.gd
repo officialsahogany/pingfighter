@@ -151,11 +151,10 @@ func draw_electric_arc(canvas: CanvasItem, arc: Dictionary) -> void:
 		canvas.draw_line(pts[i], pts[i + 1], core_color, max(1.0, float(thickness - 1)))
 
 
-func draw_hologram_ring(canvas: CanvasItem, rng: RandomNumberGenerator, h: Dictionary) -> void:
+# 환격전(9/24): 홀로그램 깜빡임·무작위 끊김 → 천천히 숨 쉬는 부적 봉인 고리(금·주홍·옥). 끊긴 마디는 일정한 획 간격만 남는다.
+func draw_hologram_ring(canvas: CanvasItem, _rng: RandomNumberGenerator, h: Dictionary) -> void:
 	var life_ratio: float = clamp(h.lifetime / h.max_lifetime, 0.0, 1.0)
-	var flicker: float = 0.3 + 0.7 * (0.5 + 0.5 * sin(h.flicker_phase))
-	if rng.randf() < 0.10:
-		flicker *= rng.randf_range(0.2, 1.5)
+	var flicker: float = 0.65 + 0.35 * (0.5 + 0.5 * sin(h.flicker_phase))
 	var alpha: float = clamp(0.78 * life_ratio * flicker, 0.0, 1.0)
 	if alpha <= 0.02:
 		return
@@ -163,8 +162,6 @@ func draw_hologram_ring(canvas: CanvasItem, rng: RandomNumberGenerator, h: Dicti
 	var angle_step: float = TAU / float(seg_count)
 	var distortion_arr: Array = h.distortion
 	for i in range(seg_count):
-		if rng.randf() < 0.05:
-			continue
 		var sa: float = float(i) * angle_step
 		var ea: float = float(i + 0.8) * angle_step
 		var rr: float = h.radius + float(distortion_arr[i])
@@ -229,6 +226,6 @@ func draw_core_glow(
 		glow_texture,
 		Rect2(start_pos.x - diam * 0.5, start_pos.y - diam * 0.5, diam, diam),
 		false,
-		Color(0.78, 0.85, 1.0, alpha_max),
+		Color(1.00, 0.93, 0.78, alpha_max),
 	)
 	canvas.draw_circle(start_pos, max(2.0, core_glow_radius * 0.30), Color(1.0, 1.0, 1.0, alpha_max))
