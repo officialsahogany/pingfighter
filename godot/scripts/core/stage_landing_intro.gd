@@ -4,6 +4,7 @@ const FloorArtExtension := preload("res://scripts/stages/stage1/stage1_floor_art
 const WatercolorArena := preload("res://scripts/stages/stage1/stage1_watercolor_arena.gd")
 
 const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
@@ -56,17 +57,31 @@ const STAGE_INFO := {
 	},
 }
 
+# 착지 기척 문구(2026-09-25 환격전화): 옛 영어 터미널 스캔 문구(하강 개시 · 지형 스캔 · 신호 고정 ·
+# 표적 탐색 · 적대 감지 경고)를 같은 뜻의 한국어 문구로 바꿨다. 전투 진입 때 한 번 언어를 골라
+# `_scan_lines` 에 담고, 그리기 경로에서는 번역 조회를 하지 않는다.
 const SCAN_LINES := [
-	"[ DESCENT INITIATED ]",
-	"[ TERRAIN SCAN... ]",
-	"[ LOCAL SIGNAL LOCKING... ]",
-	"[ TARGET SEARCHING... ]",
-	"[ WARNING : HOSTILE DETECTED ]",
+	"전장으로 내려갑니다..",
+	"땅의 기운을 살피는 중..",
+	"길목을 가늠하는 중..",
+	"적의 기척을 찾는 중..",
+	"요기가 느껴집니다!",
 ]
+const SCAN_LINES_TRANSLATED := {
+	"en": ["Descending to the battlefield...", "Reading the energy of the land...", "Sizing up the approach...", "Searching for the foe's presence...", "Demonic energy sensed!"],
+	"zh": ["正在降临战场…", "正在探察地气…", "正在估量来路…", "正在搜寻敌人的气息…", "感到妖气！"],
+	"ja": ["戦場へ降りていきます…", "大地の気を探っています…", "道筋を見定めています…", "敵の気配を探しています…", "妖気を感じます！"],
+	"es": ["Descendiendo al campo de batalla...", "Leyendo la energía de la tierra...", "Midiendo el camino...", "Buscando la presencia del enemigo...", "¡Se siente energía demoníaca!"],
+	"pt-BR": ["Descendo ao campo de batalha...", "Sentindo a energia da terra...", "Avaliando o caminho...", "Procurando a presença do inimigo...", "Energia demoníaca à frente!"],
+	"ru": ["Спуск на поле боя...", "Чтение силы земли...", "Оценка подступов...", "Поиск присутствия врага...", "Чувствуется демоническая сила!"],
+}
+const SCAN_TEXT_COLOR := Color(0.98, 0.86, 0.58, 1.0)
+const SCAN_WARNING_COLOR := Color(1.0, 0.52, 0.38, 1.0)
 
 var active := false
 var elapsed_sec := 0.0
 var current_stage := 1
+var _scan_lines: Array = SCAN_LINES
 var background_texture: Texture2D = null
 var cached_game_rect_view_size := Vector2(-1.0, -1.0)
 var cached_game_rect := Rect2()
@@ -107,6 +122,7 @@ func begin(owner: Object, registry: Object) -> bool:
 	cached_game_rect_view_size = Vector2(-1.0, -1.0)
 	cached_game_rect = Rect2()
 	background_texture = _load_stage_background(current_stage)
+	_scan_lines = resolve_scan_lines(LanguageSettings.get_language())
 	active = true
 	_play_landing_audio(registry)
 	_sync_serve_input(registry)
@@ -266,7 +282,8 @@ func _draw_fallback_playfield(canvas: CanvasItem) -> void:
 func _draw_arena_border(canvas: CanvasItem, rect: Rect2, arena_scale: float) -> void:
 	var alpha: float = clamp(0.45 + arena_scale * 0.55, 0.0, 1.0)
 	var outer := Color(0.95, 0.76, 0.26, alpha)
-	var inner := Color(0.14, 0.87, 0.92, alpha * 0.72)
+	# 바깥 가는 테: 옛 청록 네온 선 → 금 테를 받치는 먹빛 테.
+	var inner := Color(0.10, 0.07, 0.05, alpha * 0.60)
 	var red := Color(0.88, 0.18, 0.16, alpha * 0.78)
 	canvas.draw_rect(rect, outer, false, max(1.0, 5.0 * arena_scale))
 	canvas.draw_rect(rect.grow(-6.0 * arena_scale), red, false, max(1.0, 2.0 * arena_scale))
@@ -287,8 +304,9 @@ func _draw_encounter_reveal_overlay(canvas: CanvasItem, game_rect: Rect2, progre
 		var row_y: float = game_rect.position.y + float(band_idx) * band_h
 		var row_h: float = max(2.0, band_h * (0.86 + 0.08 * sin(float(band_idx) * 1.9)))
 		var band_alpha: float = (0.74 - 0.42 * eased) * (1.0 - row_open * 0.35)
-		var band_color := Color(0.005, 0.018, 0.035, clamp(band_alpha, 0.0, 0.74))
-		var edge_color := Color(0.0, 0.88, 1.0, clamp(0.22 * (1.0 - row_open), 0.0, 0.22))
+		# 2026-09-25 환격전화: 청록 스캔(VR 하강) 색 → 먹 장막과 금빛 가장자리.
+		var band_color := Color(0.02, 0.015, 0.012, clamp(band_alpha, 0.0, 0.74))
+		var edge_color := Color(1.0, 0.80, 0.45, clamp(0.22 * (1.0 - row_open), 0.0, 0.22))
 		var side_w: float = cover_w * 0.5
 		var left_rect := Rect2(game_rect.position.x, row_y, side_w, row_h)
 		var right_rect := Rect2(game_rect.end.x - side_w, row_y, side_w, row_h)
@@ -301,7 +319,7 @@ func _draw_encounter_reveal_overlay(canvas: CanvasItem, game_rect: Rect2, progre
 	if pulse_alpha > 0.01:
 		var center := game_rect.get_center()
 		var radius: float = max(game_rect.size.x, game_rect.size.y) * (0.10 + eased * 0.62)
-		canvas.draw_arc(center, radius, 0.0, TAU, 128, Color(0.0, 0.95, 1.0, pulse_alpha), 3.0)
+		canvas.draw_arc(center, radius, 0.0, TAU, 128, Color(1.0, 0.80, 0.42, pulse_alpha), 3.0)
 		canvas.draw_arc(center, radius * 0.72, 0.0, TAU, 96, Color(1.0, 0.88, 0.34, pulse_alpha * 0.55), 2.0)
 		for ray_idx in range(14):
 			var ray_y: float = game_rect.position.y + fposmod(float(ray_idx) * 73.0 + progress * 180.0, game_rect.size.y)
@@ -310,19 +328,19 @@ func _draw_encounter_reveal_overlay(canvas: CanvasItem, game_rect: Rect2, progre
 			canvas.draw_line(
 				Vector2(game_rect.position.x, ray_y),
 				Vector2(center.x - 60.0 * pull, center.y + (ray_y - center.y) * 0.18),
-				Color(0.0, 0.85, 1.0, line_alpha),
+				Color(1.0, 0.86, 0.60, line_alpha * 0.8),
 				1.0
 			)
 			canvas.draw_line(
 				Vector2(game_rect.end.x, ray_y),
 				Vector2(center.x + 60.0 * pull, center.y + (ray_y - center.y) * 0.18),
-				Color(0.0, 0.85, 1.0, line_alpha),
+				Color(1.0, 0.86, 0.60, line_alpha * 0.8),
 				1.0
 			)
 
 	if progress < 0.18:
 		var flash_alpha: float = 0.20 * (1.0 - progress / 0.18)
-		canvas.draw_rect(game_rect, Color(0.72, 0.92, 1.0, flash_alpha))
+		canvas.draw_rect(game_rect, Color(1.0, 0.94, 0.80, flash_alpha))
 
 
 func _draw_stage_text(canvas: CanvasItem, view_size: Vector2, t: float) -> void:
@@ -342,21 +360,33 @@ func _draw_stage_text(canvas: CanvasItem, view_size: Vector2, t: float) -> void:
 		_draw_text_center(canvas, subtitle, Vector2(view_size.x * 0.5, view_size.y * 0.5 - 12.0), 22, color)
 
 
+# 언어에 맞는 착지 기척 문구. 모르는 언어·줄 수가 어긋난 표는 한국어 원문으로 떨어진다.
+static func resolve_scan_lines(language: String) -> Array:
+	var lines: Variant = SCAN_LINES_TRANSLATED.get(language, null)
+	if lines is Array and (lines as Array).size() == SCAN_LINES.size():
+		return lines
+	return SCAN_LINES
+
+
 func _draw_scan_overlay(canvas: CanvasItem, view_size: Vector2, t: float) -> void:
-	if t <= 0.1:
+	if t <= 0.1 or _scan_lines.is_empty():
 		return
-	var scan_idx: int = min(int((t - 0.1) / 0.18), SCAN_LINES.size() - 1)
+	var scan_idx: int = min(int((t - 0.1) / 0.18), _scan_lines.size() - 1)
 	if scan_idx < 0:
 		return
-	var frame_idx: int = int(floor(elapsed_sec * 60.0))
-	if frame_idx % 5 >= 3:
-		return
-	var alpha: float = min(1.0, (t - 0.1) * 5.0) * 0.78
+	# 옛 터미널 깜빡임(5프레임 중 2프레임 꺼짐) 대신 줄마다 부드럽게 떠오른다. 마지막 줄(요기)은 붉은 먹빛.
+	var line_rise: float = clampf(((t - 0.1) - float(scan_idx) * 0.18) / 0.08, 0.0, 1.0)
+	var alpha: float = min(1.0, (t - 0.1) * 5.0) * 0.86 * (0.35 + 0.65 * line_rise)
+	var ink: Color = SCAN_WARNING_COLOR if scan_idx == _scan_lines.size() - 1 else SCAN_TEXT_COLOR
+	ink.a = alpha
 	var font: Font = ThemeDB.fallback_font
 	if font != null:
-		canvas.draw_string(font, Vector2(14.0, view_size.y - 30.0), SCAN_LINES[scan_idx], HORIZONTAL_ALIGNMENT_LEFT, -1.0, 13, Color(0.0, 1.0, 0.70, alpha))
+		var baseline := Vector2(16.0, view_size.y - 30.0)
+		var line_text := str(_scan_lines[scan_idx])
+		canvas.draw_string(font, baseline + Vector2(1.5, 1.5), line_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 15, Color(0.0, 0.0, 0.0, alpha * 0.55))
+		canvas.draw_string(font, baseline, line_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 15, ink)
 	var bar_w: float = 120.0 * min(1.0, t * 1.2)
-	canvas.draw_rect(Rect2(14.0, view_size.y - 14.0, bar_w, 2.0), Color(0.0, 1.0, 0.70, alpha))
+	canvas.draw_rect(Rect2(16.0, view_size.y - 14.0, bar_w, 2.0), Color(0.90, 0.62, 0.24, alpha * 0.8))
 
 
 func _draw_fade_in(canvas: CanvasItem, view_size: Vector2, time_sec: float) -> void:
@@ -392,15 +422,16 @@ func _arena_scale(t: float) -> float:
 
 
 func _draw_fallback_space(canvas: CanvasItem, target: Rect2, alpha: float) -> void:
-	canvas.draw_rect(target, Color(0.015, 0.018, 0.04, alpha))
+	# 2026-09-25 환격전화: 옛 우주(남색 바탕·파란 별·청록 호) → 먹빛 밤하늘·불티·옅은 금빛 달무리.
+	canvas.draw_rect(target, Color(0.03, 0.026, 0.032, alpha))
 	for idx in range(72):
 		var x: float = target.position.x + fposmod(float(idx * 71 + current_stage * 29), max(1.0, target.size.x))
 		var y: float = target.position.y + fposmod(float(idx * 43 + current_stage * 17), max(1.0, target.size.y))
 		var twinkle: float = 0.45 + 0.35 * sin(elapsed_sec * 3.0 + float(idx) * 0.61)
-		canvas.draw_circle(Vector2(x, y), 1.0 + float(idx % 3) * 0.35, Color(0.55, 0.76, 1.0, alpha * twinkle))
+		canvas.draw_circle(Vector2(x, y), 1.0 + float(idx % 3) * 0.35, Color(1.0, 0.78, 0.45, alpha * twinkle * 0.8))
 	var center := target.get_center()
-	canvas.draw_circle(center, min(target.size.x, target.size.y) * 0.28, Color(0.09, 0.12, 0.22, alpha * 0.45))
-	canvas.draw_arc(center, min(target.size.x, target.size.y) * 0.31, -0.25, PI + 0.22, 96, Color(0.1, 0.8, 0.9, alpha * 0.42), 2.0)
+	canvas.draw_circle(center, min(target.size.x, target.size.y) * 0.28, Color(0.10, 0.07, 0.06, alpha * 0.45))
+	canvas.draw_arc(center, min(target.size.x, target.size.y) * 0.31, -0.25, PI + 0.22, 96, Color(0.95, 0.72, 0.32, alpha * 0.30), 2.0)
 
 
 func _draw_texture_cover(canvas: CanvasItem, texture: Texture2D, target: Rect2, modulate: Color) -> void:
