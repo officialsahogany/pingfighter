@@ -6711,11 +6711,18 @@ This section is intentionally long; use search to find the nearest owner.
     player-ball collision with hit+neighbor evaporation, radial reflection, and
     round/stage cleanup state.
   - `stage6_tetriser_playfield_renderer.gd` — draws cube / tetrominoes / guard
-    bars / wall cells / debris / laser beam / EMP rings / Crystal Shield blocks
-    (procedural; no art yet).
+    bars / wall cells / debris / laser beam / EMP rings / Crystal Shield blocks.
+    Since 2026-09-25 (돌무지 장군) the cube, tetrominoes, guard bars, wall cells,
+    debris and EMP ring draw baked stone fragments; the laser and Crystal Shield
+    keep their fx hosts.
+  - `stage6_tetriser_stone_texture_cache.gd` — static fixed-seed bake of the
+    eleven stone fragments (cells, slab, wall, cube face, crack light, glow,
+    dust puff, ring), one per step of the playfield renderer prewarm chain;
+    draw paths only peek.
   - `stage6_tetriser_boss_actor_renderer.gd` — real AutoSprite boss sprite
     (7 sheets idle/walk/attack/dash/victory/defeat/stun under
-    `assets/sprites/bosses/stage6_tetriser/`, 3-col 8-frame 256px grid),
+    `assets/sprites/bosses/stage6_dolmuji/` (돌무지 장군, 2026-09-25), 4x2
+    8-frame 384px cells drawn 1.5x around the 256 body box),
     priority state machine (defeat>victory>stun>dash>attack>walk>idle),
     preserves `super_scale` growth + aura.
   - `stage6_tetriser_actor_renderer.gd` — orchestrates playfield + shared Stage1

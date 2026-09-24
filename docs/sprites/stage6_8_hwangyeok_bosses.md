@@ -34,8 +34,27 @@ module keys and file names of the stage scripts stay as compatibility identifier
   (`PREBATTLE_VIDEO_ENABLED := false`) until a 묵선 video exists; its lifecycle seal turns it back on with
   `debug_video_enabled_override`.
 
+## Names (5a5e7a39e)
+
+Display names 돌무지 장군 / 묵선 / 우두옥졸 appear in the tower registry, scoreboard, serve banner, boss
+skill panels and defeat settlement, with rows in all seven locales. The old-name rows stay so tower records
+saved with the old names still translate. Floor 6 skills became 낙석, 돌방패, 돌담 and 천하대장군; floors 7
+and 8 already had fitting names.
+
+## Floor 6 stone visuals
+
+`stage6_tetriser_stone_texture_cache.gd` bakes eleven fixed-seed fragments, one per step of the playfield
+renderer prewarm chain: four stone cell variants, a guard slab, wall fieldstone, a cube face, crack light,
+a soft glow, a dust puff and a ring. Draw paths only peek. The playfield renderer draws falling stones,
+guard slabs, stone walls, dust debris and a light ring from them and tints each piece with a faint stone hue
+taken from its old piece colour, so shapes stay distinguishable without neon. Giant stones glow with ember
+light instead of an orange border. The central cube is a glowing stone: textured four-point faces lit from
+the front top-left, crack light on the camera-facing faces, a warmer tint as the ball passes through, and a
+soft gold zone ring in place of the blue line. The laser and Crystal Shield keep their fx hosts.
+Seal: `stage6_dolmuji_stone_render_smoke` (headless legs plus a windowed pixel leg with a neon control patch).
+
 ## Still to redesign
 
-Display names and boss skill names, boss skill cards, floor 6/8 pillar and floor 8 centre-field art,
-the floor 6 tetromino/cube and floor 7 shuriken/clone procedural visuals, and the legacy result-screen
+Boss skill cards (floors 6, 7 and 8), floor 6/8 pillar and floor 8 centre-field art, the floor 6 Crystal
+Shield crystals, the floor 7 shuriken/clone procedural visuals, and the legacy result-screen
 victory/defeat sheets.

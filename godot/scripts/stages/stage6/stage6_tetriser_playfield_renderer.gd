@@ -5,6 +5,7 @@ const Geometry := preload("res://scripts/stages/stage6/stage6_tetriser_geometry.
 const CommonStarpointVisualHost := preload("res://scripts/effects/common_starpoint_visual_host.gd")
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 const FxTextureCache := preload("res://scripts/stages/stage6/stage6_tetriser_fx_texture_cache.gd")
+const StoneTextureCache := preload("res://scripts/stages/stage6/stage6_tetriser_stone_texture_cache.gd")
 const BeamFxHost := preload("res://scripts/stages/stage6/stage6_tetriser_beam_fx_host.gd")
 const CrystalFxHost := preload("res://scripts/stages/stage6/stage6_tetriser_crystal_fx_host.gd")
 
@@ -29,23 +30,32 @@ const CrystalFxHost := preload("res://scripts/stages/stage6/stage6_tetriser_crys
 #      손실이 아니라 게임플레이 가독성 손실이다(실드는 충돌체이고 레이저
 #      충전은 공정성 신호다).
 
-const ASSEMBLING_ALPHA := 0.5
-const BORDER_COLOR := Color(1.0, 1.0, 1.0, 0.22)
-const BORDER_COLOR_ASSEMBLING := Color(1.0, 1.0, 1.0, 0.12)
-const INNER_HIGHLIGHT := Color(1.0, 1.0, 1.0, 0.14)
-const SUPER_BORDER_COLOR := Color(1.0, 0.45, 0.18, 0.95)
+# 돌무지 장군(2026-09-25 환격전화): 테트리스 색 평면 칸·흰 테두리와 네온 큐브를 손그림 돌 조각
+# (StoneTextureCache)으로 바꿨다. 조각 색(모양별 식별색)은 돌 빛깔로 옅게만 옮겨 모양 구분은 남긴다.
+const ASSEMBLING_ALPHA := 0.45
+const STONE_BASE := Color(0.78, 0.73, 0.66, 1.0)
+const STONE_TINT_AMOUNT := 0.15
+const GUARD_TINT_AMOUNT := 0.22
+const SUPER_EMBER := Color(1.0, 0.62, 0.28, 0.72)
+const SUPER_EMBER_PAD_RATIO := 0.8
+const DEBRIS_DUST := Color(0.86, 0.80, 0.70, 1.0)
 const CRYSTAL_SHIELD_ORBIT_RADIUS_FALLBACK := 165.0
 const CUBE_VISUAL_REFERENCE_MIN := 750.0
 const CUBE_VISUAL_SIZE_RATIO := 0.09
 const CUBE_VISUAL_SCALE := 0.00972
 const CUBE_CAMERA_DISTANCE := 3.2
 const CUBE_FOV := 360.0
-const CUBE_LIGHT_DIR := Vector3(0.4, -0.7, 0.6)
-const CUBE_FACE_BLUE := Color(100.0 / 255.0, 170.0 / 255.0, 255.0 / 255.0, 1.0)
-const CUBE_FACE_RED := Color(1.0, 80.0 / 255.0, 80.0 / 255.0, 1.0)
-const CUBE_FACE_PURPLE := Color(200.0 / 255.0, 80.0 / 255.0, 1.0, 1.0)
-const CUBE_EDGE_GLOW := Color(120.0 / 255.0, 200.0 / 255.0, 1.0, 1.0)
-const CUBE_EDGE_MAIN := Color(220.0 / 255.0, 240.0 / 255.0, 1.0, 1.0)
+# 빛돌은 왼쪽 위 앞(카메라 쪽 -z)에서 빛을 받는다. 옛 네온 큐브는 뒤에서 빛을 받아 앞면이 늘 어두웠다.
+const CUBE_LIGHT_DIR := Vector3(-0.35, -0.6, -0.7)
+const CUBE_STONE := Color(0.66, 0.60, 0.52, 1.0)
+const CUBE_STONE_HEAT := Color(1.0, 0.56, 0.36, 1.0)
+const CUBE_STONE_SPENT := Color(0.42, 0.38, 0.36, 1.0)
+const CUBE_RUNE_LIGHT := Color(1.0, 0.80, 0.42, 1.0)
+const CUBE_CORE_LIGHT := Color(1.0, 0.82, 0.48, 1.0)
+const CUBE_ZONE_RING := Color(0.96, 0.84, 0.58, 1.0)
+const EMP_LIGHT := Color(1.0, 0.86, 0.58, 1.0)
+# 링 조각의 테는 반지름 0.80(조각 반폭 기준)에 있다. 옛 선 고리 반지름과 같은 자리에 오도록 키운다.
+const RING_TEXTURE_RADIUS := 0.80
 
 const BEAM_FX_HOST_NAME := "Stage6TetriserBeamFxHost"
 const CRYSTAL_FX_HOST_NAME := "Stage6TetriserCrystalFxHost"
@@ -55,6 +65,9 @@ const DEFAULT_GAME_SIZE := Geometry.DEFAULT_SIZE
 
 var _prewarm_step_index: int = 0
 var _prewarmed: bool = false
+# 빛돌 면 쿼드 UV·색. 면마다 새 배열을 만들지 않고 이 둘을 채워 쓴다.
+var _cube_face_uvs := PackedVector2Array([Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(1.0, 1.0), Vector2(0.0, 1.0)])
+var _cube_face_colors := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE])
 var _beam_fx_host: Node = null
 var _beam_fx_host_add_pending: bool = false
 var _crystal_fx_host: Node = null
@@ -77,8 +90,11 @@ func prewarm_assets_step() -> bool:
 			if not FxTextureCache.prewarm_step():
 				return false
 		1:
-			BeamFxHost.prewarm_assets()
+			if not StoneTextureCache.prewarm_step():
+				return false
 		2:
+			BeamFxHost.prewarm_assets()
+		3:
 			CrystalFxHost.prewarm_assets()
 		_:
 			_prewarmed = true
@@ -254,7 +270,16 @@ func _draw_emp(canvas: CanvasItem, emp: Dictionary, shake_offset: Vector2) -> vo
 	if alpha <= 0.0:
 		return
 	var center: Vector2 = _as_vector2(emp.get("center", Vector2.ZERO)) + shake_offset
-	canvas.draw_arc(center, 20.0 + progress * 160.0, 0.0, TAU, 48, Color(0.4, 0.7, 1.0, alpha), 3.0, true)
+	var radius: float = 20.0 + progress * 160.0
+	var light := EMP_LIGHT
+	light.a = alpha
+	# 빛돌이 터뜨리는 빛 고리: 옛 파란 선 고리와 같은 반지름을 부드러운 테 조각으로 그린다.
+	var ring: Texture2D = StoneTextureCache.peek_texture("ring")
+	if ring == null:
+		canvas.draw_arc(center, radius, 0.0, TAU, 48, light, 3.0, true)
+		return
+	var extent := Vector2.ONE * (radius / RING_TEXTURE_RADIUS) * 2.0
+	canvas.draw_texture_rect(ring, Rect2(center - extent * 0.5, extent), false, light)
 
 
 func _draw_tetromino(canvas: CanvasItem, tetro: Dictionary, cell_size: float, shake_offset: Vector2) -> void:
@@ -266,20 +291,29 @@ func _draw_tetromino(canvas: CanvasItem, tetro: Dictionary, cell_size: float, sh
 	var visible: int = mini(int(tetro.get("visible_cells", cells.size())), cells.size())
 	var assembling: bool = String(tetro.get("state", "")) == "assembling"
 	var is_super: bool = bool(tetro.get("super", false))
-	var fill: Color = tetro.get("color", Color(0.6, 0.7, 1.0))
+	var tint: Color = _stone_tint(tetro.get("color", STONE_BASE), STONE_TINT_AMOUNT)
 	if assembling:
-		fill.a = ASSEMBLING_ALPHA
-	var border: Color = BORDER_COLOR_ASSEMBLING if assembling else BORDER_COLOR
-	if is_super and not assembling:
-		border = SUPER_BORDER_COLOR
-	var border_width: float = 3.0 if is_super else 2.0
+		tint.a = ASSEMBLING_ALPHA
+	var shape: String = String(tetro.get("shape", "T"))
+	var shape_seed: int = shape.unicode_at(0) if not shape.is_empty() else 84
 	var cell_vec := Vector2(cs, cs)
+	if is_super and not assembling:
+		# 거대 낙석: 옛 주황 테두리 대신 돌 뒤로 번지는 불씨 빛.
+		var glow: Texture2D = StoneTextureCache.peek_texture("glow")
+		if glow != null:
+			var pad := cell_vec * SUPER_EMBER_PAD_RATIO
+			for idx in range(visible):
+				var glow_rect := Rect2(origin + _as_vector2(cells[idx]) * cs - pad, cell_vec + pad * 2.0)
+				canvas.draw_texture_rect(glow, glow_rect, false, SUPER_EMBER)
 	for idx in range(visible):
-		var rect := Rect2(origin + _as_vector2(cells[idx]) * cs, cell_vec)
-		canvas.draw_rect(rect, fill)
-		if not assembling:
-			canvas.draw_rect(Rect2(rect.position + Vector2(2.0, 2.0), rect.size - Vector2(4.0, 4.0)), INNER_HIGHLIGHT)
-		canvas.draw_rect(rect, border, false, border_width)
+		var cell: Vector2 = _as_vector2(cells[idx])
+		var rect := Rect2(origin + cell * cs, cell_vec)
+		# 돌 모양은 칸 좌표로 고른다: 떨어지는 동안 바뀌지 않고, 표현 난수를 쓰지 않는다.
+		var stone: Texture2D = StoneTextureCache.peek_cell(shape_seed * 7 + int(cell.x) * 3 + int(cell.y) * 5)
+		if stone != null:
+			canvas.draw_texture_rect(stone, rect, false, tint)
+		else:
+			canvas.draw_rect(rect, tint)
 
 
 func _draw_guard_block(canvas: CanvasItem, block: Dictionary, cell_size: float, shake_offset: Vector2) -> void:
@@ -289,38 +323,56 @@ func _draw_guard_block(canvas: CanvasItem, block: Dictionary, cell_size: float, 
 	var origin: Vector2 = _as_vector2(block.get("origin", Vector2.ZERO)) + shake_offset
 	var state: String = String(block.get("state", ""))
 	var visible: int = mini(int(block.get("visible_cells", cells.size())), cells.size())
-	var translucent: bool = state == "assembling" or state == "sliding"
-	var fill: Color = block.get("color", Color(0.58, 0.66, 0.78))
-	if translucent:
-		fill.a = 0.6
+	var tint: Color = _stone_tint(block.get("color", STONE_BASE), GUARD_TINT_AMOUNT)
+	if state == "assembling" or state == "sliding":
+		tint.a = 0.6
+	var slab: Texture2D = StoneTextureCache.peek_texture("slab")
 	var cell_vec := Vector2(cell_size, cell_size)
 	for idx in range(visible):
 		var rect := Rect2(origin + _as_vector2(cells[idx]) * cell_size, cell_vec)
-		canvas.draw_rect(rect, fill)
-		if state == "active":
-			canvas.draw_rect(Rect2(rect.position + Vector2(2.0, 2.0), rect.size - Vector2(4.0, 4.0)), INNER_HIGHLIGHT)
-		canvas.draw_rect(rect, BORDER_COLOR, false, 2.0)
+		if slab != null:
+			canvas.draw_texture_rect(slab, rect, false, tint)
+		else:
+			canvas.draw_rect(rect, tint)
 
 
 func _draw_cube(canvas: CanvasItem, cube: Dictionary, shake_offset: Vector2) -> void:
 	var center: Vector2 = _as_vector2(cube.get("center", Vector2.ZERO)) + shake_offset
 	var radius: float = float(cube.get("radius", 90.0))
 	var rebuild: bool = bool(cube.get("rebuild", false))
-	var ring_alpha: float = 0.25 if rebuild else 0.5
-	canvas.draw_arc(center, radius, 0.0, TAU, 48, Color(0.5, 0.7, 0.95, ring_alpha), 2.0, true)
-
 	var spin: float = float(cube.get("spin", 0.0))
 	var hit_progress: float = clampf(float(cube.get("hit_progress", 0.0)), 0.0, 1.0)
 	var melt_progress: float = clampf(float(cube.get("melt_progress", 0.0)), 0.0, 1.0)
-	var glow_radius: float = radius * (0.42 - 0.12 * melt_progress)
-	canvas.draw_circle(center, glow_radius * 1.55, Color(0.35, 0.75, 1.0, 0.16 * (1.0 - melt_progress * 0.7)))
-	canvas.draw_circle(center, glow_radius, Color(0.72, 0.90, 1.0, 0.16 * (1.0 - melt_progress * 0.7)))
-	for face in _build_cube_projected_faces(center, radius, spin, hit_progress, melt_progress):
-		var points: PackedVector2Array = face.get("points", PackedVector2Array())
-		if Geometry2D.triangulate_polygon(points).is_empty():
+	# 빛돌 경계: 공이 지나가는 반지름 표시는 그대로 두고, 파란 선 대신 부드러운 금빛 테로.
+	var ring: Texture2D = StoneTextureCache.peek_texture("ring")
+	if ring != null:
+		var zone := CUBE_ZONE_RING
+		zone.a = 0.22 if rebuild else 0.42
+		var zone_extent := Vector2.ONE * (radius / RING_TEXTURE_RADIUS) * 2.0
+		canvas.draw_texture_rect(ring, Rect2(center - zone_extent * 0.5, zone_extent), false, zone)
+	var glow: Texture2D = StoneTextureCache.peek_texture("glow")
+	if glow != null:
+		var core := CUBE_CORE_LIGHT
+		core.a = 0.34 * (1.0 - melt_progress * 0.7)
+		var glow_extent := Vector2.ONE * radius * (0.42 - 0.12 * melt_progress) * 3.4
+		canvas.draw_texture_rect(glow, Rect2(center - glow_extent * 0.5, glow_extent), false, core)
+	# 면은 돌 조각을 입힌 4점 쿼드(draw_primitive: 호출마다 삼각분할하지 않는다), 그 위에 금 사이로
+	# 새는 속빛을 한 번 더 얹는다. 모서리 네온 선은 없앴다(면 가장자리 명암이 경계를 만든다).
+	var face: Texture2D = StoneTextureCache.peek_texture("face")
+	var rune: Texture2D = StoneTextureCache.peek_texture("rune")
+	var rune_alpha: float = clampf((0.55 + 0.45 * hit_progress) * (1.0 - melt_progress), 0.0, 1.0)
+	for face_data in _build_cube_projected_faces(center, radius, spin, hit_progress, melt_progress):
+		var points: PackedVector2Array = face_data.get("points", PackedVector2Array())
+		if points.size() != 4:
 			continue
-		canvas.draw_colored_polygon(points, face.get("color", Color(0.5, 0.7, 1.0, 0.8)))
-	_draw_cube_edges(canvas, center, radius, spin, melt_progress)
+		_cube_face_colors.fill(face_data.get("color", CUBE_STONE))
+		canvas.draw_primitive(points, _cube_face_colors, _cube_face_uvs, face)
+		var facing: float = float(face_data.get("facing", 0.0))
+		if rune != null and rune_alpha * facing > 0.01:
+			var light := CUBE_RUNE_LIGHT
+			light.a = rune_alpha * facing
+			_cube_face_colors.fill(light)
+			canvas.draw_primitive(points, _cube_face_colors, _cube_face_uvs, rune)
 
 	if bool(cube.get("solve_pending", false)):
 		var prog: float = float(cube.get("solve_progress", 0.0))
@@ -357,41 +409,21 @@ func _build_cube_projected_faces(center: Vector2, radius: float, spin: float, hi
 			"points": points,
 			"depth": depth,
 			"color": _cube_face_color(normal, hit_progress, melt_progress),
+			# 카메라 쪽(-z)을 볼수록 1. 속빛은 앞면에만 얹는다.
+			"facing": clampf(-normal.z, 0.0, 1.0),
 		})
 		face_index += 1
 	faces.sort_custom(Callable(self, "_sort_cube_faces_far_first"))
 	return faces
 
 
-func _draw_cube_edges(canvas: CanvasItem, center: Vector2, radius: float, spin: float, melt_progress: float) -> void:
-	var ang_y: float = spin * 0.55
-	var ang_x: float = spin * 0.35
-	var visual_size: float = _cube_visual_size(melt_progress)
-	var projected: Array = []
-	for vertex in _cube_vertices():
-		projected.append(_project_cube_vertex(_rotate_cube_vector(vertex, ang_x, ang_y), center, visual_size))
-	var fade: float = 1.0 - melt_progress * 0.85
-	if fade <= 0.02:
-		return
-	var glow := CUBE_EDGE_GLOW
-	glow.a = 0.44 * fade
-	var main := CUBE_EDGE_MAIN
-	main.a = 0.74 * fade
-	var glow_width: float = 4.0 if radius >= 60.0 else 2.0
-	var main_width: float = 2.0 if radius >= 60.0 else 1.0
-	for edge in _cube_edges():
-		var a: Vector2 = projected[int(edge[0])]
-		var b: Vector2 = projected[int(edge[1])]
-		canvas.draw_line(a, b, glow, glow_width, true)
-		canvas.draw_line(a, b, main, main_width, true)
-
-
 func _cube_face_color(normal: Vector3, hit_progress: float, melt_progress: float) -> Color:
-	var base: Color = CUBE_FACE_BLUE.lerp(CUBE_FACE_RED, clampf(hit_progress, 0.0, 1.0))
-	base = base.lerp(CUBE_FACE_PURPLE, clampf(melt_progress, 0.0, 1.0))
+	# 공이 지나갈수록 달아오르고(옛 파랑→빨강 신호), 녹을수록 식어 어두워진다(옛 보라).
+	var base: Color = CUBE_STONE.lerp(CUBE_STONE_HEAT, clampf(hit_progress, 0.0, 1.0) * 0.55)
+	base = base.lerp(CUBE_STONE_SPENT, clampf(melt_progress, 0.0, 1.0))
 	var light: float = maxf(0.0, normal.dot(CUBE_LIGHT_DIR.normalized()))
-	var shade: float = 0.35 + 0.65 * light
-	return Color(base.r * shade, base.g * shade, base.b * shade, clampf(1.0 - melt_progress * 0.85, 0.0, 1.0))
+	var shade: float = 0.45 + 0.55 * light
+	return Color(minf(1.0, base.r * shade), minf(1.0, base.g * shade), minf(1.0, base.b * shade), clampf(1.0 - melt_progress * 0.85, 0.0, 1.0))
 
 
 func _cube_visual_size(melt_progress: float) -> float:
@@ -451,40 +483,49 @@ func _cube_normals() -> Array:
 	]
 
 
-func _cube_edges() -> Array:
-	return [
-		[0, 1], [1, 2], [2, 3], [3, 0],
-		[4, 5], [5, 6], [6, 7], [7, 4],
-		[0, 4], [1, 5], [2, 6], [3, 7],
-	]
-
-
 func _draw_wall_cell(canvas: CanvasItem, wall_cell: Dictionary, cell_vec: Vector2, shake_offset: Vector2) -> void:
 	var rect := Rect2(_as_vector2(wall_cell.get("origin", Vector2.ZERO)) + shake_offset, cell_vec)
-	var fill: Color = wall_cell.get("color", Color(0.6, 0.7, 1.0))
-	fill.a *= clampf(float(wall_cell.get("alpha", 1.0)), 0.0, 1.0)
-	if fill.a <= 0.0:
+	var tint: Color = _stone_tint(wall_cell.get("color", STONE_BASE), STONE_TINT_AMOUNT)
+	tint.a *= clampf(float(wall_cell.get("alpha", 1.0)), 0.0, 1.0)
+	if tint.a <= 0.0:
 		return
-	canvas.draw_rect(rect, fill)
-	var highlight := INNER_HIGHLIGHT
-	highlight.a *= fill.a
-	var border := BORDER_COLOR
-	border.a *= fill.a
-	canvas.draw_rect(Rect2(rect.position + Vector2(2.0, 2.0), rect.size - Vector2(4.0, 4.0)), highlight)
-	canvas.draw_rect(rect, border, false, 2.0)
+	var wall: Texture2D = StoneTextureCache.peek_texture("wall")
+	if wall != null:
+		canvas.draw_texture_rect(wall, rect, false, tint)
+	else:
+		canvas.draw_rect(rect, tint)
 
 
 func _draw_debris(canvas: CanvasItem, debris: Dictionary, shake_offset: Vector2) -> void:
 	var progress: float = clampf(float(debris.get("progress", 0.0)), 0.0, 1.0)
-	var color: Color = debris.get("color", Color(1.0, 1.0, 1.0))
-	color.a = (1.0 - progress) * 0.7
-	if color.a <= 0.0:
+	var fade: float = 1.0 - progress
+	if fade <= 0.0:
 		return
-	var grow: float = progress * 6.0
-	var grow_vec := Vector2(grow, grow)
+	# 깨진 돌: 흙먼지가 번지고, 잔돌 한 조각이 작아지며 떨어진다.
+	var dust := DEBRIS_DUST
+	dust.a = fade * 0.55
+	var chip_tint: Color = _stone_tint(debris.get("color", STONE_BASE), STONE_TINT_AMOUNT)
+	chip_tint.a = clampf(fade * 1.6 - 0.6, 0.0, 1.0)
+	var puff: Texture2D = StoneTextureCache.peek_texture("puff")
+	var chip: Texture2D = StoneTextureCache.peek_cell(2)
 	for r in debris.get("rects", []):
 		var rect: Rect2 = r
-		canvas.draw_rect(Rect2(rect.position - grow_vec + shake_offset, rect.size + grow_vec * 2.0), color)
+		var center: Vector2 = rect.get_center() + shake_offset
+		if puff == null:
+			canvas.draw_rect(Rect2(rect.position + shake_offset, rect.size), dust)
+			continue
+		var puff_size: Vector2 = rect.size * (1.0 + progress * 1.2)
+		canvas.draw_texture_rect(puff, Rect2(center - puff_size * 0.5, puff_size), false, dust)
+		if chip != null and chip_tint.a > 0.0:
+			var chip_size: Vector2 = rect.size * (0.55 - 0.25 * progress)
+			var drop := Vector2(0.0, progress * rect.size.y * 0.6)
+			canvas.draw_texture_rect(chip, Rect2(center - chip_size * 0.5 + drop, chip_size), false, chip_tint)
+
+
+static func _stone_tint(color: Color, amount: float) -> Color:
+	var tint := STONE_BASE.lerp(color, amount)
+	tint.a = color.a
+	return tint
 
 
 func _draw_starpoint_drop(canvas: CanvasItem, drop: Dictionary, shake_offset: Vector2) -> void:
@@ -615,6 +656,8 @@ func get_imagegen_asset_status() -> Dictionary:
 	var status := {
 		"stage6_tetriser_fx_texture_roles": FxTextureCache.BAKE_STEPS.size(),
 		"stage6_tetriser_fx_texture_prewarmed": FxTextureCache.is_prewarmed(),
+		"stage6_tetriser_stone_texture_roles": StoneTextureCache.BAKE_STEPS.size(),
+		"stage6_tetriser_stone_texture_prewarmed": StoneTextureCache.is_prewarmed(),
 	}
 	status.merge(BeamFxHost.build_pipeline_status(), true)
 	status.merge(CrystalFxHost.build_pipeline_status(), true)
