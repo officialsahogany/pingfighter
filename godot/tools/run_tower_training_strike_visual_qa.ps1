@@ -45,8 +45,8 @@ try {
     if (
         $exitCode -ne 0 `
         -or $seriousErrors.Count -gt 0 `
-        -or -not $outputText.Contains("tower_training_strike_visual_qa: captures=45") `
-        -or -not $outputText.Contains("tower_training_strike_visual_qa: full_frames=10") `
+        -or -not $outputText.Contains("tower_training_strike_visual_qa: captures=46") `
+        -or -not $outputText.Contains("tower_training_strike_visual_qa: full_frames=12") `
         -or -not $outputText.Contains("tower_training_strike_visual_qa: strips=5") `
         -or -not $outputText.Contains("tower_training_strike_visual_qa: modal_close_cleanup=ok") `
         -or -not $outputText.Contains("tower_training_strike_visual_qa: ok")

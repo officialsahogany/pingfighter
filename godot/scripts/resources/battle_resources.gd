@@ -1079,6 +1079,10 @@ func _get_commando_player_texture_specs(include_result_sheets: bool) -> Array:
 		# 임시 단총통 오버레이. 옛 subculture 공격 시트는 commando_player_legacy_attack_sheet 로만 남긴다.
 		_texture_spec(["commando_player_legacy_attack_sheet"], COMMANDO_PLAYER_ATTACK_SHEET_PATH),
 		_texture_spec(["commando_player_attack_sheet"], COMMANDO_PLAYER_CLUB_STRIKE_SHEET_PATH),
+		_texture_spec(
+			["commando_player_training_aim_fire_sheet"],
+			BattleCommandoSpritePaths.COMMANDO_PLAYER_TRAINING_AIM_FIRE_SHEET_PATH
+		),
 		_texture_spec(["commando_player_dash_left_sheet"], COMMANDO_PLAYER_DASH_LEFT_SHEET_PATH),
 		_texture_spec(["commando_player_dash_right_sheet"], COMMANDO_PLAYER_DASH_RIGHT_SHEET_PATH),
 		_texture_spec(["commando_player_dash_recover_left_sheet"], COMMANDO_PLAYER_DASH_RECOVER_LEFT_SHEET_PATH),

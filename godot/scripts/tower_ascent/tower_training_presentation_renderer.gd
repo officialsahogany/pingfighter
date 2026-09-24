@@ -23,6 +23,10 @@ const TowerAscentNodeModalLocalization := preload(
 	"res://scripts/tower_ascent/tower_ascent_node_modal_localization.gd"
 )
 
+const ImpactFlareTextureCache := preload(
+	"res://scripts/effects/impact_flare_texture_cache.gd"
+)
+
 # 수련장 C02 도장 무드(2026-09-21): 무대 명판·제목 장식·카드 초점 후광·꽃잎 드리프트.
 # 기준 캔버스(760x750) 단위이며 content_scale 로 곱한다.
 const TRAINING_STAGE_PLAQUE_HEIGHT := 20.0
@@ -69,6 +73,19 @@ const TRAINING_DUMMY_VISIBLE_BOUNDS := Rect2i(54, 64, 148, 172)
 
 const TRAINING_DUMMY_FLOOR_OFFSET_PX := 13.0
 
+# 휘두르는 캐릭터의 인형 타격점(인형 발바닥 피벗 기준, 기준 캔버스 단위).
+const TRAINING_DUMMY_IMPACT_LOCAL_POINT := Vector2(-34.0, -104.0)
+
+# 호란 수련 사격(사용자 2026-09-24): 총구 불꽃·화약 연기·날아가는 철환을 선 없이 빛 조각(프리웜한
+# 글로우 텍스처)으로만 그린다. 철환 금빛 = 전투 단총통 탄(commando_firearm_profile_catalog pistol).
+const TRAINING_SHOT_CELL_SIZE := 160.0
+const TRAINING_SHOT_BULLET_COLOR := Color(0.96, 0.82, 0.36, 1.0)
+const TRAINING_SHOT_CORE_COLOR := Color(1.0, 0.95, 0.80, 1.0)
+const TRAINING_SHOT_FLASH_COLOR := Color(1.0, 0.60, 0.22, 1.0)
+const TRAINING_SHOT_SMOKE_COLOR := Color(0.80, 0.76, 0.70, 1.0)
+const TRAINING_SHOT_TRAIL_STEPS := 12
+const TRAINING_SHOT_TRAIL_LENGTH := 44.0
+
 const TRAINING_TIMING_GAUGE_FRAME_SOURCE_SIZE := Vector2(1593.0, 156.0)
 
 const TRAINING_TIMING_GAUGE_FRAME_SLICE_LEFT := 174.0
@@ -102,6 +119,12 @@ var _training_petal_drift: Object = TowerTrainingPetalDrift.new()
 var _training_card_focus_halo_texture: Texture2D = null
 
 var _training_stage_plaque_last_rect := Rect2()
+
+var _training_shot_draw_count := 0
+
+var _training_shot_last_muzzle := Vector2.ZERO
+
+var _training_shot_last_impact := Vector2.ZERO
 
 
 func prewarm_training_ui_art_assets() -> Dictionary:
@@ -205,6 +228,8 @@ func prewarm_training_dummy_asset() -> void:
 	# Flow state owns this renderer before a node modal can draw. Resolve the
 	# approved bitmap here so neither the idle modal nor a strike frame performs
 	# file lookup, decoding, or cache insertion.
+	# 호란 수련 사격의 빛 조각 텍스처도 여기서 굽는다(전투 렌더러가 이미 구웠으면 즉시 반환, GRT-063).
+	ImpactFlareTextureCache.prewarm()
 	_training_dummy_texture = ProjectResourceLoader.load_imported_texture(
 		TRAINING_DUMMY_TEXTURE_PATH,
 		"Tower training dummy bitmap is missing; using the procedural fallback",
@@ -525,6 +550,28 @@ func _draw_training_stage_layout(
 		content_scale,
 		float(visual_model.get("dummy_rotation_radians", 0.0))
 	)
+	var impact_local_point := TRAINING_DUMMY_IMPACT_LOCAL_POINT
+	if is_training_shot_visible(visual_model):
+		var shot_muzzle := resolve_training_shot_muzzle(
+			resolve_training_character_destination(
+				player_slot,
+				stage_content_rect,
+				content_scale,
+				_vector2(visual_model.get("draw_size", Vector2(160.0, 160.0))),
+				float(visual_model.get("character_offset_x", 0.0))
+			),
+			_vector2(visual_model.get("shot_muzzle_cell_point", Vector2.ZERO))
+		)
+		var shot_impact := resolve_training_shot_impact(
+			shot_muzzle,
+			dummy_pivot,
+			content_scale,
+			float(visual_model.get("shot_impact_local_x", 0.0))
+		)
+		_draw_training_shot_effect(canvas, visual_model, shot_muzzle, shot_impact, content_scale)
+		if content_scale > 0.0:
+			# 인형 타격 불꽃도 총알이 닿은 자리(총구 높이)에서 터진다.
+			impact_local_point = (shot_impact - dummy_pivot) / content_scale
 	if bool(visual_model.get("impact_active", false)):
 		_draw_training_impact_effect(
 			canvas,
@@ -533,7 +580,8 @@ func _draw_training_stage_layout(
 			float(visual_model.get("impact_progress", 0.0)),
 			float(visual_model.get("dummy_rotation_radians", 0.0)),
 			visual_model.get("impact_directions", []),
-			visual_model.get("impact_point_offsets", [])
+			visual_model.get("impact_point_offsets", []),
+			impact_local_point
 		)
 	if bool(visual_model.get("message_active", false)):
 		_draw_training_judgment_message(
@@ -1466,17 +1514,12 @@ func _draw_training_character(
 ) -> void:
 	if not slot_rect.has_area():
 		return
-	var draw_size: Vector2 = _vector2(
-		visual_model.get("draw_size", Vector2(160.0, 160.0))
-	) * content_scale
-	var floor_y := stage_rect.end.y - 13.0 * content_scale
-	var center_x := (
-		slot_rect.get_center().x
-		+ float(visual_model.get("character_offset_x", 0.0)) * content_scale
-	)
-	var destination := Rect2(
-		Vector2(center_x - draw_size.x * 0.5, floor_y - draw_size.y),
-		draw_size
+	var destination := resolve_training_character_destination(
+		slot_rect,
+		stage_rect,
+		content_scale,
+		_vector2(visual_model.get("draw_size", Vector2(160.0, 160.0))),
+		float(visual_model.get("character_offset_x", 0.0))
 	)
 	var sprite_value: Variant = visual_model.get("sprite", {})
 	if sprite_value is Dictionary:
@@ -1594,6 +1637,159 @@ func _draw_training_character_fallback(
 				light_color,
 				14.0 * scale_value
 			)
+
+
+static func resolve_training_character_destination(
+	slot_rect: Rect2,
+	stage_rect: Rect2,
+	content_scale: float,
+	draw_size_ref: Vector2,
+	character_offset_x: float
+) -> Rect2:
+	var draw_size := draw_size_ref * content_scale
+	var floor_y := stage_rect.end.y - 13.0 * content_scale
+	var center_x := slot_rect.get_center().x + character_offset_x * content_scale
+	return Rect2(Vector2(center_x - draw_size.x * 0.5, floor_y - draw_size.y), draw_size)
+
+
+# 총구 = 캐릭터 그리기 사각형 + 시트 칸 좌표(칸 160 기준, 그리기 크기 비율로 늘린다).
+static func resolve_training_shot_muzzle(
+	character_destination: Rect2,
+	muzzle_cell_point: Vector2
+) -> Vector2:
+	return character_destination.position + muzzle_cell_point * (
+		character_destination.size.x / TRAINING_SHOT_CELL_SIZE
+	)
+
+
+# 총알은 총구 높이 그대로 수평으로 날아가 인형 몸통 앞면(피벗 기준 impact_local_x)을 맞힌다.
+static func resolve_training_shot_impact(
+	muzzle: Vector2,
+	dummy_pivot: Vector2,
+	content_scale: float,
+	impact_local_x: float
+) -> Vector2:
+	return Vector2(dummy_pivot.x + impact_local_x * content_scale, muzzle.y)
+
+
+static func is_training_shot_visible(visual_model: Dictionary) -> bool:
+	if str(visual_model.get("shot_kind", "")).is_empty():
+		return false
+	return (
+		bool(visual_model.get("shot_muzzle_flash_active", false))
+		or bool(visual_model.get("shot_smoke_active", false))
+		or bool(visual_model.get("shot_projectile_active", false))
+		or bool(visual_model.get("impact_active", false))
+	)
+
+
+func get_training_shot_debug_state() -> Dictionary:
+	return {
+		"draw_count": _training_shot_draw_count,
+		"last_muzzle": _training_shot_last_muzzle,
+		"last_impact": _training_shot_last_impact,
+	}
+
+
+func _draw_training_shot_effect(
+	canvas: CanvasItem,
+	visual_model: Dictionary,
+	muzzle: Vector2,
+	impact: Vector2,
+	content_scale: float
+) -> void:
+	_training_shot_draw_count += 1
+	_training_shot_last_muzzle = muzzle
+	_training_shot_last_impact = impact
+	var direction := impact - muzzle
+	direction = direction.normalized() if direction.length_squared() > 0.0001 else Vector2.RIGHT
+	# 1) 화약 연기: 총구 앞에서 피어올라 위로 흩어지는 옅은 연기 셋(일반 알파라 어두운 도장에서 밝게 읽힌다).
+	if bool(visual_model.get("shot_smoke_active", false)):
+		var smoke_progress := float(visual_model.get("shot_smoke_progress", 0.0))
+		for puff_index in range(3):
+			var lag := float(puff_index) * 0.14
+			var t := clampf((smoke_progress - lag) / (1.0 - lag), 0.0, 1.0)
+			if t <= 0.0:
+				continue
+			var drift := Vector2(
+				6.0 + 7.0 * float(puff_index) + 10.0 * t,
+				-2.0 - 5.0 * float(puff_index) - 16.0 * t
+			)
+			ImpactFlareTextureCache.draw_glow(
+				canvas,
+				muzzle + drift * content_scale,
+				(10.0 + 4.0 * float(puff_index) + 16.0 * t) * content_scale,
+				TRAINING_SHOT_SMOKE_COLOR,
+				0.5 * sin(PI * t) * (1.0 - 0.18 * float(puff_index))
+			)
+	# 2) 총구 불꽃: 넓은 주황 번짐 + 앞으로 뻗는 흰 빛 덩이 셋 + 앞 절반의 반짝임.
+	if bool(visual_model.get("shot_muzzle_flash_active", false)):
+		var flash_progress := float(visual_model.get("shot_muzzle_flash_progress", 0.0))
+		var fade := (1.0 - flash_progress) * (1.0 - flash_progress)
+		ImpactFlareTextureCache.draw_glow(
+			canvas,
+			muzzle + direction * 8.0 * content_scale,
+			(34.0 + 16.0 * flash_progress) * content_scale,
+			TRAINING_SHOT_FLASH_COLOR,
+			0.85 * fade
+		)
+		for lobe_index in range(3):
+			var reach := (5.0 + 9.0 * float(lobe_index)) * (0.8 + 0.4 * flash_progress)
+			ImpactFlareTextureCache.draw_glow(
+				canvas,
+				muzzle + direction * reach * content_scale,
+				(16.0 - 3.0 * float(lobe_index)) * content_scale,
+				TRAINING_SHOT_FLASH_COLOR.lerp(TRAINING_SHOT_CORE_COLOR, 0.55),
+				fade * (1.0 - 0.2 * float(lobe_index))
+			)
+		ImpactFlareTextureCache.draw_glow(
+			canvas,
+			muzzle + direction * 3.0 * content_scale,
+			10.0 * content_scale,
+			TRAINING_SHOT_CORE_COLOR,
+			fade
+		)
+		if flash_progress < 0.5:
+			ImpactFlareTextureCache.draw_sparkle(
+				canvas,
+				muzzle + direction * 4.0 * content_scale,
+				22.0 * content_scale,
+				TRAINING_SHOT_CORE_COLOR,
+				0.9 * (1.0 - flash_progress * 2.0)
+			)
+	# 3) 철환: 뒤로 갈수록 작고 옅은 금빛 빛 조각(빛꼬리) + 금빛 번짐 + 뜨거운 심.
+	if bool(visual_model.get("shot_projectile_active", false)):
+		var projectile_progress := float(visual_model.get("shot_projectile_progress", 0.0))
+		var head := muzzle.lerp(impact, projectile_progress)
+		var trail_length := minf(
+			TRAINING_SHOT_TRAIL_LENGTH * content_scale,
+			head.distance_to(muzzle)
+		)
+		for step in range(TRAINING_SHOT_TRAIL_STEPS, 0, -1):
+			var step_ratio := float(step) / float(TRAINING_SHOT_TRAIL_STEPS)
+			var strength := 1.0 - step_ratio * 0.85
+			ImpactFlareTextureCache.draw_glow(
+				canvas,
+				head - direction * trail_length * step_ratio,
+				(6.0 + 7.0 * strength) * content_scale,
+				TRAINING_SHOT_BULLET_COLOR,
+				0.55 * strength
+			)
+		ImpactFlareTextureCache.draw_glow(
+			canvas,
+			head,
+			18.0 * content_scale,
+			TRAINING_SHOT_BULLET_COLOR,
+			0.8
+		)
+		ImpactFlareTextureCache.draw_glow(
+			canvas,
+			head,
+			8.0 * content_scale,
+			TRAINING_SHOT_CORE_COLOR,
+			0.9
+		)
+		canvas.draw_circle(head, 3.2 * content_scale, TRAINING_SHOT_CORE_COLOR)
 
 
 func _draw_training_dummy(
@@ -1729,12 +1925,13 @@ func _draw_training_impact_effect(
 	progress: float,
 	rotation_radians: float,
 	impact_directions: Array,
-	impact_point_offsets: Array
+	impact_point_offsets: Array,
+	impact_local_point: Vector2 = TRAINING_DUMMY_IMPACT_LOCAL_POINT
 ) -> void:
 	var t := clampf(progress, 0.0, 1.0)
 	var impact := _training_dummy_point(
 		dummy_pivot,
-		Vector2(-34.0, -104.0) * content_scale,
+		impact_local_point * content_scale,
 		rotation_radians
 	)
 	var spread := (18.0 + 40.0 * t) * content_scale

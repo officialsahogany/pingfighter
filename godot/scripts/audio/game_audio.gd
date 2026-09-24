@@ -3235,6 +3235,25 @@ func stop_training_strike_audio() -> void:
 		paddle_hit_sfx.stop()
 
 
+# 호란 수련 사격(2026-09-24): 전투의 단총통 발사음·탄 명중음을 수련 모달 레인에서 쓴다. 음높이는 전투
+# RNG 가 아니라 표현 RNG 로 굴린다(수련 연출이 전투·탑 RNG 를 진행시키지 않게). 발사음 꼬리는 자연
+# 종료에 두고, 모달 닫힘·취소·재시작만 stop_training_shot_audio 로 끊는다(GRT-058).
+func play_training_shot_fire() -> void:
+	_play_with_pitch(commando_pistol_fire_sfx, _core_match_feedback_randf_range(0.98, 1.02))
+
+
+func play_training_shot_impact() -> void:
+	if not _play_with_pitch(shrapnel_armor_hit_sfx, _core_match_feedback_randf_range(0.96, 1.05)):
+		play_training_strike_hit()
+
+
+func stop_training_shot_audio() -> void:
+	if commando_pistol_fire_sfx != null and commando_pistol_fire_sfx.playing:
+		commando_pistol_fire_sfx.stop()
+	if shrapnel_armor_hit_sfx != null and shrapnel_armor_hit_sfx.playing:
+		shrapnel_armor_hit_sfx.stop()
+
+
 func play_rally_tier_accent(tier: int, source_x: float = PLAYFIELD_CENTER_X) -> void:
 	var clamped_tier: int = clampi(tier, 1, 5)
 	var pitch: float = 1.08 + float(clamped_tier) * 0.035

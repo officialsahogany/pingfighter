@@ -21,6 +21,16 @@ const TowerAscentUnlockFilter := preload(
 const TowerTrainingStrikePresentationState := preload(
 	"res://scripts/tower_ascent/tower_training_strike_presentation_state.gd"
 )
+const TowerTrainingPresentationRenderer := preload(
+	"res://scripts/tower_ascent/tower_training_presentation_renderer.gd"
+)
+const TowerAscentNodeModalState := preload(
+	"res://scripts/tower_ascent/tower_ascent_node_modal_state.gd"
+)
+const BattleCommandoSpritePaths := preload(
+	"res://scripts/resources/battle_commando_sprite_paths.gd"
+)
+const BattleResources := preload("res://scripts/resources/battle_resources.gd")
 
 const CHARACTER_LEGS := {
 	"smasher": {
@@ -38,10 +48,10 @@ const CHARACTER_LEGS := {
 		"contact_frame": 4,
 	},
 	"soldier": {
-		"motion_kind": "commando_club_strike",
+		"motion_kind": "commando_pistol_fire",
 		"weapon_kind": "firearm",
-		"source_key": "commando_player_attack_sheet",
-		"contact_msec": 360,
+		"source_key": "commando_player_training_aim_fire_sheet",
+		"contact_msec": 200,
 		"contact_frame": 4,
 	},
 	"blacksmith": {
@@ -151,6 +161,30 @@ class FakeAudio:
 		playing = false
 
 
+class FakeShotAudio:
+	extends RefCounted
+	var fire_count := 0
+	var impact_count := 0
+	var strike_hit_count := 0
+	var strike_stop_count := 0
+	var shot_stop_count := 0
+
+	func play_training_shot_fire() -> void:
+		fire_count += 1
+
+	func play_training_shot_impact() -> void:
+		impact_count += 1
+
+	func play_training_strike_hit(_source_x: float) -> void:
+		strike_hit_count += 1
+
+	func stop_training_strike_audio() -> void:
+		strike_stop_count += 1
+
+	func stop_training_shot_audio() -> void:
+		shot_stop_count += 1
+
+
 class CountingRegistry:
 	extends RefCounted
 	var instances: Dictionary = {}
@@ -174,6 +208,9 @@ func _init() -> void:
 
 func _run() -> void:
 	_verify_all_character_motion_legs()
+	_verify_horan_training_shot()
+	_verify_horan_training_shot_geometry()
+	_verify_horan_training_sheet_asset()
 	_verify_production_pointer_and_idle_gates()
 	_verify_source_and_host_contracts()
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
@@ -208,9 +245,10 @@ func _verify_all_character_motion_legs() -> void:
 		_expect(bool(idle_debug.get("asset_present", false)), "%s approved source texture must be present" % character_type)
 		_expect(_has_resolved_sprite(idle_model), "%s idle must draw a visible production sprite" % character_type)
 		if character_type == "soldier":
-			# 호란 수련장(2026-09-23): 옛 기본 그립 대기 시트(은퇴한 옛 캐릭터)가 아니라 회화 곤봉 타격 시트의 정자세 칸.
+			# 호란 수련장(2026-09-24): 오른쪽을 향해 양손으로 단총통을 겨눈 옆모습 시트의 조준 칸.
 			var idle_sprite: Dictionary = idle_model.get("sprite", {})
-			_expect(idle_sprite.get("texture", null) == texture_cache["commando_player_attack_sheet"], "Horan dojo idle must draw the painted club-strike sheet")
+			_expect(idle_sprite.get("texture", null) == texture_cache["commando_player_training_aim_fire_sheet"], "Horan dojo idle must draw the side-profile aim sheet")
+			_expect(idle_sprite.get("texture", null) != texture_cache["commando_player_attack_sheet"], "Horan dojo idle must no longer draw the rear club-strike sheet")
 			_expect(idle_sprite.get("texture", null) != texture_cache["commando_player_idle_sheet"], "Horan dojo idle must not draw the retired base-grip idle sheet")
 
 		state.set_clock_msec_for_tests(1000)
@@ -378,6 +416,203 @@ func _verify_source_and_host_contracts() -> void:
 	var impact_source := renderer_source.substr(impact_start, impact_end - impact_start)
 	_expect(not impact_source.contains("draw_arc") and not impact_source.contains("draw_polyline") and not impact_source.contains("draw_dashed_line"), "impact effect must contain no rings, polygon outlines, or dotted strokes")
 	_expect(impact_source.contains("22.0 * content_scale") and impact_source.contains("broad_alpha := 0.02"), "impact effect must use the approved broad low-alpha filled strokes")
+	var shot_start := renderer_source.find("func _draw_training_shot_effect")
+	var shot_end := renderer_source.find("func _draw_training_dummy(", shot_start)
+	_expect(shot_start >= 0 and shot_end > shot_start, "the Horan shot light must have its own draw owner")
+	var shot_source := renderer_source.substr(shot_start, shot_end - shot_start)
+	_expect(
+		not shot_source.contains("draw_line")
+		and not shot_source.contains("draw_arc")
+		and not shot_source.contains("draw_polyline")
+		and not shot_source.contains("draw_dashed_line")
+		and shot_source.contains("ImpactFlareTextureCache.draw_glow"),
+		"the shot must be light (prewarmed glow pieces), never stroked lines"
+	)
+	var prewarm_start := renderer_source.find("func prewarm_training_dummy_asset")
+	var prewarm_end := renderer_source.find("func get_training_dummy_asset_paths", prewarm_start)
+	_expect(renderer_source.substr(prewarm_start, prewarm_end - prewarm_start).contains("ImpactFlareTextureCache.prewarm()"), "GRT-063: the training boot step must own the glow texture prewarm")
+
+
+func _verify_horan_training_shot() -> void:
+	# 호란 수련 사격(사용자 2026-09-24): 딸깍 → 45ms 발사(시트 1번 칸·발사음) → 총알 155ms 비행 → 200ms 명중.
+	var texture_cache := _build_texture_cache()
+	var audio := FakeShotAudio.new()
+	var state := TowerTrainingStrikePresentationState.new()
+	state.configure("soldier", texture_cache, audio)
+	var idle_model: Dictionary = state.get_visual_model()
+	_expect(str(idle_model.get("shot_kind", "")) == TowerTrainingStrikePresentationState.SHOT_KIND_COMMANDO_BULLET, "Horan training must own the bullet shot")
+	_expect(not TowerTrainingPresentationRenderer.is_training_shot_visible(idle_model), "Horan idle must draw no shot light")
+	var idle_sprite: Dictionary = idle_model.get("sprite", {})
+	_expect((idle_sprite.get("region", Rect2()) as Rect2) == Rect2(0.0, 0.0, 160.0, 160.0), "Horan dojo idle must hold the level-aim cell 0")
+	var fire_msec := TowerTrainingStrikePresentationState.COMMANDO_SHOT_FIRE_MSEC
+	var contact_msec := TowerTrainingStrikePresentationState.COMMANDO_SHOT_CONTACT_MSEC
+	state.set_clock_msec_for_tests(1000)
+	_expect(state.start(), "Horan shot must start")
+	state.set_clock_msec_for_tests(1000 + fire_msec - 1)
+	state.update_wall_clock()
+	var before_fire: Dictionary = state.get_visual_model()
+	_expect(audio.fire_count == 0, "no gunshot before 45ms")
+	_expect(not TowerTrainingPresentationRenderer.is_training_shot_visible(before_fire), "no muzzle light or bullet before 45ms")
+	_expect(int(before_fire.get("frame_index", -1)) == 0, "Horan holds the aim cell until the shot")
+	state.set_clock_msec_for_tests(1000 + fire_msec)
+	state.update_wall_clock()
+	var fired: Dictionary = state.get_visual_model()
+	_expect(audio.fire_count == 1, "the shot plays one gunshot at 45ms")
+	_expect(bool(fired.get("shot_muzzle_flash_active", false)) and bool(fired.get("shot_projectile_active", false)), "muzzle flash and bullet start together")
+	_expect(int(fired.get("frame_index", -1)) == 1, "the gunshot lands on the sheet's fire cell 1")
+	_expect(is_zero_approx(float(fired.get("shot_projectile_progress", 1.0))), "the bullet leaves from the muzzle")
+	state.set_clock_msec_for_tests(1000 + 120)
+	state.update_wall_clock()
+	var flying: Dictionary = state.get_visual_model()
+	var expected_progress := float(120 - fire_msec) / float(contact_msec - fire_msec)
+	_expect(absf(float(flying.get("shot_projectile_progress", 0.0)) - expected_progress) < 0.001, "the bullet travels linearly across the gap")
+	_expect(int(flying.get("frame_index", -1)) == 2, "the barrel kicks up while the bullet flies")
+	state.set_clock_msec_for_tests(1000 + contact_msec - 1)
+	state.update_wall_clock()
+	var arriving: Dictionary = state.get_visual_model()
+	_expect(bool(arriving.get("shot_projectile_active", false)) and float(arriving.get("shot_projectile_progress", 0.0)) > 0.99, "the bullet is still in flight 1ms before contact")
+	_expect(audio.impact_count == 0 and not bool(arriving.get("impact_active", true)), "no hit before the bullet arrives")
+	state.set_clock_msec_for_tests(1000 + contact_msec)
+	state.update_wall_clock()
+	var hit: Dictionary = state.get_visual_model()
+	_expect(not bool(hit.get("shot_projectile_active", true)) and bool(hit.get("impact_active", false)), "the bullet vanishes into the dummy as the impact starts")
+	_expect(audio.impact_count == 1 and audio.strike_hit_count == 0, "the dummy hit plays the bullet-hit sound, not the paddle knock")
+	_expect(bool(hit.get("shot_smoke_active", false)), "gunpowder smoke keeps rising after the hit")
+	var total_msec := int(hit.get("total_wall_msec", 0))
+	state.set_clock_msec_for_tests(1000 + total_msec)
+	_expect(not state.update_wall_clock(), "the shot must finish on its wall clock")
+	_expect(audio.strike_stop_count >= 1 and audio.shot_stop_count == 0, "a naturally finished shot must not cut the 1.16s gunshot tail")
+	state.set_clock_msec_for_tests(5000)
+	state.start()
+	state.set_clock_msec_for_tests(5000 + fire_msec)
+	state.update_wall_clock()
+	_expect(audio.fire_count == 2, "a second click fires again")
+	state.cancel()
+	_expect(audio.shot_stop_count == 1, "GRT-058 cancel must cut the gunshot")
+	state.clear()
+	_expect(audio.shot_stop_count == 2, "GRT-058 modal close must cut the gunshot")
+	var debug_state := state.get_debug_state()
+	_expect(int(debug_state.get("fire_event_count", -1)) == 2, "each strike must count exactly one fire event")
+
+	# 치명 판정: 전주 멈춤(200ms)과 기운 선행(60ms) 뒤에 쏜다.
+	var critical_audio := FakeShotAudio.new()
+	var critical_state := TowerTrainingStrikePresentationState.new()
+	critical_state.configure("soldier", texture_cache, critical_audio)
+	critical_state.set_clock_msec_for_tests(2000)
+	critical_state.start("critical")
+	var critical_fire := TowerTrainingStrikePresentationState.CRITICAL_PRELUDE_HITSTOP_MSEC + TowerTrainingStrikePresentationState.CRITICAL_AURA_LEAD_MSEC + fire_msec
+	critical_state.set_clock_msec_for_tests(2000 + critical_fire - 1)
+	critical_state.update_wall_clock()
+	_expect(critical_audio.fire_count == 0, "critical shot waits for the prelude and aura lead")
+	critical_state.set_clock_msec_for_tests(2000 + critical_fire)
+	critical_state.update_wall_clock()
+	_expect(critical_audio.fire_count == 1 and bool(critical_state.get_visual_model().get("shot_projectile_active", false)), "critical shot fires after the prelude")
+
+	# 역방향: 휘두르는 캐릭터는 총알을 쏘지 않는다.
+	var smasher_audio := FakeShotAudio.new()
+	var smasher_state := TowerTrainingStrikePresentationState.new()
+	smasher_state.configure("smasher", texture_cache, smasher_audio)
+	smasher_state.set_clock_msec_for_tests(3000)
+	smasher_state.start()
+	var smasher_seen_shot := false
+	for elapsed in [0, 45, 120, 200, 360, 500]:
+		smasher_state.set_clock_msec_for_tests(3000 + int(elapsed))
+		smasher_state.update_wall_clock()
+		if TowerTrainingPresentationRenderer.is_training_shot_visible(smasher_state.get_visual_model()):
+			smasher_seen_shot = true
+	_expect(not smasher_seen_shot and smasher_audio.fire_count == 0, "a swinging character must draw no bullet and fire no gunshot")
+	_expect(smasher_audio.impact_count == 0 and smasher_audio.strike_hit_count == 1, "a swinging character keeps the paddle knock")
+
+
+func _verify_horan_training_shot_geometry() -> void:
+	var cell_point := TowerTrainingStrikePresentationState.COMMANDO_MUZZLE_CELL_POINT
+	var impact_local_x := TowerTrainingStrikePresentationState.COMMANDO_SHOT_IMPACT_LOCAL_X
+	var dummy_image := Image.load_from_file(ProjectSettings.globalize_path(TowerTrainingPresentationRenderer.TRAINING_DUMMY_TEXTURE_PATH))
+	_expect(dummy_image != null and not dummy_image.is_empty(), "the real dummy bitmap must load for the hit-geometry seal")
+	for content_scale: float in [1.0, 1.6614]:
+		# C01 액자가 있으면 무대 안창이 12px 안으로 들어온다. 두 경우 모두 수평 명중이어야 한다.
+		for inset: float in [0.0, 12.0]:
+			var stage := _scale_rect(TowerAscentNodeModalState.TRAINING_STAGE_RECT, content_scale).grow(-inset * content_scale)
+			var player_slot := _scale_rect(TowerAscentNodeModalState.TRAINING_PLAYER_SLOT_RECT, content_scale)
+			var dummy_slot := _scale_rect(TowerAscentNodeModalState.TRAINING_DUMMY_SLOT_RECT, content_scale)
+			var destination := TowerTrainingPresentationRenderer.resolve_training_character_destination(player_slot, stage, content_scale, Vector2(160.0, 160.0), 0.0)
+			var muzzle := TowerTrainingPresentationRenderer.resolve_training_shot_muzzle(destination, cell_point)
+			var pivot := TowerTrainingPresentationRenderer.resolve_training_dummy_floor_pivot(dummy_slot, stage, content_scale)
+			var impact := TowerTrainingPresentationRenderer.resolve_training_shot_impact(muzzle, pivot, content_scale, impact_local_x)
+			var label := "scale %.2f inset %.0f" % [content_scale, inset]
+			_expect(is_equal_approx(impact.y, muzzle.y), "%s: the bullet must fly level with the barrel" % label)
+			_expect(impact.x - muzzle.x > 80.0 * content_scale, "%s: the bullet must visibly cross the gap (%.1f)" % [label, impact.x - muzzle.x])
+			var local: Vector2 = (impact - pivot) / content_scale
+			_expect(absf(local.y - (cell_point.y - 160.0)) < 0.01, "%s: the hit lands at the muzzle height above the shared floor" % label)
+			if dummy_image != null and not dummy_image.is_empty():
+				var row := int(round(TowerTrainingPresentationRenderer.TRAINING_DUMMY_TEXTURE_PIVOT.y + local.y))
+				var body_left := _leftmost_opaque_x(dummy_image, row) - TowerTrainingPresentationRenderer.TRAINING_DUMMY_TEXTURE_PIVOT.x
+				_expect(body_left - local.x >= 0.0 and body_left - local.x <= 6.0, "%s: the bullet must meet the dummy body front (body %.1f, hit %.1f)" % [label, body_left, local.x])
+
+
+func _verify_horan_training_sheet_asset() -> void:
+	var path := BattleCommandoSpritePaths.COMMANDO_PLAYER_TRAINING_AIM_FIRE_SHEET_PATH
+	_expect(ResourceLoader.exists(path), "GRT-004: the Horan training sheet must be imported")
+	var specs: Array = BattleResources.new()._get_player_texture_specs("soldier", false)
+	var registered := false
+	for spec_value in specs:
+		var spec: Dictionary = spec_value
+		if str(spec.get("path", "")) == path and (spec.get("keys", []) as Array).has("commando_player_training_aim_fire_sheet"):
+			registered = true
+	_expect(registered, "the Horan battle prewarm must load the training sheet the dojo reads from the shared cache")
+	var image := Image.load_from_file(ProjectSettings.globalize_path(path))
+	_expect(image != null and image.get_size() == Vector2i(640, 640), "the training sheet must be a 4x4 grid of 160px cells")
+	if image == null or image.get_size() != Vector2i(640, 640):
+		return
+	image.convert(Image.FORMAT_RGBA8)
+	var cell_point := TowerTrainingStrikePresentationState.COMMANDO_MUZZLE_CELL_POINT
+	var aim_mouth := _measure_barrel_mouth(image, 0)
+	var fire_mouth := _measure_barrel_mouth(image, 1)
+	var recoil_mouth := _measure_barrel_mouth(image, 3)
+	var settled_mouth := _measure_barrel_mouth(image, 15)
+	_expect(absf(aim_mouth.x + 1.0 - cell_point.x) <= 2.0 and absf(aim_mouth.y - cell_point.y) <= 2.0, "the muzzle constant must sit on the measured barrel mouth of the aim cell (%s)" % aim_mouth)
+	_expect(fire_mouth.distance_to(aim_mouth) <= 2.5, "the fire cell keeps the level aim (%s vs %s)" % [fire_mouth, aim_mouth])
+	_expect(recoil_mouth.y < aim_mouth.y - 10.0, "cell 3 must show the barrel kicked up by recoil (%s)" % recoil_mouth)
+	_expect(settled_mouth.distance_to(aim_mouth) <= 1.5, "the last cell must return to the idle aim (%s)" % settled_mouth)
+
+
+func _measure_barrel_mouth(image: Image, cell_index: int) -> Vector2:
+	var origin := Vector2i((cell_index % 4) * 160, floori(float(cell_index) / 4.0) * 160)
+	var mouth_x := -1
+	for x in range(159, -1, -1):
+		for y in range(0, 110):
+			if image.get_pixel(origin.x + x, origin.y + y).a > 0.5:
+				mouth_x = x
+				break
+		if mouth_x >= 0:
+			break
+	if mouth_x < 0:
+		return Vector2(-1.0, -1.0)
+	var top := -1
+	var bottom := -1
+	for y in range(0, 110):
+		var opaque := false
+		for x in range(maxi(0, mouth_x - 2), mouth_x + 1):
+			if image.get_pixel(origin.x + x, origin.y + y).a > 0.5:
+				opaque = true
+		if opaque:
+			if top < 0:
+				top = y
+			bottom = y
+	return Vector2(float(mouth_x), float(top + bottom) * 0.5)
+
+
+func _leftmost_opaque_x(image: Image, row: int) -> float:
+	if row < 0 or row >= image.get_height():
+		return -1.0
+	for x in range(image.get_width()):
+		if image.get_pixel(x, row).a > 0.5:
+			return float(x)
+	return -1.0
+
+
+func _scale_rect(rect: Rect2, content_scale: float) -> Rect2:
+	return Rect2(rect.position * content_scale, rect.size * content_scale)
 
 
 func _find_initial_route_seed(expected_kind: String) -> int:
@@ -388,6 +623,7 @@ func _build_texture_cache() -> Dictionary:
 	var idle_texture := _atlas_texture(Vector2i(640, 320), Color(0.38, 0.62, 0.86, 1.0))
 	var attack_eight := _atlas_texture(Vector2i(640, 320), Color(0.92, 0.44, 0.20, 1.0))
 	var attack_sixteen := _atlas_texture(Vector2i(640, 640), Color(0.84, 0.66, 0.18, 1.0))
+	var horan_training := _atlas_texture(Vector2i(640, 640), Color(0.70, 0.52, 0.30, 1.0))
 	return {
 		"player_idle_back_sheet": idle_texture,
 		"player_attack_right_sheet": attack_sixteen,
@@ -397,6 +633,7 @@ func _build_texture_cache() -> Dictionary:
 		"commando_player_idle_sheet": idle_texture,
 		"commando_player_pistol_fire_sheet": attack_eight,
 		"commando_player_attack_sheet": attack_eight,
+		"commando_player_training_aim_fire_sheet": horan_training,
 		"blacksmith_player_idle_sheet": idle_texture,
 		"blacksmith_player_attack_right_sheet": attack_sixteen,
 		"optimus_player_idle_sheet": idle_texture,

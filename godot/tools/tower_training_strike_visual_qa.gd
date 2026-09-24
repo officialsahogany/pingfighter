@@ -13,6 +13,7 @@ const RuntimePerkIconRenderer := preload(
 	"res://scripts/hud/runtime_perk_icon_renderer.gd"
 )
 const BattleResources := preload("res://scripts/resources/battle_resources.gd")
+const BattleCommandoSpritePaths := preload("res://scripts/resources/battle_commando_sprite_paths.gd")
 const PlayerCharacterRuntime := preload(
 	"res://scripts/characters/player_character_runtime.gd"
 )
@@ -42,9 +43,9 @@ const CHARACTER_SPECS: Array[Dictionary] = [
 		"label": "commando",
 		"character_type": PlayerCharacterRuntime.COMMANDO,
 		"expected_motion": "commando_pistol_fire",
+		"contact_msec": 200,
 		"textures": {
-			"commando_player_idle_sheet": BattleResources.COMMANDO_PLAYER_BASE_GRIP_IDLE_BACK_SHEET_PATH,
-			"commando_player_pistol_fire_sheet": BattleResources.COMMANDO_PLAYER_PISTOL_FIRE_SHEET_PATH,
+			"commando_player_training_aim_fire_sheet": BattleCommandoSpritePaths.COMMANDO_PLAYER_TRAINING_AIM_FIRE_SHEET_PATH,
 		},
 	},
 	{
@@ -73,13 +74,26 @@ class CaptureAudio:
 	var stop_count := 0
 	var active := false
 
+	var fire_count := 0
+	var shot_stop_count := 0
+
 	func play_training_strike_hit(_source_x: float = 0.0) -> void:
+		play_count += 1
+		active = true
+
+	func play_training_shot_fire() -> void:
+		fire_count += 1
+
+	func play_training_shot_impact() -> void:
 		play_count += 1
 		active = true
 
 	func stop_training_strike_audio() -> void:
 		stop_count += 1
 		active = false
+
+	func stop_training_shot_audio() -> void:
+		shot_stop_count += 1
 
 
 class CaptureFlow:
@@ -217,6 +231,7 @@ func _capture_character_sequence(
 		return false
 	var frames: Dictionary = {}
 	var models: Dictionary = {}
+	var shots: Dictionary = {}
 	var frame_order: Array[String] = ["idle"]
 	var idle_image := await _capture_image(viewport, canvas, label, "idle")
 	if idle_image == null:
@@ -229,7 +244,7 @@ func _capture_character_sequence(
 	if not _expect(_modal.begin_training_strike(), "%s click starts strike" % label):
 		return false
 	var plan := _frame_plan(label)
-	var contact_msec := 90 if label == "optimus" else 360
+	var contact_msec := int(spec.get("contact_msec", 90 if label == "optimus" else 360))
 	for frame_spec in plan:
 		var frame_name := str(frame_spec.get("name", "frame"))
 		var elapsed_msec := int(frame_spec.get("elapsed", 0))
@@ -247,13 +262,19 @@ func _capture_character_sequence(
 			return false
 		frames[frame_name] = image
 		models[frame_name] = _modal.get_training_stage_visual_model_for_tests().duplicate(true)
+		var training_presentation: Object = canvas.get("renderer").get("_training_presentation")
+		shots[frame_name] = training_presentation.call("get_training_shot_debug_state")
 		frame_order.append(frame_name)
 		if frame_name == "contact" or (
 			label in ["smasher", "optimus"] and frame_name == "dummy_away"
-		) or (label == "smasher" and frame_name == "returned"):
+		) or (label == "smasher" and frame_name == "returned") or (
+			label == "commando" and frame_name in ["fire", "flight"]
+		):
 			if not _save_full_frame(output_dir, label, frame_name, image):
 				return false
 	if not _verify_character_sequence(label, frames, models, audio):
+		return false
+	if label == "commando" and not _verify_commando_shot(frames, models, shots, audio):
 		return false
 	if not _save_strip(output_dir, label, frames, frame_order):
 		return false
@@ -272,6 +293,19 @@ func _frame_plan(label: String) -> Array[Dictionary]:
 			{"name": "dummy_rebound", "elapsed": 255},
 			{"name": "recovery", "elapsed": 374},
 			{"name": "returned", "elapsed": 375},
+		]
+	if label == "commando":
+		# 45ms 발사 → 155ms 비행 → 200ms 명중(수련 사격).
+		return [
+			{"name": "click", "elapsed": 0},
+			{"name": "fire", "elapsed": 60},
+			{"name": "flight", "elapsed": 125},
+			{"name": "contact", "elapsed": 200},
+			{"name": "hitstop_end", "elapsed": 244},
+			{"name": "dummy_away", "elapsed": 300},
+			{"name": "dummy_rebound", "elapsed": 365},
+			{"name": "recovery", "elapsed": 720},
+			{"name": "returned", "elapsed": 765},
 		]
 	return [
 		{"name": "click", "elapsed": 0},
@@ -330,13 +364,17 @@ func _verify_character_sequence(
 		return false
 	if not _expect(absf(rebound_rotation + 2.0) < 0.08, "%s dummy reaches -2 degrees" % label):
 		return false
+	# 인형 영역은 실제 배치(뷰 모델의 인형 슬롯)에서 읽는다. 옛 고정 영역(1070,610)은 C02 도장 재배치 뒤
+	# 무대 아래 능력치 패널을 가리켜 인형 회전을 보지 못했다.
+	var dummy_region: Rect2 = _modal.build_view_model(Vector2(VIEW_SIZE)).get("training_dummy_slot_rect", Rect2())
 	if not _expect(
-		_sampled_difference_count_region(
+		dummy_region.has_area()
+		and _sampled_difference_count_region(
 			frames.get("contact", null),
 			frames.get("dummy_away", null),
-			Rect2(1070.0, 610.0, 520.0, 420.0)
+			dummy_region
 		) >= 30,
-		"%s dummy rotation is visibly rendered" % label
+		"%s dummy rotation is visibly rendered in %s" % [label, dummy_region]
 	):
 		return false
 	if not _expect(
@@ -364,6 +402,62 @@ func _verify_character_sequence(
 		):
 			return false
 	return true
+
+
+func _verify_commando_shot(
+	frames: Dictionary,
+	models: Dictionary,
+	shots: Dictionary,
+	audio: CaptureAudio
+) -> bool:
+	# 호란 수련 사격(사용자 2026-09-24): 실제 Vulkan 프레임에서 총구 불꽃·날아가는 철환·명중 뒤 소멸을 픽셀로 확인한다.
+	var click: Image = frames.get("click", null)
+	var fire_shot: Dictionary = shots.get("fire", {})
+	var muzzle: Vector2 = fire_shot.get("last_muzzle", Vector2.ZERO)
+	var impact: Vector2 = fire_shot.get("last_impact", Vector2.ZERO)
+	if not _expect(click != null and int(fire_shot.get("draw_count", 0)) > 0, "commando shot light was drawn on the fire frame"):
+		return false
+	if not _expect(absf(impact.y - muzzle.y) < 0.01 and impact.x - muzzle.x > 100.0, "commando bullet path is level and crosses the gap (%s -> %s)" % [muzzle, impact]):
+		return false
+	var s := (impact.x - muzzle.x) / 129.0
+	var flash_gain := _warm_light_gain_count(click, frames.get("fire", null), muzzle + Vector2(8.0 * s, 0.0), 16.0 * s)
+	print("[TowerTrainingStrikeVisualQA] commando flash_gain=%d muzzle=%s impact=%s scale=%.3f" % [flash_gain, muzzle, impact, s])
+	if not _expect(flash_gain >= 40, "commando muzzle flash is visible at the barrel mouth (%d)" % flash_gain):
+		return false
+	var flight_model: Dictionary = models.get("flight", {})
+	var progress := float(flight_model.get("shot_projectile_progress", -1.0))
+	if not _expect(bool(flight_model.get("shot_projectile_active", false)) and progress > 0.2 and progress < 0.8, "commando bullet is mid-flight (%.3f)" % progress):
+		return false
+	var head := muzzle.lerp(impact, progress)
+	var head_gain := _warm_light_gain_count(click, frames.get("flight", null), head, 8.0 * s)
+	var ahead_gain := _warm_light_gain_count(click, frames.get("flight", null), head.lerp(impact, 0.6), 6.0 * s)
+	print("[TowerTrainingStrikeVisualQA] commando head=%s head_gain=%d ahead_gain=%d" % [head, head_gain, ahead_gain])
+	if not _expect(head_gain >= 12 and ahead_gain <= 2, "commando bullet is drawn at its flight position, not smeared ahead (%d/%d)" % [head_gain, ahead_gain]):
+		return false
+	var contact_mid_gain := _warm_light_gain_count(click, frames.get("contact", null), head, 8.0 * s)
+	print("[TowerTrainingStrikeVisualQA] commando contact_mid_gain=%d" % contact_mid_gain)
+	if not _expect(contact_mid_gain <= 2, "commando bullet is gone once it hits (%d)" % contact_mid_gain):
+		return false
+	return _expect(audio.fire_count == 1 and audio.play_count == 1, "commando plays one gunshot and one hit (%d/%d)" % [audio.fire_count, audio.play_count])
+
+
+func _warm_light_gain_count(before: Image, after: Image, center: Vector2, radius: float) -> int:
+	if before == null or after == null or before.get_size() != after.get_size():
+		return 0
+	var count := 0
+	var reach := int(ceil(radius))
+	for y in range(int(center.y) - reach, int(center.y) + reach + 1):
+		for x in range(int(center.x) - reach, int(center.x) + reach + 1):
+			if x < 0 or y < 0 or x >= after.get_width() or y >= after.get_height():
+				continue
+			if Vector2(float(x), float(y)).distance_to(center) > radius:
+				continue
+			var lit := after.get_pixel(x, y)
+			var base := before.get_pixel(x, y)
+			var gain := (lit.r + lit.g + lit.b) - (base.r + base.g + base.b)
+			if gain > 0.25 and lit.r > 0.55 and lit.r >= lit.g and lit.g >= lit.b * 0.9:
+				count += 1
+	return count
 
 
 func _verify_modal_close_cleanup(viewport: SubViewport, canvas: CanvasItem) -> bool:

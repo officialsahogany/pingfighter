@@ -28,6 +28,10 @@ const COMMANDO_PLAYER_DASH_RECOVER_LEFT_SHEET_PATH := "res://assets/sprites/char
 const COMMANDO_PLAYER_DASH_RECOVER_RIGHT_SHEET_PATH := "res://assets/sprites/characters/commando/painted/horan_rear_dash_recover_right_p2p_v1_4x2_160.png"
 # 공 타격 = 빈손 곤봉 스윙(조준 자세 → 우측 하단 강타 → 복귀), 임팩트 프레임 2. 좌측 타격은 미러.
 const COMMANDO_PLAYER_CLUB_STRIKE_SHEET_PATH := "res://assets/sprites/characters/commando/painted/horan_rear_attack_club_strike_p2p_v1_4x2_160.png"
+# 수련장 사격(사용자 2026-09-24): 오른쪽을 향해 양손으로 단총통을 겨눈 옆모습(AutoSprite p2p, 같은 치비 계열 배율).
+# 0번 칸 = 조준(수련장 대기), 1번 칸 = 발사, 2~5번 칸 = 반동으로 총구가 들렸다 내려옴, 6~15번 칸 = 다시 겨눔.
+# 4x4 16프레임, 160 칸. 총구 입 = 칸 (124, 90) (tower_training_strike_presentation_state.COMMANDO_MUZZLE_CELL_POINT).
+const COMMANDO_PLAYER_TRAINING_AIM_FIRE_SHEET_PATH := "res://assets/sprites/characters/commando/painted/horan_side_training_aim_fire_right_p2p_v1_4x4_160.png"
 # 임시 무기 오버레이: AutoSprite 조준 포즈에서 잘라낸 단총통(위를 향함, 코덱스 리디자인 전까지).
 const COMMANDO_WEAPON_AIM_HAND_CANNON_PATH := "res://assets/sprites/characters/commando/painted/commando_weapon_aim_hand_cannon_v1.png"
 const COMMANDO_WEAPON_AIM_DAN_CHONGTONG_PATH := "res://assets/sprites/characters/commando/weapons_hwangyeok/commando_weapon_aim_dan_chongtong_v1.png"

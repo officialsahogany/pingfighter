@@ -33,6 +33,20 @@ const MESSAGE_DELAY_AFTER_CONTACT_MSEC := DUMMY_AWAY_MSEC
 # envelope was subtracted; 1000ms holds the judgment promise readable.
 const MESSAGE_EFFECT_MSEC := 1000
 const PADDLE_HIT_AUDIO_SOURCE_X := 504.0
+# 호란 수련 사격(사용자 2026-09-24 "단총통을 쏴서 총알이 허수아비인형으로 날아가 인형을 맞추는 모션까지").
+# 딸깍 45ms 뒤 시트 1번 칸(발사)에서 쏘고, 총알이 155ms 날아가 200ms 에 인형을 맞힌다. 휘두르는 캐릭터의
+# 접촉(360ms)보다 이르다: 총은 딸깍에 곧장 반응하되 날아가는 모습은 보이게 남긴다.
+const COMMANDO_SHOT_FIRE_MSEC := 45
+const COMMANDO_SHOT_CONTACT_MSEC := 200
+const COMMANDO_MUZZLE_FLASH_MSEC := 110
+const COMMANDO_MUZZLE_SMOKE_MSEC := 520
+# 총구 입 = 시트 칸(160) 좌표, 0·1번 칸 실측(수평 조준). 총알은 이 높이 그대로 수평으로 날아간다
+# (총신은 수평인데 휘두르기 타격점(가슴)으로 솟으면 16° 어긋난다).
+const COMMANDO_MUZZLE_CELL_POINT := Vector2(124.0, 90.0)
+# 인형 몸통 앞면: 총구 높이에서 몸 왼쪽 끝(-22px)보다 총알 반지름만큼 앞.
+const COMMANDO_SHOT_IMPACT_LOCAL_X := -24.0
+const SHOT_KIND_NONE := ""
+const SHOT_KIND_COMMANDO_BULLET := "commando_bullet"
 
 var _character_runtime: Object = PlayerCharacterRuntime.new()
 var _sprite_renderer: Object = null
@@ -46,6 +60,8 @@ var _active := false
 var _started_msec := 0
 var _clock_override_msec := -1
 var _contact_audio_emitted := false
+var _fire_audio_emitted := false
+var _fire_event_count := 0
 var _audio_active := false
 var _configure_count := 0
 var _start_count := 0
@@ -91,6 +107,7 @@ func clear() -> void:
 	_idle_model.clear()
 	_visual_model.clear()
 	_contact_audio_emitted = false
+	_fire_audio_emitted = false
 	_judgment_kind = TowerTrainingTimingJudgmentPolicy.JUDGMENT_BASE
 	_message_text = ""
 	_clear_presentation_rolls()
@@ -104,6 +121,7 @@ func start(judgment_kind: String = "", message_text: String = "") -> bool:
 		_stop_audio()
 	_active = true
 	_contact_audio_emitted = false
+	_fire_audio_emitted = false
 	_audio_active = false
 	_judgment_kind = judgment_kind.strip_edges()
 	if _judgment_kind.is_empty():
@@ -132,6 +150,7 @@ func cancel() -> void:
 	_active = false
 	_stop_audio()
 	_contact_audio_emitted = false
+	_fire_audio_emitted = false
 	_judgment_kind = TowerTrainingTimingJudgmentPolicy.JUDGMENT_BASE
 	_message_text = ""
 	_clear_presentation_rolls()
@@ -142,13 +161,17 @@ func update_wall_clock() -> bool:
 	if not _active:
 		return false
 	var elapsed_msec := maxi(0, _now_msec() - _started_msec)
+	if _is_commando_shot() and not _fire_audio_emitted and elapsed_msec >= _fire_wall_msec():
+		_emit_fire_audio()
 	var contact_msec := _contact_wall_msec()
 	if elapsed_msec >= contact_msec and not _contact_audio_emitted:
 		_emit_contact_audio()
 	if elapsed_msec >= _total_wall_msec():
 		_active = false
-		_stop_audio()
+		# 자연 종료는 발사음 꼬리(1.16s)를 자르지 않는다. 닫힘·취소·재시작만 끊는다(GRT-058).
+		_stop_audio(false)
 		_contact_audio_emitted = false
+		_fire_audio_emitted = false
 		_clear_presentation_rolls()
 		_visual_model = _idle_model
 		return false
@@ -195,6 +218,8 @@ func get_debug_state() -> Dictionary:
 		"active_update_count": _active_update_count,
 		"active_model_build_count": _active_model_build_count,
 		"contact_event_count": _contact_event_count,
+		"fire_event_count": _fire_event_count,
+		"shot_kind": str(_sprite_spec.get("shot_kind", SHOT_KIND_NONE)),
 		"cleanup_count": _cleanup_count,
 		"audio_active": _audio_active,
 		"host_node_count": 0,
@@ -220,6 +245,9 @@ func _build_visual_model(elapsed_msec: int, strike_active: bool) -> Dictionary:
 	var dummy_elapsed := maxi(0, local_msec - contact_msec) if strike_visible else 0
 	var impact_elapsed := maxi(0, strike_elapsed_msec - contact_msec) if strike_visible else 0
 	var sprite_context := _build_sprite_context(local_msec, strike_visible)
+	var shot_kind := str(_sprite_spec.get("shot_kind", SHOT_KIND_NONE))
+	var shot_elapsed_msec := local_msec - COMMANDO_SHOT_FIRE_MSEC
+	var shot_live := strike_visible and shot_kind != SHOT_KIND_NONE and shot_elapsed_msec >= 0
 	var resolved_sprite: Dictionary = {}
 	if _sprite_renderer != null:
 		resolved_sprite = _sprite_renderer.resolve_current_sprite(
@@ -294,6 +322,27 @@ func _build_visual_model(elapsed_msec: int, strike_active: bool) -> Dictionary:
 				)
 			)
 		),
+		"shot_kind": shot_kind,
+		"shot_muzzle_cell_point": COMMANDO_MUZZLE_CELL_POINT,
+		"shot_impact_local_x": COMMANDO_SHOT_IMPACT_LOCAL_X,
+		"shot_muzzle_flash_active": shot_live and shot_elapsed_msec < COMMANDO_MUZZLE_FLASH_MSEC,
+		"shot_muzzle_flash_progress": clampf(
+			float(shot_elapsed_msec) / float(COMMANDO_MUZZLE_FLASH_MSEC),
+			0.0,
+			1.0
+		),
+		"shot_smoke_active": shot_live and shot_elapsed_msec < COMMANDO_MUZZLE_SMOKE_MSEC,
+		"shot_smoke_progress": clampf(
+			float(shot_elapsed_msec) / float(COMMANDO_MUZZLE_SMOKE_MSEC),
+			0.0,
+			1.0
+		),
+		"shot_projectile_active": shot_live and local_msec < contact_msec,
+		"shot_projectile_progress": clampf(
+			float(shot_elapsed_msec) / float(maxi(1, contact_msec - COMMANDO_SHOT_FIRE_MSEC)),
+			0.0,
+			1.0
+		),
 		"wall_elapsed_msec": elapsed_msec,
 		"local_timeline_msec": local_msec,
 		"contact_msec": _contact_wall_msec(),
@@ -353,9 +402,9 @@ func _build_sprite_context(local_msec: int, strike_active: bool) -> Dictionary:
 		context["commando_pistol_fire_active"] = true
 		context["commando_pistol_fire_sheet"] = _sprite_spec.get("attack_texture", null)
 		context["commando_pistol_fire_frame"] = frame_index
-		context["commando_pistol_fire_grid_cols"] = 4
-		context["commando_pistol_fire_grid_rows"] = 2
-		context["commando_pistol_fire_frame_count"] = 8
+		context["commando_pistol_fire_grid_cols"] = int(_sprite_spec.get("grid_cols", 4))
+		context["commando_pistol_fire_grid_rows"] = int(_sprite_spec.get("grid_rows", 2))
+		context["commando_pistol_fire_frame_count"] = frame_count
 		return context
 	if motion_kind == "commando_attack_fallback" or motion_kind == "commando_club_strike":
 		context["commando_attack_active"] = true
@@ -394,16 +443,16 @@ func _build_sprite_spec(character_type: String, texture_cache: Dictionary) -> Di
 			frame_count = 8
 			grid_rows = 2
 		PlayerCharacterRuntime.COMMANDO:
-			# 호란 회화 시트(2026-09-23): 옛 기본 그립 대기·권총 발사 시트는 은퇴한 옛 캐릭터(흰 트윈테일·
-			# 베레모)를 그린다. 전투의 공 접촉과 같은 회화 곤봉 타격 시트로 대기(0번 칸 = 뒷모습 정자세)와
-			# 타격을 함께 그린다.
-			idle_key = "commando_player_attack_sheet"
-			attack_key = "commando_player_attack_sheet"
+			# 호란 수련장(사용자 2026-09-24): 오른쪽을 향해 양손으로 단총통을 겨눈 옆모습. 대기 = 0번 칸 조준,
+			# 타격 = 1번 칸 발사 → 반동으로 총구가 들렸다가(2~5번 칸) 다시 겨눔(4x4 16프레임, 45ms/칸).
+			# 총알·총구 불꽃·연기는 렌더러가 빛으로 그린다(shot_kind).
+			idle_key = "commando_player_training_aim_fire_sheet"
+			attack_key = "commando_player_training_aim_fire_sheet"
 			fallback_attack_key = ""
-			motion_kind = "commando_club_strike"
+			motion_kind = "commando_pistol_fire"
 			weapon_kind = "firearm"
-			frame_count = 8
-			grid_rows = 2
+			frame_count = 16
+			grid_rows = 4
 		PlayerCharacterRuntime.OPTIMUS:
 			idle_key = "optimus_player_idle_sheet"
 			attack_key = ""
@@ -441,6 +490,11 @@ func _build_sprite_spec(character_type: String, texture_cache: Dictionary) -> Di
 	return {
 		"motion_kind": motion_kind,
 		"weapon_kind": weapon_kind,
+		"shot_kind": (
+			SHOT_KIND_COMMANDO_BULLET
+			if character_type == PlayerCharacterRuntime.COMMANDO
+			else SHOT_KIND_NONE
+		),
 		"sprite_source_key": idle_key if character_type == PlayerCharacterRuntime.OPTIMUS else source_key,
 		"idle_texture": idle_texture,
 		"attack_texture": attack_texture,
@@ -467,11 +521,19 @@ func _local_timeline_msec(elapsed_msec: int) -> int:
 
 
 func _contact_msec() -> int:
-	return (
-		OPTIMUS_APPROACH_MSEC
-		if _character_type == PlayerCharacterRuntime.OPTIMUS
-		else SHEET_CONTACT_MSEC
-	)
+	if _character_type == PlayerCharacterRuntime.OPTIMUS:
+		return OPTIMUS_APPROACH_MSEC
+	if _character_type == PlayerCharacterRuntime.COMMANDO:
+		return COMMANDO_SHOT_CONTACT_MSEC
+	return SHEET_CONTACT_MSEC
+
+
+func _is_commando_shot() -> bool:
+	return str(_sprite_spec.get("shot_kind", SHOT_KIND_NONE)) == SHOT_KIND_COMMANDO_BULLET
+
+
+func _fire_wall_msec() -> int:
+	return _prelude_hitstop_msec() + _strike_lead_msec() + COMMANDO_SHOT_FIRE_MSEC
 
 
 func _total_wall_msec() -> int:
@@ -580,11 +642,22 @@ func _stage_shake_offset(elapsed_msec: int, strike_active: bool) -> Vector2:
 	return Vector2(cos(angle), sin(angle)) * amplitude
 
 
+func _emit_fire_audio() -> void:
+	_fire_audio_emitted = true
+	_fire_event_count += 1
+	if _audio != null and _audio.has_method("play_training_shot_fire"):
+		_audio.call("play_training_shot_fire")
+		_audio_active = true
+
+
 func _emit_contact_audio() -> void:
 	_contact_audio_emitted = true
 	_contact_event_count += 1
 	if _audio != null:
-		if _audio.has_method("play_training_strike_hit"):
+		if _is_commando_shot() and _audio.has_method("play_training_shot_impact"):
+			_audio.call("play_training_shot_impact")
+			_audio_active = true
+		elif _audio.has_method("play_training_strike_hit"):
 			_audio.call("play_training_strike_hit", PADDLE_HIT_AUDIO_SOURCE_X)
 			_audio_active = true
 		elif _audio.has_method("play_paddle_hit"):
@@ -592,12 +665,14 @@ func _emit_contact_audio() -> void:
 			_audio_active = true
 
 
-func _stop_audio() -> void:
+func _stop_audio(stop_shot_tail: bool = true) -> void:
 	if _audio != null:
 		if _audio.has_method("stop_training_strike_audio"):
 			_audio.call("stop_training_strike_audio")
 		elif _audio.has_method("stop_paddle_hit"):
 			_audio.call("stop_paddle_hit")
+		if stop_shot_tail and _audio.has_method("stop_training_shot_audio"):
+			_audio.call("stop_training_shot_audio")
 	_audio_active = false
 
 
