@@ -12,10 +12,14 @@ extends RefCounted
 #
 # 포인터가 없는 곳(모바일·헤드리스·트리 밖·패드 사용)은 available=false 로 두고 종전 보스
 # 자동 조준·정면 띠 그대로다. 씰/하네스는 set_override 로 포인터를 흉내낸다.
+#
+# 조준형이 아닌 화기(벽력완구 수직 발사·질려포통·화조뢰)는 포인터를 따라 기울지 않는다(사용자 2026-09-24):
+# 들고 있는 동안 가운데 띠·각 0 으로 곧게 들고, 포인터 위치만 계속 적어 두어 조준형으로 바꾸면 다음 틱에 겨눈다.
 
 const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 const GamepadInput := preload("res://scripts/core/gamepad_input.gd")
 const CommandoAimAnchorTable := preload("res://scripts/characters/commando_aim_anchor_table.gd")
+const CommandoFirearmOriginGeometry := preload("res://scripts/characters/commando_firearm_origin_geometry.gd")
 
 const FIELD_HEIGHT := 750.0
 # 좌우 끝 코너까지 겨눌 수 있어야 한다(왼쪽 끝에서 오른쪽 위 코너 ≈ 62°).
@@ -28,6 +32,7 @@ const BAND_CENTER := "center"
 const BAND_RIGHT := "right"
 # 포인터가 손에 너무 가까우면(같은 셀 안) 이전 각을 유지한다.
 const MIN_POINTER_DISTANCE := 6.0
+const BASE_WEAPON_ID := "pistol"
 
 var available: bool = false
 var angle_degrees: float = 0.0
@@ -36,6 +41,7 @@ var band: String = BAND_CENTER
 var pointer_playfield: Vector2 = Vector2.ZERO
 var aim_origin: Vector2 = Vector2.ZERO
 var weapon_id: String = "pistol"
+var pointer_aim_weapon: bool = true
 # 발사 기하용 총구 셀 좌표(무기 오버레이 회전 끝점). 조준 불가면 ZERO.
 var muzzle_source: Vector2 = Vector2.ZERO
 # 씰 전용: {"available": bool, "position": Vector2(전장 좌표)}. 비어 있으면 실제 뷰포트 마우스.
@@ -69,6 +75,7 @@ func clear_override() -> void:
 func sample(owner: Object, registry: Object, origin: Vector2, current_weapon_id: String = "pistol") -> void:
 	aim_origin = origin
 	weapon_id = current_weapon_id if not current_weapon_id.is_empty() else "pistol"
+	pointer_aim_weapon = CommandoFirearmOriginGeometry.is_pointer_aim_weapon(weapon_id, BASE_WEAPON_ID)
 	var pointer: Dictionary = resolve_pointer(owner, registry, _override)
 	if not bool(pointer.get("available", false)):
 		available = false
@@ -76,6 +83,12 @@ func sample(owner: Object, registry: Object, origin: Vector2, current_weapon_id:
 		return
 	available = true
 	pointer_playfield = _as_vector2(pointer.get("position", origin))
+	if not pointer_aim_weapon:
+		angle_degrees = 0.0
+		direction = Vector2.UP
+		band = BAND_CENTER
+		muzzle_source = CommandoAimAnchorTable.resolve_muzzle_source(BAND_CENTER, weapon_id, 0.0)
+		return
 	var delta: Vector2 = pointer_playfield - origin
 	if delta.length_squared() >= MIN_POINTER_DISTANCE * MIN_POINTER_DISTANCE:
 		angle_degrees = angle_toward(origin, pointer_playfield)
@@ -93,6 +106,7 @@ func get_snapshot() -> Dictionary:
 		"pointer": pointer_playfield,
 		"origin": aim_origin,
 		"weapon_id": weapon_id,
+		"pointer_aim_weapon": pointer_aim_weapon,
 		"muzzle_source": muzzle_source,
 	}
 

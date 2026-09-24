@@ -11,6 +11,7 @@ const Controller := preload("res://scripts/characters/commando_player_controller
 const DepsBuilder := preload("res://scripts/core/battle_update_player_control_deps_builder.gd")
 const ResultApplier := preload("res://scripts/core/battle_scene_actor_update_result_applier.gd")
 const CommandoAimAnchorTable := preload("res://scripts/characters/commando_aim_anchor_table.gd")
+const CommandoFirearmOriginGeometry := preload("res://scripts/characters/commando_firearm_origin_geometry.gd")
 
 const WEAPONS := ["pistol", "commando_pistol", "ak47", "net_gun", "fire_support", "bazooka", "bowling_trap", "suicide_drone"]
 const AIM_LEGS := [
@@ -106,17 +107,21 @@ func _run() -> void:
 		if not weapons.set_current_weapon(weapon_id):
 			_fail("could not hold " + weapon_id)
 			return
+		# 조준형이 아닌 화기(벽력완구·질려포통·화조뢰)는 포인터가 어디 있든 가운데 띠·각 0 으로 곧게 든다(사용자 2026-09-24).
+		var aims: bool = CommandoFirearmOriginGeometry.is_pointer_aim_weapon(weapon_id, "pistol")
 		for leg in AIM_LEGS:
 			_pointer = _hand_origin() + Vector2(leg["offset"])
 			for index in range(12):
 				await _tick()
 			var label := "%s_aim_%s" % [weapon_id, leg["band"]]
+			var expected_band: String = str(leg["band"]) if aims else "center"
+			var expected_angle: float = float(leg["angle"]) if aims else 0.0
 			if str(weapons.current_weapon_id) != weapon_id:
 				_fail("%s: the weapon controller dropped %s (holding %s)" % [label, weapon_id, str(weapons.current_weapon_id)])
 				return
-			if not await _capture(label, "horan_rear_aim_idle_%s_" % leg["band"]):
+			if not await _capture(label, "horan_rear_aim_idle_%s_" % expected_band):
 				return
-			if not _expect_snapshot(label, str(leg["band"]), float(leg["angle"])):
+			if not _expect_snapshot(label, expected_band, expected_angle):
 				return
 			if not await _verify_overlay_visible(label, weapon_id):
 				return
