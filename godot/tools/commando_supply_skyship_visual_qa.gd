@@ -13,6 +13,9 @@ extends SceneTree
 #   5) 투하 물자(v2 보자기 궤짝, 사용자 2026-09-23): 생산 draw() 경로로 그린 궤짝이 줍기 판정
 #      상자(40x30, pos 중심)를 채우고, 궤짝 바닥이 판정 상자 바닥과 맞으며(화면 접촉 = 줍기),
 #      낙하산이 궤짝 위(pos-48)에 있다. 강한 임계로 재서 종류별 색 글로(옅은 알파)는 세지 않는다.
+#   6) 재장전 전달병(v2 조선 군졸, 사용자 2026-09-24): 생산 렌더러로 달리기·건네기·퇴장 프레임을 양방향으로
+#      그려 각 프레임이 그려지고, 발이 기준선(pos.y - 6.5)에 서며, 그리기 칸(104, 하단 중앙 앵커) 밖으로 새지
+#      않고, 건네기 프레임의 무게중심이 바라보는 쪽(플레이어 쪽)으로 치우치는지 본다(좌우 시트 반전 계약).
 # 캡처는 육안 검수용으로 저장한다.
 
 const SpriteRenderer := preload("res://scripts/characters/commando_supply_drop_aircraft_sprite_renderer.gd")
@@ -20,6 +23,8 @@ const Lifecycle := preload("res://scripts/characters/commando_supply_drop_aircra
 const SupplyDropState := preload("res://scripts/characters/commando_supply_drop_state.gd")
 const Presentation := preload("res://scripts/characters/commando_supply_drop_presentation_renderer.gd")
 const Collectible := preload("res://scripts/characters/commando_supply_drop_collectible_state.gd")
+const ReloadRunner := preload("res://scripts/characters/commando_reload_delivery_renderer.gd")
+const ReloadState := preload("res://scripts/characters/commando_reload_delivery_state.gd")
 
 const VIEW_SIZE := Vector2i(2020, 1246)
 const FIELD := Vector2(1334.0, 750.0)
@@ -32,6 +37,14 @@ const PAYLOAD_DROPS := [
 	{"pos": Vector2(1034.0, 560.0), "type": "field_item"},
 ]
 const STRONG_DELTA := 0.10
+# 전달병: (프레임, 방향) — 달리기·건네기(주는 순간 10, 오래 보이는 11)·퇴장. 숲 쪽 지면 줄에 선다.
+const RUNNER_CASES := [
+	{"frame": 0, "facing": 1.0}, {"frame": 8, "facing": 1.0}, {"frame": 10, "facing": 1.0}, {"frame": 11, "facing": 1.0}, {"frame": 13, "facing": 1.0},
+	{"frame": 0, "facing": -1.0}, {"frame": 8, "facing": -1.0}, {"frame": 10, "facing": -1.0}, {"frame": 11, "facing": -1.0}, {"frame": 13, "facing": -1.0},
+]
+const RUNNER_STANDING_FRAMES := [8, 9, 10, 11]
+const RUNNER_GROUND_Y := 700.0
+const RUNNER_FEET_INSET := 6.5   # 256 셀의 발 기준선 240 → 104 그리기에서 바닥 위 6.5
 
 var _failures: Array[String] = []
 var _metrics: Dictionary = {}
@@ -61,6 +74,8 @@ class CaptureCanvas:
 			_draw_flight()
 		elif mode == "payload":
 			_draw_payload()
+		elif mode == "runner":
+			_draw_runner()
 		else:
 			_draw_crash()
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -76,6 +91,21 @@ class CaptureCanvas:
 		for entry in PAYLOAD_DROPS:
 			drops.append({"pos": entry.pos, "type": entry.type, "active": true})
 		Presentation.draw(self, {"collectible_drops": drops})
+
+	func _draw_runner() -> void:
+		var renderer = ReloadRunner.new()
+		renderer.prewarm_assets()
+		var step: float = FIELD.x / float(RUNNER_CASES.size() + 1)
+		for i in range(RUNNER_CASES.size()):
+			var entry: Dictionary = RUNNER_CASES[i]
+			renderer.draw(self, {
+				"visible": true,
+				"pos": Vector2(step * float(i + 1), RUNNER_GROUND_Y),
+				"draw_size": ReloadState.DRAW_SIZE,
+				"facing": entry.facing,
+				"frame": entry.frame,
+				"alpha": 1.0,
+			}, Vector2.ZERO)
 
 	func _draw_crash() -> void:
 		var step: float = FIELD.x / float(CRASH_FRAME_TIMES.size() + 1)
@@ -103,11 +133,13 @@ func _run() -> void:
 	var flight_image: Image = await _capture(root_window, canvas, "flight")
 	var crash_image: Image = await _capture(root_window, canvas, "crash")
 	var payload_image: Image = await _capture(root_window, canvas, "payload")
-	if flight_image == null or crash_image == null or payload_image == null:
+	var runner_image: Image = await _capture(root_window, canvas, "runner")
+	if flight_image == null or crash_image == null or payload_image == null or runner_image == null:
 		_failures.append("Vulkan capture was empty")
 	else:
 		_verify(flight_image, crash_image, canvas)
 		_verify_payload(payload_image, canvas)
+		_verify_runner(runner_image, canvas)
 
 	canvas.queue_free()
 	await process_frame
@@ -238,6 +270,70 @@ func _verify_payload(image: Image, canvas: Object) -> void:
 	_metrics["payload_bottom_gap"] = "%.1f" % worst_bottom_gap
 
 
+func _verify_runner(image: Image, canvas: Object) -> void:
+	var scale: float = canvas.render_scale
+	var offset: Vector2 = canvas.game_offset
+	var sky := Color(0.58, 0.70, 0.80)
+	var forest := Color(0.12, 0.18, 0.14)
+	var step: float = FIELD.x / float(RUNNER_CASES.size() + 1)
+	var draw_size: Vector2 = ReloadState.DRAW_SIZE
+	var min_lit := 1 << 30
+	var worst_feet := 0.0
+	var front_by_case: Dictionary = {}
+	for i in range(RUNNER_CASES.size()):
+		var entry: Dictionary = RUNNER_CASES[i]
+		var pos := Vector2(step * float(i + 1), RUNNER_GROUND_Y)
+		var cell := Rect2(Vector2(pos.x - draw_size.x * 0.5, pos.y - draw_size.y), draw_size)
+		# 칸보다 조금 넓게 재서 칸 밖 누출도 잡는다.
+		var probe: Rect2i = _to_screen(cell.grow(10.0), offset, scale)
+		var lit: int = _count_strong(image, probe, sky, forest)
+		min_lit = mini(min_lit, lit)
+		if lit < 1500:
+			_failures.append("runner frame %d facing %+d drew too little (%d px)" % [entry.frame, int(entry.facing), lit])
+			continue
+		var inside: int = _count_strong(image, _to_screen(cell, offset, scale), sky, forest)
+		if inside < lit:
+			_failures.append("runner frame %d facing %+d leaks %d px outside its 104 draw cell" % [entry.frame, int(entry.facing), lit - inside])
+		var bounds: Rect2i = _content_bounds_strong(image, probe, sky, forest)
+		var feet_game: float = (float(bounds.end.y) - offset.y) / scale
+		var feet_gap: float = feet_game - (pos.y - RUNNER_FEET_INSET)
+		worst_feet = feet_gap if absf(feet_gap) > absf(worst_feet) else worst_feet
+		# 서 있는 프레임은 기준선에 선다. 달리기는 체공 구간이 있어 위로 뜰 수 있지만 땅에 박히면 안 된다.
+		var standing: bool = int(entry.frame) in RUNNER_STANDING_FRAMES
+		if (standing and absf(feet_gap) > 2.0) or (not standing and (feet_gap > 1.5 or feet_gap < -5.0)):
+			_failures.append("runner frame %d facing %+d feet at %.1f, baseline %.1f" % [entry.frame, int(entry.facing), feet_game, pos.y - RUNNER_FEET_INSET])
+		# 앞쪽 끝(바라보는 쪽으로 가장 멀리 나간 열) — 건네기 비교용.
+		var front: float = ((float(bounds.end.x) - offset.x) / scale - pos.x) if float(entry.facing) > 0.0 else (pos.x - (float(bounds.position.x) - offset.x) / scale)
+		front_by_case["%d_%d" % [int(entry.frame), int(entry.facing)]] = front
+	for facing in [1, -1]:
+		var chest: float = float(front_by_case.get("8_%d" % facing, 0.0))
+		var reach: float = float(front_by_case.get("10_%d" % facing, 0.0))
+		_metrics["runner_reach_%s" % ("r" if facing > 0 else "l")] = "%.1f" % (reach - chest)
+		if reach - chest < 5.0:
+			_failures.append("runner handover (facing %+d) does not reach toward the facing side (%.1f -> %.1f)" % [facing, chest, reach])
+	_metrics["runner_min_lit"] = str(min_lit)
+	_metrics["runner_feet_gap"] = "%.1f" % worst_feet
+
+
+func _content_bounds_strong(image: Image, rect: Rect2i, sky: Color, forest: Color) -> Rect2i:
+	var min_x := 1 << 30
+	var min_y := 1 << 30
+	var max_x := -1
+	var max_y := -1
+	var size: Vector2i = image.get_size()
+	for y in range(maxi(0, rect.position.y), mini(size.y, rect.end.y)):
+		for x in range(maxi(0, rect.position.x), mini(size.x, rect.end.x)):
+			if not _is_strong(image.get_pixel(x, y), sky, forest):
+				continue
+			min_x = mini(min_x, x)
+			min_y = mini(min_y, y)
+			max_x = maxi(max_x, x)
+			max_y = maxi(max_y, y)
+	if max_x < 0:
+		return Rect2i()
+	return Rect2i(Vector2i(min_x, min_y), Vector2i(max_x - min_x + 1, max_y - min_y + 1))
+
+
 func _is_strong(color: Color, sky: Color, forest: Color) -> bool:
 	var base: Color = sky
 	if _dist(color, forest) < _dist(color, sky):
@@ -334,7 +430,7 @@ func _content_bounds(image: Image, rect: Rect2i, sky: Color, forest: Color) -> R
 
 func _format_metrics() -> String:
 	var parts: Array[String] = []
-	for key in ["flight_min_lit", "band_fill", "flight_top_y", "crash_min_lit", "crash_tilt_deg", "payload_box_fill", "payload_canopy_fill", "payload_bottom_gap"]:
+	for key in ["flight_min_lit", "band_fill", "flight_top_y", "crash_min_lit", "crash_tilt_deg", "payload_box_fill", "payload_canopy_fill", "payload_bottom_gap", "runner_min_lit", "runner_feet_gap", "runner_reach_r", "runner_reach_l"]:
 		parts.append("%s=%s" % [key, str(_metrics.get(key, "?"))])
 	return " ".join(parts)
 

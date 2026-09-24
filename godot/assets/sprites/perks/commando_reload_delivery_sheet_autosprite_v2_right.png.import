@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bd4h586qx21ny"
-path="res://.godot/imported/commando_reload_delivery_sheet_source_autosprite_v1.png-8ec3cee401c4f0a6bde326a9516a389f.ctex"
+uid="uid://5wmyqfdybhw4"
+path="res://.godot/imported/commando_reload_delivery_sheet_autosprite_v2_right.png-4a3eadfcc32a04bdadd946d639fe001e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/perks/commando_reload_delivery_sheet_source_autosprite_v1.png"
-dest_files=["res://.godot/imported/commando_reload_delivery_sheet_source_autosprite_v1.png-8ec3cee401c4f0a6bde326a9516a389f.ctex"]
+source_file="res://assets/sprites/perks/commando_reload_delivery_sheet_autosprite_v2_right.png"
+dest_files=["res://.godot/imported/commando_reload_delivery_sheet_autosprite_v2_right.png-4a3eadfcc32a04bdadd946d639fe001e.ctex"]
 
 [params]
 

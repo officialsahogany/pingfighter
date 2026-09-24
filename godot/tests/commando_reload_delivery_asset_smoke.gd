@@ -25,12 +25,18 @@ func _verify_renderer_loads_generated_sheets() -> void:
 	renderer.prewarm_assets()
 	_expect(renderer.right_sheet != null, "reload delivery right sheet should load from the generated PNG")
 	_expect(renderer.left_sheet != null, "reload delivery left sheet should load from the generated mirrored PNG")
+	# v2 조선 군졸 전달병(2026-09-24): 4x4 × 256 셀 = 1024. 렌더러는 셀 크기를 텍스처에서 읽는다.
 	if renderer.right_sheet != null:
-		_expect(renderer.right_sheet.get_width() == 512, "right sheet should be a 4x4 128-cell sheet")
-		_expect(renderer.right_sheet.get_height() == 512, "right sheet height should match 4x4 128-cell layout")
+		_expect(renderer.right_sheet.get_width() == 1024, "right sheet should be a 4x4 256-cell sheet")
+		_expect(renderer.right_sheet.get_height() == 1024, "right sheet height should match 4x4 256-cell layout")
 	if renderer.left_sheet != null:
-		_expect(renderer.left_sheet.get_width() == 512, "left sheet should be a 4x4 128-cell sheet")
-		_expect(renderer.left_sheet.get_height() == 512, "left sheet height should match 4x4 128-cell layout")
+		_expect(renderer.left_sheet.get_width() == 1024, "left sheet should be a 4x4 256-cell sheet")
+		_expect(renderer.left_sheet.get_height() == 1024, "left sheet height should match 4x4 256-cell layout")
+	_expect(
+		CommandoReloadDeliveryRenderer.RIGHT_SHEET_PATH.ends_with("_autosprite_v2_right.png")
+			and CommandoReloadDeliveryRenderer.LEFT_SHEET_PATH.ends_with("_autosprite_v2_left.png"),
+		"reload delivery should draw the v2 Joseon supply-runner sheets"
+	)
 
 
 func _verify_state_prewarm_loads_generated_sheets() -> void:

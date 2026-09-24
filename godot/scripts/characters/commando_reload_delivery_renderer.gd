@@ -2,8 +2,11 @@ extends RefCounted
 
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 
-const RIGHT_SHEET_PATH := "res://assets/sprites/perks/commando_reload_delivery_sheet.png"
-const LEFT_SHEET_PATH := "res://assets/sprites/perks/commando_reload_delivery_sheet_left.png"
+# v2(사용자 2026-09-24): 현대 군복 SD 병사 → 조선 군졸 전달병(전립·쪽빛 동달이·붉은 전대, 해동청 물자와 같은
+# 붉은 보자기 궤짝). 256px 셀 4x4(1024 시트) — 셀 크기는 텍스처에서 읽으므로 128 시절과 코드 계약은 같다.
+# 0~7 궤짝 들고 달리기 · 8~11 건네기(11 이 가장 오래 보인다) · 12~15 빈손 퇴장. 근거는 같은 폴더 매니페스트.
+const RIGHT_SHEET_PATH := "res://assets/sprites/perks/commando_reload_delivery_sheet_autosprite_v2_right.png"
+const LEFT_SHEET_PATH := "res://assets/sprites/perks/commando_reload_delivery_sheet_autosprite_v2_left.png"
 const SHEET_ROWS := 4
 const SHEET_COLS := 4
 const FALLBACK_UNIFORM := Color(0.27, 0.36, 0.22, 1.0)
