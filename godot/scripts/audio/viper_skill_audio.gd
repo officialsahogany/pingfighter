@@ -54,7 +54,7 @@ const PREWARM_CUE_IDS := [
 	"chaos_spear_blackhole",
 ]
 const CUE_SPECS := {
-	"jetpack": {"player_name": "ViperJetpackSfx", "path": "res://assets/sounds/viper_qinggong_float_hwangyeok_v1.wav", "gain_db": -8.5},
+	"jetpack": {"player_name": "ViperJetpackSfx", "path": "res://assets/sounds/jetpack.wav", "gain_db": -8.5},
 	"backstep": {"player_name": "ViperBackstepSfx", "path": "res://assets/sounds/backstep.wav", "gain_db": -6.0},
 	"shadow_kick": {"player_name": "ViperShadowKickSfx", "path": "res://assets/sounds/shadowkick.wav", "gain_db": -4.4},
 	"marshal_kick": {"player_name": "ViperMarshalKickSfx", "path": "res://assets/sounds/shadowkick.wav", "gain_db": -4.4},
