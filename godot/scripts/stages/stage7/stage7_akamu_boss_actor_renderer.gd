@@ -70,7 +70,8 @@ const FRAME_INTERVAL_SEC := {
 const HOOD_COLOR := Color(0.12, 0.15, 0.23, 0.98)
 const MASK_COLOR := Color(0.30, 0.34, 0.42, 0.96)
 const EYE_COLOR := Color(0.86, 0.30, 0.22, 0.95)
-const AWAKENED_COLOR := Color(0.46, 0.88, 1.0, 0.62)
+# 초각성 바람 고리: 옛 시안 → 진홍 잿빛(2026-09-25 묵선). 극정호신(주황)은 SUPERSPEED_AURA_COLOR 그대로.
+const AWAKENED_COLOR := Color(0.94, 0.52, 0.44, 0.62)
 const SUPERSPEED_AURA_COLOR := Color(1.0, 0.34, 0.08, 0.90)
 const SUPERSPEED_HOOD_COLOR := Color(0.075, 0.025, 0.095, 0.98)
 const SUPERSPEED_MASK_COLOR := Color(0.24, 0.10, 0.14, 0.98)

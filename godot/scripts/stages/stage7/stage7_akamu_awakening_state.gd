@@ -339,11 +339,12 @@ func _update_visuals(frame_scale: float, delta: float) -> void:
 
 func _init_particles(rng: RandomNumberGenerator) -> void:
 	particles.clear()
+	# 2026-09-25 묵선: 바람 기운 입자 시안·민트 → 잿빛·흰빛·진홍(표시 전용, 팔레트 크기 4 그대로라 난수 소비 불변).
 	var palette: Array[Color] = [
-		Color(100.0 / 255.0, 220.0 / 255.0, 1.0, 150.0 / 255.0),
-		Color(150.0 / 255.0, 1.0, 200.0 / 255.0, 130.0 / 255.0),
-		Color(200.0 / 255.0, 240.0 / 255.0, 1.0, 140.0 / 255.0),
-		Color(80.0 / 255.0, 200.0 / 255.0, 230.0 / 255.0, 160.0 / 255.0),
+		Color(226.0 / 255.0, 220.0 / 255.0, 214.0 / 255.0, 150.0 / 255.0),
+		Color(236.0 / 255.0, 120.0 / 255.0, 100.0 / 255.0, 130.0 / 255.0),
+		Color(244.0 / 255.0, 240.0 / 255.0, 232.0 / 255.0, 140.0 / 255.0),
+		Color(200.0 / 255.0, 196.0 / 255.0, 192.0 / 255.0, 160.0 / 255.0),
 	]
 	for index in range(AURA_PARTICLE_COUNT):
 		var base_radius: float = rng.randf_range(50.0, 80.0)
@@ -361,12 +362,13 @@ func _init_particles(rng: RandomNumberGenerator) -> void:
 func _spawn_burst(center: Vector2, disperse: bool, rng: RandomNumberGenerator) -> void:
 	burst_particles.clear()
 	var count := DISPERSE_BURST_COUNT if disperse else AWAKENING_BURST_COUNT
+	# 각성·흩어짐 폭발 입자: 시안 계열 → 잿빛·흰빛·진홍(팔레트 크기 5 그대로라 난수 소비 불변).
 	var palette: Array[Color] = [
-		Color(100.0 / 255.0, 220.0 / 255.0, 1.0, 1.0),
-		Color(150.0 / 255.0, 1.0, 200.0 / 255.0, 1.0),
-		Color(200.0 / 255.0, 240.0 / 255.0, 1.0, 1.0),
-		Color(80.0 / 255.0, 200.0 / 255.0, 230.0 / 255.0, 1.0),
-		Color(120.0 / 255.0, 180.0 / 255.0, 1.0, 1.0),
+		Color(226.0 / 255.0, 220.0 / 255.0, 214.0 / 255.0, 1.0),
+		Color(236.0 / 255.0, 120.0 / 255.0, 100.0 / 255.0, 1.0),
+		Color(244.0 / 255.0, 240.0 / 255.0, 232.0 / 255.0, 1.0),
+		Color(200.0 / 255.0, 196.0 / 255.0, 192.0 / 255.0, 1.0),
+		Color(224.0 / 255.0, 96.0 / 255.0, 78.0 / 255.0, 1.0),
 	]
 	for _index in range(count):
 		var angle: float = rng.randf_range(0.0, TAU)

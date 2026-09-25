@@ -37,11 +37,12 @@ uniform float ground_v : hint_range(-1.5, 1.5) = 1.0;
 // 자로 그은 듯 잘린다 — 1차 실창 캡처에서 그 상태로 잡혔다.
 uniform float quad_margin : hint_range(1.0, 2.0) = 1.14;
 
-uniform vec3 body_color : source_color = vec3(0.176, 0.149, 0.275);
-uniform vec3 shadow_color : source_color = vec3(0.071, 0.055, 0.133);
-uniform vec3 rim_color : source_color = vec3(0.482, 0.404, 0.706);
-uniform vec3 chakra_color : source_color = vec3(0.706, 0.549, 1.0);
-uniform vec3 mote_color : source_color = vec3(0.902, 0.851, 1.0);
+// 2026-09-25 묵선(환격전화): 옛 보랏빛 닌자 연막(보라 몸통·라벤더 테·보랏빛 "차크라") → 먹 연기·잿빛 테·진홍 불티.
+uniform vec3 body_color : source_color = vec3(0.157, 0.145, 0.165);
+uniform vec3 shadow_color : source_color = vec3(0.059, 0.051, 0.063);
+uniform vec3 rim_color : source_color = vec3(0.502, 0.471, 0.459);
+uniform vec3 chakra_color : source_color = vec3(0.902, 0.361, 0.282);
+uniform vec3 mote_color : source_color = vec3(0.922, 0.882, 0.843);
 
 uniform float billow_gain : hint_range(0.0, 2.0) = 1.0;
 uniform float chakra_gain : hint_range(0.0, 3.0) = 1.0;

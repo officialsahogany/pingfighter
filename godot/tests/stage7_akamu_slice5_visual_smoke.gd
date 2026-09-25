@@ -248,9 +248,9 @@ func _verify_legacy_parity_visual_contract(playfield_source: String, underlay_so
 	)
 	_expect(
 		Stage7AkamuPlayfieldRenderer.WIND_AURA_GLOW_CYAN.is_equal_approx(
-			Color(100.0 / 255.0, 220.0 / 255.0, 1.0)
+			Color(226.0 / 255.0, 220.0 / 255.0, 214.0 / 255.0)
 		),
-		"wind aura glow should keep the legacy cyan (100,220,255) palette"
+		"wind aura glow should use the Mukseon ash palette (226,220,214), not the old cyan (100,220,255)"
 	)
 	var burst_source := _source_section(playfield_source, "func _draw_wind_burst_particle(", "func _draw_slice5_cinematic_overlay(")
 	_expect(

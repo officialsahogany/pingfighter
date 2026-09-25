@@ -40,31 +40,33 @@ const SHURIKEN_HUB_DARK_COLOR := Color(80.0 / 255.0, 90.0 / 255.0, 100.0 / 255.0
 const SHURIKEN_HUB_LIGHT_COLOR := Color(120.0 / 255.0, 130.0 / 255.0, 140.0 / 255.0)
 const SHURIKEN_HUB_OUTLINE_COLOR := Color(40.0 / 255.0, 50.0 / 255.0, 60.0 / 255.0)
 const SHURIKEN_HUB_HOLE_COLOR := Color(30.0 / 255.0, 30.0 / 255.0, 40.0 / 255.0)
-const CLOUD_FILL_COLOR := Color(45.0 / 255.0, 38.0 / 255.0, 70.0 / 255.0)
+# 2026-09-25 묵선(환격전화): 구름장막의 보랏빛 닌자 연막과 "차크라" 원 → 먹 연기와 진홍 불티, 각성 바람 기운의
+# 시안/민트 → 잿빛 바람과 진홍 고리. 극정호신(주황) 팔레트는 그대로. 상수 이름(…_CYAN·…_MINT·CHAKRA)은 호환용으로 둔다.
+const CLOUD_FILL_COLOR := Color(40.0 / 255.0, 36.0 / 255.0, 40.0 / 255.0)
 const CLOUD_SMOKE_COLORS := [
-	Color(40.0 / 255.0, 30.0 / 255.0, 60.0 / 255.0),
-	Color(50.0 / 255.0, 40.0 / 255.0, 80.0 / 255.0),
-	Color(60.0 / 255.0, 50.0 / 255.0, 100.0 / 255.0),
-	Color(45.0 / 255.0, 55.0 / 255.0, 90.0 / 255.0),
-	Color(35.0 / 255.0, 45.0 / 255.0, 75.0 / 255.0),
+	Color(34.0 / 255.0, 30.0 / 255.0, 34.0 / 255.0),
+	Color(46.0 / 255.0, 40.0 / 255.0, 44.0 / 255.0),
+	Color(58.0 / 255.0, 52.0 / 255.0, 54.0 / 255.0),
+	Color(44.0 / 255.0, 40.0 / 255.0, 46.0 / 255.0),
+	Color(36.0 / 255.0, 32.0 / 255.0, 36.0 / 255.0),
 ]
-const CLOUD_SPARKLE_COLOR := Color(180.0 / 255.0, 140.0 / 255.0, 1.0)
-const CLOUD_BURST_COLOR := Color(150.0 / 255.0, 100.0 / 255.0, 1.0)
-const CLOUD_CHAKRA_OUTER_COLOR := Color(100.0 / 255.0, 60.0 / 255.0, 180.0 / 255.0, 50.0 / 255.0)
-const CLOUD_CHAKRA_MID_COLOR := Color(140.0 / 255.0, 100.0 / 255.0, 200.0 / 255.0, 80.0 / 255.0)
-const CLOUD_CHAKRA_CORE_COLOR := Color(180.0 / 255.0, 150.0 / 255.0, 1.0, 120.0 / 255.0)
+const CLOUD_SPARKLE_COLOR := Color(236.0 / 255.0, 226.0 / 255.0, 214.0 / 255.0)
+const CLOUD_BURST_COLOR := Color(224.0 / 255.0, 96.0 / 255.0, 78.0 / 255.0)
+const CLOUD_CHAKRA_OUTER_COLOR := Color(110.0 / 255.0, 34.0 / 255.0, 30.0 / 255.0, 50.0 / 255.0)
+const CLOUD_CHAKRA_MID_COLOR := Color(170.0 / 255.0, 60.0 / 255.0, 50.0 / 255.0, 80.0 / 255.0)
+const CLOUD_CHAKRA_CORE_COLOR := Color(236.0 / 255.0, 120.0 / 255.0, 96.0 / 255.0, 120.0 / 255.0)
 const CLOUD_CHAKRA_SPARK_COLOR := Color(1.0, 1.0, 1.0, 150.0 / 255.0)
-const AURA_COLOR := Color(0.56, 0.88, 1.0, 0.64)
-const WIND_AURA_COLOR := Color(0.40, 0.92, 1.0, 0.78)
-const WIND_AURA_INNER_COLOR := Color(0.58, 1.0, 0.78, 0.58)
-const WIND_AURA_DEPLETED_COLOR := Color(0.30, 0.38, 0.46, 0.34)
+const AURA_COLOR := Color(0.92, 0.86, 0.80, 0.64)
+const WIND_AURA_COLOR := Color(0.88, 0.86, 0.84, 0.78)
+const WIND_AURA_INNER_COLOR := Color(0.96, 0.72, 0.66, 0.58)
+const WIND_AURA_DEPLETED_COLOR := Color(0.36, 0.33, 0.35, 0.34)
 const SUPERSPEED_AURA_COLOR := Color(1.0, 0.42, 0.08, 0.88)
-const SUPERSPEED_AURA_DARK_COLOR := Color(0.12, 0.03, 0.12, 0.76)
-const AWAKENING_OVERLAY_COLOR := Color(0.015, 0.025, 0.06, 0.72)
-# 원본 draw_stage8_wind_aura 팔레트 (기본 시안/민트 ↔ 극정호신 주황).
-const WIND_AURA_GLOW_CYAN := Color(100.0 / 255.0, 220.0 / 255.0, 1.0)
-const WIND_AURA_STREAM_CYAN := Color(150.0 / 255.0, 240.0 / 255.0, 1.0)
-const WIND_AURA_RING_SUB_MINT := Color(150.0 / 255.0, 1.0, 200.0 / 255.0)
+const SUPERSPEED_AURA_DARK_COLOR := Color(0.10, 0.03, 0.04, 0.76)
+const AWAKENING_OVERLAY_COLOR := Color(0.03, 0.02, 0.03, 0.72)
+# 원본 draw_stage8_wind_aura 팔레트: 기본(옛 시안/민트 → 잿빛 바람·진홍 고리) ↔ 극정호신 주황.
+const WIND_AURA_GLOW_CYAN := Color(226.0 / 255.0, 220.0 / 255.0, 214.0 / 255.0)
+const WIND_AURA_STREAM_CYAN := Color(244.0 / 255.0, 240.0 / 255.0, 232.0 / 255.0)
+const WIND_AURA_RING_SUB_MINT := Color(236.0 / 255.0, 120.0 / 255.0, 100.0 / 255.0)
 const WIND_AURA_GLOW_ORANGE := Color(1.0, 150.0 / 255.0, 50.0 / 255.0)
 const WIND_AURA_STREAM_ORANGE := Color(1.0, 180.0 / 255.0, 80.0 / 255.0)
 const WIND_AURA_RING_SUB_ORANGE := Color(1.0, 200.0 / 255.0, 100.0 / 255.0)
@@ -81,7 +83,7 @@ const SUPERSPEED_BAR_FILL_COLOR := Color(1.0, 200.0 / 255.0, 60.0 / 255.0)
 # 보스 프레임 고스트(환영/trail/탈출 잔상/홀로그램)의 스프라이트 드로우 크기 —
 # 보스 본체 DRAW_SIZE(128x128)와 동일 계열, visual_scale로 난쟁이 축소 반영.
 const GHOST_SPRITE_SIZE := Vector2(128.0, 128.0)
-const ESCAPE_COLOR := Color(0.38, 0.78, 0.94, 0.72)
+const ESCAPE_COLOR := Color(0.34, 0.28, 0.32, 0.72)
 const HOLOGRAM_COLOR := Color(0.28, 0.22, 0.26, 0.72)
 const CLOUD_EXPAND_SIDE := 253.0
 const CLOUD_EXPAND_TOP := 138.0
@@ -1106,7 +1108,7 @@ func _draw_wind_aura(canvas: CanvasItem, aura: Dictionary, shake_offset: Vector2
 				-PI * 0.5,
 				-PI * 0.5 + TAU * recharge_progress,
 				40,
-				Color(0.48, 0.88, 1.0, 0.66),
+				Color(0.94, 0.56, 0.46, 0.66),
 				3.0,
 				true
 			)
@@ -1539,7 +1541,7 @@ func _draw_afterimage(canvas: CanvasItem, afterimage: Dictionary, shake_offset: 
 		return
 	canvas.draw_rect(
 		Rect2(center + shake_offset - size * 0.5, size),
-		Color(0.42, 0.72, 0.92, alpha)
+		Color(0.34, 0.28, 0.32, alpha)
 	)
 
 
@@ -1645,7 +1647,7 @@ func _resolve_escape_draw_size(payload_size: Vector2) -> Vector2:
 func _draw_particle(canvas: CanvasItem, particle: Dictionary, shake_offset: Vector2) -> void:
 	var pos: Vector2 = _as_vector2(particle.get("pos", Vector2.ZERO)) + shake_offset
 	var radius: float = maxf(1.0, float(particle.get("radius", 2.0)))
-	var color: Color = _as_color(particle.get("color", Color(0.44, 0.64, 0.88, 0.5)))
+	var color: Color = _as_color(particle.get("color", Color(0.80, 0.76, 0.74, 0.5)))
 	canvas.draw_circle(pos, radius, color)
 
 
@@ -1658,7 +1660,7 @@ func _as_vector2(value: Variant) -> Vector2:
 func _as_color(value: Variant) -> Color:
 	if value is Color:
 		return value
-	return Color(0.44, 0.64, 0.88, 0.5)
+	return Color(0.80, 0.76, 0.74, 0.5)
 
 
 func _as_dictionary(value: Variant) -> Dictionary:

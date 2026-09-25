@@ -254,9 +254,9 @@ func _verify_cloud_footprint_and_source_contract(cloud_payload: Dictionary) -> v
 	var fill_value: Variant = profile.get("fill_color", null)
 	_expect(
 		fill_value is Color and (fill_value as Color).is_equal_approx(
-			Color(45.0 / 255.0, 38.0 / 255.0, 70.0 / 255.0)
+			Color(40.0 / 255.0, 36.0 / 255.0, 40.0 / 255.0)
 		),
-		"Cloud Veil fill should keep the legacy dark-violet (45,38,70) palette"
+		"Cloud Veil fill should use the Mukseon ink palette (40,36,40), not the old dark-violet (45,38,70)"
 	)
 
 

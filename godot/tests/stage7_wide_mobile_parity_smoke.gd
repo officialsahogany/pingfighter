@@ -2,7 +2,9 @@ extends SceneTree
 
 const State := preload("res://scripts/stages/stage7/stage7_akamu_state.gd")
 const Fixture := preload("res://tests/support/stage7_wide_mobile_fixture.gd")
-const EXPECTED := "36230c983a4bd9aba7b234a1899ac19ffe6d89c2815c7e089cc8e3df8cfc2954"
+# 2026-09-25 묵선: 바람 기운·각성 입자 팔레트(표시 전용)가 바뀌어 스냅숏 해시만 갱신했다. 팔레트 크기가 같아 난수 소비는
+# 그대로다(EXPECTED_RNG 불변으로 확인).
+const EXPECTED := "4c55a561cef5c6358d3171b1af6764d9e6b555d48e989488e525a994d21b8af8"
 const EXPECTED_RNG := -1387193619824545880
 
 func _init() -> void:
