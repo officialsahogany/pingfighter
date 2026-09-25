@@ -42,7 +42,9 @@ const DISABLED_REASON_PERK_SLOT_LIMIT := "perk_slot_limit"
 const MUGONG_REPLACE_LOCKED_REASONS: Array[String] = ["replacement_drops_slot_limit"]
 const UPGRADE_BASE_COST := 3
 const UPGRADE_COST_STEP := 1
-const UPGRADE_SUCCESS_DURATION_SEC := 2.0
+# The burn runs to the card swap at WREATH_END; the rest holds the upgraded card
+# on screen long enough to read that it climbed a stage.
+const UPGRADE_SUCCESS_DURATION_SEC := 3.3
 const UPGRADE_SUCCESS_IGNITION_END_SEC := 0.50
 const UPGRADE_SUCCESS_WREATH_END_SEC := 1.45
 const MODE_BOARD := "board"
@@ -1050,6 +1052,10 @@ func _build_upgrade_success_model() -> Dictionary:
 		"target_rect": _upgrade_success_target_rect,
 		"source_level": _upgrade_success_source_level,
 		"target_level": _upgrade_success_target_level,
+		# Card-display ranks on either side of the swap (what the two cards show),
+		# for the "N ▶ N+1" rank line on the upgraded card.
+		"display_level_from": int(_upgrade_success_before_card.get("display_level", _upgrade_success_source_level)),
+		"display_level_to": int(_upgrade_success_after_card.get("display_level", _upgrade_success_target_level)),
 		"cards_hidden": true,
 		"display_stage": "upgraded" if reveal_upgraded else "current",
 		"display_card": (
@@ -1081,15 +1087,13 @@ func _is_read_only_map_preview_visible() -> bool:
 	)
 
 
+# Only a deliberate key press skips the presentation. Clicks and taps are
+# swallowed: players often keep clicking Upgrade, and that must not cut the
+# presentation (or the upgraded-card hold) short.
 func _is_upgrade_success_skip_event(event: InputEvent) -> bool:
 	if event is InputEventKey:
 		var key := event as InputEventKey
 		return key.pressed and not key.echo
-	if event is InputEventMouseButton:
-		var mouse := event as InputEventMouseButton
-		return mouse.button_index == MOUSE_BUTTON_LEFT and mouse.pressed
-	if event is InputEventScreenTouch:
-		return (event as InputEventScreenTouch).pressed
 	return false
 
 

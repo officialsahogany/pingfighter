@@ -9,6 +9,7 @@ render_mode unshaded, blend_premul_alpha;
 //  - 속빛(radiance): 문장에서 퍼지는 빛줄기, 충전(charge)에서 카드가 떨리며 떠오름.
 //  - 섬광(flash): 카드 교체(1.45 s)를 가리는 방사형 백금빛, 가장자리 번짐과 십자 광채, 판을 휘는 빛 물결.
 //  - 강림(reveal): 새 카드 위를 한 번 훑는 사선 광택과 잔광.
+//  - 머묾(aura): 강화된 카드를 보여 주는 동안 카드 가장자리가 금빛으로 숨 쉬고, 판 위에 느린 금빛 기운이 감돈다.
 // 기하는 전부 캔버스 px(p = rect_px.xy + UV * rect_px.zw)로 잡고, 화면 샘플 변위만 도함수로
 // 프레임버퍼 UV 로 바꾼다(GRT-046: 스트레치 배율과 무관). 밝은 한지 카드 위에는 가산을 쓰지
 // 않는다(휘도 216/255 → 포화): 카드 안은 교체(불투명), 카드 밖 어두운 판 위에만 가산 빛
@@ -27,6 +28,7 @@ uniform float flash = 0.0;
 uniform float wave = 0.0;
 uniform float reveal = 0.0;
 uniform float afterglow = 0.0;
+uniform float aura = 0.0;
 uniform float lift_scale = 1.0;
 uniform vec2 tremble_px = vec2(0.0);
 uniform float detail = 1.0;
@@ -224,9 +226,16 @@ void fragment() {
 	// Reveal: one diagonal sheen crosses the upgraded card.
 	float k = cu.x * 0.85 + (1.0 - cu.y) * 0.55;
 	float band = reveal * 1.9 - 0.45;
-	float sheen = exp(-pow((k - band) / 0.085, 2.0)) * step(0.001, reveal) * (1.0 - 0.5 * reveal);
+	// It fades as it leaves the top corner, so the held card keeps no pale patch there.
+	float sheen = exp(-pow((k - band) / 0.085, 2.0)) * step(0.001, reveal) * (1.0 - 0.5 * reveal)
+		* (1.0 - smoothstep(0.85, 1.0, reveal));
 	card = mix(card, vec3(1.0, 0.95, 0.82), sheen * 0.7 * in_card);
 	card = mix(card, card * vec3(1.03, 0.99, 0.92) + vec3(0.03, 0.02, 0.0), afterglow * 0.6);
+	// Hold: the upgraded card's own edge breathes warm gold, fading inward, so it
+	// reads as charged while its face stays clean to read.
+	float breath = 0.80 + 0.20 * sin(t * 3.1 - 1.2);
+	float gild = (1.0 - smoothstep(0.0, cw * 0.07, -sd_src)) * aura * breath * intensity;
+	card = mix(card, card * vec3(1.02, 0.94, 0.78) + vec3(0.05, 0.035, 0.0), gild * 0.55);
 	vec3 replaced = mix(base, card, in_card);
 
 	// 3) Flames: out and up from the top and sides, and up the card face from its
@@ -261,7 +270,10 @@ void fragment() {
 	float ang = atan(rel.y, rel.x);
 	float rays = pow(max(0.0, sin(ang * 7.0 + 1.2 * snoise(vec2(ang * 2.0, t * 0.4)) + t * 0.5)), 4.0);
 	float ray_fall = exp(-max(sd, 0.0) / (cw * 0.30)) * outside;
-	glow += vec3(1.0, 0.84, 0.52) * rays * ray_fall * (0.16 * charge + 0.50 * flash) * intensity;
+	glow += vec3(1.0, 0.84, 0.52) * rays * ray_fall * (0.16 * charge + 0.50 * flash + 0.10 * aura) * intensity;
+	// Hold aura on the board: a close warm glow and a wide soft one, breathing.
+	float aura_glow = exp(-max(sd, 0.0) / (cw * 0.05)) * 0.30 + exp(-max(sd, 0.0) / (cw * 0.18)) * 0.16;
+	glow += vec3(1.0, 0.74, 0.38) * aura_glow * breath * aura * outside * intensity;
 	float bloom = exp(-max(sd, 0.0) / (cw * 0.035)) * 1.1 + exp(-max(sd, 0.0) / (cw * 0.16)) * 0.55;
 	glow += vec3(1.0, 0.86, 0.58) * bloom * flash * outside * intensity;
 	vec2 streak_d = abs(p - vec2(cc.x, card_px.y + ch * 0.33));

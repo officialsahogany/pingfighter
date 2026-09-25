@@ -223,7 +223,12 @@ func _run() -> void:
 	):
 		_fail("upgraded-card burst capture failed")
 		return
-	_fixture.reward_state.update(0.40)
+	# Run the clock out past the upgraded-card hold.
+	var held_value: Variant = _fixture.get_modal().get("upgrade_success", {})
+	var held_success: Dictionary = held_value if held_value is Dictionary else {}
+	_fixture.reward_state.update(
+		float(held_success.get("duration", 0.0)) - float(held_success.get("elapsed", 0.0)) + 0.01
+	)
 	if not await _capture_upgrade(
 		"08_max_rank_centered_end_static",
 		"max_rank",

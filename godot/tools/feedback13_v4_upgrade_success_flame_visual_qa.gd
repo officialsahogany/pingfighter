@@ -7,13 +7,14 @@ const TowerAscentFeatureFlags := preload(
 const UpgradeFixture := preload(
 	"res://tests/support/feedback13_upgrade_modal_production_fixture.gd"
 )
+const ChoiceCards := preload("res://scripts/hud/runtime_perk_choice_card_renderer.gd")
 
 const VIEW_SIZE := Vector2i(1400, 1050)
 # The base game window, where art acceptance is captured.
 const ART_VIEW_SIZE := Vector2i(2020, 1246)
 const OUTPUT_DIR := "res://.godot/codex_captures/feedback13_v4"
 const FORGE_SOURCE := "procedural_card_forge_v1"
-const PARTICLE_NODE_NAMES := ["CardForgeEmbers", "UpgradeFlameBurstParticles"]
+const PARTICLE_NODE_NAMES := ["CardForgeEmbers", "UpgradeFlameBurstParticles", "CardForgeMotes"]
 # A pixel counts as changed when its summed |dR|+|dG|+|dB| exceeds this.
 const CHANGE_EPS := 0.08
 # At rest the forge must re-emit the copied card exactly (screen-read mapping).
@@ -28,8 +29,16 @@ const SAME_FRAME_MAX_PX := 50
 const FRAME_STEP_MIN_PX := 500
 # The tick that swaps in the upgraded card hides both cards in light.
 const SWAP_WHITE_MIN_PERMILLE := 970
-# Nothing of the effect is left on the upgraded card face at the end.
+# The upgraded card holds with a clean face while the gold aura lights the board
+# round it, and its rank line paints the new rank in seal vermilion.
+const HOLD_FACE_MAX_PX := 300
+const HOLD_AURA_MIN_PX := 20000
+const HOLD_RANK_VERMILION_MIN_PX := 40
+const REST_RANK_VERMILION_MAX_PX := 5
+# Nothing of the effect is left on the upgraded card face at the end, and the
+# aura is out before the modal comes back.
 const CLEAR_FACE_MAX_PX := 300
+const CLEAR_AURA_MAX_PX := 300
 const TWEEN_SETTLE_MSEC := 350
 
 var _captures := 0
@@ -140,14 +149,28 @@ func _run() -> void:
 		_fail("swap capture failed", old_max_fps)
 		return
 	_pixels["swap_white_permille"] = _white_permille(swap, card, 0.85)
+	# --- hold: the upgraded card rests with a clean face in its gold aura, the
+	# rank climb painted on its rank line ---
+	fixture.reward_state.update(2.4 - _elapsed(fixture))
+	var hold := await _capture(fixture, viewport, output_dir, "07h_hold_static_lod", "burst", "fps_cap", "aura")
+	var hold_hidden := await _capture_host_hidden(host, viewport, output_dir, "07h_hold_host_hidden")
+	if hold == null or hold_hidden == null:
+		_fail("hold captures failed", old_max_fps)
+		return
+	var card_edge := card.grow(2.0)
+	_pixels["hold_face"] = _count_changed(hold, hold_hidden, face)
+	_pixels["hold_aura"] = _count_changed(hold, hold_hidden, wide) - _count_changed(hold, hold_hidden, card_edge)
+	_pixels["hold_rank_vermilion"] = _vermilion_px(hold, _rank_band(card))
+	_pixels["rest_rank_vermilion"] = _vermilion_px(rest, _rank_band(card))
 	# --- clear: at the end nothing of the effect is left on the new card ---
-	fixture.reward_state.update(1.99 - _elapsed(fixture))
+	fixture.reward_state.update(float(_success(fixture).get("duration", 0.0)) - 0.01 - _elapsed(fixture))
 	var clear := await _capture(fixture, viewport, output_dir, "08_clear_static_lod", "burst", "fps_cap", "reveal")
 	var clear_hidden := await _capture_host_hidden(host, viewport, output_dir, "08_clear_host_hidden")
 	if clear == null or clear_hidden == null:
 		_fail("clear captures failed", old_max_fps)
 		return
 	_pixels["clear_face"] = _count_changed(clear, clear_hidden, face)
+	_pixels["clear_aura"] = _count_changed(clear, clear_hidden, wide) - _count_changed(clear, clear_hidden, card_edge)
 	var route_status: Dictionary = fixture.get_production_route_status()
 	if (
 		int(route_status.get("battle_scene_draw_count", 0)) < 3
@@ -183,6 +206,10 @@ func _run() -> void:
 	if await _capture(art_fixture, art_viewport, output_dir, "11_art_2020x1246_reveal", "burst", "fps_cap", "reveal", ART_VIEW_SIZE) == null:
 		_fail("2020x1246 reveal capture failed", old_max_fps)
 		return
+	art_fixture.reward_state.update(0.70)
+	if await _capture(art_fixture, art_viewport, output_dir, "12_art_2020x1246_hold", "burst", "fps_cap", "aura", ART_VIEW_SIZE) == null:
+		_fail("2020x1246 hold capture failed", old_max_fps)
+		return
 	art_fixture.dispose()
 	art_viewport.queue_free()
 	Engine.max_fps = old_max_fps
@@ -198,7 +225,8 @@ func _run() -> void:
 	print((
 		"feedback13_v4_upgrade_success_flame_visual_qa: forge_pixels rest=%d fuse_border=%d fuse_face=%d"
 		+ " blaze_face=%d blaze_blowout_permille=%d same_frame=%d frame_step=%d"
-		+ " swap_white_permille=%d clear_face=%d"
+		+ " swap_white_permille=%d hold_face=%d hold_aura=%d hold_rank_vermilion=%d"
+		+ " rest_rank_vermilion=%d clear_face=%d clear_aura=%d"
 	) % [
 		int(_pixels["rest"]),
 		int(_pixels["fuse_border"]),
@@ -208,7 +236,12 @@ func _run() -> void:
 		int(_pixels["same_frame"]),
 		int(_pixels["frame_step"]),
 		int(_pixels["swap_white_permille"]),
+		int(_pixels["hold_face"]),
+		int(_pixels["hold_aura"]),
+		int(_pixels["hold_rank_vermilion"]),
+		int(_pixels["rest_rank_vermilion"]),
 		int(_pixels["clear_face"]),
+		int(_pixels["clear_aura"]),
 	])
 	print("feedback13_v4_upgrade_success_flame_visual_qa: map_preview_pixels open_vs_hidden=%d closed_vs_before=%d closed_vs_hidden=%d" % [
 		_map_preview_pixels[0],
@@ -249,9 +282,23 @@ func _judge() -> String:
 		return "swap gate: only %d permille of the card is white on the swap tick (min %d)" % [
 			int(_pixels["swap_white_permille"]), SWAP_WHITE_MIN_PERMILLE,
 		]
-	if int(_pixels["clear_face"]) > CLEAR_FACE_MAX_PX:
-		return "clear gate: %d px of effect left on the new card face (max %d)" % [
+	if int(_pixels["hold_face"]) > HOLD_FACE_MAX_PX or int(_pixels["hold_aura"]) < HOLD_AURA_MIN_PX:
+		return "hold gate: face %d px (max %d), aura %d px on the board (min %d)" % [
+			int(_pixels["hold_face"]), HOLD_FACE_MAX_PX,
+			int(_pixels["hold_aura"]), HOLD_AURA_MIN_PX,
+		]
+	if (
+		int(_pixels["hold_rank_vermilion"]) < HOLD_RANK_VERMILION_MIN_PX
+		or int(_pixels["rest_rank_vermilion"]) > REST_RANK_VERMILION_MAX_PX
+	):
+		return "rank gate: %d vermilion px on the held rank line (min %d), %d before the upgrade (max %d)" % [
+			int(_pixels["hold_rank_vermilion"]), HOLD_RANK_VERMILION_MIN_PX,
+			int(_pixels["rest_rank_vermilion"]), REST_RANK_VERMILION_MAX_PX,
+		]
+	if int(_pixels["clear_face"]) > CLEAR_FACE_MAX_PX or int(_pixels["clear_aura"]) > CLEAR_AURA_MAX_PX:
+		return "clear gate: %d px of effect left on the new card face (max %d), %d px of aura on the board (max %d)" % [
 			int(_pixels["clear_face"]), CLEAR_FACE_MAX_PX,
+			int(_pixels["clear_aura"]), CLEAR_AURA_MAX_PX,
 		]
 	return ""
 
@@ -428,6 +475,34 @@ func _white_permille(image: Image, region: Rect2, luma_min: float) -> int:
 			if c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722 >= luma_min:
 				white += 1
 	return int(round(1000.0 * float(white) / float(maxi(total, 1))))
+
+
+# The card's rank line under its nameplate (the upgrade renderer's rank_y).
+func _rank_band(card: Rect2) -> Rect2:
+	var nameplate_h := clampf(card.size.y * ChoiceCards.CARD_NAMEPLATE_HEIGHT_RATIO, 27.0, 38.0)
+	var rank_y := (
+		card.position.y
+		+ card.size.y * ChoiceCards.CARD_NAMEPLATE_TOP_RATIO
+		+ nameplate_h
+		+ maxf(14.0, card.size.y * 0.045)
+	)
+	return Rect2(card.position.x, rank_y - 16.0, card.size.x, 32.0)
+
+
+# Seal-vermilion ink (the new rank), which no other mark on the rank line uses.
+func _vermilion_px(image: Image, region: Rect2) -> int:
+	if image == null:
+		return 0
+	var bounds := Rect2i(Vector2i(region.position.floor()), Vector2i(region.size.ceil())).intersection(
+		Rect2i(Vector2i.ZERO, image.get_size())
+	)
+	var count := 0
+	for y in range(bounds.position.y, bounds.end.y):
+		for x in range(bounds.position.x, bounds.end.x):
+			var c := image.get_pixel(x, y)
+			if c.r > 0.45 and c.r - c.g > 0.3 and c.r - c.b > 0.3:
+				count += 1
+	return count
 
 
 func _fail(message: String, old_max_fps: int) -> void:

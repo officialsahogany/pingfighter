@@ -16,23 +16,32 @@ const FORGE_SOURCE := "procedural_card_forge_v1"
 # The card swaps to the upgraded one at UPGRADE_SUCCESS_WREATH_END_SEC in
 # tower_reward_pick_state.gd; the whiteout must be full on that tick.
 const SWAP_SEC := 1.45
+# The whole presentation (UPGRADE_SUCCESS_DURATION_SEC there). After the swap the
+# upgraded card holds on screen so the player can read that it climbed a stage:
+# a slow gold aura breathes round it and a few motes rise, all gone just before
+# the modal comes back.
+const PRESENTATION_SEC := 3.3
 const FULL_PARTICLE_AMOUNT := 36
 const REDUCED_PARTICLE_AMOUNT := 14
 const FULL_EMBER_AMOUNT := 44
 const REDUCED_EMBER_AMOUNT := 20
+const FULL_MOTE_AMOUNT := 18
+const REDUCED_MOTE_AMOUNT := 8
 const EDGE_POINT_COUNT := 96
 # Effect quad around the card, as fractions of the card: sides, top, bottom.
 const EFFECT_GROW_SIDE := 0.62
 const EFFECT_GROW_TOP := 0.42
 const EFFECT_GROW_BOTTOM := 0.28
-const LAYER_ROLES := ["fuse", "blaze", "radiance", "flash", "reveal"]
+const LAYER_ROLES := ["fuse", "blaze", "radiance", "flash", "reveal", "aura"]
 const BURST_PARTICLE_NODE_NAME := "UpgradeFlameBurstParticles"
 const EMBER_PARTICLE_NODE_NAME := "CardForgeEmbers"
+const MOTE_PARTICLE_NODE_NAME := "CardForgeMotes"
 const BACK_BUFFER_NODE_NAME := "CardForgeBackBuffer"
 const FORGE_RECT_NODE_NAME := "CardForgeRect"
 const WARM_FRAMES := 2
 
 static var _ember_texture: Texture2D = null
+static var _glow_texture: Texture2D = null
 static var _assets_prewarmed := false
 
 var envelope := 0.0:
@@ -46,6 +55,7 @@ var _forge_rect: ColorRect = null
 var _material: ShaderMaterial = null
 var _embers: GPUParticles2D = null
 var _burst_particles: GPUParticles2D = null
+var _motes: GPUParticles2D = null
 var _activation_tween: Tween = null
 var _built := false
 var _active := false
@@ -75,7 +85,24 @@ static func prewarm_assets() -> void:
 			var alpha := clampf((9.5 - offset.length()) / 4.0, 0.0, 1.0)
 			ember_image.set_pixel(x, y, Color(1.0, 0.86, 0.55, alpha))
 	_ember_texture = ImageTexture.create_from_image(ember_image)
-	_assets_prewarmed = FORGE_SHADER is Shader and _ember_texture != null
+	var glow_image := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	for y in range(glow_image.get_height()):
+		for x in range(glow_image.get_width()):
+			var r := Vector2(float(x) - 31.5, float(y) - 31.5).length() / 32.0
+			var falloff := (exp(-4.0 * r * r) - exp(-4.0)) / (1.0 - exp(-4.0))
+			glow_image.set_pixel(x, y, Color(1.0, 1.0, 1.0, clampf(falloff, 0.0, 1.0)))
+	_glow_texture = ImageTexture.create_from_image(glow_image)
+	_assets_prewarmed = (
+		FORGE_SHADER is Shader
+		and _ember_texture != null
+		and _glow_texture != null
+	)
+
+
+# Soft white radial light for the washes the modal renderer lays on the upgraded
+# card during the hold. Built by prewarm_assets, never inside a draw.
+static func glow_texture() -> Texture2D:
+	return _glow_texture
 
 
 # Layer strengths for a presentation clock value (seconds since the purchase).
@@ -94,6 +121,13 @@ static func envelopes_for_elapsed(elapsed: float) -> Dictionary:
 	var wave := clampf((e - SWAP_SEC) / 0.55, 0.0, 1.0) if e >= SWAP_SEC else 0.0
 	var reveal := smoothstep(1.62, 1.98, e)
 	var afterglow := (1.0 - smoothstep(1.60, 2.00, e)) * (1.0 - before_swap)
+	# Hold: the upgraded card rests in a breathing gold aura while motes rise; both
+	# are out before the presentation hands the modal back.
+	var hold_out := 1.0 - smoothstep(PRESENTATION_SEC - 0.45, PRESENTATION_SEC - 0.05, e)
+	var aura := smoothstep(1.55, 2.05, e) * hold_out
+	var motes := smoothstep(1.62, 1.90, e) * (
+		1.0 - smoothstep(PRESENTATION_SEC - 0.95, PRESENTATION_SEC - 0.55, e)
+	)
 	var pop := exp(-pow((e - 1.48) / 0.08, 2.0))
 	var lift := 1.0 + 0.016 * blaze + 0.026 * charge + 0.05 * pop
 	var tremble_amp := 0.6 * blaze + 2.4 * charge
@@ -106,6 +140,9 @@ static func envelopes_for_elapsed(elapsed: float) -> Dictionary:
 		"wave": wave,
 		"reveal": reveal,
 		"afterglow": afterglow,
+		"aura": aura,
+		"mote_ratio": motes,
+		"mote_alpha": hold_out,
 		"lift_scale": lift,
 		"tremble_px": Vector2(sin(e * 67.0 + 0.7), cos(e * 59.0 + 2.1)) * tremble_amp,
 		"ember_ratio": clampf(0.3 * fuse + 0.8 * blaze + 0.4 * charge, 0.0, 1.0),
@@ -166,6 +203,13 @@ func sync_effect(model: Dictionary) -> void:
 		_embers.amount = ember_amount
 	_embers.amount_ratio = float(_last_envelopes.get("ember_ratio", 0.0))
 	_embers.emitting = elapsed < SWAP_SEC
+	var mote_amount := REDUCED_MOTE_AMOUNT if reduced_lod else FULL_MOTE_AMOUNT
+	if _motes.amount != mote_amount:
+		_motes.amount = mote_amount
+	var mote_ratio := float(_last_envelopes.get("mote_ratio", 0.0))
+	_motes.amount_ratio = mote_ratio
+	_motes.emitting = mote_ratio > 0.001
+	_motes.modulate.a = float(_last_envelopes.get("mote_alpha", 1.0))
 	var burst_amount := REDUCED_PARTICLE_AMOUNT if reduced_lod else FULL_PARTICLE_AMOUNT
 	if _burst_particles.amount != burst_amount:
 		_burst_particles.amount = burst_amount
@@ -195,6 +239,7 @@ func warm_pipeline(card_rect: Rect2) -> void:
 	_apply_forge_state(card_rect, 0.0, false)
 	envelope = 0.0
 	_embers.emitting = false
+	_motes.emitting = false
 	visible = true
 	_warm_frames_left = WARM_FRAMES
 	set_process(true)
@@ -228,6 +273,10 @@ func reset_host() -> void:
 	if _burst_particles != null:
 		_burst_particles.emitting = false
 		_burst_particles.speed_scale = 1.0
+	if _motes != null:
+		_motes.emitting = false
+		_motes.speed_scale = 1.0
+		_motes.modulate.a = 1.0
 
 
 func get_pipeline_status() -> Dictionary:
@@ -247,6 +296,8 @@ func get_pipeline_status() -> Dictionary:
 		"activation_tween_start_count": _activation_tween_start_count,
 		"particle_amount": _burst_particles.amount if _burst_particles != null else 0,
 		"ember_amount": _embers.amount if _embers != null else 0,
+		"mote_amount": _motes.amount if _motes != null else 0,
+		"motes_emitting": _motes.emitting if _motes != null else false,
 		"burst_restart_count": _burst_restart_count,
 		"lod_reason": _lod_reason,
 		"inside_tree": is_inside_tree(),
@@ -279,7 +330,7 @@ func _apply_forge_state(target_rect: Rect2, elapsed: float, reduced_lod: bool) -
 	))
 	_material.set_shader_parameter("time_s", elapsed)
 	_material.set_shader_parameter("detail", 0.5 if reduced_lod else 1.0)
-	for key in ["fuse", "blaze", "radiance", "charge", "flash", "wave", "reveal", "afterglow", "lift_scale", "tremble_px"]:
+	for key in ["fuse", "blaze", "radiance", "charge", "flash", "wave", "reveal", "afterglow", "aura", "lift_scale", "tremble_px"]:
 		_material.set_shader_parameter(key, env[key])
 	_visible_piece_roles.assign(["card_forge"])
 	for role_value in LAYER_ROLES:
@@ -288,6 +339,7 @@ func _apply_forge_state(target_rect: Rect2, elapsed: float, reduced_lod: bool) -
 			_visible_piece_roles.append(role)
 	_embers.position = target_rect.get_center()
 	_burst_particles.position = target_rect.get_center()
+	_motes.position = target_rect.get_center()
 	_sync_edge_emission(target_rect.size)
 
 
@@ -321,7 +373,7 @@ func _sync_edge_emission(card_size: Vector2) -> void:
 		normals.set_pixel(index, 0, Color(normal.x, normal.y, 0.0))
 	var position_texture := ImageTexture.create_from_image(positions)
 	var normal_texture := ImageTexture.create_from_image(normals)
-	for particles: GPUParticles2D in [_embers, _burst_particles]:
+	for particles: GPUParticles2D in [_embers, _burst_particles, _motes]:
 		var process := particles.process_material as ParticleProcessMaterial
 		process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_DIRECTED_POINTS
 		process.emission_point_texture = position_texture
@@ -377,6 +429,31 @@ func _build_children() -> void:
 	burst_material.scale_max = 0.62
 	_burst_particles.lifetime = 0.6
 	_burst_particles.explosiveness = 0.96
+	# Hold motes: slow pale-gold specks drifting up off the upgraded card's edge.
+	# Same feature set as the embers (edge points, colour ramp, turbulence), so the
+	# particle process shader is shared rather than compiled a second time.
+	_motes = _new_particles(MOTE_PARTICLE_NODE_NAME, FULL_MOTE_AMOUNT, false)
+	var mote_material := _motes.process_material as ParticleProcessMaterial
+	mote_material.direction = Vector3(1.0, 0.0, 0.0)
+	mote_material.spread = 40.0
+	mote_material.initial_velocity_min = 6.0
+	mote_material.initial_velocity_max = 20.0
+	mote_material.gravity = Vector3(0.0, -34.0, 0.0)
+	mote_material.scale_min = 0.12
+	mote_material.scale_max = 0.3
+	mote_material.turbulence_enabled = true
+	mote_material.turbulence_noise_strength = 0.8
+	mote_material.turbulence_noise_scale = 3.0
+	var mote_ramp := Gradient.new()
+	mote_ramp.set_color(0, Color(1.0, 0.93, 0.72, 0.0))
+	mote_ramp.set_color(1, Color(1.0, 0.78, 0.40, 0.0))
+	mote_ramp.add_point(0.22, Color(1.0, 0.92, 0.66, 0.95))
+	mote_ramp.add_point(0.7, Color(1.0, 0.84, 0.50, 0.6))
+	var mote_ramp_texture := GradientTexture1D.new()
+	mote_ramp_texture.gradient = mote_ramp
+	mote_material.color_ramp = mote_ramp_texture
+	_motes.lifetime = 1.3
+	_motes.explosiveness = 0.0
 	visible = false
 	set_process(false)
 	_built = true
@@ -419,6 +496,8 @@ func _suspend() -> void:
 			_embers.speed_scale = 0.0
 		if _burst_particles != null:
 			_burst_particles.speed_scale = 0.0
+		if _motes != null:
+			_motes.speed_scale = 0.0
 
 
 func _resume() -> void:
@@ -431,6 +510,8 @@ func _resume() -> void:
 		_embers.speed_scale = 1.0
 	if _burst_particles != null:
 		_burst_particles.speed_scale = 1.0
+	if _motes != null:
+		_motes.speed_scale = 1.0
 
 
 func _begin_activation_tween() -> void:

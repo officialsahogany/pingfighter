@@ -10,6 +10,7 @@ const TowerRewardPickState := preload("res://scripts/tower_ascent/tower_reward_p
 const TowerAscentFeatureFlags := preload(
 	"res://scripts/tower_ascent/tower_ascent_feature_flags.gd"
 )
+const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const FLAME_SHADER_PATH := (
 	"res://shaders/tower_reward_upgrade_success_flame.gdshader"
 )
@@ -17,6 +18,7 @@ const EXPECTED_FLAME_BLEND := "card_forge_screen_read"
 const EXPECTED_FORGE_SOURCE := "procedural_card_forge_v1"
 const BURST_PARTICLE_NODE_NAME := "UpgradeFlameBurstParticles"
 const EMBER_PARTICLE_NODE_NAME := "CardForgeEmbers"
+const MOTE_PARTICLE_NODE_NAME := "CardForgeMotes"
 const BACK_BUFFER_NODE_NAME := "CardForgeBackBuffer"
 const FORGE_RECT_NODE_NAME := "CardForgeRect"
 
@@ -54,7 +56,7 @@ func _run() -> void:
 	Engine.max_fps = old_max_fps
 	await process_frame
 	if _failures.is_empty():
-		print("feedback13_v4_card_forge_seal: layers=fuse/blaze/radiance/flash/reveal swap_whiteout=full source=procedural_card_forge_v1")
+		print("feedback13_v4_card_forge_seal: layers=fuse/blaze/radiance/flash/reveal/aura swap_whiteout=full hold=rank_climb skip=key_only source=procedural_card_forge_v1")
 		print("feedback13_v4_upgrade_success_flame_smoke: ok")
 		quit(0)
 		return
@@ -85,8 +87,11 @@ func _test_three_cut_production_seal(fixture: Object) -> void:
 	_expect(
 		fixture.flow.upgrade_calls == 1
 		and bool(success.get("active", false))
-		and is_equal_approx(float(success.get("duration", 0.0)), 2.0),
-		"production release must start exactly one two-second success presentation"
+		and is_equal_approx(
+			float(success.get("duration", 0.0)),
+			TowerRewardPickState.UPGRADE_SUCCESS_DURATION_SEC
+		),
+		"production release must start exactly one full-length success presentation"
 	)
 	_expect(
 		str(success.get("cut", "")) == "ignition"
@@ -223,15 +228,19 @@ func _test_exact_duration_and_no_retrigger(fixture: Object) -> void:
 		and int(_success_model(fixture).get("serial", -2)) == serial,
 		"active success presentation must reject overlapping upgrade transactions"
 	)
-	fixture.reward_state.update(0.54)
+	var remaining := (
+		TowerRewardPickState.UPGRADE_SUCCESS_DURATION_SEC
+		- float(_success_model(fixture).get("elapsed", 0.0))
+	)
+	fixture.reward_state.update(remaining - 0.01)
 	_expect(
 		bool(_success_model(fixture).get("active", false)),
-		"presentation must remain active at 1.99 seconds"
+		"presentation must remain active 0.01 s before its end"
 	)
 	fixture.reward_state.update(0.02)
 	_expect(
 		_success_model(fixture).is_empty(),
-		"presentation must finish immediately after the two-second boundary"
+		"presentation must finish immediately after its end"
 	)
 
 
@@ -249,6 +258,23 @@ func _test_skip_through_production_input(fixture: Object) -> void:
 	await process_frame
 	await process_frame
 	_expect_forge_state(fixture, 0.0, "a fresh presentation restarts the forge from rest")
+	var serial := int(_success_model(fixture).get("serial", -1))
+	var card_center := (_success_model(fixture).get("target_rect", Rect2()) as Rect2).get_center()
+	# Clicks and taps never cut the presentation short (players keep clicking
+	# Upgrade); only a deliberate key press skips it.
+	for pointer_target: Vector2 in [confirm_center, card_center]:
+		fixture.route_mouse_button(pointer_target, true)
+		fixture.route_mouse_button(pointer_target, false)
+	_route_touch(fixture, card_center, true)
+	_route_touch(fixture, card_center, false)
+	var clicked := _success_model(fixture)
+	_expect(
+		bool(clicked.get("active", false))
+		and int(clicked.get("serial", -2)) == serial
+		and fixture.flow.upgrade_calls == 2,
+		"mouse clicks and screen taps must neither skip nor retrigger the presentation"
+	)
+	await _test_upgraded_card_hold(fixture, card_center, serial)
 	fixture.route_key(KEY_SPACE)
 	_expect(
 		_success_model(fixture).is_empty()
@@ -263,6 +289,60 @@ func _test_skip_through_production_input(fixture: Object) -> void:
 		not bool(status.get("active", true))
 		and not bool(status.get("visible", true)),
 		"production drawer must hide the modular host after skip"
+	)
+
+
+# After the swap the upgraded card holds on screen: its rank line spells out the
+# climb, the stat deltas rise in and a gold aura breathes round it. A click
+# there still does not cut it short.
+func _test_upgraded_card_hold(fixture: Object, card_center: Vector2, serial: int) -> void:
+	var hold_elapsed := 2.4
+	fixture.reward_state.update(hold_elapsed)
+	fixture.owner.queue_redraw()
+	await process_frame
+	await process_frame
+	var held := _success_model(fixture)
+	var held_card: Dictionary = held.get("display_card", {}) as Dictionary
+	var from_level := int(held.get("display_level_from", -1))
+	var to_level := int(held.get("display_level_to", -1))
+	_expect(
+		bool(held.get("active", false))
+		and int(held.get("serial", -2)) == serial
+		and str(held.get("display_stage", "")) == "upgraded"
+		and to_level == from_level + 1
+		and to_level == int(held_card.get("display_level", -2)),
+		"the hold must show the upgraded card and publish the rank it climbed from and to"
+	)
+	var choice: Dictionary = held_card.get("choice", {}) as Dictionary
+	var receipt: Dictionary = (
+		fixture.renderer_proxy.renderer.get_last_tower_reward_upgrade_draw_receipt()
+	)
+	_expect(
+		int(receipt.get("rank_transition_draw_count", 0)) == 1
+		and str(receipt.get("rank_transition_from_text", ""))
+		== LanguageSettings.format_mugong_rank(choice, from_level)
+		and str(receipt.get("rank_transition_to_text", ""))
+		== LanguageSettings.format_mugong_rank(choice, to_level)
+		and float(receipt.get("rank_transition_alpha", 0.0)) >= 0.99
+		and int(receipt.get("delta_emphasis_count", 0)) >= 1,
+		"the held card must paint its rank climb in full and raise its stat deltas (got %s)" % str(receipt)
+	)
+	_expect_forge_state(fixture, hold_elapsed, "upgraded-card hold")
+	var status := _forge_status(fixture)
+	var layers: Dictionary = status.get("envelopes", {}) as Dictionary
+	_expect(
+		float(layers.get("aura", 0.0)) >= 0.99
+		and float(layers.get("flash", 1.0)) == 0.0
+		and bool(status.get("motes_emitting", false))
+		and (status.get("visible_piece_roles", []) as Array).has("aura"),
+		"the held card must rest in the gold aura with motes rising and no whiteout"
+	)
+	fixture.route_mouse_button(card_center, true)
+	fixture.route_mouse_button(card_center, false)
+	_expect(
+		bool(_success_model(fixture).get("active", false))
+		and fixture.flow.upgrade_calls == 2,
+		"a click during the upgraded-card hold must not cut it short"
 	)
 
 
@@ -293,7 +373,7 @@ func _test_card_safe_light_contract(fixture: Object) -> void:
 	if host == null:
 		_expect(false, "production host must exist after the three-cut seal")
 		return
-	for node_name in [EMBER_PARTICLE_NODE_NAME, BURST_PARTICLE_NODE_NAME]:
+	for node_name in [EMBER_PARTICLE_NODE_NAME, BURST_PARTICLE_NODE_NAME, MOTE_PARTICLE_NODE_NAME]:
 		var particles := host.get_node_or_null(str(node_name)) as GPUParticles2D
 		var particle_material: CanvasItemMaterial = null
 		if particles != null:
@@ -345,7 +425,8 @@ func _draw_and_expect_lod(
 	_expect(
 		str(status.get("lod_reason", "")) == expected_reason
 		and int(status.get("particle_amount", 0)) == UpgradeFlameHost.REDUCED_PARTICLE_AMOUNT
-		and int(status.get("ember_amount", 0)) == UpgradeFlameHost.REDUCED_EMBER_AMOUNT,
+		and int(status.get("ember_amount", 0)) == UpgradeFlameHost.REDUCED_EMBER_AMOUNT
+		and int(status.get("mote_amount", 0)) == UpgradeFlameHost.REDUCED_MOTE_AMOUNT,
 		"forced static/high-refresh LOD must keep a reduced visible forge host"
 	)
 	var forge_material := _forge_material(fixture)
@@ -428,6 +509,34 @@ func _test_forge_timeline_contract() -> void:
 		float(last_tick["flash"]) == 0.0 and float(last_tick["reveal"]) >= 0.99,
 		"the whiteout must clear and the reveal sheen finish before the presentation ends"
 	)
+	# Upgraded-card hold: on the pick state's clock, at least 1.5 s of the new card
+	# after the swap, clean of the burn, with the aura and motes out by the end.
+	_expect(
+		is_equal_approx(
+			UpgradeFlameHost.PRESENTATION_SEC,
+			TowerRewardPickState.UPGRADE_SUCCESS_DURATION_SEC
+		)
+		and (
+			TowerRewardPickState.UPGRADE_SUCCESS_DURATION_SEC
+			- TowerRewardPickState.UPGRADE_SUCCESS_WREATH_END_SEC
+		) >= 1.5,
+		"the upgraded card must hold at least 1.5 s after the swap on the pick state's clock"
+	)
+	var hold_clean := true
+	for hold_time in [1.9, 2.3, 2.7]:
+		var hold := UpgradeFlameHost.envelopes_for_elapsed(float(hold_time))
+		hold_clean = (
+			hold_clean
+			and float(hold["flash"]) == 0.0
+			and float(hold["fuse"]) == 0.0
+			and float(hold["blaze"]) == 0.0
+			and float(hold["aura"]) >= 0.5
+		)
+	_expect(hold_clean, "the hold must show the new card in its aura with the burn and whiteout gone")
+	_expect(
+		float(last_tick["aura"]) == 0.0 and float(last_tick["mote_ratio"]) == 0.0,
+		"the aura and motes must be out before the modal comes back"
+	)
 	var previous_blaze := -1.0
 	var blaze_builds := true
 	for sample_index in range(1, 58):
@@ -472,7 +581,7 @@ func _expect_forge_state(fixture: Object, expected_elapsed: float, label: String
 	var published: Dictionary = status.get("envelopes", {}) as Dictionary
 	var expected := UpgradeFlameHost.envelopes_for_elapsed(expected_elapsed)
 	var matches := is_equal_approx(float(status.get("elapsed", -1.0)), expected_elapsed)
-	for key in ["fuse", "blaze", "radiance", "charge", "flash", "wave", "reveal", "afterglow", "lift_scale"]:
+	for key in ["fuse", "blaze", "radiance", "charge", "flash", "wave", "reveal", "afterglow", "aura", "lift_scale"]:
 		matches = matches and absf(float(published.get(key, -9.0)) - float(expected[key])) < 1.0e-3
 	_expect(
 		matches,
@@ -490,7 +599,7 @@ func _expect_forge_state(fixture: Object, expected_elapsed: float, label: String
 		_uniform_float(forge_material, "time_s"),
 		float(status.get("elapsed", -2.0))
 	)
-	for key in ["fuse", "blaze", "radiance", "charge", "flash", "wave", "reveal", "afterglow"]:
+	for key in ["fuse", "blaze", "radiance", "charge", "flash", "wave", "reveal", "afterglow", "aura"]:
 		fed = fed and is_equal_approx(
 			_uniform_float(forge_material, key),
 			float(published.get(key, -9.0))
@@ -520,14 +629,16 @@ func _verify_forge_host_nodes(fixture: Object) -> void:
 	var forge_rect := host.get_node_or_null(FORGE_RECT_NODE_NAME) as ColorRect
 	var embers := host.get_node_or_null(EMBER_PARTICLE_NODE_NAME) as GPUParticles2D
 	var burst := host.get_node_or_null(BURST_PARTICLE_NODE_NAME) as GPUParticles2D
-	if back_buffer == null or forge_rect == null or embers == null or burst == null:
-		_expect(false, "host must own the back-buffer copy, the forge rect, the embers and the burst")
+	var motes := host.get_node_or_null(MOTE_PARTICLE_NODE_NAME) as GPUParticles2D
+	if back_buffer == null or forge_rect == null or embers == null or burst == null or motes == null:
+		_expect(false, "host must own the back-buffer copy, the forge rect, the embers, the burst and the hold motes")
 		return
 	_expect(
 		back_buffer.copy_mode == BackBufferCopy.COPY_MODE_VIEWPORT
 		and back_buffer.get_index() < forge_rect.get_index()
 		and forge_rect.get_index() < embers.get_index()
-		and embers.get_index() < burst.get_index(),
+		and embers.get_index() < burst.get_index()
+		and burst.get_index() < motes.get_index(),
 		"the viewport copy must precede the forge rect, with the embers drawn over it"
 	)
 	var forge_material := forge_rect.material as ShaderMaterial
@@ -538,7 +649,7 @@ func _verify_forge_host_nodes(fixture: Object) -> void:
 		and forge_rect.mouse_filter == Control.MOUSE_FILTER_IGNORE,
 		"the forge rect must carry the card forge shader and never eat pointer input"
 	)
-	for particles: GPUParticles2D in [embers, burst]:
+	for particles: GPUParticles2D in [embers, burst, motes]:
 		var process := particles.process_material as ParticleProcessMaterial
 		_expect(
 			process != null
@@ -639,6 +750,21 @@ func _test_map_preview_hides_without_reset(viewport: SubViewport) -> void:
 	fixture.dispose()
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
 	await process_frame
+
+
+# Production input route for a screen tap (the fixture only wraps mouse and keys).
+func _route_touch(fixture: Object, position: Vector2, pressed: bool) -> void:
+	var event := InputEventScreenTouch.new()
+	event.index = 0
+	event.position = position
+	event.pressed = pressed
+	fixture.input_controller.handle_unhandled_input(
+		event,
+		fixture.owner,
+		fixture.registry,
+		Callable(fixture.registry, "get_instance"),
+		{}
+	)
 
 
 func _success_model(fixture: Object) -> Dictionary:

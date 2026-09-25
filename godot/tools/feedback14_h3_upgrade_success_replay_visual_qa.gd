@@ -153,7 +153,7 @@ func _consume_first_activation(fixture: Object) -> Dictionary:
 		and int(burst_status.get("burst_restart_count", -1)) == 1,
 		"first activation must consume serial 1 and its burst guard"
 	)
-	fixture.reward_state.update(0.60)
+	fixture.reward_state.update(_remaining_success_sec(fixture) + 0.01)
 	await _draw_production_frames(fixture)
 	var reset_status := _fx_status(fixture)
 	_expect(
@@ -305,6 +305,12 @@ func _success_model(fixture: Object) -> Dictionary:
 		if success_value is Dictionary
 		else {}
 	)
+
+
+# Seconds left on the success presentation clock (it now holds the upgraded card).
+func _remaining_success_sec(fixture: Object) -> float:
+	var success := _success_model(fixture)
+	return float(success.get("duration", 0.0)) - float(success.get("elapsed", 0.0))
 
 
 func _fx_status(fixture: Object) -> Dictionary:

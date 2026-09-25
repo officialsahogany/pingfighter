@@ -229,6 +229,17 @@ func _test_production_hover_press_release(fixture: Object) -> void:
 		and int(fixture.runtime_state.runtime_skill_levels.get("common_swiftness", 0)) == 3,
 		"release on the same production hit surface must commit exactly one upgrade"
 	)
+	# The success presentation swallows clicks (only a key skips it); run its
+	# clock out before driving the modal buttons again.
+	var success_value: Variant = fixture.get_modal().get("upgrade_success", {})
+	var success: Dictionary = success_value if success_value is Dictionary else {}
+	_expect(
+		bool(success.get("active", false)),
+		"the committed upgrade must start its success presentation"
+	)
+	fixture.reward_state.update(
+		float(success.get("duration", 0.0)) - float(success.get("elapsed", 0.0)) + 0.01
+	)
 	var next_confirm_center: Vector2 = fixture.get_action_center("confirm")
 	fixture.route_mouse_button(next_confirm_center, true)
 	fixture.route_mouse_button(Vector2(20.0, 20.0), false)

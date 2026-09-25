@@ -37,6 +37,8 @@ const TowerRewardUpgradeSuccessFxHost := preload(
 	"res://scripts/hud/tower_reward_upgrade_success_fx_host.gd"
 )
 
+const LanguageSettings := preload("res://scripts/core/language_settings.gd")
+
 const CARD_ICON_DRAW_SCALE = ChoiceCards.CARD_ICON_DRAW_SCALE
 
 const CARD_MEDALLION_RADIUS_RATIO = ChoiceCards.CARD_MEDALLION_RADIUS_RATIO
@@ -65,6 +67,19 @@ const TOWER_REWARD_CURRENT_OWNED_STAMP_PATH := (
 )
 
 const TOWER_REWARD_CURRENT_OWNED_STAMP_SIZE := Vector2i(64, 64)
+
+# Upgraded-card hold (tower_reward_pick_state UPGRADE_SUCCESS_* timeline). Once the
+# swap flash clears, the rank line reads "from > to" with the new rank larger in
+# seal vermilion on a warm wash, and each stat delta rises in after it.
+const TOWER_REWARD_UPGRADE_RANK_REVEAL_START_SEC := 1.62
+const TOWER_REWARD_UPGRADE_RANK_REVEAL_SEC := 0.34
+const TOWER_REWARD_UPGRADE_DELTA_REVEAL_START_SEC := 1.86
+const TOWER_REWARD_UPGRADE_DELTA_STAGGER_SEC := 0.12
+const TOWER_REWARD_UPGRADE_DELTA_REVEAL_SEC := 0.26
+const TOWER_REWARD_UPGRADE_RANK_FROM_COLOR := Color(76.0 / 255.0, 50.0 / 255.0, 28.0 / 255.0, 0.62)
+const TOWER_REWARD_UPGRADE_RANK_ARROW_COLOR := Color(150.0 / 255.0, 104.0 / 255.0, 38.0 / 255.0, 0.92)
+const TOWER_REWARD_UPGRADE_RANK_TO_COLOR := Color(170.0 / 255.0, 38.0 / 255.0, 24.0 / 255.0)
+const TOWER_REWARD_UPGRADE_HOLD_WASH_COLOR := Color(1.0, 0.70, 0.30)
 
 var _tower_reward_upgrade_layout: Object = TowerRewardPickUpgradeLayout.new()
 
@@ -402,6 +417,11 @@ func draw_tower_reward_upgrade_modal(
 		).is_empty(),
 		"muhon_waiver_feedback_draw_count": 0,
 		"muhon_waiver_feedback_reduced_lod_visible": false,
+		"rank_transition_draw_count": 0,
+		"rank_transition_from_text": "",
+		"rank_transition_to_text": "",
+		"rank_transition_alpha": 0.0,
+		"delta_emphasis_count": 0,
 	}
 	if approved_chrome_ready:
 		_draw_tower_reward_upgrade_approved_modal(
@@ -465,7 +485,8 @@ func draw_tower_reward_upgrade_modal(
 				display_card,
 				target_rect,
 				icon_renderer,
-				0
+				0,
+				upgrade_success
 			)
 	else:
 		for index in range(mini(cards.size(), card_rects.size())):
@@ -648,7 +669,8 @@ func _draw_tower_reward_upgrade_approved_modal(
 				display_card,
 				target_rect,
 				icon_renderer,
-				0
+				0,
+				upgrade_success
 			)
 	else:
 		var draw_card_shells := bool(layout.get("draw_card_shells", false))
@@ -1355,13 +1377,30 @@ func _draw_tower_reward_upgrade_card(
 	card_model: Dictionary,
 	rect: Rect2,
 	icon_renderer: Object,
-	paper_variant: int
+	paper_variant: int,
+	upgrade_success: Dictionary = {}
 ) -> void:
 	var choice: Dictionary = _get_dict(card_model.get("choice", card_model)).duplicate(true)
 	var display_level: int = int(card_model.get(
 		"display_level",
 		card_model.get("level", choice.get("next_level", choice.get("level", 1)))
 	))
+	# While the upgraded card holds, its rank line spells out the climb instead.
+	var rank_from_text := ""
+	var rank_to_text := ""
+	var hold_elapsed := -1.0
+	if str(upgrade_success.get("display_stage", "")) == "upgraded":
+		choice["next_level"] = int(upgrade_success.get("display_level_from", display_level))
+		rank_from_text = _labels._level_text(choice)
+		choice["next_level"] = int(upgrade_success.get("display_level_to", display_level))
+		rank_to_text = _labels._level_text(choice)
+		if (
+			not rank_from_text.is_empty()
+			and not rank_to_text.is_empty()
+			and rank_from_text != rank_to_text
+		):
+			hold_elapsed = float(upgrade_success.get("elapsed", 0.0))
+			choice["hide_level_text"] = true
 	choice["next_level"] = display_level
 	choice["level"] = display_level
 	var role := str(card_model.get("role", "level"))
@@ -1387,6 +1426,7 @@ func _draw_tower_reward_upgrade_card(
 		if cool_tone
 		else Color(50.0 / 255.0, 42.0 / 255.0, 34.0 / 255.0)
 	)
+	var delta_index := 0
 	for row_value: Variant in _get_array(content_layout.get("rows", [])):
 		var row: Dictionary = _get_dict(row_value)
 		var baseline: Vector2 = row.get("baseline", Vector2.ZERO)
@@ -1396,14 +1436,188 @@ func _draw_tower_reward_upgrade_card(
 		if delta.is_empty():
 			continue
 		var delta_width := _text._get_text_size(_text._get_font(), delta, font_size).x
-		_text._draw_text(
+		var delta_position := Vector2(maxf(baseline.x, content_rect.end.x - delta_width), baseline.y)
+		var delta_color := Color(24.0 / 255.0, 112.0 / 255.0, 61.0 / 255.0)
+		if hold_elapsed < 0.0:
+			_text._draw_text(canvas, delta, delta_position, font_size, delta_color)
+			continue
+		_draw_tower_reward_upgrade_hold_delta(
 			canvas,
 			delta,
-			Vector2(maxf(baseline.x, content_rect.end.x - delta_width), baseline.y),
+			delta_position,
+			delta_width,
 			font_size,
-			Color(24.0 / 255.0, 112.0 / 255.0, 61.0 / 255.0)
+			delta_color,
+			hold_elapsed - (
+				TOWER_REWARD_UPGRADE_DELTA_REVEAL_START_SEC
+				+ TOWER_REWARD_UPGRADE_DELTA_STAGGER_SEC * float(delta_index)
+			)
+		)
+		delta_index += 1
+	if hold_elapsed >= 0.0:
+		_draw_tower_reward_upgrade_rank_transition(
+			canvas,
+			rect,
+			rank_from_text,
+			rank_to_text,
+			hold_elapsed
 		)
 	_draw_tower_reward_upgrade_current_highlight(canvas, card_model, rect)
+
+
+# The old rank stays as a muted reference, a brass arrow slides in, then the new
+# rank rises into place larger in seal vermilion with a warm wash flaring behind.
+func _draw_tower_reward_upgrade_rank_transition(
+	canvas: CanvasItem,
+	rect: Rect2,
+	from_text: String,
+	to_text: String,
+	elapsed: float
+) -> void:
+	var t := clampf(
+		(elapsed - TOWER_REWARD_UPGRADE_RANK_REVEAL_START_SEC)
+		/ TOWER_REWARD_UPGRADE_RANK_REVEAL_SEC,
+		0.0,
+		1.0
+	)
+	var font: Font = _text._get_font()
+	if t <= 0.0 or font == null:
+		return
+	var from_size: int = clampi(int(round(rect.size.x * 0.057)), 11, 18)
+	var to_size: int = clampi(int(round(float(from_size) * 1.35)), 13, 24)
+	var nameplate_h := clampf(rect.size.y * CARD_NAMEPLATE_HEIGHT_RATIO, 27.0, 38.0)
+	var rank_y := (
+		rect.position.y
+		+ rect.size.y * CARD_NAMEPLATE_TOP_RATIO
+		+ nameplate_h
+		+ maxf(14.0, rect.size.y * 0.045)
+	)
+	var from_width := _text._get_text_size(font, from_text, from_size).x
+	var to_width := _text._get_text_size(font, to_text, to_size).x
+	var arrow_width := float(from_size) * 0.55
+	var gap := float(from_size) * 0.45
+	var left := rect.get_center().x - (from_width + gap + arrow_width + gap + to_width) * 0.5
+	var from_alpha := smoothstep(0.0, 0.45, t)
+	var arrow_alpha := smoothstep(0.2, 0.6, t)
+	var to_alpha := smoothstep(0.35, 1.0, t)
+	var to_center := Vector2(
+		left + from_width + gap + arrow_width + gap + to_width * 0.5,
+		rank_y + (1.0 - to_alpha) * float(to_size) * 0.35
+	)
+	var flare := exp(-pow(
+		(elapsed - TOWER_REWARD_UPGRADE_RANK_REVEAL_START_SEC - TOWER_REWARD_UPGRADE_RANK_REVEAL_SEC * 0.8)
+		/ 0.14,
+		2.0
+	))
+	_draw_tower_reward_upgrade_hold_wash(
+		canvas,
+		Vector2(to_center.x, rank_y),
+		Vector2(to_width + float(to_size) * 2.2, float(to_size) * 2.1),
+		0.5 * flare + 0.3 * to_alpha
+	)
+	_text._draw_text_centered(
+		canvas,
+		from_text,
+		Vector2(left + from_width * 0.5, rank_y),
+		from_size,
+		Color(
+			TOWER_REWARD_UPGRADE_RANK_FROM_COLOR,
+			TOWER_REWARD_UPGRADE_RANK_FROM_COLOR.a * from_alpha
+		)
+	)
+	var arrow_x := left + from_width + gap - (1.0 - arrow_alpha) * 4.0
+	var arrow_half_height := float(from_size) * 0.31
+	canvas.draw_colored_polygon(
+		PackedVector2Array([
+			Vector2(arrow_x, rank_y - arrow_half_height),
+			Vector2(arrow_x + arrow_width, rank_y),
+			Vector2(arrow_x, rank_y + arrow_half_height),
+		]),
+		Color(
+			TOWER_REWARD_UPGRADE_RANK_ARROW_COLOR,
+			TOWER_REWARD_UPGRADE_RANK_ARROW_COLOR.a * arrow_alpha
+		)
+	)
+	_draw_tower_reward_upgrade_bold_text_centered(
+		canvas,
+		font,
+		to_text,
+		to_center,
+		to_size,
+		Color(TOWER_REWARD_UPGRADE_RANK_TO_COLOR, to_alpha)
+	)
+	_last_tower_reward_upgrade_draw_receipt["rank_transition_draw_count"] = (
+		int(_last_tower_reward_upgrade_draw_receipt.get("rank_transition_draw_count", 0)) + 1
+	)
+	_last_tower_reward_upgrade_draw_receipt["rank_transition_from_text"] = from_text
+	_last_tower_reward_upgrade_draw_receipt["rank_transition_to_text"] = to_text
+	_last_tower_reward_upgrade_draw_receipt["rank_transition_alpha"] = to_alpha
+
+
+# A stat delta on the held card rises in on its turn (delay_elapsed counts from
+# it), bolder, with a warm wash that flares as it lands and then settles.
+func _draw_tower_reward_upgrade_hold_delta(
+	canvas: CanvasItem,
+	delta: String,
+	position: Vector2,
+	width: float,
+	font_size: int,
+	color: Color,
+	delay_elapsed: float
+) -> void:
+	var t := clampf(delay_elapsed / TOWER_REWARD_UPGRADE_DELTA_REVEAL_SEC, 0.0, 1.0)
+	var font: Font = _text._get_font()
+	if t <= 0.0 or font == null:
+		return
+	var reveal := smoothstep(0.0, 1.0, t)
+	var flare := exp(-pow((delay_elapsed - TOWER_REWARD_UPGRADE_DELTA_REVEAL_SEC) / 0.22, 2.0))
+	var line_center := position + Vector2(width * 0.5, -float(font_size) * 0.35)
+	_draw_tower_reward_upgrade_hold_wash(
+		canvas,
+		line_center,
+		Vector2(width + float(font_size) * 1.6, float(font_size) * 1.9),
+		0.45 * flare + 0.14 * reveal
+	)
+	var baseline := position + Vector2(0.0, (1.0 - reveal) * float(font_size) * 0.45)
+	var fill := Color(color, reveal)
+	var shown := LanguageSettings.translate_text(delta)
+	canvas.draw_string_outline(font, baseline, shown, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, 1, fill)
+	canvas.draw_string(font, baseline, shown, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, fill)
+	_last_tower_reward_upgrade_draw_receipt["delta_emphasis_count"] = (
+		int(_last_tower_reward_upgrade_draw_receipt.get("delta_emphasis_count", 0)) + 1
+	)
+
+
+func _draw_tower_reward_upgrade_hold_wash(
+	canvas: CanvasItem,
+	center: Vector2,
+	size: Vector2,
+	alpha: float
+) -> void:
+	var glow := TowerRewardUpgradeSuccessFxHost.glow_texture()
+	if glow == null or alpha <= 0.01:
+		return
+	canvas.draw_texture_rect(
+		glow,
+		Rect2(center - size * 0.5, size),
+		false,
+		Color(TOWER_REWARD_UPGRADE_HOLD_WASH_COLOR, clampf(alpha, 0.0, 1.0))
+	)
+
+
+func _draw_tower_reward_upgrade_bold_text_centered(
+	canvas: CanvasItem,
+	font: Font,
+	text: String,
+	center: Vector2,
+	font_size: int,
+	color: Color
+) -> void:
+	var shown := LanguageSettings.translate_text(text)
+	var size := _text._get_text_size(font, shown, font_size)
+	var baseline := center - Vector2(size.x * 0.5, -size.y * 0.35)
+	canvas.draw_string_outline(font, baseline, shown, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, 2, color)
+	canvas.draw_string(font, baseline, shown, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, color)
 
 
 func _draw_tower_reward_upgrade_arrow(
