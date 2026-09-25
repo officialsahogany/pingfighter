@@ -681,7 +681,7 @@ static func detonate_runtime_projectile(
 		if runtime_owner != null and runtime_owner.has_method("_register_projectile_hit"):
 			runtime_owner.call("_register_projectile_hit", projectile, context, deps)
 	else:
-		if trigger_active_item_fire_zone(projectile, deps).is_empty():
+		if trigger_active_item_fire_zone(projectile, deps, context).is_empty():
 			if runtime_owner != null and runtime_owner.has_method("_spawn_lingering_effect"):
 				runtime_owner.call("_spawn_lingering_effect", "suicide_drone", projectile, context)
 		dispatch_miss_detonation_feedback(
@@ -750,16 +750,21 @@ static func detonate_runtime_projectile_at_index(
 	)
 
 
-static func trigger_active_item_fire_zone(projectile: Dictionary, deps: Dictionary) -> Dictionary:
+static func trigger_active_item_fire_zone(projectile: Dictionary, deps: Dictionary, context: Dictionary = {}) -> Dictionary:
 	var registry: Object = deps.get("registry", null)
 	var active_item_runtime: Object = deps.get("active_item_runtime", null)
 	if active_item_runtime == null:
 		active_item_runtime = CommandoFirearmValueUtils.get_instance(registry, "active_item_runtime")
 	if active_item_runtime == null or not active_item_runtime.has_method("trigger_molotov_fire_zone"):
 		return {}
+	# 화염지대는 전장 폭 안으로 x 를 가둔다. owner 없이 부르면 폭이 760 으로 읽혀 넓은 전장(1334)의 오른쪽
+	# 폭발이 x=685(가운데)로 끌려왔다(사용자 2026-09-25). 수동 기폭은 deps, 충돌·보스 명중 기폭은 context 가 owner 를 싣는다.
+	var battle_owner: Object = deps.get("owner", null)
+	if battle_owner == null:
+		battle_owner = context.get("owner", null)
 	active_item_runtime.trigger_molotov_fire_zone(
 		CommandoFirearmValueUtils.get_vector2(projectile.get("pos", Vector2.ZERO), Vector2.ZERO),
-		null,
+		battle_owner,
 		registry,
 		false,
 		{"duration_scale": FIRE_ZONE_DURATION_SCALE}

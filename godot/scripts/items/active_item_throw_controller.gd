@@ -592,7 +592,10 @@ func trigger_molotov_fire_zone(
 	play_feedback_audio: bool = true,
 	source: Dictionary = {}
 ) -> void:
-	field_width = PlayfieldWidthPolicy.get_width(owner)
+	# owner 없는 호출은 직전 update 가 맞춘 전장 폭을 유지한다. get_width(null) 은 760 이라 넓은 전장에서
+	# 지대 x 가 685 로 잘려 가운데에 생긴다(화조뢰, 사용자 2026-09-25).
+	if owner != null:
+		field_width = PlayfieldWidthPolicy.get_width(owner)
 	throw_molotov.trigger_fire_zone(self, owner, registry, center, play_feedback_audio, source)
 
 

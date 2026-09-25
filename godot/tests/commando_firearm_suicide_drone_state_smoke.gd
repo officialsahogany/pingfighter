@@ -3,6 +3,7 @@ extends SceneTree
 const CommandoFirearmRuntime := preload("res://scripts/characters/commando_firearm_runtime.gd")
 const CommandoFirearmSuicideDroneState := preload("res://scripts/characters/commando_firearm_suicide_drone_state.gd")
 const ActiveItemThrowController := preload("res://scripts/items/active_item_throw_controller.gd")
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 
 var _failures: Array[String] = []
 
@@ -117,8 +118,37 @@ class FakeRuntimeOwner:
 		return {"source": "fake_lingering"}
 
 
+# 넓은 전장 owner. 던지기 컨트롤러는 playfield_width 로 화염지대 x 를 가둔다.
+class FakeWideBattleOwner:
+	extends RefCounted
+
+	var playfield_width := PlayfieldWidthPolicy.WIDE_PLAYFIELD_WIDTH
+
+
+# active_item_runtime.gd trigger_molotov_fire_zone 와 같은 인자 순서로 실제 던지기 컨트롤러에 넘긴다.
+class ThrowControllerActiveItemRuntime:
+	extends RefCounted
+
+	var throw_controller := ActiveItemThrowController.new()
+
+	func trigger_molotov_fire_zone(
+		center: Vector2,
+		battle_owner: Object = null,
+		registry: Object = null,
+		play_feedback_audio: bool = true,
+		source: Dictionary = {}
+	) -> void:
+		throw_controller.trigger_molotov_fire_zone(battle_owner, registry, center, play_feedback_audio, source)
+
+	func first_zone_x() -> float:
+		if throw_controller.molotov_fire_zones.is_empty():
+			return -1.0
+		return (throw_controller.molotov_fire_zones[0].get("position", Vector2(-1.0, -1.0)) as Vector2).x
+
+
 func _init() -> void:
 	_verify_direct_suicide_drone_state()
+	_verify_wide_playfield_fire_zone_keeps_detonation_x()
 	_verify_runtime_delegates_suicide_drone_state()
 	_verify_removed_runtime_active_projectile_bridges()
 
@@ -472,6 +502,95 @@ func _verify_direct_suicide_drone_state() -> void:
 		var molotov_zone: Dictionary = zones[1]
 		_expect(is_equal_approx(float(drone_zone.get("duration_frames", 0.0)), 75.0) and is_equal_approx(float(drone_zone.get("max_duration_frames", 0.0)), 75.0), "the 화조뢰 fire zone should last 75 frames")
 		_expect(is_equal_approx(float(molotov_zone.get("duration_frames", 0.0)), 150.0), "a plain molotov fire zone should keep 150 frames")
+
+
+# 사용자 2026-09-25: 넓은 전장(1334)에서 화조뢰가 오른쪽에서 터지면 화염지대가 폭발 지점이 아니라 가운데(x=685)에
+# 생겼다. owner 없이 지대를 빌리면 던지기 컨트롤러가 전장 폭을 760 으로 읽어 x 를 760-75 로 가뒀다.
+func _verify_wide_playfield_fire_zone_keeps_detonation_x() -> void:
+	var wide_owner := FakeWideBattleOwner.new()
+	var wide_width: float = PlayfieldWidthPolicy.WIDE_PLAYFIELD_WIDTH
+	var blast_pos := Vector2(1100.0, 400.0)
+	var profile := {"radius": 24.0, "explosion_radius": 150.0}
+	var drone: Dictionary = CommandoFirearmSuicideDroneState.build_projectile(
+		profile, blast_pos, Vector2(1100.0, 80.0), 31, blast_pos, Vector2(48.0, 48.0), 14.0, 1.2, 3600.0, 0.0, 18.0
+	)
+	var context := {
+		"width": wide_width,
+		"boss_pos": Vector2(330.0, 25.0),
+		"boss_paddle_width": 100.0,
+		"boss_hitbox_height": 40.0,
+	}
+
+	# 대조군: owner 가 어디에도 없으면 새 컨트롤러의 760 폭으로 x 를 685 에 가둔다(수정 전 화조뢰가 늘 탄 경로).
+	var ownerless_runtime := ThrowControllerActiveItemRuntime.new()
+	CommandoFirearmSuicideDroneState.trigger_active_item_fire_zone(drone, {"active_item_runtime": ownerless_runtime}, context)
+	_expect(is_equal_approx(ownerless_runtime.first_zone_x(), 760.0 - ActiveItemThrowController.MOLOTOV_FIRE_WIDTH * 0.5), "control: an owner-less fire zone clamps x to the 760 field (685)")
+
+	# 수동 기폭(입력 경로): deps 가 owner 를 싣는다.
+	var input_runtime := ThrowControllerActiveItemRuntime.new()
+	CommandoFirearmSuicideDroneState.trigger_active_item_fire_zone(drone, {"active_item_runtime": input_runtime, "owner": wide_owner}, {})
+	_expect(is_equal_approx(input_runtime.first_zone_x(), blast_pos.x), "manual detonation on the wide field should keep the fire zone at the blast x (deps owner)")
+
+	# 충돌 기폭(효과 경로): deps 에는 owner 가 없고 context 가 싣는다. 실제 기폭 오케스트레이션을 관통한다.
+	var effect_runtime := ThrowControllerActiveItemRuntime.new()
+	var effect_context: Dictionary = context.duplicate()
+	effect_context["owner"] = wide_owner
+	var miss_result: Dictionary = CommandoFirearmSuicideDroneState.detonate_runtime_projectile(
+		[],
+		FakeRuntimeOwner.new(),
+		drone,
+		"expired",
+		effect_context,
+		{"active_item_runtime": effect_runtime},
+		CommandoFirearmRuntime.WEAPON_PROFILES,
+		CommandoFirearmRuntime.WEAPON_PROFILE_OVERRIDES,
+		CommandoFirearmRuntime.WEAPON_HIT_FEEDBACK,
+		CommandoFirearmRuntime.HIT_FEEDBACK_PROFILE_OVERRIDES,
+		CommandoFirearmRuntime.BASE_WEAPON_ID,
+		wide_width,
+		90.0,
+		3.0,
+		12.0,
+		24.0,
+		4
+	)
+	_expect(not bool(miss_result.get("commando_suicide_drone_hit_boss", true)), "wide-field miss detonation fixture should miss the boss")
+	_expect(is_equal_approx(effect_runtime.first_zone_x(), blast_pos.x), "collision detonation on the wide field should keep the fire zone at the blast x (context owner)")
+
+	# 보스 명중 기폭: 실제 런타임의 명중 등록 경로(register_runtime_projectile_hit)도 context 의 owner 를 넘긴다.
+	var boss_runtime := ThrowControllerActiveItemRuntime.new()
+	var boss_context: Dictionary = effect_context.duplicate()
+	boss_context["boss_pos"] = Vector2(1050.0, 25.0)
+	var boss_blast_pos := Vector2(1100.0, 60.0)
+	var boss_drone: Dictionary = drone.duplicate(true)
+	boss_drone["pos"] = boss_blast_pos
+	var boss_result: Dictionary = CommandoFirearmSuicideDroneState.detonate_runtime_projectile(
+		[],
+		CommandoFirearmRuntime.new(),
+		boss_drone,
+		"boss_hit",
+		boss_context,
+		{"active_item_runtime": boss_runtime},
+		CommandoFirearmRuntime.WEAPON_PROFILES,
+		CommandoFirearmRuntime.WEAPON_PROFILE_OVERRIDES,
+		CommandoFirearmRuntime.WEAPON_HIT_FEEDBACK,
+		CommandoFirearmRuntime.HIT_FEEDBACK_PROFILE_OVERRIDES,
+		CommandoFirearmRuntime.BASE_WEAPON_ID,
+		wide_width,
+		90.0,
+		3.0,
+		12.0,
+		24.0,
+		4
+	)
+	_expect(bool(boss_result.get("commando_suicide_drone_hit_boss", false)), "wide-field boss detonation fixture should hit the boss")
+	_expect(is_equal_approx(boss_runtime.first_zone_x(), boss_blast_pos.x), "boss-hit detonation on the wide field should keep the fire zone at the blast x (context owner)")
+
+	# 컨트롤러 가드: 직전 update 가 넓은 폭을 맞췄다면 owner 없는 호출도 760 으로 되돌리지 않는다.
+	var guarded_runtime := ThrowControllerActiveItemRuntime.new()
+	guarded_runtime.throw_controller.update(wide_owner, null, 1.0 / 60.0)
+	guarded_runtime.trigger_molotov_fire_zone(blast_pos, null, null, false)
+	_expect(is_equal_approx(guarded_runtime.first_zone_x(), blast_pos.x), "an owner-less fire zone should keep the width synced by the last controller update")
 
 
 func _verify_runtime_delegates_suicide_drone_state() -> void:

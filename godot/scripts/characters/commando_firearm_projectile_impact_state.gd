@@ -134,7 +134,7 @@ static func register_runtime_projectile_hit(
 	CommandoFirearmPendingResultState.queue_runtime_combat_result(runtime_owner, combat_result)
 	var lingering_result: Dictionary = {}
 	if weapon_id == "suicide_drone":
-		lingering_result = CommandoFirearmSuicideDroneState.trigger_active_item_fire_zone(projectile, deps)
+		lingering_result = CommandoFirearmSuicideDroneState.trigger_active_item_fire_zone(projectile, deps, context)
 		if lingering_result.is_empty():
 			lingering_result = _call_runtime_lingering_spawn(runtime_owner, weapon_id, projectile, context)
 	else:
