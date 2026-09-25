@@ -12,9 +12,9 @@ const PANEL_LIVE2D_VISUAL_KEYS_BY_PET_ID := {
 	"rahoset": "click_reaction_anim",
 }
 const PREWARM_ALL_PETS := "__all_lingpets__"
-# Slowly rotating galaxy swirl drawn behind the companion art (reuses the
-# ball-spawn vortex asset — teal/magenta aurora, no bespoke art needed).
-const PANEL_AURORA_TEXTURE_PATH := "res://assets/sprites/core/ball_spawn/stage_ball_spawn_vortex_imagegen_v1.png"
+# Slowly rotating swirl drawn behind the companion art. It reuses the ball-spawn vortex asset; since
+# 2026-09-25 it points at the 환격전 ember recolor (7f333ae14) instead of the old teal/magenta VR galaxy.
+const PANEL_AURORA_TEXTURE_PATH := "res://assets/sprites/core/ball_spawn/stage_ball_spawn_vortex_hwangyeok_v1.png"
 
 static var _art_prewarm_paths: Array[String] = []
 static var _art_prewarm_index := 0
