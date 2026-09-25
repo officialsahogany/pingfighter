@@ -77,7 +77,7 @@ const CUE_SPECS := {
 	},
 	"supply_aircraft": {
 		"player_name": "CommandoSupplyAircraftSfx",
-		"path": "res://assets/sounds/commando_skyship_flight_hwangyeok_v1.wav",
+		"path": "res://assets/sounds/airplane.wav",
 		"gain_db": -3.0980,
 	},
 	"weapon_change": {
@@ -92,7 +92,7 @@ const CUE_SPECS := {
 	},
 	"fire_support_aircraft": {
 		"player_name": "CommandoFireSupportAircraftSfx",
-		"path": "res://assets/sounds/commando_skyship_flight_hwangyeok_v1.wav",
+		"path": "res://assets/sounds/airplane.wav",
 		"gain_db": -7.5,
 	},
 	"slingshot_fire": {
