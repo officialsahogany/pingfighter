@@ -809,22 +809,11 @@ func prewarm_assets_step() -> bool:
 	return false
 
 
-# The upgrade-success host loads its flame textures synchronously when the reward
-# board opens (GRT-003). Warm both here, one threaded request at a time, and seed
-# the loader cache that the host's load_imported_texture reads first.
+# The upgrade-success host draws the card itself through a screen-read shader;
+# its only static asset is the procedural ember sprite. Build it here so the
+# first purchase frame does no image work (GRT-003).
 func _prewarm_tower_reward_upgrade_flame_textures() -> bool:
-	for path: String in [
-		TowerRewardUpgradeSuccessFxHost.FLAME_ATLAS_PATH,
-		TowerRewardUpgradeSuccessFxHost.MOTION_SHEET_PATH,
-	]:
-		if ProjectResourceLoader.get_cached_texture(path) != null:
-			continue
-		var result := ProjectResourceLoader.prewarm_texture_threaded_step(path)
-		if not bool(result.get("done", false)):
-			return false
-		var texture := result.get("texture", null) as Texture2D
-		if texture != null:
-			ProjectResourceLoader.store_texture(path, texture)
+	TowerRewardUpgradeSuccessFxHost.prewarm_assets()
 	return true
 
 

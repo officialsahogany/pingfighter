@@ -240,11 +240,10 @@ func _capture(
 ) -> Dictionary:
 	await _draw_production_frames(fixture)
 	var status := _fx_status(fixture)
-	# The AutoSprite flipbook replaces the static crescent/crown on every cut.
-	var expected_roles: Array = {
-		"ignition": ["motion_flame"],
-		"burst": ["motion_flame", "circular_impact"],
-	}.get(expected_cut, [])
+	# The card forge draws the card itself; the burst capture must sit in the
+	# whiteout that hides the card swap.
+	var roles: Array = status.get("visible_piece_roles", []) as Array
+	var expected_layer := "flash" if expected_cut == "burst" else "card_forge"
 	_expect(
 		bool(status.get("active", false))
 		and bool(status.get("visible", false))
@@ -252,10 +251,10 @@ func _capture(
 		and str(status.get("parent_name", "")) == str(fixture.owner.name)
 		and str(status.get("cut", "")) == expected_cut
 		and str(status.get("lod_reason", "")) == expected_lod
-		and bool(status.get("approved_flame_texture_promoted", false))
-		and str(status.get("texture_piece_source", "")) == "approved_imagegen_v1"
-		and status.get("visible_piece_roles", []) == expected_roles,
-		"second activation %s capture must show the approved production flame"
+		and str(status.get("texture_piece_source", "")) == "procedural_card_forge_v1"
+		and roles.has("card_forge")
+		and roles.has(expected_layer),
+		"second activation %s capture must show the production card forge"
 		% expected_cut
 	)
 	_expect(

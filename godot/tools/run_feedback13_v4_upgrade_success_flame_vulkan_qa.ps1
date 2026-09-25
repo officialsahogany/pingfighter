@@ -42,25 +42,21 @@ try {
     $seriousErrors = @($output | Where-Object { Test-GodotSeriousErrorLine -Line $_.ToString() })
     $captureCount = ([regex]::Matches($outputText, "feedback13_v4_capture:")).Count
     $okMarker = "feedback13_v4_upgrade_success_flame_visual_qa: ok"
-    $captureMarker = "feedback13_v4_upgrade_success_flame_visual_qa: captures=13"
+    $captureMarker = "feedback13_v4_upgrade_success_flame_visual_qa: captures=18"
     $productionMarker = "feedback13_v4_upgrade_success_flame_visual_qa: production_drawer=true production_input=true"
-    $lodMarker = "feedback13_v4_upgrade_success_flame_visual_qa: static_hud_captures=7 high_refresh_captures=1"
-    $atlasMarker = "feedback13_v4_upgrade_success_flame_visual_qa: bitmap_atlas=3x1 frames=3"
-    $assetMarker = "feedback13_v4_upgrade_success_flame_visual_qa: approved_bitmap_promoted=true"
-    $motionMarker = "feedback13_v4_upgrade_success_flame_visual_qa: motion_sheet=6x4 frames=24"
-    $pixelMarker = "feedback13_v4_upgrade_success_flame_visual_qa: motion_pixels frame_step="
+    $lodMarker = "feedback13_v4_upgrade_success_flame_visual_qa: static_hud_captures=9 high_refresh_captures=1"
+    $forgeMarker = "feedback13_v4_upgrade_success_flame_visual_qa: card_forge=screen_read source=procedural_card_forge_v1"
+    $pixelMarker = "feedback13_v4_upgrade_success_flame_visual_qa: forge_pixels rest="
     $previewMarker = "feedback13_v4_upgrade_success_flame_visual_qa: map_preview_pixels open_vs_hidden="
     if (
         $exitCode -ne 0 `
         -or $seriousErrors.Count -gt 0 `
-        -or $captureCount -ne 8 `
+        -or $captureCount -ne 10 `
         -or -not $outputText.Contains($okMarker) `
         -or -not $outputText.Contains($captureMarker) `
         -or -not $outputText.Contains($productionMarker) `
         -or -not $outputText.Contains($lodMarker) `
-        -or -not $outputText.Contains($atlasMarker) `
-        -or -not $outputText.Contains($assetMarker) `
-        -or -not $outputText.Contains($motionMarker) `
+        -or -not $outputText.Contains($forgeMarker) `
         -or -not $outputText.Contains($pixelMarker) `
         -or -not $outputText.Contains($previewMarker)
     ) {

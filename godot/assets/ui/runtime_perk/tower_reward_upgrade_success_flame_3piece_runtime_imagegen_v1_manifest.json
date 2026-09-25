@@ -1,5 +1,12 @@
 {
   "asset_id": "tower_reward_upgrade_success_flame_3piece_runtime_imagegen_v1",
+  "status": "retired_runtime",
+  "retired": {
+    "date": "2026-09-25",
+    "reason": "User: '솔직히 지금은 그냥 카드위에 불 애니메이션 그림이 얹혀진 허접한느낌', asking for the card itself to burn, glow and burst into light.",
+    "replacement": "procedural_card_forge_v1: res://shaders/tower_reward_upgrade_success_flame.gdshader reads the drawn card through a BackBufferCopy (tower_reward_upgrade_success_fx_host.gd)",
+    "runtime_references": "none; the file stays for provenance until the user decides whether to delete it"
+  },
   "approved_source": {
     "approval_slot": "feedback13_v4_a",
     "filename": "v4_upgrade_success_flame_3piece_recandidate_a_alpha_clean.png",

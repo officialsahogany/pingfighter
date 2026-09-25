@@ -58,8 +58,8 @@ const FireZoneFlameShader := preload("res://shaders/fire_zone_flame.gdshader")
 const Stage5HongryunFlameShader := preload(
 	"res://shaders/stage5_hongryun_flame.gdshader"
 )
-const TowerRewardUpgradeSuccessFlameShader := preload(
-	"res://shaders/tower_reward_upgrade_success_flame.gdshader"
+const TowerRewardUpgradeSuccessFxHost := preload(
+	"res://scripts/hud/tower_reward_upgrade_success_fx_host.gd"
 )
 const TowerSpringJadeVeilShader := preload(
 	"res://shaders/tower_spring_jade_veil.gdshader"
@@ -195,6 +195,7 @@ var _plaza_warp_fx_host: Node = null
 var _defeat_gem_shatter_fx_host: Node = null
 var _defeat_color_restore_fx_host: Node = null
 var _stage4_illusion_ripple_fx_host: Node = null
+var _tower_reward_upgrade_success_fx_host: Node2D = null
 var _stage4_awaken_aura_fx_host: Node = null
 var _stage7_akamu_afterimage_fx_host: Node = null
 var _hud_orb_dent_fx_host: Node = null
@@ -812,26 +813,20 @@ func _prewarm_stage3_alice_mirror_field_shader() -> void:
 	material = previous_material
 
 
+# The upgrade-success card forge reads the screen (BackBufferCopy + screen
+# texture), so its pipeline only compiles through a real host draw. Park one
+# host under the offscreen prewarmer; it issues a single at-rest forge draw and
+# stands down on its own (tower_reward_upgrade_success_fx_host.gd::warm_pipeline).
 func _prewarm_tower_reward_upgrade_success_flame_shader() -> void:
-	var hover_left: Texture2D = _get_texture(VIPER_HOVER_LEFT_PATH)
-	if hover_left == null:
-		return
-	var previous_material: Material = material
-	var flame_material := ShaderMaterial.new()
-	flame_material.shader = TowerRewardUpgradeSuccessFlameShader
-	flame_material.set_shader_parameter("progress", 0.5)
-	flame_material.set_shader_parameter("envelope", 1.0)
-	flame_material.set_shader_parameter("detail_scale", 1.0)
-	material = flame_material
-	draw_texture_rect_region(
-		hover_left,
-		Rect2(Vector2(800.0, 0.0), Vector2(96.0, 96.0)),
-		Rect2(Vector2.ZERO, Vector2(96.0, 96.0)),
-		Color.WHITE,
-		false,
-		true
+	if _tower_reward_upgrade_success_fx_host == null or not is_instance_valid(_tower_reward_upgrade_success_fx_host):
+		_tower_reward_upgrade_success_fx_host = TowerRewardUpgradeSuccessFxHost.new()
+		_tower_reward_upgrade_success_fx_host.name = "TowerRewardUpgradeSuccessFxHost_pso"
+		# The step runs inside _draw(), where the tree is locked for additions.
+		call_deferred("add_child", _tower_reward_upgrade_success_fx_host)
+	_tower_reward_upgrade_success_fx_host.call(
+		"warm_pipeline",
+		Rect2(Vector2(16.0, 16.0), Vector2(64.0, 76.0))
 	)
-	material = previous_material
 
 
 # CF: 수호의 샘터 의식 FX 는 옥 장막 셰이더와 영혼 물살 셰이더를 함께 쓴다.

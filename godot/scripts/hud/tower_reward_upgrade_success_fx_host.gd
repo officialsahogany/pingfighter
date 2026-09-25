@@ -2,99 +2,49 @@ extends Node2D
 
 var _perf_content_host: RefCounted = preload("res://scripts/core/battle_perf_particle_host_counter.gd").new(self)
 
-const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
-const FLAME_SHADER := preload(
+const FORGE_SHADER := preload(
 	"res://shaders/tower_reward_upgrade_success_flame.gdshader"
 )
 
 const HOST_NAME := "TowerRewardUpgradeSuccessFxHost"
-# The flame and its embers composite OVER the hanji card instead of adding to
-# it: the card surface averages 216/255 luminance, so additive light blew 24~35%
-# of the card area to pure white and erased the painted silhouette.
-const FLAME_BLEND := "mix_over_card"
+# The card itself is the subject: the shader reads the already-drawn card
+# through a BackBufferCopy and heats, burns and whites it out in place. Light is
+# only added on the dark board around it; on the hanji card (216/255 mean
+# luminance) additive light would erase the painted face.
+const FLAME_BLEND := "card_forge_screen_read"
+const FORGE_SOURCE := "procedural_card_forge_v1"
+# The card swaps to the upgraded one at UPGRADE_SUCCESS_WREATH_END_SEC in
+# tower_reward_pick_state.gd; the whiteout must be full on that tick.
+const SWAP_SEC := 1.45
 const FULL_PARTICLE_AMOUNT := 36
 const REDUCED_PARTICLE_AMOUNT := 14
-const FLAME_ATLAS_PATH := (
-	"res://assets/ui/runtime_perk/"
-	+ "tower_reward_upgrade_success_flame_3piece_runtime_imagegen_v1.png"
-)
-const FLAME_MANIFEST_PATH := (
-	"res://assets/ui/runtime_perk/"
-	+ "tower_reward_upgrade_success_flame_3piece_runtime_imagegen_v1_manifest.json"
-)
-const FLAME_ATLAS_SIZE := Vector2i(2400, 800)
-const FLAME_GRID := Vector2i(3, 1)
-const FLAME_CELL_SIZE := Vector2i(800, 800)
-const FLAME_PIECE_COUNT := 3
-const FLAME_PIECE_ROLES := [
-	"lower_crescent",
-	"flame_crown",
-	"circular_impact",
-]
-const FLAME_PIECE_REGIONS := [
-	Rect2(0.0, 0.0, 800.0, 800.0),
-	Rect2(800.0, 0.0, 800.0, 800.0),
-	Rect2(1600.0, 0.0, 800.0, 800.0),
-]
-# AutoSprite flipbook of the approved lower_crescent + flame_crown composition
-# (see the manifest for provenance, keying and QA). It replaces the two static
-# pieces for every cut; circular_impact still comes from the 3-piece atlas.
-# Kept as one res:// literal so the committed-symbol gate can pair it with its
-# .import sidecar.
-const MOTION_SHEET_PATH := "res://assets/ui/runtime_perk/tower_reward_upgrade_success_flame_motion_24f_autosprite_v1.png"
-const MOTION_MANIFEST_PATH := (
-	"res://assets/ui/runtime_perk/"
-	+ "tower_reward_upgrade_success_flame_motion_24f_autosprite_v1_manifest.json"
-)
-const MOTION_SHEET_SIZE := Vector2i(3864, 3184)
-const MOTION_GRID := Vector2i(6, 4)
-const MOTION_CELL_SIZE := Vector2i(644, 796)
-const MOTION_FRAME_COUNT := 24
-# 24 fps over the 24 frames = 2x the native video speed; the effective 24 fps
-# clears the sheet-animation smoothness contract (>= 22, no frame blending).
-const MOTION_FPS := 24.0
-# Where the card centre sits inside a cell, and how many approved-atlas pixels
-# one cell pixel spans. Derived from the composite geometry, not the take.
-const MOTION_CARD_CENTER_IN_CELL := Vector2(322.0, 376.349)
-const MOTION_UNITS_PER_CELL_PX := Vector2(1.178998, 1.174592)
-const MOTION_ROLE := "motion_flame"
-const MOTION_SHEET_SOURCE := "autosprite_motion_v1"
-# The sheet animates itself, so the shader band flicker is switched off on it.
-const MOTION_FLICKER_FLOOR := 1.0
-# Rise reveal spans the ignition cut: UPGRADE_SUCCESS_IGNITION_END_SEC /
-# UPGRADE_SUCCESS_DURATION_SEC in tower_reward_pick_state.gd (0.50 / 2.00).
-const IGNITION_PROGRESS_END := 0.25
-const ROUTE_REVERSE_ENV := "FEEDBACK13_V4_BITMAP_ROUTE_REVERSE"
+const FULL_EMBER_AMOUNT := 44
+const REDUCED_EMBER_AMOUNT := 20
+const EDGE_POINT_COUNT := 96
+# Effect quad around the card, as fractions of the card: sides, top, bottom.
+const EFFECT_GROW_SIDE := 0.62
+const EFFECT_GROW_TOP := 0.42
+const EFFECT_GROW_BOTTOM := 0.28
+const LAYER_ROLES := ["fuse", "blaze", "radiance", "flash", "reveal"]
+const BURST_PARTICLE_NODE_NAME := "UpgradeFlameBurstParticles"
+const EMBER_PARTICLE_NODE_NAME := "CardForgeEmbers"
+const BACK_BUFFER_NODE_NAME := "CardForgeBackBuffer"
+const FORGE_RECT_NODE_NAME := "CardForgeRect"
+const WARM_FRAMES := 2
 
-static var _flame_atlas_texture: Texture2D = null
-static var _flame_piece_textures: Array[Texture2D] = []
-static var _approved_flame_texture_promoted := false
-static var _motion_sheet_texture: Texture2D = null
-static var _motion_sheet_promoted := false
-static var _fallback_wreath_texture: Texture2D = null
 static var _ember_texture: Texture2D = null
 static var _assets_prewarmed := false
 
 var envelope := 0.0:
 	set(value):
 		envelope = clampf(value, 0.0, 1.0)
-		if _flame_material != null:
-			_flame_material.set_shader_parameter("envelope", envelope)
-		if _motion_material != null:
-			_motion_material.set_shader_parameter("envelope", envelope)
+		if _material != null:
+			_material.set_shader_parameter("intensity", envelope)
 
-var activation_scale := 1.0:
-	set(value):
-		activation_scale = clampf(value, 0.0, 1.0)
-		scale = Vector2.ONE * activation_scale
-
-var _flame_pieces: Dictionary = {}
-var _visible_piece_roles: Array[String] = []
-var _flame_material: ShaderMaterial = null
-var _motion_material: ShaderMaterial = null
-var _motion_piece: Sprite2D = null
-var _applied_motion_frame := -1
-var _motion_rise_reveal := 1.0
+var _back_buffer: BackBufferCopy = null
+var _forge_rect: ColorRect = null
+var _material: ShaderMaterial = null
+var _embers: GPUParticles2D = null
 var _burst_particles: GPUParticles2D = null
 var _activation_tween: Tween = null
 var _built := false
@@ -107,80 +57,74 @@ var _activation_tween_start_count := 0
 var _burst_restart_count := 0
 var _last_cut := "off"
 var _lod_reason := "none"
-
-
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_ENTER_TREE and _active:
-		_begin_activation_tween()
+var _last_elapsed := 0.0
+var _last_envelopes: Dictionary = {}
+var _visible_piece_roles: Array[String] = []
+var _edge_emission_size := Vector2.ZERO
+var _warm_frames_left := 0
 
 
 static func prewarm_assets() -> void:
 	if _assets_prewarmed:
 		return
-	_flame_atlas_texture = null
-	_flame_piece_textures.clear()
-	_approved_flame_texture_promoted = false
-	_motion_sheet_texture = null
-	_motion_sheet_promoted = false
-	var route_reverse := OS.get_environment(ROUTE_REVERSE_ENV)
-	if route_reverse != "1":
-		_flame_atlas_texture = ProjectResourceLoader.load_imported_texture(
-			FLAME_ATLAS_PATH,
-			"Missing approved Tower upgrade-success flame atlas: %s",
-			"Failed to load approved Tower upgrade-success flame atlas: %s"
-		)
-	if (
-		_flame_atlas_texture != null
-		and Vector2i(_flame_atlas_texture.get_size()) == FLAME_ATLAS_SIZE
-	):
-		for region_value in FLAME_PIECE_REGIONS:
-			var region: Rect2 = region_value
-			var piece := AtlasTexture.new()
-			piece.atlas = _flame_atlas_texture
-			piece.region = region
-			piece.filter_clip = true
-			_flame_piece_textures.append(piece)
-	_approved_flame_texture_promoted = (
-		_flame_piece_textures.size() == FLAME_PIECE_COUNT
-	)
-	# The flipbook only ever replaces approved pieces, so it needs the atlas too
-	# (circular_impact); without the atlas the procedural wreath stands alone.
-	if _approved_flame_texture_promoted and route_reverse != "motion":
-		_motion_sheet_texture = ProjectResourceLoader.load_imported_texture(
-			MOTION_SHEET_PATH,
-			"Missing Tower upgrade-success flame motion sheet: %s",
-			"Failed to load Tower upgrade-success flame motion sheet: %s"
-		)
-		_motion_sheet_promoted = (
-			_motion_sheet_texture != null
-			and Vector2i(_motion_sheet_texture.get_size()) == MOTION_SHEET_SIZE
-		)
-	if not _approved_flame_texture_promoted:
-		_fallback_wreath_texture = ImageTexture.create_from_image(
-			_build_fallback_wreath_image()
-		)
-		_flame_piece_textures.append(_fallback_wreath_texture)
 	var ember_image := Image.create(20, 20, false, Image.FORMAT_RGBA8)
 	ember_image.fill(Color.TRANSPARENT)
 	for y in range(ember_image.get_height()):
 		for x in range(ember_image.get_width()):
 			var offset := Vector2(float(x) - 9.5, float(y) - 9.5)
 			var alpha := clampf((9.5 - offset.length()) / 4.0, 0.0, 1.0)
-			ember_image.set_pixel(x, y, Color(1.0, 0.68, 0.18, alpha))
+			ember_image.set_pixel(x, y, Color(1.0, 0.86, 0.55, alpha))
 	_ember_texture = ImageTexture.create_from_image(ember_image)
-	# Readiness never waits on the flipbook (GRT-004): a missing sheet falls
-	# back to the static pieces instead of re-loading every draw.
-	_assets_prewarmed = (
-		FLAME_SHADER is Shader
-		and not _flame_piece_textures.is_empty()
-		and _ember_texture != null
+	_assets_prewarmed = FORGE_SHADER is Shader and _ember_texture != null
+
+
+# Layer strengths for a presentation clock value (seconds since the purchase).
+# Everything that touches the old card ends on the swap tick; the flash is full
+# there, so the swap itself is never seen.
+static func envelopes_for_elapsed(elapsed: float) -> Dictionary:
+	var e := maxf(elapsed, 0.0)
+	var before_swap := 1.0 if e < SWAP_SEC else 0.0
+	var fuse := smoothstep(0.02, 0.45, e) * before_swap
+	var blaze_in := smoothstep(0.25, 1.40, e)
+	var blaze := blaze_in * blaze_in * (3.0 - 2.0 * blaze_in) * before_swap
+	var radiance := pow(smoothstep(0.55, 1.42, e), 1.6) * before_swap
+	var charge_in := smoothstep(1.10, 1.44, e)
+	var charge := charge_in * charge_in * before_swap
+	var flash := minf(smoothstep(1.38, 1.45, e), 1.0 - smoothstep(1.48, 1.76, e))
+	var wave := clampf((e - SWAP_SEC) / 0.55, 0.0, 1.0) if e >= SWAP_SEC else 0.0
+	var reveal := smoothstep(1.62, 1.98, e)
+	var afterglow := (1.0 - smoothstep(1.60, 2.00, e)) * (1.0 - before_swap)
+	var pop := exp(-pow((e - 1.48) / 0.08, 2.0))
+	var lift := 1.0 + 0.016 * blaze + 0.026 * charge + 0.05 * pop
+	var tremble_amp := 0.6 * blaze + 2.4 * charge
+	return {
+		"fuse": fuse,
+		"blaze": blaze,
+		"radiance": radiance,
+		"charge": charge,
+		"flash": flash,
+		"wave": wave,
+		"reveal": reveal,
+		"afterglow": afterglow,
+		"lift_scale": lift,
+		"tremble_px": Vector2(sin(e * 67.0 + 0.7), cos(e * 59.0 + 2.1)) * tremble_amp,
+		"ember_ratio": clampf(0.3 * fuse + 0.8 * blaze + 0.4 * charge, 0.0, 1.0),
+	}
+
+
+static func effect_rect_for_card(card: Rect2) -> Rect2:
+	var grow_side := card.size.x * EFFECT_GROW_SIDE
+	var grow_top := card.size.y * EFFECT_GROW_TOP
+	var grow_bottom := card.size.y * EFFECT_GROW_BOTTOM
+	return Rect2(
+		card.position - Vector2(grow_side, grow_top),
+		card.size + Vector2(grow_side * 2.0, grow_top + grow_bottom)
 	)
 
 
-# Frame for a presentation clock value. The tiny bias absorbs the float drift
-# of summed physics deltas so frame boundaries land on the tick they belong to.
-static func motion_frame_for_elapsed(elapsed: float) -> int:
-	return posmod(floori(maxf(elapsed, 0.0) * MOTION_FPS + 1.0e-4), MOTION_FRAME_COUNT)
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_ENTER_TREE and _active:
+		_begin_activation_tween()
 
 
 func prewarm_node_pipeline() -> void:
@@ -190,14 +134,14 @@ func prewarm_node_pipeline() -> void:
 
 func sync_effect(model: Dictionary) -> void:
 	prewarm_node_pipeline()
-	var next_active := bool(model.get("active", false))
+	_warm_frames_left = 0
 	var target_rect_value: Variant = model.get("target_rect", Rect2())
 	var target_rect: Rect2 = (
 		target_rect_value as Rect2
 		if target_rect_value is Rect2
 		else Rect2()
 	)
-	if not next_active or not target_rect.has_area():
+	if not bool(model.get("active", false)) or not target_rect.has_area():
 		reset_host()
 		return
 	# A screen-space surface drawn after the reward pick (the read-only map
@@ -216,35 +160,21 @@ func sync_effect(model: Dictionary) -> void:
 	var high_refresh_lod := bool(model.get("high_refresh_lod", false))
 	var reduced_lod := static_lod or high_refresh_lod
 	_lod_reason = "fps_cap" if static_lod else ("high_refresh" if high_refresh_lod else "normal")
-	position = target_rect.get_center()
-	_sync_piece_layout(target_rect, cut, progress)
-	var detail_scale := 0.48 if reduced_lod else 1.0
-	if _flame_material != null:
-		_flame_material.set_shader_parameter("progress", progress)
-		_flame_material.set_shader_parameter("detail_scale", detail_scale)
-	if _motion_material != null:
-		_motion_material.set_shader_parameter("progress", progress)
-		_motion_material.set_shader_parameter("detail_scale", detail_scale)
-		# Frames keep advancing under the reduced LOD paths: they are the default
-		# for most players (60/72 fps caps).
-		_apply_motion_frame(motion_frame_for_elapsed(elapsed))
-		_motion_rise_reveal = smoothstep(0.0, IGNITION_PROGRESS_END, progress)
-		_motion_material.set_shader_parameter("rise_reveal", _motion_rise_reveal)
-	if _burst_particles != null:
-		_burst_particles.amount = REDUCED_PARTICLE_AMOUNT if reduced_lod else FULL_PARTICLE_AMOUNT
-		var particle_material := _burst_particles.process_material as ParticleProcessMaterial
-		if particle_material != null:
-			particle_material.emission_box_extents = Vector3(
-				target_rect.size.x * 0.48,
-				target_rect.size.y * 0.48,
-				1.0
-			)
+	_apply_forge_state(target_rect, elapsed, reduced_lod)
+	var ember_amount := REDUCED_EMBER_AMOUNT if reduced_lod else FULL_EMBER_AMOUNT
+	if _embers.amount != ember_amount:
+		_embers.amount = ember_amount
+	_embers.amount_ratio = float(_last_envelopes.get("ember_ratio", 0.0))
+	_embers.emitting = elapsed < SWAP_SEC
+	var burst_amount := REDUCED_PARTICLE_AMOUNT if reduced_lod else FULL_PARTICLE_AMOUNT
+	if _burst_particles.amount != burst_amount:
+		_burst_particles.amount = burst_amount
 	if not _active or serial != _last_serial:
 		_last_serial = serial
 		_last_burst_serial = -1
 		_active = true
 		_begin_activation_tween()
-	if cut == "burst" and _last_burst_serial != serial and _burst_particles != null:
+	if cut == "burst" and _last_burst_serial != serial:
 		_last_burst_serial = serial
 		_burst_particles.restart()
 		_burst_restart_count += 1
@@ -252,87 +182,151 @@ func sync_effect(model: Dictionary) -> void:
 	_last_cut = cut
 	_active = true
 	visible = true
-	queue_redraw()
+
+
+# PSO warm-up (battle_pso_prewarmer step 29): issue one real forge draw with
+# every layer at rest, so the screen-read pipeline compiles during loading. At
+# rest the shader re-emits the copied pixels unchanged, then the host stands
+# down on its own after WARM_FRAMES.
+func warm_pipeline(card_rect: Rect2) -> void:
+	prewarm_node_pipeline()
+	if _active or not card_rect.has_area():
+		return
+	_apply_forge_state(card_rect, 0.0, false)
+	envelope = 0.0
+	_embers.emitting = false
+	visible = true
+	_warm_frames_left = WARM_FRAMES
+	set_process(true)
+
+
+func _process(_delta: float) -> void:
+	if _warm_frames_left <= 0:
+		set_process(false)
+		return
+	_warm_frames_left -= 1
+	if _warm_frames_left == 0:
+		set_process(false)
+		if not _active:
+			visible = false
 
 
 func reset_host() -> void:
 	_active = false
 	_suppressed = false
+	_warm_frames_left = 0
 	visible = false
 	_last_cut = "off"
 	if _activation_tween != null and _activation_tween.is_valid():
 		_activation_tween.kill()
 	_activation_tween = null
 	envelope = 0.0
-	activation_scale = 1.0
 	_visible_piece_roles.clear()
-	_applied_motion_frame = -1
-	_motion_rise_reveal = 1.0
-	for piece_value in _flame_pieces.values():
-		if piece_value is Sprite2D:
-			(piece_value as Sprite2D).visible = false
+	if _embers != null:
+		_embers.emitting = false
+		_embers.speed_scale = 1.0
 	if _burst_particles != null:
 		_burst_particles.emitting = false
 		_burst_particles.speed_scale = 1.0
 
 
 func get_pipeline_status() -> Dictionary:
-	var motion_ready := _is_motion_route_ready()
 	return {
 		"assets_prewarmed": _assets_prewarmed,
-		"shader_ready": FLAME_SHADER is Shader,
-		"texture_piece_ready": not _flame_piece_textures.is_empty(),
-		"texture_piece_count": FLAME_PIECE_COUNT if _approved_flame_texture_promoted else 1,
+		"shader_ready": FORGE_SHADER is Shader,
 		"children_built": _built,
 		"active": _active,
 		"visible": visible,
 		"suppressed": _suppressed,
+		"warming": _warm_frames_left > 0,
 		"serial": _last_serial,
 		"cut": _last_cut,
+		"elapsed": _last_elapsed,
 		"envelope": envelope,
+		"envelopes": _last_envelopes.duplicate(),
 		"activation_tween_start_count": _activation_tween_start_count,
 		"particle_amount": _burst_particles.amount if _burst_particles != null else 0,
+		"ember_amount": _embers.amount if _embers != null else 0,
 		"burst_restart_count": _burst_restart_count,
 		"lod_reason": _lod_reason,
 		"inside_tree": is_inside_tree(),
 		"parent_name": str(get_parent().name) if get_parent() != null else "",
 		"flame_blend": FLAME_BLEND,
-		"flame_atlas_path": FLAME_ATLAS_PATH,
-		"flame_manifest_path": FLAME_MANIFEST_PATH,
-		"flame_atlas_size": FLAME_ATLAS_SIZE,
-		"flame_grid": FLAME_GRID,
-		"flame_cell_size": FLAME_CELL_SIZE,
-		"flame_piece_count": FLAME_PIECE_COUNT,
-		"flame_piece_roles": FLAME_PIECE_ROLES.duplicate(),
-		"flame_piece_regions": FLAME_PIECE_REGIONS.duplicate(),
 		"visible_piece_roles": _visible_piece_roles.duplicate(),
-		"approved_flame_texture_promoted": _approved_flame_texture_promoted,
-		"texture_piece_source": (
-			"approved_imagegen_v1"
-			if _approved_flame_texture_promoted
-			else "procedural_resource_load_fallback"
-		),
-		"fallback": (
-			"none"
-			if _approved_flame_texture_promoted
-			else "procedural_wreath_and_ember_images"
-		),
-		"motion_sheet_path": MOTION_SHEET_PATH,
-		"motion_manifest_path": MOTION_MANIFEST_PATH,
-		"motion_sheet_promoted": motion_ready,
-		"motion_sheet_source": MOTION_SHEET_SOURCE if motion_ready else "unavailable",
-		"motion_grid": MOTION_GRID,
-		"motion_frame_count": MOTION_FRAME_COUNT,
-		"motion_frame_seconds": 1.0 / MOTION_FPS,
-		"motion_frame_index": _applied_motion_frame,
-		"motion_rise_reveal": _motion_rise_reveal,
+		"approved_flame_texture_promoted": false,
+		"texture_piece_source": FORGE_SOURCE,
+		"effect_rect": _forge_rect.get_rect() if _forge_rect != null else Rect2(),
 	}
 
 
-# Single decision point for the flipbook route; the smoke overrides it to seal
-# the static-piece fallback that ships when the sheet is unavailable.
-func _is_motion_route_ready() -> bool:
-	return _motion_sheet_promoted and _approved_flame_texture_promoted
+func _apply_forge_state(target_rect: Rect2, elapsed: float, reduced_lod: bool) -> void:
+	position = Vector2.ZERO
+	var effect_rect := effect_rect_for_card(target_rect)
+	if is_inside_tree():
+		var view := get_viewport_rect()
+		if view.has_area():
+			effect_rect = effect_rect.intersection(view)
+	_forge_rect.position = effect_rect.position
+	_forge_rect.size = effect_rect.size
+	var env := envelopes_for_elapsed(elapsed)
+	_last_elapsed = elapsed
+	_last_envelopes = env
+	_material.set_shader_parameter("rect_px", Vector4(
+		effect_rect.position.x, effect_rect.position.y, effect_rect.size.x, effect_rect.size.y
+	))
+	_material.set_shader_parameter("card_px", Vector4(
+		target_rect.position.x, target_rect.position.y, target_rect.size.x, target_rect.size.y
+	))
+	_material.set_shader_parameter("time_s", elapsed)
+	_material.set_shader_parameter("detail", 0.5 if reduced_lod else 1.0)
+	for key in ["fuse", "blaze", "radiance", "charge", "flash", "wave", "reveal", "afterglow", "lift_scale", "tremble_px"]:
+		_material.set_shader_parameter(key, env[key])
+	_visible_piece_roles.assign(["card_forge"])
+	for role_value in LAYER_ROLES:
+		var role := str(role_value)
+		if float(env.get(role, 0.0)) > 0.001:
+			_visible_piece_roles.append(role)
+	_embers.position = target_rect.get_center()
+	_burst_particles.position = target_rect.get_center()
+	_sync_edge_emission(target_rect.size)
+
+
+# Emission points spread evenly round the card border with outward normals, so
+# embers leave the burning edge instead of spawning over the card face.
+func _sync_edge_emission(card_size: Vector2) -> void:
+	if card_size.is_equal_approx(_edge_emission_size):
+		return
+	_edge_emission_size = card_size
+	var half := card_size * 0.5
+	var perimeter := 2.0 * (card_size.x + card_size.y)
+	var positions := Image.create(EDGE_POINT_COUNT, 1, false, Image.FORMAT_RGF)
+	var normals := Image.create(EDGE_POINT_COUNT, 1, false, Image.FORMAT_RGF)
+	for index in range(EDGE_POINT_COUNT):
+		var d := (float(index) + 0.5) / float(EDGE_POINT_COUNT) * perimeter
+		var point := Vector2.ZERO
+		var normal := Vector2.ZERO
+		if d < card_size.x:
+			point = Vector2(-half.x + d, half.y)
+			normal = Vector2(0.0, 1.0)
+		elif d < card_size.x + card_size.y:
+			point = Vector2(half.x, half.y - (d - card_size.x))
+			normal = Vector2(1.0, 0.0)
+		elif d < 2.0 * card_size.x + card_size.y:
+			point = Vector2(half.x - (d - card_size.x - card_size.y), -half.y)
+			normal = Vector2(0.0, -1.0)
+		else:
+			point = Vector2(-half.x, -half.y + (d - 2.0 * card_size.x - card_size.y))
+			normal = Vector2(-1.0, 0.0)
+		positions.set_pixel(index, 0, Color(point.x, point.y, 0.0))
+		normals.set_pixel(index, 0, Color(normal.x, normal.y, 0.0))
+	var position_texture := ImageTexture.create_from_image(positions)
+	var normal_texture := ImageTexture.create_from_image(normals)
+	for particles: GPUParticles2D in [_embers, _burst_particles]:
+		var process := particles.process_material as ParticleProcessMaterial
+		process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_DIRECTED_POINTS
+		process.emission_point_texture = position_texture
+		process.emission_normal_texture = normal_texture
+		process.emission_point_count = EDGE_POINT_COUNT
 
 
 func _build_children() -> void:
@@ -343,94 +337,76 @@ func _build_children() -> void:
 	# Discrete per-presentation placement plus idle-time tweens: interpolating
 	# between physics ticks would glide the host from its previous spot (GRT-039).
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	_flame_material = ShaderMaterial.new()
-	_flame_material.shader = FLAME_SHADER
-	_flame_material.set_shader_parameter("progress", 0.0)
-	_flame_material.set_shader_parameter("envelope", 0.0)
-	if _approved_flame_texture_promoted:
-		for piece_index in range(FLAME_PIECE_COUNT):
-			var role := str(FLAME_PIECE_ROLES[piece_index])
-			_flame_pieces[role] = _new_flame_piece(
-				role,
-				_flame_piece_textures[piece_index]
-			)
-		if _is_motion_route_ready():
-			_build_motion_piece()
-	else:
-		_flame_pieces["procedural_wreath_fallback"] = _new_flame_piece(
-			"procedural_wreath_fallback",
-			_flame_piece_textures[0]
-		)
-	_burst_particles = GPUParticles2D.new()
-	_burst_particles.name = "UpgradeFlameBurstParticles"
-	_burst_particles.amount = FULL_PARTICLE_AMOUNT
-	_burst_particles.emitting = false
-	_burst_particles.one_shot = true
-	_burst_particles.explosiveness = 0.92
-	_burst_particles.lifetime = 0.62
-	_burst_particles.randomness = 0.38
-	_burst_particles.texture = _ember_texture
-	var particle_material := ParticleProcessMaterial.new()
-	particle_material.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	particle_material.emission_box_extents = Vector3(180.0, 220.0, 1.0)
-	particle_material.direction = Vector3(0.0, -1.0, 0.0)
-	particle_material.spread = 180.0
-	particle_material.initial_velocity_min = 90.0
-	particle_material.initial_velocity_max = 210.0
-	particle_material.gravity = Vector3(0.0, 82.0, 0.0)
-	particle_material.scale_min = 0.28
-	particle_material.scale_max = 0.82
-	particle_material.color = Color(1.0, 0.56, 0.12, 0.92)
-	_burst_particles.process_material = particle_material
-	var particle_canvas_material := CanvasItemMaterial.new()
-	particle_canvas_material.blend_mode = CanvasItemMaterial.BLEND_MODE_MIX
-	_burst_particles.material = particle_canvas_material
-	add_child(_burst_particles)
+	_back_buffer = BackBufferCopy.new()
+	_back_buffer.name = BACK_BUFFER_NODE_NAME
+	_back_buffer.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+	add_child(_back_buffer)
+	_material = ShaderMaterial.new()
+	_material.shader = FORGE_SHADER
+	_material.set_shader_parameter("intensity", 0.0)
+	_forge_rect = ColorRect.new()
+	_forge_rect.name = FORGE_RECT_NODE_NAME
+	_forge_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_forge_rect.color = Color.WHITE
+	_forge_rect.material = _material
+	add_child(_forge_rect)
+	_embers = _new_particles(EMBER_PARTICLE_NODE_NAME, FULL_EMBER_AMOUNT, false)
+	var ember_material := _embers.process_material as ParticleProcessMaterial
+	ember_material.direction = Vector3(0.0, -1.0, 0.0)
+	ember_material.spread = 35.0
+	ember_material.initial_velocity_min = 20.0
+	ember_material.initial_velocity_max = 70.0
+	ember_material.gravity = Vector3(0.0, -140.0, 0.0)
+	ember_material.scale_min = 0.18
+	ember_material.scale_max = 0.5
+	ember_material.turbulence_enabled = true
+	ember_material.turbulence_noise_strength = 2.2
+	ember_material.turbulence_noise_scale = 3.0
+	_embers.lifetime = 0.95
+	_embers.explosiveness = 0.0
+	_burst_particles = _new_particles(BURST_PARTICLE_NODE_NAME, FULL_PARTICLE_AMOUNT, true)
+	var burst_material := _burst_particles.process_material as ParticleProcessMaterial
+	burst_material.direction = Vector3(1.0, 0.0, 0.0)
+	burst_material.spread = 25.0
+	burst_material.initial_velocity_min = 260.0
+	burst_material.initial_velocity_max = 560.0
+	burst_material.gravity = Vector3(0.0, 90.0, 0.0)
+	burst_material.damping_min = 280.0
+	burst_material.damping_max = 520.0
+	burst_material.scale_min = 0.22
+	burst_material.scale_max = 0.62
+	_burst_particles.lifetime = 0.6
+	_burst_particles.explosiveness = 0.96
 	visible = false
+	set_process(false)
 	_built = true
 
 
-func _build_motion_piece() -> void:
-	# Its own material: region and rise uniforms must not leak onto the atlas
-	# pieces, whose UV lies in the 3-piece atlas.
-	_motion_material = ShaderMaterial.new()
-	_motion_material.shader = FLAME_SHADER
-	_motion_material.set_shader_parameter("progress", 0.0)
-	_motion_material.set_shader_parameter("envelope", 0.0)
-	_motion_material.set_shader_parameter(
-		"region_uv_size",
-		Vector2(1.0 / float(MOTION_GRID.x), 1.0 / float(MOTION_GRID.y))
-	)
-	_motion_material.set_shader_parameter("flicker_floor", MOTION_FLICKER_FLOOR)
-	_motion_piece = Sprite2D.new()
-	_motion_piece.name = "MotionFlamePiece"
-	_motion_piece.texture = _motion_sheet_texture
-	_motion_piece.hframes = MOTION_GRID.x
-	_motion_piece.vframes = MOTION_GRID.y
-	_motion_piece.frame = 0
-	_motion_piece.material = _motion_material
-	_motion_piece.visible = false
-	add_child(_motion_piece)
-	# Same draw order as the approved pieces it replaces: under circular_impact.
-	var impact_value: Variant = _flame_pieces.get("circular_impact", null)
-	if impact_value is Node:
-		move_child(_motion_piece, (impact_value as Node).get_index())
-	_flame_pieces[MOTION_ROLE] = _motion_piece
-	_applied_motion_frame = -1
-	_apply_motion_frame(0)
-
-
-func _apply_motion_frame(frame: int) -> void:
-	if _motion_piece == null or _motion_material == null or frame == _applied_motion_frame:
-		return
-	_applied_motion_frame = frame
-	_motion_piece.frame = frame
-	var column := frame % MOTION_GRID.x
-	var row := floori(float(frame) / float(MOTION_GRID.x))
-	_motion_material.set_shader_parameter(
-		"region_uv_min",
-		Vector2(float(column) / float(MOTION_GRID.x), float(row) / float(MOTION_GRID.y))
-	)
+func _new_particles(node_name: String, amount: int, one_shot: bool) -> GPUParticles2D:
+	var particles := GPUParticles2D.new()
+	particles.name = node_name
+	particles.amount = amount
+	particles.emitting = false
+	particles.one_shot = one_shot
+	particles.randomness = 0.4
+	particles.texture = _ember_texture
+	var process := ParticleProcessMaterial.new()
+	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	process.emission_box_extents = Vector3(180.0, 220.0, 1.0)
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(1.0, 0.95, 0.78, 1.0))
+	ramp.set_color(1, Color(0.85, 0.28, 0.08, 0.0))
+	ramp.add_point(0.45, Color(1.0, 0.66, 0.24, 0.9))
+	var ramp_texture := GradientTexture1D.new()
+	ramp_texture.gradient = ramp
+	process.color_ramp = ramp_texture
+	particles.process_material = process
+	# Embers composite OVER the card like the rest of the effect (no additive).
+	var canvas_material := CanvasItemMaterial.new()
+	canvas_material.blend_mode = CanvasItemMaterial.BLEND_MODE_MIX
+	particles.material = canvas_material
+	add_child(particles)
+	return particles
 
 
 func _suspend() -> void:
@@ -439,6 +415,8 @@ func _suspend() -> void:
 		_suppressed = true
 		if _activation_tween != null and _activation_tween.is_valid() and _activation_tween.is_running():
 			_activation_tween.pause()
+		if _embers != null:
+			_embers.speed_scale = 0.0
 		if _burst_particles != null:
 			_burst_particles.speed_scale = 0.0
 
@@ -449,105 +427,10 @@ func _resume() -> void:
 	_suppressed = false
 	if _activation_tween != null and _activation_tween.is_valid():
 		_activation_tween.play()
+	if _embers != null:
+		_embers.speed_scale = 1.0
 	if _burst_particles != null:
 		_burst_particles.speed_scale = 1.0
-
-
-func _new_flame_piece(role: String, texture: Texture2D) -> Sprite2D:
-	var piece := Sprite2D.new()
-	piece.name = "%sPiece" % role.to_pascal_case()
-	piece.texture = texture
-	piece.material = _flame_material
-	piece.visible = false
-	add_child(piece)
-	return piece
-
-
-func _sync_piece_layout(target_rect: Rect2, cut: String, progress: float) -> void:
-	_visible_piece_roles.clear()
-	if not _approved_flame_texture_promoted:
-		var fallback_value: Variant = _flame_pieces.get("procedural_wreath_fallback", null)
-		if fallback_value is Sprite2D and _fallback_wreath_texture != null:
-			var fallback := fallback_value as Sprite2D
-			fallback.position = Vector2.ZERO
-			fallback.scale = Vector2(
-				target_rect.size.x * 1.12 / float(_fallback_wreath_texture.get_width()),
-				target_rect.size.y * 1.10 / float(_fallback_wreath_texture.get_height())
-			)
-			fallback.visible = true
-			_visible_piece_roles.append("procedural_wreath_fallback")
-		return
-	var motion_route := _is_motion_route_ready()
-	var active_roles: Array[String] = []
-	if motion_route:
-		match cut:
-			"burst":
-				active_roles = [MOTION_ROLE, "circular_impact"]
-			_:
-				active_roles = [MOTION_ROLE]
-	else:
-		match cut:
-			"ignition":
-				active_roles = ["lower_crescent"]
-			"wreath":
-				active_roles = ["lower_crescent", "flame_crown"]
-			"burst":
-				active_roles = ["flame_crown", "circular_impact"]
-			_:
-				active_roles = ["lower_crescent"]
-	var cell_extent := maxf(target_rect.size.x * 1.28, target_rect.size.y * 1.16)
-	var base_scale := cell_extent / float(FLAME_CELL_SIZE.x)
-	for role_value in FLAME_PIECE_ROLES:
-		var role := str(role_value)
-		var piece_value: Variant = _flame_pieces.get(role, null)
-		if not (piece_value is Sprite2D):
-			continue
-		var piece := piece_value as Sprite2D
-		piece.visible = active_roles.has(role)
-		match role:
-			"lower_crescent":
-				piece.position = Vector2(0.0, target_rect.size.y * 0.20)
-				piece.scale = Vector2.ONE * base_scale * lerpf(
-					0.92,
-					1.0,
-					clampf(progress / 0.25, 0.0, 1.0)
-				)
-			"flame_crown":
-				piece.position = Vector2(0.0, -target_rect.size.y * 0.08)
-				piece.scale = Vector2.ONE * base_scale
-			"circular_impact":
-				piece.position = Vector2.ZERO
-				piece.scale = Vector2.ONE * base_scale * lerpf(
-					0.72,
-					1.08,
-					smoothstep(0.725, 0.86, progress)
-				)
-	if _motion_piece != null:
-		_motion_piece.visible = motion_route and active_roles.has(MOTION_ROLE)
-		if _motion_piece.visible:
-			var motion_scale := MOTION_UNITS_PER_CELL_PX * base_scale
-			_motion_piece.scale = motion_scale
-			_motion_piece.position = (
-				Vector2(MOTION_CELL_SIZE) * 0.5 - MOTION_CARD_CENTER_IN_CELL
-			) * motion_scale
-	_visible_piece_roles.assign(active_roles)
-
-
-static func _build_fallback_wreath_image() -> Image:
-	var wreath_image := Image.create(128, 160, false, Image.FORMAT_RGBA8)
-	wreath_image.fill(Color.TRANSPARENT)
-	for y in range(wreath_image.get_height()):
-		for x in range(wreath_image.get_width()):
-			var uv := Vector2(
-				float(x) / float(wreath_image.get_width() - 1),
-				float(y) / float(wreath_image.get_height() - 1)
-			)
-			var edge_distance := minf(minf(uv.x, 1.0 - uv.x), minf(uv.y, 1.0 - uv.y))
-			var flame_wave := 0.018 * (0.5 + 0.5 * sin(uv.x * 43.0 + uv.y * 21.0))
-			var alpha := 1.0 - smoothstep(0.055 + flame_wave, 0.16 + flame_wave, edge_distance)
-			var core := 1.0 - smoothstep(0.0, 0.075, edge_distance)
-			wreath_image.set_pixel(x, y, Color(0.78, core, 0.0, alpha))
-	return wreath_image
 
 
 func _begin_activation_tween() -> void:
@@ -555,15 +438,10 @@ func _begin_activation_tween() -> void:
 		_activation_tween.kill()
 	_activation_tween = null
 	envelope = 0.0
-	activation_scale = 0.84
 	if not is_inside_tree():
 		return
 	_activation_tween = create_tween()
 	_activation_tween_start_count += 1
-	_activation_tween.set_parallel(true)
-	_activation_tween.tween_property(self, "envelope", 1.0, 0.22).set_trans(
+	_activation_tween.tween_property(self, "envelope", 1.0, 0.16).set_trans(
 		Tween.TRANS_QUAD
-	).set_ease(Tween.EASE_OUT)
-	_activation_tween.tween_property(self, "activation_scale", 1.0, 0.22).set_trans(
-		Tween.TRANS_BACK
 	).set_ease(Tween.EASE_OUT)

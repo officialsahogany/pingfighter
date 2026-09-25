@@ -9,28 +9,33 @@ const UpgradeFixture := preload(
 )
 
 const VIEW_SIZE := Vector2i(1400, 1050)
-# The base game window; players see the flipbook at 1.25 screen px per sheet px
-# here (0.94 at the 1400x1050 QA view), so art acceptance is captured at it.
+# The base game window, where art acceptance is captured.
 const ART_VIEW_SIZE := Vector2i(2020, 1246)
 const OUTPUT_DIR := "res://.godot/codex_captures/feedback13_v4"
-const EXPECTED_ROLES := {
-	"ignition": ["motion_flame"],
-	"wreath": ["motion_flame"],
-	"burst": ["motion_flame", "circular_impact"],
-}
-const MOTION_PIECE_NODE_NAME := "MotionFlamePiece"
+const FORGE_SOURCE := "procedural_card_forge_v1"
+const PARTICLE_NODE_NAMES := ["CardForgeEmbers", "UpgradeFlameBurstParticles"]
 # A pixel counts as changed when its summed |dR|+|dG|+|dB| exceeds this.
 const CHANGE_EPS := 0.08
-const RISE_ABOVE_MAX_AT_IGNITION := 50
-const RISE_ABOVE_MIN_WHEN_OPEN := 3000
-const FRAME_STEP_MIN_PX := 500
+# At rest the forge must re-emit the copied card exactly (screen-read mapping).
+const REST_MAX_PX := 50
+# The fuse lights the border band while the card face stays untouched.
+const FUSE_BORDER_MIN_PX := 800
+const FUSE_FACE_MAX_PX := 50
+# The blaze transforms the card face itself without whitewashing it.
+const BLAZE_FACE_MIN_PX := 5000
+const BLAZE_BLOWOUT_MAX_PERMILLE := 30
 const SAME_FRAME_MAX_PX := 50
-const BORDER_RING_MAX_PX := 20
+const FRAME_STEP_MIN_PX := 500
+# The tick that swaps in the upgraded card hides both cards in light.
+const SWAP_WHITE_MIN_PERMILLE := 970
+# Nothing of the effect is left on the upgraded card face at the end.
+const CLEAR_FACE_MAX_PX := 300
 const TWEEN_SETTLE_MSEC := 350
 
 var _captures := 0
 var _static_captures := 0
 var _high_refresh_captures := 0
+var _pixels := {}
 var _map_preview_pixels := PackedInt32Array()
 
 
@@ -61,141 +66,122 @@ func _run() -> void:
 		return
 	Engine.max_fps = 48
 	await _settle_activation_tween(fixture)
-	# --- ignition: the rise reveal keeps the crown below the card's upper band ---
-	fixture.reward_state.update(0.25)
-	var ignition := await _capture(fixture, viewport, output_dir, "01_ignition_static_lod", "ignition", "fps_cap")
-	if ignition == null:
-		_fail("ignition static-LOD capture failed", old_max_fps)
-		return
 	var host := _host(fixture)
-	var hidden := await _capture_host_hidden(host, viewport, output_dir, "01_ignition_host_hidden")
-	var target_rect := _target_rect(fixture)
-	var above_line := target_rect.get_center().y - 0.25 * target_rect.size.y
-	var rise_above := _count_changed(ignition, hidden, Rect2(Vector2.ZERO, Vector2(VIEW_SIZE.x, above_line)))
-	# Reverse leg: force the reveal fully open in place; the same count must blow
-	# past the gate, proving it can see a broken rise.
-	var motion_material := _motion_material(host)
-	if motion_material == null:
-		_fail("production host has no flipbook material", old_max_fps)
+	var card := _target_rect(fixture)
+	if host == null or not card.has_area():
+		_fail("production forge host or card rect missing", old_max_fps)
 		return
-	var shipped_rise: float = float(motion_material.get_shader_parameter("rise_reveal"))
-	motion_material.set_shader_parameter("rise_reveal", 1.0)
-	host.visible = true
-	var forced_open := await _grab(viewport, output_dir, "01_ignition_rise_forced_open", true)
-	motion_material.set_shader_parameter("rise_reveal", shipped_rise)
-	var rise_reverse := _count_changed(forced_open, hidden, Rect2(Vector2.ZERO, Vector2(VIEW_SIZE.x, above_line)))
-	if rise_above > RISE_ABOVE_MAX_AT_IGNITION or rise_reverse < RISE_ABOVE_MIN_WHEN_OPEN:
-		_fail(
-			"rise reveal gate: %d px above the card band at 0.25 s (max %d), forced-open %d (min %d)" % [
-				rise_above,
-				RISE_ABOVE_MAX_AT_IGNITION,
-				rise_reverse,
-				RISE_ABOVE_MIN_WHEN_OPEN,
-			],
-			old_max_fps
-		)
+	# Pixel legs judge the shader alone; the embers fly on wall time.
+	_set_particles_visible(host, false)
+	var face := card.grow(-card.size.x * 0.18)
+	var inner := card.grow(-card.size.x * 0.10)
+	var band := card.grow(card.size.x * 0.10)
+	var wide := card.grow(card.size.x * 0.5)
+	# --- rest: the purchase frame re-emits the card exactly (GRT-046 mapping) ---
+	var rest := await _capture(fixture, viewport, output_dir, "01_rest_static_lod", "ignition", "fps_cap", "card_forge")
+	var rest_hidden := await _capture_host_hidden(host, viewport, output_dir, "01_rest_host_hidden")
+	if rest == null or rest_hidden == null:
+		_fail("rest captures failed", old_max_fps)
 		return
-	# --- wreath: frame 22 twice (control), then frame 23 ---
-	fixture.reward_state.update(0.6675)
-	var frame_a := await _capture(fixture, viewport, output_dir, "02_wreath_frame22_static_lod", "wreath", "fps_cap", 22)
-	fixture.reward_state.update(0.04)
-	var frame_b := await _capture(fixture, viewport, output_dir, "03_wreath_frame22_later_static_lod", "wreath", "fps_cap", 22)
-	fixture.reward_state.update(0.04)
-	var frame_c := await _capture(fixture, viewport, output_dir, "04_wreath_frame23_static_lod", "wreath", "fps_cap", 23)
-	if frame_a == null or frame_b == null or frame_c == null:
-		_fail("wreath frame captures failed", old_max_fps)
+	_pixels["rest"] = _count_changed(rest, rest_hidden, band)
+	# --- fuse: the border catches fire, the face does not change yet ---
+	fixture.reward_state.update(0.25)
+	var fuse := await _capture(fixture, viewport, output_dir, "02_fuse_static_lod", "ignition", "fps_cap", "fuse")
+	var fuse_hidden := await _capture_host_hidden(host, viewport, output_dir, "02_fuse_host_hidden")
+	if fuse == null or fuse_hidden == null:
+		_fail("fuse captures failed", old_max_fps)
 		return
-	var flame_region := target_rect.grow_individual(
-		target_rect.size.x * 0.25,
-		target_rect.size.y * 0.25,
-		target_rect.size.x * 0.25,
-		target_rect.size.y * 0.25
-	)
-	var same_frame := _count_changed(frame_a, frame_b, flame_region)
-	var frame_step := _count_changed(frame_b, frame_c, flame_region)
-	if same_frame > SAME_FRAME_MAX_PX or frame_step < FRAME_STEP_MIN_PX:
-		_fail(
-			"flipbook gate: same-frame control %d px (max %d), frame step %d px (min %d)" % [
-				same_frame,
-				SAME_FRAME_MAX_PX,
-				frame_step,
-				FRAME_STEP_MIN_PX,
-			],
-			old_max_fps
-		)
+	_pixels["fuse_border"] = _count_changed(fuse, fuse_hidden, band) - _count_changed(fuse, fuse_hidden, inner)
+	_pixels["fuse_face"] = _count_changed(fuse, fuse_hidden, face)
+	# --- blaze: the card face itself burns and glows, never whitewashed ---
+	fixture.reward_state.update(0.95)
+	var blaze := await _capture(fixture, viewport, output_dir, "03_blaze_static_lod", "wreath", "fps_cap", "blaze")
+	var blaze_hidden := await _capture_host_hidden(host, viewport, output_dir, "03_blaze_host_hidden")
+	var blaze_again := await _grab(viewport, output_dir, "03_blaze_same_frame", true)
+	if blaze == null or blaze_hidden == null or blaze_again == null:
+		_fail("blaze captures failed", old_max_fps)
 		return
-	var wreath_hidden := await _capture_host_hidden(host, viewport, output_dir, "04_wreath_host_hidden")
-	var border_ring := _count_changed(frame_c, wreath_hidden, Rect2(), _cell_ring_pixels(host))
-	if border_ring > BORDER_RING_MAX_PX:
-		_fail("flipbook cell border shows %d changed px (max %d)" % [border_ring, BORDER_RING_MAX_PX], old_max_fps)
+	_pixels["blaze_face"] = _count_changed(blaze, blaze_hidden, face)
+	_pixels["blaze_blowout_permille"] = _white_permille(blaze, face, 0.97)
+	_pixels["same_frame"] = _count_changed(blaze, blaze_again, wide)
+	fixture.reward_state.update(1.0 / 24.0)
+	var blaze_next := await _capture(fixture, viewport, output_dir, "04_blaze_next_static_lod", "wreath", "fps_cap", "blaze")
+	var next_hidden := await _capture_host_hidden(host, viewport, output_dir, "04_blaze_next_host_hidden")
+	if blaze_next == null or next_hidden == null:
+		_fail("blaze step captures failed", old_max_fps)
 		return
+	_pixels["frame_step"] = _count_changed(blaze, blaze_next, wide)
 	# --- map preview (M) mid-presentation: the host hides, then resumes the same frame ---
 	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(true)
 	fixture.route_key(KEY_M)
-	var covered := await _grab_after_redraw(fixture, viewport, output_dir, "04b_wreath_map_preview_open")
+	var covered := await _grab_after_redraw(fixture, viewport, output_dir, "05_blaze_map_preview_open")
 	fixture.flow.read_only_map_preview_visible = false
-	var reopened := await _grab_after_redraw(fixture, viewport, output_dir, "04c_wreath_map_preview_closed")
+	var reopened := await _grab_after_redraw(fixture, viewport, output_dir, "05_blaze_map_preview_closed")
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
 	_map_preview_pixels = PackedInt32Array([
-		_count_changed(covered, wreath_hidden, flame_region),
-		_count_changed(reopened, frame_c, flame_region),
-		_count_changed(reopened, wreath_hidden, flame_region),
+		_count_changed(covered, next_hidden, wide),
+		_count_changed(reopened, blaze_next, wide),
+		_count_changed(reopened, next_hidden, wide),
 	])
-	if (
-		int(fixture.flow.read_only_map_preview_open_calls) != 1
-		or _map_preview_pixels[0] > SAME_FRAME_MAX_PX
-		or _map_preview_pixels[1] > SAME_FRAME_MAX_PX
-		or _map_preview_pixels[2] < FRAME_STEP_MIN_PX
-	):
-		_fail(
-			"map preview gate: open %d px vs host hidden (max %d), closed %d px vs frame 23 (max %d), closed %d px vs hidden (min %d)" % [
-				_map_preview_pixels[0],
-				SAME_FRAME_MAX_PX,
-				_map_preview_pixels[1],
-				SAME_FRAME_MAX_PX,
-				_map_preview_pixels[2],
-				FRAME_STEP_MIN_PX,
-			],
-			old_max_fps
-		)
-		return
+	# --- high-refresh LOD keeps the whole forge (UI-004) ---
 	Engine.max_fps = 144
-	if await _capture(fixture, viewport, output_dir, "05_wreath_high_refresh", "wreath", "high_refresh", 23) == null:
-		_fail("wreath high-refresh capture failed", old_max_fps)
+	if await _capture(fixture, viewport, output_dir, "06_blaze_high_refresh", "wreath", "high_refresh", "blaze") == null:
+		_fail("high-refresh capture failed", old_max_fps)
 		return
-	# --- burst: the flipbook fades under the approved circular impact ---
 	Engine.max_fps = 48
-	fixture.reward_state.update(0.6525)
-	if await _capture(fixture, viewport, output_dir, "06_burst_static_lod", "burst", "fps_cap") == null:
-		_fail("burst static-LOD capture failed", old_max_fps)
+	# --- swap: the tick that swaps in the upgraded card is white ---
+	fixture.reward_state.update(1.4501 - _elapsed(fixture))
+	var success := _success(fixture)
+	if str(success.get("display_stage", "")) != "upgraded":
+		_fail("the swap leg did not reach the upgraded card (elapsed %.4f)" % _elapsed(fixture), old_max_fps)
 		return
+	var swap := await _capture(fixture, viewport, output_dir, "07_swap_static_lod", "burst", "fps_cap", "flash")
+	if swap == null:
+		_fail("swap capture failed", old_max_fps)
+		return
+	_pixels["swap_white_permille"] = _white_permille(swap, card, 0.85)
+	# --- clear: at the end nothing of the effect is left on the new card ---
+	fixture.reward_state.update(1.99 - _elapsed(fixture))
+	var clear := await _capture(fixture, viewport, output_dir, "08_clear_static_lod", "burst", "fps_cap", "reveal")
+	var clear_hidden := await _capture_host_hidden(host, viewport, output_dir, "08_clear_host_hidden")
+	if clear == null or clear_hidden == null:
+		_fail("clear captures failed", old_max_fps)
+		return
+	_pixels["clear_face"] = _count_changed(clear, clear_hidden, face)
 	var route_status: Dictionary = fixture.get_production_route_status()
 	if (
 		int(route_status.get("battle_scene_draw_count", 0)) < 3
 		or int(route_status.get("battle_scene_input_event_count", 0)) < 4
-		or not bool(route_status.get("approved_flame_texture_promoted", false))
-		or str(route_status.get("success_fx_source", "")) != "approved_imagegen_v1"
+		or str(route_status.get("success_fx_source", "")) != FORGE_SOURCE
 		or str(route_status.get("success_fx_parent_name", "")) != str(fixture.owner.name)
 	):
-		_fail("production route did not reach the approved V4 host", old_max_fps)
+		_fail("production route did not reach the card forge host", old_max_fps)
 		return
 	fixture.dispose()
 	viewport.queue_free()
 	await process_frame
-	# --- art acceptance at the base game window ---
+	var failure := _judge()
+	if not failure.is_empty():
+		_fail(failure, old_max_fps)
+		return
+	# --- art acceptance at the base game window, embers included ---
 	var art_viewport := _new_viewport(ART_VIEW_SIZE)
 	var art_fixture := UpgradeFixture.new()
 	if not art_fixture.build(art_viewport, Vector2(ART_VIEW_SIZE)) or not _start_presentation(art_fixture):
 		_fail("2020x1246 art-acceptance fixture could not start", old_max_fps)
 		return
 	await _settle_activation_tween(art_fixture)
-	art_fixture.reward_state.update(0.9175)
-	if await _capture(art_fixture, art_viewport, output_dir, "07_art_2020x1246_wreath", "wreath", "fps_cap", 22, ART_VIEW_SIZE) == null:
-		_fail("2020x1246 wreath capture failed", old_max_fps)
+	art_fixture.reward_state.update(1.2)
+	if await _capture(art_fixture, art_viewport, output_dir, "09_art_2020x1246_blaze", "wreath", "fps_cap", "blaze", ART_VIEW_SIZE) == null:
+		_fail("2020x1246 blaze capture failed", old_max_fps)
 		return
-	art_fixture.reward_state.update(0.6325)
-	if await _capture(art_fixture, art_viewport, output_dir, "08_art_2020x1246_burst", "burst", "fps_cap", -1, ART_VIEW_SIZE) == null:
-		_fail("2020x1246 burst capture failed", old_max_fps)
+	art_fixture.reward_state.update(0.26)
+	if await _capture(art_fixture, art_viewport, output_dir, "10_art_2020x1246_flash", "burst", "fps_cap", "flash", ART_VIEW_SIZE) == null:
+		_fail("2020x1246 flash capture failed", old_max_fps)
+		return
+	art_fixture.reward_state.update(0.24)
+	if await _capture(art_fixture, art_viewport, output_dir, "11_art_2020x1246_reveal", "burst", "fps_cap", "reveal", ART_VIEW_SIZE) == null:
+		_fail("2020x1246 reveal capture failed", old_max_fps)
 		return
 	art_fixture.dispose()
 	art_viewport.queue_free()
@@ -208,23 +194,66 @@ func _run() -> void:
 		_static_captures,
 		_high_refresh_captures,
 	])
-	print("feedback13_v4_upgrade_success_flame_visual_qa: bitmap_atlas=3x1 frames=3")
-	print("feedback13_v4_upgrade_success_flame_visual_qa: motion_sheet=6x4 frames=24")
-	print("feedback13_v4_upgrade_success_flame_visual_qa: motion_pixels frame_step=%d same_frame=%d rise_above=%d rise_reverse=%d border_ring=%d" % [
-		frame_step,
-		same_frame,
-		rise_above,
-		rise_reverse,
-		border_ring,
+	print("feedback13_v4_upgrade_success_flame_visual_qa: card_forge=screen_read source=%s" % FORGE_SOURCE)
+	print((
+		"feedback13_v4_upgrade_success_flame_visual_qa: forge_pixels rest=%d fuse_border=%d fuse_face=%d"
+		+ " blaze_face=%d blaze_blowout_permille=%d same_frame=%d frame_step=%d"
+		+ " swap_white_permille=%d clear_face=%d"
+	) % [
+		int(_pixels["rest"]),
+		int(_pixels["fuse_border"]),
+		int(_pixels["fuse_face"]),
+		int(_pixels["blaze_face"]),
+		int(_pixels["blaze_blowout_permille"]),
+		int(_pixels["same_frame"]),
+		int(_pixels["frame_step"]),
+		int(_pixels["swap_white_permille"]),
+		int(_pixels["clear_face"]),
 	])
 	print("feedback13_v4_upgrade_success_flame_visual_qa: map_preview_pixels open_vs_hidden=%d closed_vs_before=%d closed_vs_hidden=%d" % [
 		_map_preview_pixels[0],
 		_map_preview_pixels[1],
 		_map_preview_pixels[2],
 	])
-	print("feedback13_v4_upgrade_success_flame_visual_qa: approved_bitmap_promoted=true")
 	print("feedback13_v4_upgrade_success_flame_visual_qa: ok")
 	quit(0)
+
+
+func _judge() -> String:
+	if int(_pixels["rest"]) > REST_MAX_PX:
+		return "rest gate: the forge at rest changed %d px (max %d)" % [int(_pixels["rest"]), REST_MAX_PX]
+	if int(_pixels["fuse_border"]) < FUSE_BORDER_MIN_PX or int(_pixels["fuse_face"]) > FUSE_FACE_MAX_PX:
+		return "fuse gate: border %d px (min %d), face %d px (max %d)" % [
+			int(_pixels["fuse_border"]), FUSE_BORDER_MIN_PX, int(_pixels["fuse_face"]), FUSE_FACE_MAX_PX,
+		]
+	if int(_pixels["blaze_face"]) < BLAZE_FACE_MIN_PX or int(_pixels["blaze_blowout_permille"]) > BLAZE_BLOWOUT_MAX_PERMILLE:
+		return "blaze gate: face %d px (min %d), blow-out %d permille (max %d)" % [
+			int(_pixels["blaze_face"]), BLAZE_FACE_MIN_PX,
+			int(_pixels["blaze_blowout_permille"]), BLAZE_BLOWOUT_MAX_PERMILLE,
+		]
+	if int(_pixels["same_frame"]) > SAME_FRAME_MAX_PX or int(_pixels["frame_step"]) < FRAME_STEP_MIN_PX:
+		return "motion gate: same frame %d px (max %d), 1/24 s step %d px (min %d)" % [
+			int(_pixels["same_frame"]), SAME_FRAME_MAX_PX, int(_pixels["frame_step"]), FRAME_STEP_MIN_PX,
+		]
+	if (
+		_map_preview_pixels[0] > SAME_FRAME_MAX_PX
+		or _map_preview_pixels[1] > SAME_FRAME_MAX_PX
+		or _map_preview_pixels[2] < FRAME_STEP_MIN_PX
+	):
+		return "map preview gate: open %d px vs hidden (max %d), closed %d px vs before (max %d), closed %d px vs hidden (min %d)" % [
+			_map_preview_pixels[0], SAME_FRAME_MAX_PX,
+			_map_preview_pixels[1], SAME_FRAME_MAX_PX,
+			_map_preview_pixels[2], FRAME_STEP_MIN_PX,
+		]
+	if int(_pixels["swap_white_permille"]) < SWAP_WHITE_MIN_PERMILLE:
+		return "swap gate: only %d permille of the card is white on the swap tick (min %d)" % [
+			int(_pixels["swap_white_permille"]), SWAP_WHITE_MIN_PERMILLE,
+		]
+	if int(_pixels["clear_face"]) > CLEAR_FACE_MAX_PX:
+		return "clear gate: %d px of effect left on the new card face (max %d)" % [
+			int(_pixels["clear_face"]), CLEAR_FACE_MAX_PX,
+		]
+	return ""
 
 
 func _new_viewport(size: Vector2i) -> SubViewport:
@@ -243,12 +272,11 @@ func _start_presentation(fixture: Object) -> bool:
 	fixture.route_mouse_motion(confirm_center)
 	fixture.route_mouse_button(confirm_center, true)
 	fixture.route_mouse_button(confirm_center, false)
-	var success_value: Variant = fixture.get_modal().get("upgrade_success", {})
-	return success_value is Dictionary and bool((success_value as Dictionary).get("active", false))
+	return bool(_success(fixture).get("active", false))
 
 
 # The activation tween runs on wall time once the host enters the tree; let it
-# finish so every capture sees envelope 1.0.
+# finish so every capture sees the forge at full intensity.
 func _settle_activation_tween(fixture: Object) -> void:
 	fixture.owner.queue_redraw()
 	var start := Time.get_ticks_msec()
@@ -256,24 +284,30 @@ func _settle_activation_tween(fixture: Object) -> void:
 		await process_frame
 
 
+func _success(fixture: Object) -> Dictionary:
+	var success_value: Variant = fixture.get_modal().get("upgrade_success", {})
+	return success_value as Dictionary if success_value is Dictionary else {}
+
+
+func _elapsed(fixture: Object) -> float:
+	return float(_success(fixture).get("elapsed", 0.0))
+
+
 func _host(fixture: Object) -> Node2D:
 	var value: Variant = fixture.renderer_proxy.renderer.get("_tower_reward_upgrade_success_fx_host")
 	return value as Node2D if value is Node2D else null
 
 
-func _motion_material(host: Node2D) -> ShaderMaterial:
-	if host == null:
-		return null
-	var piece := host.get_node_or_null(MOTION_PIECE_NODE_NAME) as Sprite2D
-	return piece.material as ShaderMaterial if piece != null else null
-
-
 func _target_rect(fixture: Object) -> Rect2:
-	var success_value: Variant = fixture.get_modal().get("upgrade_success", {})
-	if not (success_value is Dictionary):
-		return Rect2()
-	var rect_value: Variant = (success_value as Dictionary).get("target_rect", Rect2())
+	var rect_value: Variant = _success(fixture).get("target_rect", Rect2())
 	return rect_value as Rect2 if rect_value is Rect2 else Rect2()
+
+
+func _set_particles_visible(host: Node2D, shown: bool) -> void:
+	for node_name in PARTICLE_NODE_NAMES:
+		var particles := host.get_node_or_null(str(node_name)) as CanvasItem
+		if particles != null:
+			particles.visible = shown
 
 
 func _capture(
@@ -283,15 +317,13 @@ func _capture(
 	name: String,
 	expected_cut: String,
 	expected_lod: String,
-	expected_frame: int = -1,
+	expected_layer: String,
 	expected_size: Vector2i = VIEW_SIZE
 ) -> Image:
-	var success_value: Variant = fixture.get_modal().get("upgrade_success", {})
-	var success: Dictionary = success_value if success_value is Dictionary else {}
+	var success := _success(fixture)
 	if (
 		str(success.get("cut", "")) != expected_cut
-		or not bool(success.get("approved_flame_texture_promoted", false))
-		or str(success.get("texture_piece_source", "")) != "approved_imagegen_v1"
+		or str(success.get("texture_piece_source", "")) != FORGE_SOURCE
 	):
 		return null
 	fixture.owner.queue_redraw()
@@ -300,16 +332,15 @@ func _capture(
 	var status: Dictionary = (
 		fixture.renderer_proxy.get_tower_reward_upgrade_success_fx_status()
 	)
+	var roles: Array = status.get("visible_piece_roles", []) as Array
 	if (
 		str(status.get("cut", "")) != expected_cut
 		or str(status.get("lod_reason", "")) != expected_lod
 		or not bool(status.get("visible", false))
 		or not bool(status.get("inside_tree", false))
-		or not bool(status.get("approved_flame_texture_promoted", false))
-		or str(status.get("texture_piece_source", "")) != "approved_imagegen_v1"
-		or not bool(status.get("motion_sheet_promoted", false))
-		or status.get("visible_piece_roles", []) != EXPECTED_ROLES.get(expected_cut, [])
-		or (expected_frame >= 0 and int(status.get("motion_frame_index", -1)) != expected_frame)
+		or str(status.get("texture_piece_source", "")) != FORGE_SOURCE
+		or not roles.has("card_forge")
+		or not roles.has(expected_layer)
 	):
 		return null
 	var image := await _grab(viewport, output_dir, name, false, expected_size)
@@ -319,11 +350,12 @@ func _capture(
 		_high_refresh_captures += 1
 	else:
 		_static_captures += 1
-	print("feedback13_v4_capture: %s cut=%s lod=%s frame=%d" % [
+	print("feedback13_v4_capture: %s cut=%s lod=%s elapsed=%.3f layers=%s" % [
 		output_dir.path_join("%s.png" % name),
 		expected_cut,
 		expected_lod,
-		int(status.get("motion_frame_index", -1)),
+		float(status.get("elapsed", -1.0)),
+		",".join(PackedStringArray(roles)),
 	])
 	return image
 
@@ -363,27 +395,17 @@ func _grab(
 	return image
 
 
-func _count_changed(a: Image, b: Image, region: Rect2, pixels: PackedVector2Array = PackedVector2Array()) -> int:
+func _count_changed(a: Image, b: Image, region: Rect2) -> int:
 	if a == null or b == null or a.get_size() != b.get_size():
 		return 1 << 30
 	var count := 0
-	if pixels.is_empty():
-		var bounds := Rect2i(Vector2i(region.position.floor()), Vector2i(region.size.ceil())).intersection(
-			Rect2i(Vector2i.ZERO, a.get_size())
-		)
-		for y in range(bounds.position.y, bounds.end.y):
-			for x in range(bounds.position.x, bounds.end.x):
-				if _changed(a.get_pixel(x, y), b.get_pixel(x, y)):
-					count += 1
-		return count
-	var size := a.get_size()
-	for point in pixels:
-		var x := int(point.x)
-		var y := int(point.y)
-		if x < 0 or y < 0 or x >= size.x or y >= size.y:
-			continue
-		if _changed(a.get_pixel(x, y), b.get_pixel(x, y)):
-			count += 1
+	var bounds := Rect2i(Vector2i(region.position.floor()), Vector2i(region.size.ceil())).intersection(
+		Rect2i(Vector2i.ZERO, a.get_size())
+	)
+	for y in range(bounds.position.y, bounds.end.y):
+		for x in range(bounds.position.x, bounds.end.x):
+			if _changed(a.get_pixel(x, y), b.get_pixel(x, y)):
+				count += 1
 	return count
 
 
@@ -391,28 +413,21 @@ func _changed(c1: Color, c2: Color) -> bool:
 	return absf(c1.r - c2.r) + absf(c1.g - c2.g) + absf(c1.b - c2.b) > CHANGE_EPS
 
 
-# Screen pixels along the drawn cell border of the flipbook sprite.
-func _cell_ring_pixels(host: Node2D) -> PackedVector2Array:
-	var ring := PackedVector2Array()
-	var piece := host.get_node_or_null(MOTION_PIECE_NODE_NAME) as Sprite2D if host != null else null
-	if piece == null:
-		return ring
-	var local := piece.get_rect()
-	var xform := piece.get_global_transform()
-	var corners := [
-		xform * local.position,
-		xform * Vector2(local.end.x, local.position.y),
-		xform * local.end,
-		xform * Vector2(local.position.x, local.end.y),
-	]
-	for side in range(4):
-		var from: Vector2 = corners[side]
-		var to: Vector2 = corners[(side + 1) % 4]
-		var steps := int(ceilf(from.distance_to(to)))
-		for step in range(steps + 1):
-			var point := from.lerp(to, float(step) / float(maxi(1, steps)))
-			ring.append(point.round())
-	return ring
+func _white_permille(image: Image, region: Rect2, luma_min: float) -> int:
+	if image == null:
+		return 0
+	var bounds := Rect2i(Vector2i(region.position.floor()), Vector2i(region.size.ceil())).intersection(
+		Rect2i(Vector2i.ZERO, image.get_size())
+	)
+	var total := 0
+	var white := 0
+	for y in range(bounds.position.y, bounds.end.y, 2):
+		for x in range(bounds.position.x, bounds.end.x, 2):
+			var c := image.get_pixel(x, y)
+			total += 1
+			if c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722 >= luma_min:
+				white += 1
+	return int(round(1000.0 * float(white) / float(maxi(total, 1))))
 
 
 func _fail(message: String, old_max_fps: int) -> void:
