@@ -847,17 +847,18 @@ func _consume_warp_gate_afterimage(
 	var source := str(step_result.get("warp_gate_afterimage_source", "warp_gate"))
 	var state_key := "smasher_nimbus_ride_state" if source in ["nimbus_ride", "nimbus_wave"] else "smasher_warp_gate_state"
 	var state: Object = deps.get(state_key, null)
-	if source == "nimbus_wave":
-		if state != null and state.has_method("consume_wave_hit"):
-			state.consume_wave_hit()
-		return
-	if state == null or not state.has_method("consume_afterimage_hit"):
-		return
 	var impact_pos: Vector2 = _get_vector2(
 		step_result,
 		"impact_pos",
 		_get_vector2(scene, "ball_pos", Vector2.ZERO)
 	)
+	if source == "nimbus_wave":
+		# 운폭낙하 장막은 맞은 조각(항목 id = 조각 고정 키) 둘레만 흩어지고 남은 장막은 계속 받아친다.
+		if state != null and state.has_method("consume_wave_hit"):
+			state.consume_wave_hit(int(step_result.get("warp_gate_afterimage_id", -1)), impact_pos)
+		return
+	if state == null or not state.has_method("consume_afterimage_hit"):
+		return
 	state.consume_afterimage_hit(
 		int(step_result.get("warp_gate_afterimage_id", -1)),
 		impact_pos,

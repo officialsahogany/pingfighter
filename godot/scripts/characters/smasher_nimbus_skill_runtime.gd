@@ -19,7 +19,8 @@ const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width
 const SOLAR_BOLT := "nimbus_solar_bolt"
 const THUNDER_ORB := "nimbus_thunder_orb"
 const CLOUD_DROP := "nimbus_cloud_drop"
-# 피드백28 C8(2026-09-17): 비행 중 A A / D D 활주도 카드로 보인다(3번째). 기력 대신 활주 1칸을 쓰고 쿨 5초.
+# 피드백28 C8(2026-09-17): 비행 중 A A / D D 활주도 카드로 보인다(3번째). 기력 대신 활주 1칸을 쓴다.
+# 사용자 2026-09-25 "활주 토큰으로 쓰는 기술이라 따로 쿨타임을 두지 않는 게 좋다": 쿨 5초 → 0(활주 칸 수가 유일한 제한).
 const GLIDE_DASH := "nimbus_glide_dash"
 const GLIDE_DASH_DASH_TOKEN_COST := 1
 const CARD_ORDER: Array[String] = [SOLAR_BOLT, THUNDER_ORB, GLIDE_DASH, CLOUD_DROP]
@@ -51,9 +52,9 @@ const CARDS := {
 		"effect_type": "nimbus_thunder_orb",
 	},
 	GLIDE_DASH: {
-		"name": GLIDE_DASH, "korean": "근두운활주", "cost": 0.0, "cooldown": 5.0, "dash_token_cost": GLIDE_DASH_DASH_TOKEN_COST,
+		"name": GLIDE_DASH, "korean": "근두운활주", "cost": 0.0, "cooldown": 0.0, "show_cooldown": false, "dash_token_cost": GLIDE_DASH_DASH_TOKEN_COST,
 		"color": Color(0.88, 0.94, 1.0),
-		"description": "비행 중 누른 방향으로 근두운을 미끄러뜨립니다.\n기력 대신 활주 1칸을 소모하고, 벽에 닿으면 멈춥니다.",
+		"description": "비행 중 누른 방향으로 근두운을 미끄러뜨립니다.\n기력 대신 활주 1칸을 소모하며 쿨타임이 없고, 벽에 닿으면 멈춥니다.",
 		"how_to_use": "비행 중 A 두 번 또는 D 두 번 탭",
 		"motion_hint": "구름을 타고 옆으로 활주",
 		"effect_type": "nimbus_glide_dash",
@@ -61,7 +62,7 @@ const CARDS := {
 	CLOUD_DROP: {
 		"name": CLOUD_DROP, "korean": "운폭낙하", "cost": 0.0, "cooldown": 30.0,
 		"color": Color(0.80, 0.92, 1.0),
-		"description": "빠르게 지상으로 내려와 구름장막을 발산하고 근두운비행을 종료합니다.\n구름장막은 공을 1회 되받아칩니다.",
+		"description": "빠르게 지상으로 내려와 구름장막을 발산하고 근두운비행을 종료합니다.\n구름장막은 흩어질 때까지 공을 되받아치고, 공이 닿은 곳만 흩어집니다.",
 		"how_to_use": "비행 중 S 두 번 탭",
 		"motion_hint": "급강하 뒤 구름 파동",
 		"effect_type": "nimbus_cloud_drop",
@@ -81,6 +82,9 @@ var _launch_feedback_count: Dictionary = {}
 var _card_mode := false
 var _flip_started_msec := -1
 var _cooldown_until: Dictionary = {}
+# 이륙(LAUNCH) 부유 동안 남은 비율(1 → 0). 근두운 상태가 매 조작 틱에 넣는다. 0 보다 크면 카드 4장 모두 못 쓰고 HUD 는 이 비율로
+# 짧은 쿨 링을 돌린다(사용자 2026-09-25 "근두운비행 부유하는 동안 초식구슬에 짧게 쿨타임 링").
+var _launch_lock_ratio := 0.0
 var _pending: Array[Dictionary] = []
 var _cast_counts: Dictionary = {}
 var _hud_snapshot_cache: Dictionary = {}
@@ -94,6 +98,7 @@ func reset() -> void:
 	_card_mode = false
 	_flip_started_msec = -1
 	_cooldown_until.clear()
+	_launch_lock_ratio = 0.0
 	_pending.clear()
 
 
@@ -125,10 +130,19 @@ func begin_card_mode(current_msec: int) -> void:
 
 
 func end_card_mode(current_msec: int) -> void:
+	_launch_lock_ratio = 0.0
 	if not _card_mode:
 		return
 	_card_mode = false
 	_flip_started_msec = current_msec
+
+
+func set_launch_lock_ratio(ratio: float) -> void:
+	_launch_lock_ratio = clampf(ratio, 0.0, 1.0) if _card_mode else 0.0
+
+
+func get_launch_lock_ratio() -> float:
+	return _launch_lock_ratio
 
 
 func is_card_mode() -> bool:
@@ -187,7 +201,7 @@ func get_cooldown_ratio(card: String, current_msec: int) -> float:
 
 
 func can_cast(card: String, current_msec: int, special_gauge: float) -> bool:
-	if not _card_mode or not CARDS.has(card):
+	if not _card_mode or not CARDS.has(card) or _launch_lock_ratio > 0.0:
 		return false
 	if card == CLOUD_DROP:
 		return true
@@ -349,10 +363,11 @@ func build_hud_snapshot(base: Dictionary) -> Dictionary:
 	return snapshot
 
 
+# 카드 자기 쿨과 이륙 부유 잠금 중 큰 쪽. 부유 동안은 쿨이 없는 카드(활주·운폭낙하)도 남은 이륙만큼 링이 돈다.
 func get_hud_cooldown_ratios(current_msec: int) -> Dictionary:
 	var ratios := {}
 	for card in CARD_ORDER:
-		ratios[card] = get_cooldown_ratio(card, current_msec)
+		ratios[card] = maxf(get_cooldown_ratio(card, current_msec), _launch_lock_ratio)
 	return ratios
 
 

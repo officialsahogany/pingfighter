@@ -13,6 +13,8 @@ extends SceneTree
 #  - 코덱스 리뷰 P3(2026-09-19): 끝 조각까지 0.5초 안에 다 부푼다(앞선 spread−GROW + 부풀기 GROW).
 #  - 코덱스 재리뷰 P2(2026-09-19): 판정 조각은 쿼드가 아니라 구름 PNG 의 불투명 실루엣(실측 UV 사각 두 개) 안에 있다. 리뷰 반례:
 #    500ms, 중심 667, 공 (792, 717.5) 는 앞 겹 쿼드 안이지만 투명 텍셀 위 → 무적중. 상수 사각은 실제 PNG 알파로 다시 잰다.
+#  - 사용자 2026-09-25: 공이 닿은 조각 둘레만 흩어진다. 판정 항목 id 는 조각 고정 키(puff_key)이고, 흩어진 조각은 판정·표시에서 빠지며
+#    표현기는 그 자리에서 작은 조각 셋이 날아가며 옅어지는 파편을 scatter_msec 동안 그린다(결정적, RNG 무접촉).
 const Nimbus := preload("res://scripts/characters/smasher_nimbus_ride_state.gd")
 const Presentation := preload("res://scripts/stages/stage1/stage1_nimbus_wave_presentation.gd")
 const Geometry := preload("res://scripts/characters/smasher_nimbus_wave_geometry.gd")
@@ -42,6 +44,7 @@ func _init() -> void:
 	_judgment_inside_display()
 	_presentation_layout()
 	_presentation_fade_and_determinism()
+	_consumed_pieces_scatter()
 	_renderer_wiring()
 	for failure in _failures:
 		push_error(failure)
@@ -72,7 +75,8 @@ func _state_contract() -> void:
 		var rect: Rect2 = state._wave_rect()
 		var full_half: float = PADDLE.x * 0.5 + Nimbus.WAVE_REACH
 		var expected_half: float = Geometry.visible_half_width(float(sample[0]) / 1000.0, full_half, float(Nimbus.WAVE_SPREAD_MSEC) / 1000.0, PADDLE.y, 1.0)
-		var segments: Array[Rect2] = Geometry.hit_segments(float(sample[0]) / 1000.0, full_half, float(Nimbus.WAVE_SPREAD_MSEC) / 1000.0, 1.0, CENTER_X, FLOOR_Y, PADDLE.y)
+		var segment_keys: Array[int] = []
+		var segments: Array[Rect2] = Geometry.hit_segments(float(sample[0]) / 1000.0, full_half, float(Nimbus.WAVE_SPREAD_MSEC) / 1000.0, 1.0, CENTER_X, FLOOR_Y, PADDLE.y, {}, segment_keys)
 		var span: Vector2 = Geometry.segments_x_span(segments)
 		_expect((segments.is_empty() and is_zero_approx(rect.size.x)) or (is_equal_approx(rect.position.x, span.x) and is_equal_approx(rect.end.x, span.y) and rect.position.y == FLOOR_Y and rect.size.y == PADDLE.y), "bounce rect is the x-union of the visible segments from the shared geometry at %dms (%.1f)" % [int(sample[0]), rect.size.x])
 		_expect(expected_half >= previous_half, "the visible front never retreats while spreading (%dms)" % int(sample[0]))
@@ -87,7 +91,7 @@ func _state_contract() -> void:
 			var matches := entries.size() == segments.size() and expected_half > 0.0
 			for index in range(mini(entries.size(), segments.size())):
 				var entry: Dictionary = entries[index]
-				matches = matches and Rect2(entry["rect"]) == segments[index] and Rect2(entry["bounce_rect"]) == rect and str(entry["source"]) == "nimbus_wave" and int(entry["id"]) == index
+				matches = matches and Rect2(entry["rect"]) == segments[index] and Rect2(entry["bounce_rect"]) == rect and str(entry["source"]) == "nimbus_wave" and int(entry["id"]) == segment_keys[index]
 			_expect(matches, "collision context publishes one segment per visible puff plus the shared bounce rect at %dms (%d)" % [int(sample[0]), entries.size()])
 		var puff: Dictionary = state.get_actor_draw_context()["smoke_puffs"][0]
 		_expect(Rect2(puff["full_rect"]).size.x == (PADDLE.x * 0.5 + Nimbus.WAVE_REACH) * 2.0 and float(puff["center_x"]) == CENTER_X and int(puff["age_msec"]) == int(sample[0]) and int(puff["spread_msec"]) == Nimbus.WAVE_SPREAD_MSEC, "draw context carries the full extent, centre, age and spread at %dms" % int(sample[0]))
@@ -433,6 +437,79 @@ func _presentation_fade_and_determinism() -> void:
 	var second := Presentation.build_puffs(_wave(600))
 	_expect(first == second, "layout is deterministic")
 	_expect(randi() == expected, "building the bank never touches the global RNG")
+
+
+# 사용자 2026-09-25 "공이 닿은 부분만 흩어지면서 없어지게": 착지 중심 조각을 맞히면 그 둘레의 앞·뒤 겹 조각이 제자리 그림과 판정에서
+# 빠지고, 흩어진 직후엔 조각마다 파편 셋이 위로 날아가며 옅어진다. 파편은 scatter_msec 뒤 사라지고 나머지 장막은 그대로 남는다.
+func _consumed_pieces_scatter() -> void:
+	var state: Object = _review_state(600)
+	state._wave_floor_y = FLOOR_Y
+	var full_half: float = PADDLE.x * 0.5 + Nimbus.WAVE_REACH
+	var hit_key: int = Geometry.puff_key(0, 1)
+	_expect(state.consume_wave_hit(hit_key, Vector2(CENTER_X, FLOOR_Y + 12.0)), "a hit on the centre piece scatters it")
+	var wave: Dictionary = state.get_actor_draw_context()["smoke_puffs"][0]
+	var consumed: Dictionary = wave.get("consumed", {})
+	var front_consumed := 0
+	for key in consumed:
+		if not Geometry.key_is_back(int(key)):
+			front_consumed += 1
+	_expect(consumed.has(hit_key) and front_consumed >= 2 and front_consumed < Geometry.front_puff_count(full_half) and consumed.size() > front_consumed, "the hit piece and its overlapping neighbours scatter on both layers, not the whole bank (front %d, all %d)" % [front_consumed, consumed.size()])
+	var intact := Presentation.build_puffs(_wave(600))
+	var intact_bodies := 0
+	for puff in intact:
+		if not bool(puff.get("wisp", false)):
+			intact_bodies += 1
+	var scattering := Presentation.build_puffs(wave)
+	var bodies := 0
+	var shards := 0
+	for puff in scattering:
+		if bool(puff.get("scatter", false)):
+			shards += 1
+		elif not bool(puff.get("wisp", false)):
+			bodies += 1
+	_expect(bodies == intact_bodies - consumed.size() and shards == consumed.size() * Presentation.SCATTER_SHARDS, "scattered pieces leave the bank and burst into shards (%d bodies of %d, %d shards)" % [bodies, intact_bodies, shards])
+	var keys_after: Array[int] = []
+	Geometry.hit_segments(0.6, full_half, float(Nimbus.WAVE_SPREAD_MSEC) / 1000.0, 1.0, CENTER_X, FLOOR_Y, PADDLE.y, consumed, keys_after)
+	var judged_consumed := false
+	for key in keys_after:
+		judged_consumed = judged_consumed or consumed.has(key)
+	_expect(not keys_after.is_empty() and not judged_consumed, "scattered pieces leave the judgment too, the rest still judges (%d)" % keys_after.size())
+	var hit_center := CENTER_X
+	for puff in scattering:
+		if bool(puff.get("scatter", false)):
+			continue
+		_expect(absf(Vector2(puff["center"]).x - hit_center) > Geometry.CONSUME_MIN_RADIUS_PX * 0.5 or bool(puff.get("wisp", false)), "no intact body stays drawn over the scattered spot (x=%.1f)" % Vector2(puff["center"]).x)
+	state._wave_clock_msec += 210
+	var half_way: Dictionary = state.get_actor_draw_context()["smoke_puffs"][0]
+	var start_shards: Array[Dictionary] = []
+	for puff in scattering:
+		if bool(puff.get("scatter", false)):
+			start_shards.append(puff)
+	var mid_shards: Array[Dictionary] = []
+	for puff in Presentation.build_puffs(half_way):
+		if bool(puff.get("scatter", false)):
+			mid_shards.append(puff)
+	var every_shard_rose_and_faded := not start_shards.is_empty() and mid_shards.size() == start_shards.size()
+	for index in range(mini(start_shards.size(), mid_shards.size())):
+		var rise: float = Vector2(start_shards[index]["center"]).y - Vector2(mid_shards[index]["center"]).y
+		var faded: bool = Color(mid_shards[index]["color"]).a < Color(start_shards[index]["color"]).a * 0.5 and Color(mid_shards[index]["color"]).a > 0.0
+		every_shard_rose_and_faded = every_shard_rose_and_faded and rise > 10.0 and faded
+	_expect(every_shard_rose_and_faded, "half way through, every shard has drifted up over 10px and faded below half (%d shards)" % mid_shards.size())
+	state._wave_clock_msec += Nimbus.WAVE_SCATTER_MSEC
+	var settled := Presentation.build_puffs(state.get_actor_draw_context()["smoke_puffs"][0])
+	var settled_shards := 0
+	var settled_bodies := 0
+	for puff in settled:
+		if bool(puff.get("scatter", false)):
+			settled_shards += 1
+		elif not bool(puff.get("wisp", false)):
+			settled_bodies += 1
+	_expect(settled_shards == 0 and settled_bodies == bodies, "after the scatter the shards are gone and the rest of the bank remains (%d shards, %d bodies)" % [settled_shards, settled_bodies])
+	seed(5151)
+	var expected := randi()
+	seed(5151)
+	_expect(Presentation.build_puffs(wave) == Presentation.build_puffs(wave), "scatter layout is deterministic")
+	_expect(randi() == expected, "scattering never touches the global RNG")
 
 
 func _renderer_wiring() -> void:

@@ -36,7 +36,12 @@ const FLY_SPEED_MULT := 1.80
 const LAND_SPEED := 10.0
 const LAND_FAST_SPEED := 24.0
 const REARM_MSEC := 300
-const TRAIL_REGEN_MSEC := 1000
+# 사용자 2026-09-25 "궤적의 구름에 공이 맞았을 때 전부 사라지는 게 아니라 맞은 구름 1개만": 예전엔 한 번 맞으면 궤적 전체가 연기로
+# 흩어지고 1초 뒤에 다시 깔렸다(TRAIL_REGEN_MSEC). 이제 맞은 샘플 하나만 흩어지고 나머지와 새 샘플은 그대로 이어진다.
+# 사용자 2026-09-25 "근두운활주 궤적 구름을 더 촘촘하게": 활주는 프레임당 ~37px 로 날아 120ms 간격 샘플이 250px 넘게 벌어졌다.
+# 활주로 움직인 프레임은 시간 간격 대신 이동 거리 GLIDE_TRAIL_SPACING_PX 마다 샘플을 깔고, 그 창 동안 상한을 GLIDE_TRAIL_MAX_SAMPLES 로 연다.
+const GLIDE_TRAIL_SPACING_PX := 36.0
+const GLIDE_TRAIL_MAX_SAMPLES := 20
 # 피드백29-7 (2026-09-18): 운폭낙하 구름 장막은 착지점에서 양쪽으로 0.5초 동안 300px(+100) 퍼진다. 판정은 보이는 조각까지만
 # (퍼지기 전 자리의 공은 맞지 않는다). 판정 창은 그대로 hold+fade 1.9초, 표시 알파는 마지막 0.9초 동안 서서히 꺼진다.
 # 코덱스 리뷰 P3(2026-09-19): 끝 조각까지 0.5초 안에 다 부푼다(앞선 0.3초 + 조각 부풀기 0.2초, WaveGeometry.front_seconds).
@@ -46,10 +51,14 @@ const WAVE_HOLD_MSEC := 1500
 const WAVE_FADE_MSEC := 400
 const WAVE_VISUAL_FADE_MSEC := 900
 const WAVE_REACH := 300.0
+# 사용자 2026-09-25 "공이 닿은 부분만 흩어지고, 완전히 사라지지 않는 한 계속 반사": 장막은 더 이상 1회용이 아니다. 공이 닿은 조각 둘레만
+# 흩어지고(WaveGeometry.consume_keys_near) 남은 조각은 판정 창(1.9초) 동안 계속 받아친다. 앞 겹이 다 흩어지면 판정도 끝난다.
+# 흩어진 조각은 표현기가 이 시간 동안 조각 셋으로 갈라져 날아가며 사라지게 그린다.
+const WAVE_SCATTER_MSEC := 420
 const TRAIL_PROFILE := {
 	"active_duration": 600, "sample_lifetime": 600, "max_samples": 4,
 	"sample_interval": 120, "width_scale": 0.6, "height_scale": 0.5,
-	"source": SKILL_NAME,
+	"source": SKILL_NAME, "consume_single_sample": true,
 }
 enum Phase { IDLE, LAUNCH, FLY, LAND }
 
@@ -77,7 +86,9 @@ var _rearm_until_msec := 0
 var _launch_x := 0.0
 var _last_pos := Vector2.ZERO
 var _paddle_size := Vector2(155.0, 50.0)
-var _trail_regen_at_msec := 0
+var _glide_trail_frame := false
+var _wave_consumed: Dictionary = {}
+var _wave_front_consumed := 0
 var _fast_landing := false
 var _force_floor_pending := false
 var _skill_runtime: Object = null
@@ -121,8 +132,10 @@ func force_land() -> void:
 	_wave_spawn_msec = -1
 	_wave_active_until_msec = -1
 	_wave_hit_available = false
+	_wave_consumed.clear()
+	_wave_front_consumed = 0
 	_owns_horizontal_motion = false
-	_trail_regen_at_msec = 0
+	_glide_trail_frame = false
 	_fast_landing = false
 	afterimage.reset()
 
@@ -258,13 +271,17 @@ func update_input(snapshot: Dictionary, current_msec: int, special_gauge: float,
 				audio.play_nimbus_launch()
 		elif double_tap and _can_launch(current_msec, special_gauge, deps):
 			state = Phase.LAUNCH
+			# 사용자 2026-09-25 "대시 직후 통제불능 상태일 때도 즉시": 대시 후딜(경직) 중에도 뜬다. 비행 중엔 대시 상태기가 돌지
+			# 않으므로(update_dash_recharge_only 만) 남은 경직이 착지 뒤로 밀려 되살아나지 않게 이륙 프레임에 끊는다.
+			var launch_dash: Object = deps.get("dash_state", null)
+			if launch_dash != null and launch_dash.has_method("is_recovering") and bool(launch_dash.is_recovering()) and launch_dash.has_method("clear_recovery"):
+				launch_dash.clear_recovery()
 			if runtime != null and runtime.has_method("begin_card_mode"):
 				runtime.begin_card_mode(current_msec)
 			_first_click_msec = -1
 			launch_t = 0.0
 			flight_remaining_seconds = FLIGHT_SECONDS
 			_launch_x = player_pos.x
-			_trail_regen_at_msec = 0
 			_fast_landing = false
 			afterimage.reset()
 			activated = true
@@ -319,6 +336,8 @@ func update_input(snapshot: Dictionary, current_msec: int, special_gauge: float,
 		var left_wall := float(config.get("play_left", 0.0))
 		var right_wall := float(config.get("play_right", 760.0)) - _paddle_size.x
 		next_pos.x = clampf(target_x, left_wall, right_wall)
+		# 활주가 이 프레임을 옮겼다(벽에 닿아 멈추는 마지막 프레임 포함) → finalize_position 이 촘촘한 궤적으로 샘플링한다.
+		_glide_trail_frame = true
 		_glide_speed *= pow(Weather.ICE_DASH_SLIDE_DECAY, fps_scale)
 		if _glide_speed < 1.0 or target_x <= left_wall or target_x >= right_wall:
 			_glide_speed = 0.0
@@ -326,6 +345,10 @@ func update_input(snapshot: Dictionary, current_msec: int, special_gauge: float,
 		next_pos.y = floor_y - offset_y
 		_force_floor_pending = false
 	_last_pos = next_pos
+	# 사용자 2026-09-25: 이륙(LAUNCH) 부유 동안은 조작·카드가 잠긴다 → 카드 4장이 남은 이륙 비율만큼 짧은 쿨 링을 돌린다.
+	# 카드 준비 판정(can_cast)도 같은 값을 본다(표시 = 실제 발동 술어).
+	if runtime != null and runtime.has_method("set_launch_lock_ratio"):
+		runtime.set_launch_lock_ratio(1.0 - launch_t if state == Phase.LAUNCH else 0.0)
 	return {"player_pos": next_pos, "special_gauge": gauge, "activated": activated, "mystic_landed": mystic_landed}
 
 
@@ -371,8 +394,9 @@ func get_flight_remaining_seconds() -> float:
 func _can_launch(current_msec: int, gauge: float, deps: Dictionary) -> bool:
 	if state != Phase.IDLE or gauge < _get_skill_cost(deps.get("skill_config")) or current_msec < _rearm_until_msec:
 		return false
+	# 활주 중에는 못 뜨지만 활주 뒤 경직(후딜) 중에는 뜬다(사용자 2026-09-25). 경직은 이륙 프레임에 끊는다.
 	var dash: Object = deps.get("dash_state", null)
-	if dash != null and (dash.is_active() or dash.is_recovering()):
+	if dash != null and dash.is_active():
 		return false
 	var wheel: Object = deps.get("smasher_wheel_state", null)
 	if wheel != null and wheel.is_active():
@@ -387,7 +411,6 @@ func _begin_land(fast: bool = false) -> void:
 	state = Phase.LAND
 	_fast_landing = _fast_landing or fast
 	_clear_taps()
-	_trail_regen_at_msec = 0
 	afterimage.reset()
 
 
@@ -410,35 +433,35 @@ func apply_movement_config(config: Dictionary, player_speed: float, direction: f
 func finalize_position(current_msec: int, player_pos: Vector2) -> void:
 	_wave_clock_msec = current_msec
 	# Sample after horizontal movement, so actor, collision and trail share one position.
-	if is_flying() and _trail_regen_at_msec > 0 and current_msec >= _trail_regen_at_msec:
-		afterimage.reset()
-		_trail_regen_at_msec = 0
-	if is_flying() and _trail_regen_at_msec == 0:
+	if is_flying() and _glide_trail_frame:
+		afterimage.update_trail_dense(current_msec, player_pos, _paddle_size, GLIDE_TRAIL_SPACING_PX, GLIDE_TRAIL_MAX_SAMPLES)
+	elif is_flying():
 		afterimage.update_trail(current_msec, player_pos, _paddle_size)
 	else:
 		afterimage.update(current_msec, player_pos, _paddle_size)
+	_glide_trail_frame = false
 	_last_pos = player_pos
 
 
+# 궤적 구름은 맞은 샘플 하나만 흩어진다(TRAIL_PROFILE.consume_single_sample). 나머지 구름과 이어지는 샘플은 계속 받아친다.
 func consume_afterimage_hit(sample_id: int, impact_pos: Vector2, current_msec: int) -> bool:
-	var consumed: bool = afterimage.consume_hit(sample_id, impact_pos, current_msec)
-	if consumed:
-		_trail_regen_at_msec = current_msec + TRAIL_REGEN_MSEC
-	return consumed
+	return bool(afterimage.consume_hit(sample_id, impact_pos, current_msec))
 
 
 func get_ball_collision_context() -> Dictionary:
 	var result: Dictionary = afterimage.get_ball_collision_context()
 	if _wave_hit_available and _wave_clock_msec < _wave_active_until_msec:
-		var segments := _wave_segments(_wave_clock_msec)
+		var keys: Array[int] = []
+		var segments := _wave_segments(_wave_clock_msec, keys)
 		# 아직 아무 조각도 보이지 않으면(착지 직후) 판정도 없다.
 		if not segments.is_empty():
 			# 조각마다 판정 사각 하나. 반사 각도는 조각이 아니라 보이는 구름 전체(bounce_rect)를 가상 패들로 삼는다(검출기 계약).
 			# 조각은 이미 그려진 실루엣 안으로 물려 있으므로 검출기의 기본 5px 키움을 끈다(hitbox_padding=0) — 켜면 투명 여백을 맞춘다.
+			# id = 조각 고정 키(WaveGeometry.puff_key): 맞은 조각을 consume_wave_hit 가 그대로 찾는다(목록 순서는 퍼지면서 바뀐다).
 			var bounce_rect := _wave_span_rect(segments)
 			var entries: Array = []
 			for index in range(segments.size()):
-				entries.append({"id": index, "source": "nimbus_wave", "rect": segments[index], "bounce_rect": bounce_rect, "hitbox_padding": 0.0})
+				entries.append({"id": keys[index], "source": "nimbus_wave", "rect": segments[index], "bounce_rect": bounce_rect, "hitbox_padding": 0.0})
 			result["warp_gate_afterimage_rects"] = entries
 	return result
 
@@ -446,9 +469,9 @@ func get_ball_collision_context() -> Dictionary:
 # 피드백29-7 코덱스 리뷰 P2(2026-09-18/19): 판정 = 지금 "보이는" 앞 겹 조각(부풀기 문턱 이상)마다의 2D 내접 사각.
 # 표현기(stage1_nimbus_wave_presentation)와 같은 배치(smasher_nimbus_wave_geometry.puff_placement)를 쓰므로
 # 그려진 조각 밖의 공(아직 안 부푼 자리, 위로 말린 끝 조각 아래 빈 공간)은 맞지 않는다.
-func _wave_segments(current_msec: int) -> Array[Rect2]:
+func _wave_segments(current_msec: int, keys_out: Variant = null) -> Array[Rect2]:
 	var age_sec := maxf(0.0, float(current_msec - _wave_spawn_msec)) / 1000.0
-	return WaveGeometry.hit_segments(age_sec, _wave_full_half_width(), float(WAVE_SPREAD_MSEC) / 1000.0, _wave_visual_alpha(current_msec), _wave_center_x, _wave_floor_y, _paddle_size.y)
+	return WaveGeometry.hit_segments(age_sec, _wave_full_half_width(), float(WAVE_SPREAD_MSEC) / 1000.0, _wave_visual_alpha(current_msec), _wave_center_x, _wave_floor_y, _paddle_size.y, _wave_consumed, keys_out)
 
 
 # 보이는 구름 전체의 x 합집합 × 바닥 사각(패들 높이). 반사 가상 패들·표시 컨텍스트의 "rect". 조각이 없으면 폭 0.
@@ -471,11 +494,42 @@ func _wave_rect() -> Rect2:
 	return _wave_span_rect(_wave_segments(_wave_clock_msec))
 
 
-func consume_wave_hit() -> bool:
-	if not _wave_hit_available or _wave_clock_msec >= _wave_active_until_msec:
+# 공이 장막 조각 puff_key 에 닿았다(볼 경로가 충돌 항목 id 와 충돌 지점을 넘긴다). 그 조각 둘레만 흩어지고 장막은 남는다.
+# 흩어진 조각은 판정·표시에서 빠지고, 앞 겹이 다 흩어지면 남은 뒤 겹도 함께 흩어지며 판정이 끝난다. 반환 = 실제로 흩어졌는가.
+func consume_wave_hit(puff_key: int = -1, impact_pos: Vector2 = Vector2.INF) -> bool:
+	if not _wave_hit_available or _wave_clock_msec >= _wave_active_until_msec or _wave_consumed.has(puff_key):
 		return false
-	_wave_hit_available = false
+	var age_msec := maxi(0, _wave_clock_msec - _wave_spawn_msec)
+	var age_sec := float(age_msec) / 1000.0
+	var half_reach := _wave_full_half_width()
+	var hit_index := WaveGeometry.key_index(puff_key)
+	var hit_side := WaveGeometry.key_side(puff_key)
+	var impact_offset_x := impact_pos.x - _wave_center_x if is_finite(impact_pos.x) else WaveGeometry.puff_offset_x(hit_index, hit_side, age_sec, half_reach, false)
+	var keys := WaveGeometry.consume_keys_near(puff_key, impact_offset_x, age_sec, half_reach, float(WAVE_SPREAD_MSEC) / 1000.0, _wave_visual_alpha(_wave_clock_msec), _paddle_size.y)
+	if keys.is_empty():
+		return false
+	var mark := Vector2(float(age_msec), impact_offset_x)
+	for key in keys:
+		_mark_wave_consumed(key, mark)
+	if _wave_front_consumed >= WaveGeometry.front_puff_count(half_reach):
+		_wave_hit_available = false
+		for side: int in [1, -1]:
+			for index in range(WaveGeometry.count_side(half_reach) + 1):
+				if side > 0 or index > 0:
+					_mark_wave_consumed(WaveGeometry.puff_key(index, side, true), mark)
 	return true
+
+
+func _mark_wave_consumed(key: int, mark: Vector2) -> void:
+	if _wave_consumed.has(key):
+		return
+	_wave_consumed[key] = mark
+	if not WaveGeometry.key_is_back(key):
+		_wave_front_consumed += 1
+
+
+func get_wave_consumed_count() -> int:
+	return _wave_consumed.size()
 
 
 func get_actor_draw_context() -> Dictionary:
@@ -483,9 +537,11 @@ func get_actor_draw_context() -> Dictionary:
 	if _wave_clock_msec < _wave_active_until_msec:
 		var alpha := _wave_visual_alpha(_wave_clock_msec)
 		var full_half_width := _wave_full_half_width()
+		# consumed: 흩어진 조각(puff_key → Vector2(흩어진 장막 나이 ms, 충돌 x 오프셋)). 표현기가 빼고, 흩어지는 조각으로 그린다.
 		puffs.append({"source": "nimbus_wave", "rect": _wave_rect(), "alpha": alpha,
 			"full_rect": Rect2(_wave_center_x - full_half_width, _wave_floor_y, full_half_width * 2.0, _paddle_size.y),
-			"center_x": _wave_center_x, "age_msec": maxi(0, _wave_clock_msec - _wave_spawn_msec), "spread_msec": WAVE_SPREAD_MSEC})
+			"center_x": _wave_center_x, "age_msec": maxi(0, _wave_clock_msec - _wave_spawn_msec), "spread_msec": WAVE_SPREAD_MSEC,
+			"consumed": _wave_consumed, "scatter_msec": WAVE_SCATTER_MSEC})
 	var now := Time.get_ticks_msec()
 	return {"state": state, "offset_y": offset_y, "launch_t": launch_t,
 		"trail_samples": afterimage.get_actor_draw_context().get("warp_gate_afterimage_samples", []),

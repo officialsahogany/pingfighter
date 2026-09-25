@@ -277,6 +277,9 @@ func _run() -> void:
 		pos.x -= 2.0
 		_step()
 	entries = state.get_ball_collision_context()["warp_gate_afterimage_rects"]
+	var before_hit_ids: Array[int] = []
+	for entry in entries:
+		before_hit_ids.append(int(entry["id"]))
 	var ball_center: Vector2 = entries.back()["rect"].get_center()
 	var collision_context: Dictionary = state.get_ball_collision_context().duplicate()
 	collision_context.merge({"player_pos": Vector2(500.0, pos.y), "player_paddle_size": Vector2(155.0, 50.0), "player_collision_cooldown": 0.0, "hitbox_padding": 0.0}, true)
@@ -295,21 +298,26 @@ func _run() -> void:
 	_check(bounce_scene["ball_vel"].y < 0.0 and bounce_scene["special_gauge"] == 150.0, 10, "actual bounce vy=%s gauge=%s" % [bounce_scene["ball_vel"].y, bounce_scene["special_gauge"]])
 	_check(bounce_scene["special_gauge"] == 150.0 and deps["combo_state"].get_combo_count() == 1, 21,
 		"gauge afterimage before=100 after=%s combo=%s" % [bounce_scene["special_gauge"], deps["combo_state"].get_combo_count()])
-	_check(state.afterimage.get_sample_count() == 0 and state.afterimage.get_smoke_puffs().size() > 0, 10, "after_hit samples=%s smoke=%s" % [state.afterimage.get_sample_count(), state.afterimage.get_smoke_puffs().size()])
-	# The collision context carries the trail's authoritative sample clock.
+	# 사용자 2026-09-25: 궤적 구름은 맞은 1개만 흩어진다(예전: 한 번 맞으면 궤적 전체가 연기로 사라지고 1초 뒤 재생성).
+	var hit_sample_id := int(collision.get("warp_gate_afterimage_id", -1))
+	var survivor_ids := before_hit_ids.duplicate()
+	survivor_ids.erase(hit_sample_id)
+	var after_hit_ids: Array[int] = []
+	for entry in state.get_ball_collision_context()["warp_gate_afterimage_rects"]:
+		after_hit_ids.append(int(entry["id"]))
+	_check(before_hit_ids.size() >= 2 and before_hit_ids.has(hit_sample_id) and after_hit_ids == survivor_ids and state.afterimage.get_sample_count() == before_hit_ids.size() - 1
+		and state.afterimage.is_hit_available() and state.afterimage.get_smoke_puffs().size() > 0, 10,
+		"after_hit only the struck cloud scatters before=%s hit=%s after=%s smoke=%s" % [before_hit_ids, hit_sample_id, after_hit_ids, state.afterimage.get_smoke_puffs().size()])
+	# The collision context carries the trail's authoritative sample clock. No regen wait: the trail keeps laying clouds.
 	var reflected_at := now
-	for frame in range(35):
-		pos.x += 60.0 / 35.0
+	for frame in range(20):
+		pos.x -= 2.0
 		_step()
-	now = reflected_at + 600
-	state.finalize_position(now, pos)
-	_check(state.afterimage.get_sample_count() == 0, 10, "regen_wait elapsed=%s moved=60 samples=%s" % [now - reflected_at, state.afterimage.get_sample_count()])
-	now = reflected_at + 1001
-	_step()
-	for frame in range(30):
-		pos.x += 2.0
-		_step()
-	_check(state.is_flying() and state.afterimage.get_sample_count() >= 1, 10, "regen_ready elapsed=%s moved=60 phase=%s samples=%s" % [now - reflected_at, state.state, state.afterimage.get_sample_count()])
+	var newest_id := -1
+	for entry in state.get_ball_collision_context()["warp_gate_afterimage_rects"]:
+		newest_id = maxi(newest_id, int(entry["id"]))
+	_check(state.is_flying() and state.afterimage.is_hit_available() and newest_id > before_hit_ids.max(), 10,
+		"trail keeps laying clouds right after the hit elapsed=%s newest=%s before_max=%s" % [now - reflected_at, newest_id, before_hit_ids.max()])
 	_check(Nimbus.AfterimageState.ACTIVE_DURATION_MSEC == 2000 and Nimbus.AfterimageState.MAX_SAMPLES == 12 and Nimbus.AfterimageState.COLLISION_WIDTH_SCALE == 0.92, 10, "warp defaults=2000/12/0.92")
 	var phase_probe := Nimbus.new()
 	phase_probe.state = Nimbus.Phase.LAUNCH
@@ -377,6 +385,9 @@ func _run() -> void:
 	_test_glide_dash()
 	_test_landing_cooldown_and_locale()
 	_test_nr8_duration_and_cost()
+	_test_launch_from_dash_recovery()
+	_test_wave_multi_hit_until_scattered()
+	_test_glide_dense_trail()
 	print("smasher_nimbus_ride_smoke: %s failures=%d" % ["ok" if failures == 0 else "FAIL", failures])
 	quit(0 if failures == 0 else 1)
 
@@ -1041,7 +1052,7 @@ func _test_landing_cooldown_and_locale() -> void:
 		var cooldown_text := "%s: %s%s" % [Locale.translate_text("쿨타임"), Tooltip.new()._format_number(data["cooldown"]), Locale.translate_text("초")]
 		_check(description.contains("S") and description.contains("A/D") and detail.contains("30") and data["cooldown"] == 30.0 and cooldown_text.contains("30"), 28,
 			"locale=%s landing/glide copy=%s/%s tooltip=%s" % [language, description.contains("A/D"), detail.contains("30"), cooldown_text])
-		for label in ["12초 · 기력 150", "더블탭 도술 착지", "더블탭 활공", "활주 1회", "구름 파동 · 1회 반사"]:
+		for label in ["12초 · 기력 150", "더블탭 도술 착지", "더블탭 활공", "활주 1회", "구름 파동 · 흩어질 때까지 반사"]:
 			_check(language == "ko" or Locale.translate_text(label) != label, 28, "locale=%s control_row=%s" % [language, Locale.translate_text(label)])
 	Locale.set_test_locale_override("")
 
@@ -1162,3 +1173,123 @@ func _test_nr8_duration_and_cost() -> void:
 		_check(state.state == Nimbus.Phase.LAND and state.get_flight_remaining_seconds() == 0.0, 30, "lock expiry=%s" % lock)
 	state.reset_round()
 	_check(state.get_snapshot()["flight_remaining_seconds"] == 0.0, 30, "reset clears timer")
+
+
+# 사용자 2026-09-25 "대쉬 직후 통제불능 상태일 때도 즉시": 실제 컨트롤러로 활주 → 경직(후딜) 중 S S 로 뜨고, 경직은 이륙 프레임에
+# 끊겨 비행 내내·착지 뒤에도 되살아나지 않는다. 반례: 활주 도중(active)의 S S 는 여전히 뜨지 않는다(S+방향 연속 활주를 가로채지 않게).
+func _ground_dash_to(phase: String) -> RefCounted:
+	_fresh()
+	var dash := Dash.new()
+	dash.reset_full(1)
+	deps["dash_state"] = dash
+	deps["movement_state"] = Movement.new()
+	_controller_tick({"down_pressed": true, "right_pressed": true, "direction": 1.0})
+	for frame in range(90):
+		if (phase == "active" and dash.is_active()) or (phase == "recovering" and dash.is_recovering()):
+			break
+		_controller_tick()
+	return dash
+
+
+func _test_launch_from_dash_recovery() -> void:
+	var dash := _ground_dash_to("recovering")
+	var recovering_before: bool = dash.is_recovering()
+	var before := gauge
+	_controller_tick({"down_pressed": true})
+	_controller_tick()
+	_controller_tick({"down_pressed": true})
+	_check(recovering_before and state.is_airborne() and not dash.is_recovering() and is_equal_approx(gauge, before - 150.0), 31,
+		"S S during dash recovery launches recovering_before=%s phase=%s recovering_after=%s gauge=%s->%s" % [recovering_before, state.state, dash.is_recovering(), before, gauge])
+	for frame in range(60):
+		_controller_tick()
+	_check(state.is_flying() and not dash.is_recovering() and not dash.is_active(), 31, "recovery stays cut through the launch phase=%s recovering=%s" % [state.state, dash.is_recovering()])
+	var active_dash := _ground_dash_to("active")
+	var active_before: bool = active_dash.is_active()
+	var gauge_before := gauge
+	_controller_tick({"down_pressed": true})
+	_controller_tick()
+	_controller_tick({"down_pressed": true})
+	_check(active_before and not state.is_airborne() and gauge == gauge_before, 31,
+		"S S while the dash itself is moving does not launch active_before=%s phase=%s gauge=%s" % [active_before, state.state, gauge])
+
+
+# 사용자 2026-09-25 "공이 닿은 곳만 흩어지고, 완전히 사라지지 않는 한 계속 반사": 실제 검출기 → 볼 경로 처리로 장막을 거듭 맞힌다.
+# 맞을 때마다 그 둘레 조각만 흩어지고(흩어진 조각은 판정에서 빠진다) 남은 곳은 계속 받아치며, 앞 겹이 다 흩어지면 판정이 끝난다.
+func _test_wave_multi_hit_until_scattered() -> void:
+	var landed := _nr7_land()
+	state.finalize_position(landed + 600, pos)
+	deps["paddle_bounce_controller"] = PaddleBounce.new()
+	deps["paddle_bounce_state"] = BounceState.new()
+	deps["combo_state"] = Combo.new()
+	var base_context := {"selected_character_type": "smasher", "player_pos": pos, "player_paddle_size": Vector2(155, 50),
+		"player_collision_cooldown": 0.0, "gauge_charge_per_hit": 50.0, "gauge_max": 500.0, "ball_size": 28.0, "hitbox_padding": 0.0}
+	var full_count: int = state.get_ball_collision_context().get("warp_gate_afterimage_rects", []).size()
+	var hits := 0
+	var reflected_all := true
+	var shrinking := true
+	var consumed_still_judged := false
+	var previous_count := full_count
+	for attempt in range(80):
+		var rects: Array = state.get_ball_collision_context().get("warp_gate_afterimage_rects", [])
+		if rects.is_empty():
+			break
+		var ball: Vector2 = Rect2(rects[rects.size() >> 1]["rect"]).get_center()
+		var context: Dictionary = BallUpdate.new()._build_frame_context(base_context.duplicate(), deps)
+		var collision: Dictionary = Detector.new().check_paddles(ball, Vector2(0, 12), 28.0, context)
+		if collision.get("warp_gate_afterimage_source") != "nimbus_wave":
+			break
+		collision["is_player"] = true
+		var scene := {"ball_pos": ball, "ball_vel": Vector2(0, 12), "special_gauge": 100.0, "ball_impact_boost": 1.0}
+		Processor.new()._process_paddle(collision, scene, context, deps, {})
+		hits += 1
+		reflected_all = reflected_all and scene["ball_vel"].y < 0.0 and scene["special_gauge"] == 100.0
+		var count: int = state.get_ball_collision_context().get("warp_gate_afterimage_rects", []).size()
+		shrinking = shrinking and count < previous_count
+		previous_count = count
+		# 표시 = 판정: 흩어진 조각의 키는 판정 항목에 다시 나오지 않는다.
+		var marks: Dictionary = state.get_actor_draw_context()["smoke_puffs"][0].get("consumed", {})
+		for entry in state.get_ball_collision_context().get("warp_gate_afterimage_rects", []):
+			consumed_still_judged = consumed_still_judged or marks.has(int(entry["id"]))
+	var draw_puffs: Array = state.get_actor_draw_context()["smoke_puffs"]
+	var consumed: Dictionary = draw_puffs[0].get("consumed", {}) if not draw_puffs.is_empty() else {}
+	var front_total: int = Nimbus.WaveGeometry.front_puff_count(state._wave_full_half_width())
+	_check(full_count > 10 and hits >= 4 and reflected_all and shrinking and not consumed_still_judged, 32,
+		"wave keeps returning while pieces remain full_segments=%s hits=%s reflected_no_reward=%s shrinking=%s consumed_still_judged=%s" % [full_count, hits, reflected_all, shrinking, consumed_still_judged])
+	_check(not state._wave_hit_available and state.get_ball_collision_context().get("warp_gate_afterimage_rects", []).is_empty()
+		and not draw_puffs.is_empty() and consumed.size() == front_total * 2 and hits < front_total, 32,
+		"fully scattered wave stops returning but still draws its scatter hits=%s consumed=%s/%s draw=%s" % [hits, consumed.size(), front_total * 2, draw_puffs.size()])
+	_check(not state.consume_wave_hit(Nimbus.WaveGeometry.puff_key(0, 1), Vector2(380, 710)), 32, "a scattered piece cannot be consumed twice")
+	state.reset_round()
+	_check(state.get_wave_consumed_count() == 0, 32, "round reset clears the scattered-piece marks")
+
+
+# 사용자 2026-09-25 "근두운활주 궤적 구름을 더 촘촘하게": 활주 프레임은 이동 거리 GLIDE_TRAIL_SPACING_PX 마다 샘플을 깐다.
+# 반례 기준: 평소 간격(120ms·상한 4)이면 같은 활주에 3~4개뿐이다. 활주가 끝난 뒤 평소 샘플이 촘촘한 꼬리를 잘라내지 않는다.
+func _test_glide_dense_trail() -> void:
+	_nr7_fly(175.0, 100.0)
+	_nr7_direction_pair("right_pressed")
+	var frames := 0
+	while state._glide_speed > 0.0 and frames < 60:
+		_step()
+		frames += 1
+	var samples: Array = state.get_actor_draw_context()["trail_samples"]
+	var max_gap := 0.0
+	for index in range(1, samples.size()):
+		max_gap = maxf(max_gap, absf(Vector2(samples[index]["player_pos"]).x - Vector2(samples[index - 1]["player_pos"]).x))
+	var glide_count := samples.size()
+	var glide_last_id := -1
+	for sample in samples:
+		glide_last_id = maxi(glide_last_id, int(sample["id"]))
+	_check(pos.x == 605.0 and glide_count >= 12 and glide_count <= Nimbus.GLIDE_TRAIL_MAX_SAMPLES and max_gap <= Nimbus.GLIDE_TRAIL_SPACING_PX + 0.01, 33,
+		"glide trail is dense x=%s frames=%s samples=%s max_gap=%.2f spacing=%s" % [pos.x, frames, glide_count, max_gap, Nimbus.GLIDE_TRAIL_SPACING_PX])
+	# 활주가 끝난 뒤 천천히 움직여 평소 간격 샘플이 실제로 하나 깔릴 때까지 진행한다(깔리기 전에 재면 공허하다).
+	var normal_appended := false
+	for frame in range(20):
+		pos.x -= 2.0
+		_step()
+		for sample in state.get_actor_draw_context()["trail_samples"]:
+			normal_appended = normal_appended or int(sample["id"]) > glide_last_id
+		if normal_appended:
+			break
+	var after_count: int = state.get_actor_draw_context()["trail_samples"].size()
+	_check(normal_appended and after_count > glide_count and after_count > 4, 33, "a normal-cadence sample after the glide keeps the dense tail appended=%s samples=%s -> %s" % [normal_appended, glide_count, after_count])

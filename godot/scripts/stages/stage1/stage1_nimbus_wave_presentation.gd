@@ -9,6 +9,9 @@ extends RefCounted
 # 같은 기하로 "보이는 구름의 바깥 끝" 을 계산하므로 표시와 판정이 같은 확장 기준을 쓴다(그려진 조각 밖의 공은 맞지 않는다).
 # 코덱스 리뷰 P2(2026-09-19): 조각 배치(흔들림·말림·상승·표류 포함)도 기하 모듈의 puff_placement 하나가 주고, 상태의 판정은
 # 앞 겹 조각마다의 2D 내접 사각 목록이라 끝 조각 아래 빈 공간(높이 방향)도 맞지 않는다.
+# 사용자 2026-09-25 "공이 닿은 부분만 구름이 흩어지면서 없어지게": wave.consumed(puff_key → Vector2(흩어진 장막 나이 ms, 충돌 x 오프셋))
+# 에 든 조각은 제자리에 그리지 않고, scatter_msec 동안 작은 조각 셋으로 갈라져 충돌 지점 반대편·위로 날아가며 옅어진다.
+# 판정은 상태가 같은 consumed 로 이미 뺐다(표시 = 판정). 흩어지는 조각은 맨 나중에 그려 쿼드 상한에서 먼저 잘린다.
 
 const WaveGeometry := preload("res://scripts/characters/smasher_nimbus_wave_geometry.gd")
 const PUFF_SPACING_PX := WaveGeometry.PUFF_SPACING_PX
@@ -26,7 +29,14 @@ const RISE_PX_PER_SECOND := WaveGeometry.RISE_PX_PER_SECOND
 const FADE_SHRINK := WaveGeometry.FADE_SHRINK
 const WISP_SIZE_RATIO := 0.45
 const WISP_LIFT_PX := [18.0, 34.0]
-const MAX_QUADS := 72
+# 앞·뒤 겹 50 + 소용돌이 4 + 흩어지는 조각(소비 조각마다 SCATTER_SHARDS). 한 번에 여러 곳이 흩어져도 본 장막이 잘리지 않는 여유.
+const MAX_QUADS := 110
+const SCATTER_SHARDS := 3
+const SCATTER_SHARD_SIZE_RATIO := 0.55
+const SCATTER_SHARD_GROW := 0.45
+const SCATTER_TRAVEL_PX := 46.0
+const SCATTER_RISE_PX := 30.0
+const SCATTER_SPIN_DEG := 50.0
 const BACK_LAYER := {"back": true, "alpha": 0.5, "tint": Color(0.80, 0.90, 1.0)}
 const FRONT_LAYER := {"back": false, "alpha": 0.95, "tint": Color(0.92, 0.97, 1.0)}
 
@@ -55,6 +65,8 @@ static func build_puffs(wave: Dictionary) -> Array[Dictionary]:
 	var base_height := full_rect.size.y
 	var base := Vector2(center_x, full_rect.position.y + base_height * WaveGeometry.BASE_Y_RATIO)
 	var count_side := WaveGeometry.count_side(half_reach)
+	var consumed_value: Variant = wave.get("consumed", {})
+	var consumed: Dictionary = consumed_value if consumed_value is Dictionary else {}
 	for layer: Dictionary in [BACK_LAYER, FRONT_LAYER]:
 		var back_layer := bool(layer["back"])
 		var layer_alpha := float(layer["alpha"]) * fade
@@ -62,6 +74,8 @@ static func build_puffs(wave: Dictionary) -> Array[Dictionary]:
 		for side: int in [-1, 1]:
 			for index: int in range(count_side + 1):
 				if side < 0 and index == 0:
+					continue
+				if consumed.has(WaveGeometry.puff_key(index, side, back_layer)):
 					continue
 				var placement := WaveGeometry.puff_placement(index, side, age, half_reach, spread_seconds, fade, base_height, back_layer)
 				if placement.is_empty():
@@ -83,7 +97,49 @@ static func build_puffs(wave: Dictionary) -> Array[Dictionary]:
 							"rotation": rotation * 2.0 + deg_to_rad(float(side) * 25.0 * float(wisp_index + 1)), "color": Color(tint.r, tint.g, tint.b, layer_alpha * wisp_grow * 0.85), "flip": side < 0, "wisp": true})
 				if puffs.size() >= MAX_QUADS:
 					return puffs
+	if not consumed.is_empty():
+		_append_scatter_shards(puffs, consumed, wave, base, age, half_reach, spread_seconds, fade, base_height)
 	return puffs
+
+
+# 흩어진 조각: 흩어진 순간의 자리·크기(그때 보였던 조각만)에서 작은 조각 SCATTER_SHARDS 개로 갈라져 충돌 지점 반대편·위로 퍼지며
+# 부풀고 옅어진다. 방향·회전은 조각 키 해시(결정적, RNG 무접촉).
+static func _append_scatter_shards(puffs: Array[Dictionary], consumed: Dictionary, wave: Dictionary, base: Vector2, age: float, half_reach: float, spread_seconds: float, fade: float, base_height: float) -> void:
+	var scatter_msec := maxf(1.0, float(wave.get("scatter_msec", 420)))
+	for key_value: Variant in consumed:
+		var key := int(key_value)
+		var mark_value: Variant = consumed[key_value]
+		if not (mark_value is Vector2):
+			continue
+		var mark: Vector2 = mark_value
+		var t := (age * 1000.0 - mark.x) / scatter_msec
+		if t < 0.0 or t >= 1.0:
+			continue
+		var index := WaveGeometry.key_index(key)
+		var side := WaveGeometry.key_side(key)
+		var back_layer := WaveGeometry.key_is_back(key)
+		var placement := WaveGeometry.puff_placement(index, side, mark.x / 1000.0, half_reach, spread_seconds, fade, base_height, back_layer)
+		if placement.is_empty() or float(placement["swell"]) < WaveGeometry.VISIBLE_SWELL:
+			continue
+		var layer: Dictionary = BACK_LAYER if back_layer else FRONT_LAYER
+		var tint: Color = layer["tint"]
+		var center: Vector2 = base + Vector2(placement["offset"])
+		var away := signf(center.x - (base.x + mark.y))
+		if away == 0.0:
+			away = float(side)
+		var ease_out := 1.0 - pow(1.0 - t, 2.0)
+		var shard_alpha := float(layer["alpha"]) * fade * float(placement["swell"]) * pow(1.0 - t, 1.6)
+		var shard_size: Vector2 = Vector2(placement["size"]) * SCATTER_SHARD_SIZE_RATIO * (1.0 + SCATTER_SHARD_GROW * ease_out)
+		for shard in range(SCATTER_SHARDS):
+			if puffs.size() >= MAX_QUADS:
+				return
+			var jitter := WaveGeometry.puff_jitter(index + shard * 17, side, back_layer)
+			# 조각 셋: 바깥쪽 비스듬히 위, 바로 위, 안쪽 위(조금). 각자 흔들림만큼 비틀어 똑같은 부채꼴이 반복되지 않게 한다.
+			var spread_dir := Vector2(away * (1.0 - 0.8 * float(shard)) + jitter.x / WaveGeometry.JITTER_PX * 0.3, -1.0 - 0.25 * float(shard % 2)).normalized()
+			var travel := spread_dir * SCATTER_TRAVEL_PX * ease_out + Vector2(0.0, -SCATTER_RISE_PX * ease_out * 0.5)
+			var rotation := float(placement["rotation"]) + deg_to_rad(jitter.z / WaveGeometry.JITTER_DEG * SCATTER_SPIN_DEG) * t
+			puffs.append({"center": center + travel, "size": shard_size * (1.0 - 0.15 * float(shard)), "rotation": rotation,
+				"color": Color(tint.r, tint.g, tint.b, shard_alpha), "flip": (shard + index) % 2 == 1, "scatter": true})
 
 
 func draw(canvas: CanvasItem, texture: Texture2D, wave: Dictionary, shake_offset: Vector2) -> int:

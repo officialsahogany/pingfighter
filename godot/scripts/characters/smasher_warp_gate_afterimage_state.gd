@@ -2,6 +2,8 @@ extends RefCounted
 
 # 건곤환문을 완전히 통과한 뒤 2초 동안 이동 경로에 남는 1회용 방어 잔상.
 # 샘플은 짧게 유지하며 계속 뒤에 놓이므로 화면 전체를 영구 판정으로 덮지 않는다.
+# 근두운 궤적(profile.consume_single_sample)은 공에 맞은 샘플 하나만 흩어지고 나머지는 계속 받아친다(사용자 2026-09-25).
+# 근두운활주는 update_trail_dense 로 이동 거리마다 샘플을 깔아 촘촘한 궤적을 남긴다(그 창 동안만 상한이 넓어진다).
 
 const ACTIVE_DURATION_MSEC := 2000
 const SAMPLE_INTERVAL_MSEC := 150
@@ -34,6 +36,9 @@ var _width_scale := COLLISION_WIDTH_SCALE
 var _height_scale := 1.0
 var _source := "warp_gate"
 var _trail_initialized := false
+var _consume_single_sample := false
+var _dense_max_samples := 0
+var _dense_until_msec := 0
 
 
 func configure(profile: Dictionary) -> void:
@@ -44,6 +49,7 @@ func configure(profile: Dictionary) -> void:
 	_width_scale = float(profile.get("width_scale", COLLISION_WIDTH_SCALE))
 	_height_scale = float(profile.get("height_scale", 1.0))
 	_source = str(profile.get("source", "warp_gate"))
+	_consume_single_sample = bool(profile.get("consume_single_sample", false))
 
 
 func update_trail(current_msec: int, player_pos: Vector2, paddle_size: Vector2) -> void:
@@ -56,8 +62,43 @@ func update_trail(current_msec: int, player_pos: Vector2, paddle_size: Vector2) 
 	update(current_msec, player_pos, paddle_size)
 
 
+# 촘촘한 궤적: 시간 간격(_sample_interval) 대신 기준점에서 spacing 마다 샘플을 깐다. 한 프레임에 여러 칸을 지나면 지나온 경로를
+# 따라 전부 깔고, 샘플 시각은 지난 샘플 시각과 지금 사이를 거리 비율로 나눠 꼬리부터 옅어지는 순서를 지킨다.
+# 이 샘플들이 살아 있는 동안(sample_lifetime)은 상한을 max_samples 로 넓혀, 뒤이은 평소 간격 샘플이 촘촘한 꼬리를 잘라내지 않는다.
+func update_trail_dense(current_msec: int, player_pos: Vector2, paddle_size: Vector2, spacing: float, max_samples: int) -> void:
+	if not _trail_initialized:
+		_begin_window(current_msec, player_pos, paddle_size)
+		_trail_initialized = true
+	_dense_max_samples = maxi(_dense_max_samples, max_samples)
+	_dense_until_msec = current_msec + _sample_lifetime
+	if player_pos.distance_to(_sample_anchor_pos) >= MIN_SAMPLE_DISTANCE:
+		_active_until_msec = current_msec + _active_duration
+		_hit_available = true
+	_last_update_msec = current_msec
+	_update_smoke(current_msec)
+	_update_samples(current_msec)
+	var next_size: Vector2 = _sanitize_size(paddle_size)
+	var step: float = maxf(MIN_SAMPLE_DISTANCE, spacing)
+	var displacement: Vector2 = player_pos - _sample_anchor_pos
+	var distance: float = displacement.length()
+	if _hit_available and distance >= step:
+		var direction: Vector2 = displacement / distance
+		var step_count: int = int(floor(distance / step))
+		var span_msec: int = maxi(0, current_msec - _last_sample_msec)
+		for step_index in range(step_count):
+			var travelled: float = step * float(step_index + 1)
+			var sample_msec: int = current_msec - int(float(span_msec) * (1.0 - travelled / distance))
+			_append_sample(sample_msec, _sample_anchor_pos + direction * travelled, next_size)
+		_sample_anchor_pos += direction * step * float(step_count)
+		_sample_anchor_size = next_size
+		_last_sample_msec = current_msec
+	_rebuild_collision_entries()
+
+
 func reset() -> void:
 	_trail_initialized = false
+	_dense_max_samples = 0
+	_dense_until_msec = 0
 	_active_until_msec = 0
 	_last_update_msec = 0
 	_last_sample_msec = -1
@@ -185,6 +226,8 @@ func shift_time(delta_msec: int) -> void:
 		_last_update_msec += delta_msec
 	if _last_sample_msec >= 0:
 		_last_sample_msec += delta_msec
+	if _dense_until_msec > 0:
+		_dense_until_msec += delta_msec
 	_shift_entry_times(_samples, delta_msec)
 	_shift_entry_times(_smoke_puffs, delta_msec)
 
@@ -229,6 +272,16 @@ func consume_hit(sample_id: int, impact_pos: Vector2, current_msec: int) -> bool
 	if current_msec < 0:
 		current_msec = _last_update_msec
 	_last_update_msec = current_msec
+	if _consume_single_sample:
+		# 맞은 샘플 하나만 연기로 흩어지고 나머지 궤적은 판정·표시 그대로 남는다.
+		for index in range(_samples.size()):
+			if int(_samples[index].get("id", -1)) == sample_id:
+				_spawn_smoke_for_sample(current_msec, _samples[index], impact_pos)
+				_samples.remove_at(index)
+				break
+		_spawn_impact_smoke(current_msec, impact_pos)
+		_rebuild_collision_entries()
+		return true
 	_hit_available = false
 	_active_until_msec = current_msec
 	_spawn_smoke_for_samples(current_msec, impact_pos)
@@ -270,7 +323,10 @@ func _append_sample(current_msec: int, player_pos: Vector2, paddle_size: Vector2
 		"height_scale": _height_scale,
 	})
 	_next_sample_id += 1
-	while _samples.size() > _max_samples:
+	var cap: int = maxi(_max_samples, _dense_max_samples) if _last_update_msec < _dense_until_msec else _max_samples
+	if _last_update_msec >= _dense_until_msec:
+		_dense_max_samples = 0
+	while _samples.size() > cap:
 		_samples.pop_front()
 
 
@@ -317,15 +373,23 @@ func _rebuild_collision_entries() -> void:
 
 func _spawn_smoke_for_samples(current_msec: int, impact_pos: Vector2) -> void:
 	for sample in _samples:
-		var pos: Vector2 = _as_vector2(sample.get("player_pos", impact_pos), impact_pos)
-		var size: Vector2 = _sanitize_size(_as_vector2(sample.get("paddle_size", Vector2(155.0, 50.0)), Vector2(155.0, 50.0)))
-		_smoke_puffs.append({
-			"center": pos + size * 0.5,
-			"spawn_msec": current_msec,
-			"life_msec": SMOKE_LIFETIME_MSEC,
-			"seed": int(sample.get("id", 0)),
-			"size": size,
-		})
+		_spawn_smoke_for_sample(current_msec, sample, impact_pos)
+	_spawn_impact_smoke(current_msec, impact_pos)
+
+
+func _spawn_smoke_for_sample(current_msec: int, sample: Dictionary, impact_pos: Vector2) -> void:
+	var pos: Vector2 = _as_vector2(sample.get("player_pos", impact_pos), impact_pos)
+	var size: Vector2 = _sanitize_size(_as_vector2(sample.get("paddle_size", Vector2(155.0, 50.0)), Vector2(155.0, 50.0)))
+	_smoke_puffs.append({
+		"center": pos + size * 0.5,
+		"spawn_msec": current_msec,
+		"life_msec": SMOKE_LIFETIME_MSEC,
+		"seed": int(sample.get("id", 0)),
+		"size": size,
+	})
+
+
+func _spawn_impact_smoke(current_msec: int, impact_pos: Vector2) -> void:
 	_smoke_puffs.append({
 		"center": impact_pos,
 		"spawn_msec": current_msec,

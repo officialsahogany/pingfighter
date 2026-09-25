@@ -332,8 +332,9 @@ func _run_mystic_glide() -> void:
 	var gold_before := int(battle.get("runtime_perk_gold"))
 	var scene := {"ball_pos": ball, "ball_vel": Vector2(0, 12), "special_gauge": before, "ball_impact_boost": 1.0, "runtime_perk_gold": gold_before}
 	Processor.new()._process_paddle(collision, scene, context, deps, {})
-	if collision.get("warp_gate_afterimage_source") != "nimbus_wave" or scene["ball_vel"].y >= 0.0 or scene["special_gauge"] != before or scene["runtime_perk_gold"] != gold_before or state._wave_hit_available:
-		_fail("wave must reflect once with no energy reward")
+	# 사용자 2026-09-25: 장막은 맞은 곳 둘레만 흩어지고 남은 장막은 계속 받아친다(판정 유지 + 흩어진 조각 표식).
+	if collision.get("warp_gate_afterimage_source") != "nimbus_wave" or scene["ball_vel"].y >= 0.0 or scene["special_gauge"] != before or scene["runtime_perk_gold"] != gold_before or not state._wave_hit_available or state.get_wave_consumed_count() == 0:
+		_fail("wave must reflect with no energy reward, scatter only the struck pieces and keep the rest")
 		return
 	battle.set("ball_pos", scene["ball_pos"])
 	battle.set("ball_vel", scene["ball_vel"])

@@ -6994,8 +6994,9 @@ This section is intentionally long; use search to find the nearest owner.
 - `scripts/characters/smasher_nimbus_ride_state.gd` (NR-1 isolated candidate)
   Owns S double-tap buffering, physical y returned through the Smasher controller,
   launch lock, one-time 200 energy cost, 12-second simulation duration,
-  landing/cooldown, round force-land and one-hit cloud
-  trail consumption with 1000ms regeneration. External locks descend at 24px/frame
+  landing/cooldown, round force-land and per-cloud trail consumption (2026-09-25:
+  only the struck sample scatters; the old whole-trail clear + 1000ms regeneration
+  is retired). External locks descend at 24px/frame
   through LAND; boundary snaps remain immediate. FLY permits Wheel commands.
   NR-3: owns the airborne-only Plasma/Warp Gate seal; actor and pillar/tooltip
   consumers read live `airborne`, never a skill-config snapshot seal cache.
@@ -7004,7 +7005,8 @@ This section is intentionally long; use search to find the nearest owner.
   Its snapshot exposes phase, offset, launch progress and remaining duration;
   online execution remains a separate unresolved baseline surface.
   NR-7 rev1: owns physical center-floor mystic landing, wave clock/geometry and
-  one-hit consumption, 30-second landing cooldown, and A/D token glide (weather
+  per-piece consumption (2026-09-25: see the Nimbus feedback section below),
+  30-second landing cooldown, and A/D token glide (weather
   speed/decay constants only). The wave uses `source=nimbus_wave` in afterimage
   collision entries and a tagged `smoke_puffs` entry in the unchanged seven-key
   actor context. The collision detector prioritizes this wave over an overlapping
@@ -13957,3 +13959,29 @@ D1 rev6 preserves the opt-in gate:
   공유 목록 → 구간 162/1188, 생산 config 빌더 → 컨트롤러 실경로 deps, 좌/우
   전 비행 낙하 x 전부 구간 안 + 항공기가 1120 을 지나 전장 밖까지 비행,
   구간 키 제거 반증(첫 낙하 138 < 162), 760 레거시 불변, 세이브 왕복.
+
+## 근두운 피드백 7건 (사용자 2026-09-25)
+
+- `scripts/characters/smasher_nimbus_ride_state.gd`: 대시 경직(후딜) 중에도 S S
+  이륙을 받는다(활주 도중 active 는 여전히 거부). 이륙 프레임에 `dash_state.clear_recovery()`
+  로 남은 경직을 끊는다(비행 중엔 대시 상태기가 돌지 않아 착지 뒤로 밀리던 것 방지).
+  이륙(LAUNCH) 동안 `1 - launch_t` 를 카드 런타임 `set_launch_lock_ratio` 로 매 조작 틱 넣는다.
+  활주가 움직인 프레임은 `afterimage.update_trail_dense`(36px 간격, 창 동안 상한 20)로
+  샘플링한다. 궤적 구름은 맞은 샘플 하나만 소비(`TRAIL_PROFILE.consume_single_sample`)하고
+  재생성 대기(TRAIL_REGEN_MSEC)는 폐기했다. 운폭낙하 장막은 1회용이 아니다: 충돌 항목 id 가
+  조각 고정 키(`WaveGeometry.puff_key`)이고 `consume_wave_hit(key, impact)` 가 그 둘레
+  앞·뒤 겹 조각만 `_wave_consumed` 에 표시한다. 앞 겹이 다 소비되면 판정이 끝난다.
+- `scripts/characters/smasher_nimbus_wave_geometry.gd`: `puff_key`·`puff_offset_x`·
+  `consume_keys_near`(반경 = max(한 칸, 맞은 조각 폭 × 0.5), 뒤 겹은 반 칸 더)와
+  `hit_segments(consumed, keys_out)` 를 단일 소유한다(순수 함수).
+- `scripts/stages/stage1/stage1_nimbus_wave_presentation.gd`: 소비된 조각을 제자리에
+  그리지 않고 `scatter_msec`(420) 동안 파편 셋으로 흩어지게 그린다(결정적, 쿼드 상한 110).
+- `scripts/characters/smasher_warp_gate_afterimage_state.gd`: 건곤환문 기본(1회 전체 소멸)은
+  그대로, 프로필 `consume_single_sample` 과 `update_trail_dense`(촘촘 창 동안만 상한 확장)를 더했다.
+- `scripts/characters/smasher_nimbus_skill_runtime.gd`: 근두운활주 쿨 5초 → 0(`show_cooldown=false`).
+  이륙 잠금 비율이 0 보다 크면 `can_cast` 가 모든 카드를 막고 HUD 쿨 비율은 카드 자기 쿨과
+  잠금 비율 중 큰 쪽이다(표시 = 발동 술어).
+- `scripts/ball/ball_motion_event_processor.gd`: 장막 충돌 시 항목 id 와 충돌 지점을
+  `consume_wave_hit` 로 넘긴다.
+- 씰: `smasher_nimbus_ride_smoke`(NR-10·25·31·32·33), `feedback28_nimbus_glide_card_smoke`,
+  `feedback29_cloud_drop_spread_smoke`. 실창 QA: `tools/run_nimbus_feedback_20260925_visual_qa.ps1`.

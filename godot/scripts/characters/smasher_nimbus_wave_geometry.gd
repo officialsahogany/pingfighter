@@ -10,6 +10,8 @@ extends RefCounted
 # 끝 조각도 spread(0.5초)에 다 부푼다(예전엔 앞선 0.5초 뒤 0.25초를 더 기다렸다).
 # 코덱스 재리뷰 P2(2026-09-19): 조각 쿼드 전체가 아니라 구름 PNG 의 불투명 실루엣 안에서만 판정한다 — 텍스처의 투명 여백(초승달
 # 파도의 오른쪽 아래)에 있던 공이 맞았다. PUFF_OPAQUE_UV_RECTS 는 오프라인 실측 상수(매 프레임 이미지 알파를 읽지 않는다).
+# 사용자 2026-09-25 "공이 닿은 부분만 구름이 흩어지면서 없어지게", "완전히 사라지지 않는 한 계속 반사": 조각마다 고정 키(puff_key)가
+# 있고, 공이 닿으면 그 조각 둘레(consume_keys_near)의 앞·뒤 겹 조각만 소비된다. 소비된 조각은 판정(hit_segments)과 표시에서 빠진다.
 # 순수 함수만 있다(RNG·시계 무접촉).
 
 const PUFF_SPACING_PX := 34.0
@@ -41,6 +43,68 @@ const PUFF_OPAQUE_UV_RECTS: Array[Rect2] = [
 	Rect2(0.1289, 0.2617, 0.2969, 0.3906),
 	Rect2(0.4258, 0.5859, 0.2109, 0.1602),
 ]
+# 공이 닿으면 흩어지는 반경 = 맞은 조각 폭 × 이 비율, 최소 조각 간격 한 칸. 조각끼리 크게 겹치므로 한 조각만 빼면 이웃이 자리를 덮어
+# 구멍이 안 보인다 → 맞은 조각과 반경 안 이웃(보통 앞 겹 3조각)이 함께 흩어진다. 뒤 겹은 반 칸 어긋나 깔리므로 반 칸을 더 본다.
+const CONSUME_RADIUS_WIDTH_RATIO := 0.5
+const CONSUME_MIN_RADIUS_PX := PUFF_SPACING_PX
+const CONSUME_BACK_EXTRA_PX := PUFF_SPACING_PX * 0.5
+
+
+# 조각 고정 키(판정 항목 id·소비 표식 공용). 판정 목록 순서는 퍼지면서 바뀌어도 같은 (index, side, layer) 는 같은 키다.
+static func puff_key(index: int, side: int, back_layer: bool = false) -> int:
+	return (index << 2) | (1 if side < 0 else 0) | (2 if back_layer else 0)
+
+
+static func key_index(key: int) -> int:
+	return key >> 2
+
+
+static func key_side(key: int) -> int:
+	return -1 if (key & 1) == 1 else 1
+
+
+static func key_is_back(key: int) -> bool:
+	return (key & 2) == 2
+
+
+# 앞 겹 조각 수(착지 중심 1 + 양쪽). 전부 소비되면 장막이 다 흩어진 것이다.
+static func front_puff_count(half_reach: float) -> int:
+	return count_side(half_reach) * 2 + 1
+
+
+# 조각 중심의 x 오프셋(착지 중심 기준). 부풀기와 무관하므로 아직 안 부푼 조각의 자리도 안다.
+static func puff_offset_x(index: int, side: int, age_sec: float, half_reach: float, back_layer: bool) -> float:
+	var distance := puff_distance(index)
+	var ratio := reach_ratio(distance, half_reach)
+	var stagger := PUFF_SPACING_PX * 0.5 if back_layer and index > 0 else 0.0
+	return float(side) * (distance + stagger + DRIFT_OUT_PX_PER_SECOND * age_sec * ratio) + puff_jitter(index, side, back_layer).x
+
+
+# 공이 앞 겹 조각 hit_key 에 닿았을 때 흩어질 조각 키들(맞은 조각 + 반경 안의 앞·뒤 겹 조각, 아직 안 부푼 자리 포함 — 나중에 부풀어
+# 구멍을 메우지 않게). impact_offset_x 는 착지 중심 기준 충돌 x. 맞은 조각이 아직 안 보이면(판정도 없었다) 빈 목록.
+static func consume_keys_near(hit_key: int, impact_offset_x: float, age_sec: float, half_reach: float, spread_sec: float, fade: float, base_height: float) -> Array[int]:
+	var keys: Array[int] = []
+	var hit_index := key_index(hit_key)
+	var hit_side := key_side(hit_key)
+	if hit_key < 0 or key_is_back(hit_key) or hit_index > count_side(half_reach) or (hit_side < 0 and hit_index == 0):
+		return keys
+	var hit := puff_placement(hit_index, hit_side, age_sec, half_reach, spread_sec, fade, base_height, false)
+	if hit.is_empty():
+		return keys
+	var radius := maxf(CONSUME_MIN_RADIUS_PX, Vector2(hit["size"]).x * CONSUME_RADIUS_WIDTH_RATIO)
+	keys.append(hit_key)
+	for back_layer: bool in [false, true]:
+		var layer_radius := radius + (CONSUME_BACK_EXTRA_PX if back_layer else 0.0)
+		for side: int in [1, -1]:
+			for index in range(count_side(half_reach) + 1):
+				if side < 0 and index == 0:
+					continue
+				var key := puff_key(index, side, back_layer)
+				if key == hit_key:
+					continue
+				if absf(puff_offset_x(index, side, age_sec, half_reach, back_layer) - impact_offset_x) <= layer_radius:
+					keys.append(key)
+	return keys
 
 
 static func count_side(half_reach: float) -> int:
@@ -111,10 +175,9 @@ static func puff_placement(index: int, side: int, age_sec: float, half_reach: fl
 	var jitter := puff_jitter(index, side, back_layer)
 	var curl := TIP_CURL_LIFT_PX * smoothstep(TIP_CURL_START, 1.0, ratio)
 	var lift := curl + jitter.y + RISE_PX_PER_SECOND * age_sec + (base_height * BACK_LAYER_EXTRA_LIFT_RATIO if back_layer else 0.0)
-	# 뒤 겹은 앞 겹 조각 사이에 반 칸 어긋나게 깔려 빈틈을 메운다.
-	var stagger := PUFF_SPACING_PX * 0.5 if back_layer and index > 0 else 0.0
+	# 뒤 겹은 앞 겹 조각 사이에 반 칸 어긋나게 깔려 빈틈을 메운다(puff_offset_x 가 x 를 단일 소유 — 소비 반경과 같은 값).
 	var layer_scale := BACK_LAYER_SCALE if back_layer else 1.0
-	var x := float(side) * (distance + stagger + DRIFT_OUT_PX_PER_SECOND * age_sec * ratio) + jitter.x
+	var x := puff_offset_x(index, side, age_sec, half_reach, back_layer)
 	var size := Vector2(PUFF_SPACING_PX * PUFF_WIDTH_RATIO, base_height * PUFF_HEIGHT_RATIO) * size_ratio(ratio) * layer_scale * swell_value * fade_shrink(fade)
 	return {"offset": Vector2(x, -lift), "size": size, "rotation": deg_to_rad(jitter.z), "growth": growth_value, "swell": swell_value, "ratio": ratio}
 
@@ -145,12 +208,17 @@ static func opaque_hit_rect(center: Vector2, size: Vector2, rotation: float, fli
 
 # 판정 조각 목록: 앞 겹의 보이는 조각(부풀기 ≥ VISIBLE_SWELL)마다, 그 쿼드 안 불투명 실루엣 사각(몸통·꼬리)의 내접 사각을
 # HIT_EDGE_MARGIN 만큼 물린 것. 아직 부풀지 않은 자리·끝 조각 아래 빈 공간·텍스처 투명 여백의 공은 맞지 않고, 보이는 구름 안의 공만 맞는다.
-static func hit_segments(age_sec: float, half_reach: float, spread_sec: float, fade: float, center_x: float, floor_y: float, base_height: float) -> Array[Rect2]:
+# consumed(puff_key → 무엇이든)에 든 조각은 이미 흩어졌으므로 빠진다. keys_out 이 Array 면 사각마다 그 조각의 puff_key 를 나란히 담는다.
+static func hit_segments(age_sec: float, half_reach: float, spread_sec: float, fade: float, center_x: float, floor_y: float, base_height: float, consumed: Dictionary = {}, keys_out: Variant = null) -> Array[Rect2]:
 	var segments: Array[Rect2] = []
 	var base := Vector2(center_x, floor_y + base_height * BASE_Y_RATIO)
+	var collect_keys := keys_out is Array
 	for side: int in [1, -1]:
 		for index in range(count_side(half_reach) + 1):
 			if side < 0 and index == 0:
+				continue
+			var key := puff_key(index, side)
+			if consumed.has(key):
 				continue
 			var puff := puff_placement(index, side, age_sec, half_reach, spread_sec, fade, base_height, false)
 			if puff.is_empty() or float(puff["swell"]) < VISIBLE_SWELL:
@@ -162,6 +230,8 @@ static func hit_segments(age_sec: float, half_reach: float, spread_sec: float, f
 				if inner.size.x <= 0.0 or inner.size.y <= 0.0:
 					continue
 				segments.append(inner)
+				if collect_keys:
+					(keys_out as Array).append(key)
 	return segments
 
 
