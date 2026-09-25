@@ -24,7 +24,7 @@ const ViperAirborneLod := preload("res://scripts/core/viper_airborne_lod.gd")
 const BASE_TEXTURE_PATH := "res://assets/sprites/hud/stage3_layered_cyber_menhera_base_imagegen_v4.png"
 const AMBIENT_TEXTURE_PATH := "res://assets/sprites/hud/stage3_menhera_ambient_sprites_imagegen_v3.png"
 const CENTER_FRAME_TEXTURE_PATH := "res://assets/sprites/hud/stage3_center_frame_imagegen_v2.png"
-const LANDING_TEXTURE_PATH := "res://assets/sprites/hud/stage3_landing_zoom_background_imagegen_v1.png"
+const LANDING_TEXTURE_PATH := "res://assets/sprites/hud/stage3_landing_zoom_background_hwangyeok_v1.png"
 const MENHERA_SKILLCARD_ATLAS_PATH := "res://assets/sprites/stage3/menhera_boss_skill_cards_imagegen_v1.png"
 const MENHERA_SKILLCARD_SOURCE_PATH := "res://assets/sprites/stage3/menhera_boss_skill_cards_imagegen_v1_source.png"
 const MENHERA_BOSS_SHEET_PATHS := [
@@ -190,7 +190,7 @@ func _init() -> void:
 	_expect_stage3_asset(BASE_TEXTURE_PATH, Vector2(1254.0, 1254.0), "Stage 3 original pillar base image should load")
 	_expect_stage3_asset(AMBIENT_TEXTURE_PATH, Vector2(1774.0, 887.0), "Stage 3 original ambient sprite sheet should load")
 	_expect_stage3_asset(CENTER_FRAME_TEXTURE_PATH, Vector2(1277.0, 1158.0), "Stage 3 original center frame image should load")
-	_expect_stage3_asset(LANDING_TEXTURE_PATH, Vector2(1254.0, 1254.0), "Stage 3 landing zoom background should load")
+	_expect_stage3_asset(LANDING_TEXTURE_PATH, Vector2(2048.0, 2048.0), "Stage 3 landing zoom background should load")
 	_expect_stage3_asset(MENHERA_SKILLCARD_ATLAS_PATH, Vector2(1024.0, 96.0), "Stage 3 Menhera boss skillcard atlas should load")
 	_expect_stage3_asset(MENHERA_SKILLCARD_SOURCE_PATH, Vector2(2048.0, 768.0), "Stage 3 Menhera boss skillcard source should be preserved")
 	for path in MENHERA_BOSS_SHEET_PATHS:

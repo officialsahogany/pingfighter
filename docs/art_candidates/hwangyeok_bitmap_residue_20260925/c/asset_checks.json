@@ -1,0 +1,132 @@
+{
+  "base_head": "a0deb24f93a70ef541009731b975f06ba3a63d2e",
+  "size_contract": [
+    2048,
+    2048
+  ],
+  "assets": [
+    {
+      "file": "stage1_landing_zoom_background_hwangyeok_v1.png",
+      "width": 2048,
+      "height": 2048,
+      "mode": "RGB",
+      "opaque": true,
+      "sha256": "bfc90d147e6cbbc5cbba9e7cf2a2ee60faa6bc3bbe61507d755ba251dc6e96bb",
+      "center_open_region_normalized": [
+        0.3,
+        0.3,
+        0.7,
+        0.7
+      ],
+      "import_uid": "uid://ddpxbw6jl0ai5",
+      "vram_bptc_and_astc": true,
+      "bptc_high_quality": true,
+      "mipmaps_disabled": true
+    },
+    {
+      "file": "stage2_landing_zoom_background_hwangyeok_v1.png",
+      "width": 2048,
+      "height": 2048,
+      "mode": "RGB",
+      "opaque": true,
+      "sha256": "c58c78a7bb79c6ee8ca00fb90b6d580f259c9b2f8b4a9e4ce1c5beb19407c849",
+      "center_open_region_normalized": [
+        0.3,
+        0.3,
+        0.7,
+        0.7
+      ],
+      "import_uid": "uid://dbxi2kyocye7x",
+      "vram_bptc_and_astc": true,
+      "bptc_high_quality": true,
+      "mipmaps_disabled": true
+    },
+    {
+      "file": "stage3_landing_zoom_background_hwangyeok_v1.png",
+      "width": 2048,
+      "height": 2048,
+      "mode": "RGB",
+      "opaque": true,
+      "sha256": "9a4d6c40d875ae5f498e60ad8ef73d7e82b52a60187ece4c4e9e5ee6d56014d4",
+      "center_open_region_normalized": [
+        0.3,
+        0.3,
+        0.7,
+        0.7
+      ],
+      "import_uid": "uid://0n5xh0jjg61c",
+      "vram_bptc_and_astc": true,
+      "bptc_high_quality": true,
+      "mipmaps_disabled": true
+    }
+  ],
+  "vulkan_draw_capture": {
+    "method": "stage_landing_intro.gd begin and draw in a windowed Vulkan Forward Mobile harness",
+    "scope": "production intro renderer with minimal owner and registry; full battle boot remains unverified",
+    "frames": [
+      {
+        "stage": 1,
+        "seconds": 0.35,
+        "width": 760,
+        "height": 750,
+        "sha256": "e3ebee7ec3929cfe7e1df2ce6a25ea171cde5f0a70f8becb5e6711783f243277"
+      },
+      {
+        "stage": 1,
+        "seconds": 1.05,
+        "width": 760,
+        "height": 750,
+        "sha256": "3847ec4e96fb1af38e721f4b2762243217ece781f34f944a4ab179266e19951f"
+      },
+      {
+        "stage": 1,
+        "seconds": 1.75,
+        "width": 760,
+        "height": 750,
+        "sha256": "1af62993df501ac47a7e0df4c66d408e8f270b92c389761bbfdee9d2ed94fbd2"
+      },
+      {
+        "stage": 2,
+        "seconds": 0.35,
+        "width": 760,
+        "height": 750,
+        "sha256": "a3913282b96c8f15dfaa511049d962821a45cb816411a4c3d1a62a9819dc6eef"
+      },
+      {
+        "stage": 2,
+        "seconds": 1.05,
+        "width": 760,
+        "height": 750,
+        "sha256": "2c65ea215acd6307ff3e97becc04286e3932f512b47ba88e8ffd389d767b1013"
+      },
+      {
+        "stage": 2,
+        "seconds": 1.75,
+        "width": 760,
+        "height": 750,
+        "sha256": "8bcf533350d2cfa8aea5a78178d8b4af39b02a7d349a6d061c2fe57b157f9d58"
+      },
+      {
+        "stage": 3,
+        "seconds": 0.35,
+        "width": 760,
+        "height": 750,
+        "sha256": "70b4006428b2fa0b89d991a707cc3c610414045bd5027620891e6cdd4e687136"
+      },
+      {
+        "stage": 3,
+        "seconds": 1.05,
+        "width": 760,
+        "height": 750,
+        "sha256": "cb3dbad106adef50eddca1e9a6cc81d0aaba1c9b059cf86446ec61e6fdf2b3fa"
+      },
+      {
+        "stage": 3,
+        "seconds": 1.75,
+        "width": 760,
+        "height": 750,
+        "sha256": "50562c291cb5c552e3ef8bdc00287ea7ba21605c7aa463af4e2764ac7a15ac2d"
+      }
+    ]
+  }
+}

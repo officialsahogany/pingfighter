@@ -1,0 +1,13 @@
+{
+  "base_head": "a0deb24f93a70ef541009731b975f06ba3a63d2e",
+  "branch": "codex/hwangyeok-bitmap-c-20260925",
+  "asset_checks": "PASS: three opaque 2048x2048 RGB PNGs; three distinct import UIDs; BPTC high quality and ASTC, no mipmaps",
+  "focused_smokes": "PASS: stage_landing_intro_background_smoke and stage_landing_intro_hwangyeok_copy_smoke, wrapper terminal line in focused_smokes.log",
+  "focused_warning_scan": "PASS: zero warnings in the three touched GDScript files",
+  "vulkan_intro_draw": "PASS: production stage_landing_intro.gd begin/draw at 760x750 in windowed Vulkan Forward Mobile, stages 1-3 at 0.35/1.05/1.75 seconds; contact sheet included",
+  "full_battle_boot_capture": "UNVERIFIED: sparse isolated checkout lacked unrelated baseline assets; attempted stage 1 boot emitted script errors and captured the loading screen",
+  "headless_load": "RED environment: sparse isolated checkout lacked unrelated menu and HUD assets; wrapper reported serious load errors",
+  "tower_landing_background_prewarm_smoke": "RED: this test is untracked in base HEAD and was copied temporarily from the main tree for validation; 25 of 85 assertions failed in the isolated checkout",
+  "stage3_map_port_smoke": "UNRUN: broader Stage 3 asset inventory is absent from the sparse checkout",
+  "scope": "Bitmap assets, their import descriptors, three production path constants, and path/dimension test expectations only"
+}

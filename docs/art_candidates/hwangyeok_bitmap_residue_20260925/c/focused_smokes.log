@@ -1,0 +1,33 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+
+Project: E:\codex_tmp\bosspong_hwangyeok_bitmap_c_sparse_20260925\godot
+
+Smoke count: 2
+
+Per-test timeout: 300s
+
+
+
+==> res://tests/stage_landing_intro_background_smoke.gd
+
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+
+
+stage_landing_intro_background_smoke: ok
+
+
+
+==> res://tests/stage_landing_intro_hwangyeok_copy_smoke.gd
+
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+
+
+stage_landing_intro_hwangyeok_copy_smoke: ok legs=4
+
+
+
+Smoke summary: PASS=2 FAIL=0 TOTAL=2
+
+All Godot smoke tests passed.

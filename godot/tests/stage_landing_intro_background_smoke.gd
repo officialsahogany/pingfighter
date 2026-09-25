@@ -4,7 +4,9 @@ const ProjectResourceLoader := preload("res://scripts/resources/project_resource
 const StageLandingIntro := preload("res://scripts/core/stage_landing_intro.gd")
 
 const STAGE_BACKGROUNDS := {
-	3: "res://assets/sprites/hud/stage3_landing_zoom_background_imagegen_v1.png",
+	1: "res://assets/sprites/hud/stage1_landing_zoom_background_hwangyeok_v1.png",
+	2: "res://assets/sprites/hud/stage2_landing_zoom_background_hwangyeok_v1.png",
+	3: "res://assets/sprites/hud/stage3_landing_zoom_background_hwangyeok_v1.png",
 	4: "res://assets/sprites/hud/stage4_landing_zoom_background_imagegen_v1.png",
 }
 
@@ -56,11 +58,12 @@ func _init() -> void:
 
 
 func _verify_stage_background(stage: int, path: String) -> void:
+	var expected_size := 1254 if stage == 4 else 2048
 	var texture := ProjectResourceLoader.load_texture(path)
 	_expect(texture != null, "landing background should load: %s" % path)
 	if texture != null:
-		_expect(texture.get_width() == 1254, "landing background should keep expected width: %s" % path)
-		_expect(texture.get_height() == 1254, "landing background should keep expected height: %s" % path)
+		_expect(texture.get_width() == expected_size, "landing background should keep expected width: %s" % path)
+		_expect(texture.get_height() == expected_size, "landing background should keep expected height: %s" % path)
 
 	var owner := FakeOwner.new()
 	owner.current_stage = stage
@@ -70,8 +73,8 @@ func _verify_stage_background(stage: int, path: String) -> void:
 	var background: Variant = intro.get("background_texture")
 	_expect(background is Texture2D, "landing intro should cache a Texture2D for stage %d" % stage)
 	if background is Texture2D:
-		_expect((background as Texture2D).get_width() == 1254, "cached background should keep expected width for stage %d" % stage)
-		_expect((background as Texture2D).get_height() == 1254, "cached background should keep expected height for stage %d" % stage)
+		_expect((background as Texture2D).get_width() == expected_size, "cached background should keep expected width for stage %d" % stage)
+		_expect((background as Texture2D).get_height() == expected_size, "cached background should keep expected height for stage %d" % stage)
 
 
 func _verify_gamepad_skip_finishes_intro() -> void:
