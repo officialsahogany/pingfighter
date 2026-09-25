@@ -198,7 +198,9 @@ func _create_shield_blocks(boss_center: Vector2) -> void:
 	for i in range(BLOCK_COUNT):
 		var angle: float = TAU * float(i) / float(BLOCK_COUNT)
 		var source: Vector2 = _source_position_for_index(i)
-		var color := Color.from_hsv(float(i) / float(BLOCK_COUNT), 0.62, 1.0, 1.0)
+		# 2026-09-25 돌무지 장군: 무지개 네온 수정 → 빛돌 큐브와 같은 호박·금빛 빛돌 조각(색상 0.07~0.12, 채도는 옛 무지개와 같은 0.62).
+		# 표시 전용 값이라 판정·충돌과 무관하다.
+		var color := Color.from_hsv(0.07 + 0.05 * float((i * 7) % 12) / 11.0, 0.62, 1.0, 1.0)
 		shield_blocks.append({
 			"angle": angle,
 			"source": source,

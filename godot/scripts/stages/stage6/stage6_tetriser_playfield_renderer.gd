@@ -566,7 +566,7 @@ func _crystal_shield_snapshot(blocks: Array, context: Dictionary, shake_offset: 
 			"position": _as_vector2(block.get("position", Vector2.ZERO)) + shake_offset,
 			"source": _as_vector2(block.get("source", Vector2.ZERO)),
 			"size": maxf(4.0, float(block.get("size", 16.0))),
-			"color": block.get("color", Color(0.55, 0.90, 1.0)),
+			"color": block.get("color", Color(1.0, 0.80, 0.52)),
 			"alpha": clampf(float(block.get("alpha", 1.0)), 0.0, 1.0),
 			"evaporating": bool(block.get("evaporating", false)),
 		})
@@ -593,7 +593,7 @@ func _draw_crystal_shield_light_fallback(canvas: CanvasItem, shield: Dictionary)
 		var radius: float = maxf(8.0, float(shield.get("radius", CRYSTAL_SHIELD_ORBIT_RADIUS_FALLBACK)))
 		var progress: float = clampf(float(shield.get("formation_progress", 0.0)), 0.0, 1.0)
 		var band_extent: float = (radius + 14.0 + sin(progress * TAU) * 6.0) * 2.0 / 0.78
-		_draw_flare_quad(canvas, ring, center, band_extent, Color(0.55, 0.92, 1.0, 0.30))
+		_draw_flare_quad(canvas, ring, center, band_extent, Color(1.0, 0.82, 0.50, 0.30))
 		var sweep_extent: float = (radius - 10.0) * 2.0 / 0.72
 		_draw_rotated_quad(
 			canvas,
@@ -614,7 +614,7 @@ func _draw_crystal_shield_block(canvas: CanvasItem, body: Texture2D, block: Dict
 		return
 	var pos: Vector2 = _as_vector2(block.get("position", Vector2.ZERO))
 	var size: float = maxf(4.0, float(block.get("size", 16.0)))
-	var color: Color = block.get("color", Color(0.55, 0.90, 1.0))
+	var color: Color = block.get("color", Color(1.0, 0.80, 0.52))
 	# 겹 1 — 바깥 헤일로(넓고 흐린 채움).
 	_draw_flare_quad(canvas, body, pos, size * 2.6, Color(color.r, color.g, color.b, 0.16 * alpha))
 	# 겹 2 — 결정 본체(빛으로 찬 몸통).

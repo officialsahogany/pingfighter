@@ -257,7 +257,7 @@ func _apply_blocks(blocks: Array) -> void:
 		if sprite == null:
 			continue
 		var block_size: float = maxf(4.0, float(block.get("size", 16.0)))
-		var block_color: Color = block.get("color", Color(0.55, 0.90, 1.0))
+		var block_color: Color = block.get("color", Color(1.0, 0.80, 0.52))
 		sprite.position = _as_vector2(block.get("position", Vector2.ZERO), Vector2.ZERO)
 		sprite.scale = Vector2.ONE * (block_size * QUAD_SIZE_RATIO / texture_width)
 		# modulate.a 는 파쇄 신호다(셰이더에서 shatter = 1 - COLOR.a).
@@ -303,7 +303,8 @@ func _apply_formation() -> void:
 	_formation_band.position = center
 	_formation_band.scale = Vector2.ONE * (band_extent / ring_width)
 	_formation_band.rotation = elapsed_sec * 0.22
-	_formation_band.modulate = Color(0.55, 0.92, 1.0, 0.34 + 0.14 * sin(elapsed_sec * 2.4))
+	# 형성 띠: 옛 청록 → 빛돌의 금빛(2026-09-25 돌무지 장군).
+	_formation_band.modulate = Color(1.0, 0.82, 0.50, 0.34 + 0.14 * sin(elapsed_sec * 2.4))
 	_formation_band.visible = true
 
 	var sweep_extent: float = (radius - 10.0) * 2.0 / 0.72
@@ -430,7 +431,7 @@ static func _build_shard_material() -> ParticleProcessMaterial:
 	material.angle_max = 180.0
 	material.scale_min = 0.35
 	material.scale_max = 1.05
-	material.color = Color(0.86, 0.98, 1.0, 0.92)
+	material.color = Color(1.0, 0.92, 0.78, 0.92)
 	material.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
 	material.emission_sphere_radius = 8.0
 	return material
