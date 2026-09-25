@@ -1612,8 +1612,7 @@ func _draw_viper_glitch_clone_preview(canvas: CanvasItem, rect: Rect2, _color: C
 	var preview_top: float = float(metrics["top"])
 	var preview_bottom: float = float(metrics["bottom"])
 	var base_y: float = preview_bottom - 6.0
-	for scan_y in range(int(preview_top + 2.0), int(preview_bottom), 6):
-		canvas.draw_line(Vector2(preview_left + 4.0, float(scan_y)), Vector2(preview_right - 4.0, float(scan_y)), _draw_primitives.color8(255, 255, 255, 14), 1.0)
+	# 2026-09-25 쌍영분신 환격전화: 스캔선·RGB 픽셀 블록·RGB 띠 → 흩날리는 먹방울과 먹 그림자 쌍둥이.
 	for block_idx in range(12):
 		var block_w: float = 8.0 + float(block_idx % 3) * 4.0
 		var block_h: float = 2.0 + float(block_idx % 2)
@@ -1623,22 +1622,19 @@ func _draw_viper_glitch_clone_preview(canvas: CanvasItem, rect: Rect2, _color: C
 		var block_x: float = lerp(preview_left + 8.0, preview_right - block_w - 8.0, fposmod(seed * 0.5 + 0.5 + float(block_idx) * 0.173, 1.0))
 		@warning_ignore("integer_division")
 		var block_y: float = lerp(preview_top + 6.0, preview_bottom - block_h - 6.0, fposmod(cos(float(time_ms / 41 + block_idx * 11)) * 0.5 + 0.5, 1.0))
-		var block_color: Color = [_draw_primitives.color8(255, 70, 140, 55), _draw_primitives.color8(80, 230, 255, 55), _draw_primitives.color8(255, 240, 120, 55)][block_idx % 3]
-		canvas.draw_rect(Rect2(Vector2(block_x, block_y), Vector2(block_w, block_h)), block_color, true)
+		var block_color: Color = [_draw_primitives.color8(118, 78, 132, 60), _draw_primitives.color8(72, 118, 98, 60), _draw_primitives.color8(82, 72, 122, 60)][block_idx % 3]
+		canvas.draw_circle(Vector2(block_x + block_w * 0.5, block_y + block_h * 0.5), block_w * 0.30, block_color)
 	var clone_gap: float = 48.0 + sin(local_progress * TAU * 2.0) * 4.0
 	for side in [-1.0, 1.0]:
-		var tint_color: Color = _draw_primitives.color8(255, 90, 190) if side < 0.0 else _draw_primitives.color8(80, 235, 255)
+		var tint_color: Color = _draw_primitives.color8(188, 152, 218) if side < 0.0 else _draw_primitives.color8(152, 204, 184)
 		_draw_viper_mini_character(canvas, center_x + side * clone_gap, base_y, {"alpha": (128.0 + 36.0 * sin(local_progress * TAU + side)) / 255.0, "tint": tint_color})
 	var split_shift: float = 2.0 + 2.0 * sin(local_progress * TAU * 2.0)
-	_draw_viper_mini_character(canvas, center_x - split_shift, base_y, {"alpha": 112.0 / 255.0, "tint": _draw_primitives.color8(255, 70, 140)})
-	_draw_viper_mini_character(canvas, center_x + split_shift, base_y, {"alpha": 112.0 / 255.0, "tint": _draw_primitives.color8(80, 230, 255)})
+	_draw_viper_mini_character(canvas, center_x - split_shift, base_y, {"alpha": 112.0 / 255.0, "tint": _draw_primitives.color8(118, 78, 132)})
+	_draw_viper_mini_character(canvas, center_x + split_shift, base_y, {"alpha": 112.0 / 255.0, "tint": _draw_primitives.color8(72, 118, 98)})
 	_draw_viper_mini_character(canvas, center_x, base_y)
-	for band_idx in range(3):
-		var band_color: Color = [_draw_primitives.color8(255, 70, 140, 95), _draw_primitives.color8(80, 230, 255, 95), _draw_primitives.color8(120, 255, 205, 95)][band_idx]
-		canvas.draw_rect(Rect2(Vector2(center_x - 3.0 + float(band_idx - 1) * 4.0, preview_top + 6.0), Vector2(4.0, preview_bottom - preview_top - 12.0)), band_color, true)
 	_draw_preview_ball(canvas, Vector2(center_x, preview_top + 16.0), 6.0, [_draw_primitives.color8(52, 95, 255), _draw_primitives.color8(130, 205, 255), _draw_primitives.color8(255, 250, 255)])
-	canvas.draw_arc(Vector2(center_x, base_y - 6.0), 12.0 + local_progress * 14.0, 0.0, TAU, 36, _draw_primitives.color8(60, 220, 150, 90), 2.0)
-	canvas.draw_arc(Vector2(center_x, base_y - 6.0), max(8.0, 6.0 + local_progress * 10.0), 0.0, TAU, 36, _draw_primitives.color8(255, 80, 160, 70), 1.0)
+	canvas.draw_arc(Vector2(center_x, base_y - 6.0), 12.0 + local_progress * 14.0, 0.0, TAU, 36, _draw_primitives.color8(152, 214, 186, 80), 2.0)
+	canvas.draw_arc(Vector2(center_x, base_y - 6.0), max(8.0, 6.0 + local_progress * 10.0), 0.0, TAU, 36, _draw_primitives.color8(200, 164, 228, 64), 1.0)
 
 
 func _draw_viper_ignition_preview(canvas: CanvasItem, rect: Rect2, _color: Color) -> void:

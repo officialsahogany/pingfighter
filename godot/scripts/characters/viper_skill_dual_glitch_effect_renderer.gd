@@ -2,11 +2,13 @@ extends RefCounted
 
 const ImpactFlareTextureCache := preload("res://scripts/effects/impact_flare_texture_cache.gd")
 
-# 원본 VIPER_DUAL_GLITCH_RGB_SPLIT = ((255,70,120), (70,255,150), (70,180,255)) 정규화.
+# 원본 VIPER_DUAL_GLITCH_RGB_SPLIT = ((255,70,120), (70,255,150), (70,180,255)) 는 디지털 RGB 분리였다.
+# 2026-09-25 쌍영분신 환격전화: 이름(호환)과 링 3겹·스파크 8개 구조는 그대로 두고 색만 먹 그림자에 도는
+# 옅은 보랏빛·옥빛·쪽빛 기운으로 바꿨다(네온 원색 없음).
 const DUAL_GLITCH_RGB_SPLIT: Array[Color] = [
-	Color(1.0, 0.275, 0.471),
-	Color(0.275, 1.0, 0.588),
-	Color(0.275, 0.706, 1.0),
+	Color(0.78, 0.62, 0.90),
+	Color(0.58, 0.84, 0.72),
+	Color(0.64, 0.62, 0.90),
 ]
 
 
@@ -103,7 +105,7 @@ func draw_dual_glitch_effects(
 			canvas.draw_line(Vector2(sx, sy), Vector2(sx, sy - line_len), DUAL_GLITCH_RGB_SPLIT[spark_idx % DUAL_GLITCH_RGB_SPLIT.size()], 2.0, true)
 	elif runtime.dual_glitch_state == "fade":
 		# 원본 draw_viper_dual_glitch_effect() fade 브랜치 복원:
-		# 발밑에서 흩어지는 6개 RGB 분리 글리치 블록(소멸 연출).
+		# 발밑에서 흩어지는 6개 먹방울(소멸 연출, 옛 RGB 픽셀 블록 자리).
 		var foot: Vector2 = runtime.dual_glitch_base_pos + Vector2(runtime.dual_glitch_paddle_size.x * 0.5, runtime.dual_glitch_paddle_size.y) + shake_offset
 		var fade_progress: float = clamp(runtime.dual_glitch_phase_frames / max(1.0, float(constants.get("fade_frames", 18.0))), 0.0, 1.0)
 		var fade_alpha: float = float(constants.get("alpha", 0.63)) * (1.0 - fade_progress)
@@ -114,7 +116,7 @@ func draw_dual_glitch_effects(
 			var bx: float = foot.x - 18.0 + float(block_idx) * 6.0
 			var by: float = foot.y - 16.0 + float(block_idx % 3) * 4.0
 			var block_color: Color = DUAL_GLITCH_RGB_SPLIT[block_idx % DUAL_GLITCH_RGB_SPLIT.size()]
-			canvas.draw_rect(Rect2(Vector2(bx, by), Vector2(block_w, block_h)), Color(block_color.r, block_color.g, block_color.b, block_alpha), true)
+			canvas.draw_circle(Vector2(bx + block_w * 0.5, by + block_h * 0.5), block_w * 0.32, Color(block_color.r, block_color.g, block_color.b, block_alpha))
 
 	for entry_value in entries:
 		if not (entry_value is Dictionary):
@@ -137,11 +139,12 @@ func draw_dual_glitch_effects(
 		var jitter_x: float = sin(tick * 0.035 + float(index) * 1.7) * float(constants.get("wiggle_amplitude", 3.0))
 		rect.position += shake_offset + Vector2(jitter_x, 0.0)
 		var center: Vector2 = rect.get_center()
-		var accent_color := Color(0.32, 1.0, 0.94, state_alpha)
-		var split_color := Color(1.0, 0.28, 0.92, state_alpha)
+		# 분신 몸에 도는 기운: 옛 시안·자홍 → 옥빛·보랏빛(좌우로 바뀐다).
+		var accent_color := Color(0.60, 0.84, 0.74, state_alpha)
+		var split_color := Color(0.80, 0.64, 0.90, state_alpha)
 		if side < 0:
-			accent_color = Color(0.86, 0.32, 1.0, state_alpha)
-			split_color = Color(0.22, 1.0, 0.96, state_alpha)
+			accent_color = Color(0.80, 0.64, 0.90, state_alpha)
+			split_color = Color(0.60, 0.84, 0.74, state_alpha)
 		ImpactFlareTextureCache.draw_glow(canvas, center, max(28.0, rect.size.y * 0.64), accent_color, state_alpha * 0.10)
 		canvas.draw_circle(center + Vector2(-rect.size.x * 0.18, -2.0), 3.0, Color(accent_color.r, accent_color.g, accent_color.b, state_alpha * 0.42))
 		canvas.draw_circle(center + Vector2(rect.size.x * 0.18, 2.0), 2.0, Color(split_color.r, split_color.g, split_color.b, state_alpha * 0.36))

@@ -98,10 +98,12 @@ const VIPER_DUAL_GLITCH_SPLIT_BASE_SHIFT := 2.0
 const VIPER_DUAL_GLITCH_SPAWN_ECHO_COUNT := 3
 const VIPER_DUAL_GLITCH_TIMEOUT_DISPEL_SLICE_COUNT := 8
 const VIPER_DUAL_GLITCH_TIMEOUT_DISPEL_PARTICLE_COUNT := 16
+# 쌍영분신 환격전화(2026-09-25): 옛 RGB 분리(분홍·초록·파랑) → 먹 그림자 번짐(보랏빛·옥빛·쪽빛 먹).
+# 스프라이트 틴트·잔상·조각·입자 색으로 쓰인다. 이름은 호환 식별자라 그대로.
 const VIPER_DUAL_GLITCH_RGB_SPLIT: Array[Color] = [
-	Color(1.0, 0.275, 0.471),
-	Color(0.275, 1.0, 0.588),
-	Color(0.275, 0.706, 1.0),
+	Color(0.46, 0.30, 0.52),
+	Color(0.28, 0.46, 0.38),
+	Color(0.32, 0.28, 0.48),
 ]
 const PLAYER_GROUND_SHADOW_BASE_WIDTH := 225.0
 const PLAYER_GROUND_SHADOW_BASE_HEIGHT := 22.0
@@ -1034,7 +1036,8 @@ func _draw_dual_glitch_steam_puff(canvas: CanvasItem, draw_info: Dictionary) -> 
 	var steam_h: float = max(18.0, size.y * 0.72)
 	var tick: float = float(Time.get_ticks_msec())
 	var center_y_local: float = steam_h * (0.62 - evap * 0.18)
-	var puff_colors: Array[Color] = [Color(1.0, 1.0, 1.0), Color(0.765, 0.471, 1.0), Color(0.471, 1.0, 0.824)]
+	# 흰·보라·청록 퍼프 → 잿빛·보랏빛 먹·옥빛 먹 연기.
+	var puff_colors: Array[Color] = [Color(0.90, 0.88, 0.86), Color(0.56, 0.44, 0.64), Color(0.42, 0.56, 0.48)]
 	for puff_idx in range(puff_colors.size()):
 		var alpha: float = compute_dual_glitch_steam_puff_alpha(puff_idx, evap, base_alpha)
 		if alpha <= 0.0:
@@ -1355,12 +1358,14 @@ func _get_viper_dual_glitch_clone_modulate(side: int, alpha: float, weakened: bo
 	var alpha_scale: float = 0.62 if weakened else 0.82
 	match pass_id:
 		"cyan":
-			return Color(0.30, 1.0, 1.24, alpha * 0.34)
+			return Color(0.40, 0.34, 0.48, alpha * 0.34)
 		"magenta":
-			return Color(1.24, 0.30, 0.86, alpha * 0.30)
+			return Color(0.48, 0.34, 0.42, alpha * 0.30)
+	# 반투명 그림자 쌍둥이: 거의 흰 틴트에 왼쪽 보랏빛·오른쪽 옥빛이 옅게 돈다(옛 자홍·시안 HDR 원색 틴트).
+	# 공을 막는 분신이라 어둡게 칠하지 않는다. 그림자 느낌은 반투명과 먹빛 번짐(분리 패스)이 맡는다.
 	if side < 0:
-		return Color(1.12, 0.58, 1.24, alpha * alpha_scale)
-	return Color(0.58, 1.18, 1.12, alpha * alpha_scale)
+		return Color(0.94, 0.80, 1.04, alpha * alpha_scale)
+	return Color(0.80, 1.02, 0.92, alpha * alpha_scale)
 
 
 func _build_viper_dual_glitch_clone_sprite_context(sprite_context: Dictionary, modulate: Color) -> Dictionary:
