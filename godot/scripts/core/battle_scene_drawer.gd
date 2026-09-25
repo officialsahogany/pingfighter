@@ -1018,8 +1018,10 @@ func _build_tower_map_walker_model(canvas: CanvasItem) -> Dictionary:
 	var right_key := "player_walk_right_texture"
 	match character_type:
 		PlayerCharacterRuntime.COMMANDO:
-			left_key = "commando_player_walk_left_sheet"
-			right_key = "commando_player_walk_right_sheet"
+			# 호란 회화 걷기(사용자 2026-09-25 "노드지도에서 걸어다닐때 링피아 시트임"): 옛 기본 그립 걷기 시트는
+			# 은퇴한 옛 캐릭터(흰 머리·베레모)를 그린다. 전투 걷기와 같은 뒷모습 조준 걷기(가운데 띠)를 쓴다.
+			left_key = "commando_player_aim_walk_left_center_sheet"
+			right_key = "commando_player_aim_walk_right_center_sheet"
 		PlayerCharacterRuntime.VIPER:
 			left_key = "viper_player_walk_left_sheet"
 			right_key = "viper_player_walk_right_sheet"

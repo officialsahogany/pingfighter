@@ -1,5 +1,7 @@
 extends SceneTree
 
+const BattleResources := preload("res://scripts/resources/battle_resources.gd")
+const BattleSceneDrawer := preload("res://scripts/core/battle_scene_drawer.gd")
 const TowerAscentFeatureFlags := preload(
 	"res://scripts/tower_ascent/tower_ascent_feature_flags.gd"
 )
@@ -31,6 +33,12 @@ const ZOOM_BOUNDARY_CENTER_EPSILON_PX := 0.25
 var _failures: Array[String] = []
 
 
+class WalkerOwner:
+	extends Node2D
+	var battle_textures: Dictionary = {}
+	var selected_character_type := "smasher"
+
+
 func _init() -> void:
 	call_deferred("_run")
 
@@ -42,6 +50,7 @@ func _run() -> void:
 	_verify_intro_owns_screen_space_map_pass()
 	_verify_production_zoom_handoff()
 	_verify_zoomed_top_boundary()
+	_verify_character_walker_sheets()
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
 	if _failures.is_empty():
 		print("tower_map_walker_zoom_intro_smoke: ok")
@@ -233,6 +242,50 @@ func _verify_zoomed_top_boundary() -> void:
 	)
 	_expect(bool(camera.get("at_upper_boundary", false)), "zoomed camera must retain the top-floor clamp")
 	_expect((model.get("content_rect", Rect2()) as Rect2).grow(-1.0).has_point(camera.get("focus_screen_position", Vector2.ZERO)), "zoomed top-floor walker must remain on screen")
+
+
+func _verify_character_walker_sheets() -> void:
+	# 사용자 2026-09-25 "호란이 노드지도에서 걸어다닐때 링피아 시트임": 지도 걷는 모습은 캐릭터마다 전투 프리웜이
+	# 싣는 환격전 회화 걷기 시트여야 한다. 실제 프리웜 스펙의 키마다 서로 다른 텍스처를 넣고, 지도 걷기 모델이
+	# 고른 텍스처를 키와 경로로 되짚는다.
+	var resources := BattleResources.new()
+	var drawer := BattleSceneDrawer.new()
+	var owner := WalkerOwner.new()
+	for character_type in ["smasher", "viper", "soldier", "optimus", "blacksmith"]:
+		var key_paths: Dictionary = {}
+		var textures: Dictionary = {}
+		for spec_value in resources._get_player_texture_specs(character_type, false):
+			var spec: Dictionary = spec_value
+			for key_value in spec.get("keys", []):
+				key_paths[str(key_value)] = str(spec.get("path", ""))
+				textures[str(key_value)] = PlaceholderTexture2D.new()
+		owner.battle_textures = textures
+		owner.selected_character_type = character_type
+		var model: Dictionary = drawer._build_tower_map_walker_model(owner)
+		for side in ["left_texture", "right_texture"]:
+			var key := _key_for_texture(textures, model.get(side, null))
+			var path := str(key_paths.get(key, ""))
+			_expect(not key.is_empty(), "%s map walker %s must come from the battle prewarm" % [character_type, side])
+			_expect(not path.contains("base_grip") and not path.contains("subculture"), "%s map walker %s must not draw a retired pre-Hwangyeok sheet: %s" % [character_type, side, path])
+			if character_type == "soldier":
+				_expect(
+					path.begins_with("res://assets/sprites/characters/commando/painted/horan_rear_aim_walk_")
+					and path.ends_with("_center_p2p_v1_4x2_160.png")
+					and path.contains("_left_" if side == "left_texture" else "_right_"),
+					"Horan's map walker %s must be the painted rear walk of that direction: %s" % [side, path]
+				)
+				_expect(ResourceLoader.exists(path), "GRT-004: Horan's painted map walk sheet must be imported: %s" % path)
+		_expect(int(model.get("grid_cols", 0)) == 4 and int(model.get("grid_rows", 0)) == 2 and int(model.get("frame_count", 0)) == 8, "%s map walker must keep the 4x2 eight-frame grid" % character_type)
+	owner.free()
+
+
+func _key_for_texture(textures: Dictionary, texture: Variant) -> String:
+	if not (texture is Texture2D):
+		return ""
+	for key_value in textures.keys():
+		if textures[key_value] == texture:
+			return str(key_value)
+	return ""
 
 
 func _model_at_elapsed(
