@@ -131,6 +131,9 @@ func _verify_resolution(background: Object, view_size: Vector2i) -> void:
 
 	var full_wipe_context := context.duplicate(true)
 	_set_skill_value(full_wipe_context, "stage7_shuriken", "progress", 1.0)
+	# Card fills are display-smoothed by elapsed time_seconds (BossSkillCardHudSpec.advance_card_fill, 0.30 s);
+	# without advancing the clock the 50 -> 100 percent step never reaches the pixels.
+	full_wipe_context["time_seconds"] = float(context.get("time_seconds", 0.0)) + 1.0
 	probe.context = full_wipe_context
 	probe.queue_redraw()
 	await _wait_frames(3)

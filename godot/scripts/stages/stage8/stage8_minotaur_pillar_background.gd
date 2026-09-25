@@ -1,13 +1,14 @@
 extends RefCounted
 
-# Stage 8 Minotauros generated pillar + field art owner.
+# Stage 8 우두옥졸 (compat id: minotaur) generated pillar + field art owner.
 #
-# Slice 1 = BOOTABLE PLACEHOLDER SHELL. No stage8 imagegen art exists yet, so
-# every draw path is code-native (Parthenon-aquamarine placeholder) and no
-# not-yet-generated res:// path is ever wired into a per-frame draw. The four
-# texture slots below stay null until the real art lands; prewarm is
-# no-op-safe (guarded by ResourceLoader.exists), and the draw path only reads
-# the in-memory Texture2D members, never a filesystem path.
+# Since 2026-09-25 the art is the 저승 옥사 (underworld prison) set: lacquered
+# oxblood gate pillars with iron bands, chains and blue-white paper lanterns,
+# and a black slate courtyard bound by faded red ropes. Every code-native path
+# below (fallback when a texture is missing, center marker, border, score
+# excitement) uses the same palette. Prewarm stays no-op-safe (guarded by
+# ResourceLoader.exists), and the draw path only reads the in-memory Texture2D
+# members, never a filesystem path.
 #
 # Screen-space pillar art cover-crops into the two letterbox side rects. The
 # center field is drawn into the COMPLETE Godot game canvas rect (760x750); the
@@ -30,21 +31,23 @@ const REACTIVE_ATLAS_FRAMES := 8
 const PREWARM_TEXTURE_FALLBACK_MSEC := 650
 const PREWARM_TEXTURE_FALLBACK_POLLS := 120
 
-# Parthenon-aquamarine placeholder palette (~ (140,255,240) aquamarine accent).
-const AQUAMARINE := Color(0.549, 1.000, 0.941, 1.0)
-const VOID_COLOR := Color(0.020, 0.055, 0.052, 1.0)
-const SIDE_FALLBACK_COLOR := Color(0.035, 0.086, 0.082, 1.0)
-const SIDE_VIGNETTE_COLOR := Color(0.004, 0.012, 0.012, 0.18)
-const FIELD_TOP_COLOR := Color(0.050, 0.135, 0.130, 1.0)
-const FIELD_BOTTOM_COLOR := Color(0.086, 0.200, 0.190, 1.0)
-const FIELD_FALLBACK_COLOR := Color(0.070, 0.170, 0.160, 1.0)
-const FIELD_BORDER := Color(0.36, 0.78, 0.72, 0.42)
-const FIELD_MARKER := Color(0.549, 1.000, 0.941, 0.30)
-const MARBLE_COLOR := Color(0.62, 0.86, 0.83, 0.85)
-const MARBLE_SHADE := Color(0.20, 0.42, 0.40, 0.55)
-const CAPITAL_COLOR := Color(0.74, 0.94, 0.90, 0.92)
-const EXCITEMENT_TINT := Color(0.35, 0.95, 0.85, 0.20)
-const EXCITEMENT_SEAM := Color(0.70, 1.000, 0.92, 0.78)
+# 저승 옥사 palette: soot black, lacquer oxblood, iron, dim brass border, faded binding-rope crimson marker, and the
+# blue-white paper-lantern light for score excitement. Names are kept for compatibility (AQUAMARINE = lantern light,
+# MARBLE_* = the fallback lacquer pillars); the old Parthenon aquamarine is gone.
+const AQUAMARINE := Color(0.80, 0.88, 1.00, 1.0)
+const VOID_COLOR := Color(0.028, 0.020, 0.022, 1.0)
+const SIDE_FALLBACK_COLOR := Color(0.090, 0.036, 0.034, 1.0)
+const SIDE_VIGNETTE_COLOR := Color(0.012, 0.006, 0.006, 0.18)
+const FIELD_TOP_COLOR := Color(0.085, 0.080, 0.084, 1.0)
+const FIELD_BOTTOM_COLOR := Color(0.130, 0.122, 0.124, 1.0)
+const FIELD_FALLBACK_COLOR := Color(0.108, 0.100, 0.104, 1.0)
+const FIELD_BORDER := Color(0.62, 0.47, 0.30, 0.40)
+const FIELD_MARKER := Color(0.66, 0.28, 0.22, 0.34)
+const MARBLE_COLOR := Color(0.44, 0.14, 0.12, 0.85)
+const MARBLE_SHADE := Color(0.14, 0.05, 0.05, 0.55)
+const CAPITAL_COLOR := Color(0.30, 0.29, 0.28, 0.92)
+const EXCITEMENT_TINT := Color(0.72, 0.82, 1.00, 0.16)
+const EXCITEMENT_SEAM := Color(0.86, 0.92, 1.00, 0.70)
 const EXCITEMENT_DECAY_PER_SEC := 1.8
 
 var base_texture: Texture2D = null
@@ -281,18 +284,18 @@ func _draw_side_base(
 ) -> void:
 	var side_rects: Array[Rect2] = get_side_rects(view_size, game_offset, game_size)
 	if base_texture != null:
-		# Slice 3: real Parthenon chrome. base_texture = the combined
-		# outer_pillar_scene (left + right aquamarine Ionic columns, torches, gold
-		# trim). Cover-fit it to the whole view and sample each letterbox side rect
-		# so the left/right columns land in the left/right margins; the dark center
-		# band of the source falls in the (undrawn) field region.
+		# base_texture = the combined 저승 옥사 gate (left + right lacquered
+		# pillars, chains, paper lanterns, tiled eaves). Cover-fit it to the whole
+		# view and sample each letterbox side rect so the left/right pillars land
+		# in the left/right margins; the black center window of the source falls
+		# in the (undrawn) field region.
 		_draw_cover_texture_in_rects(canvas, base_texture, view_size, side_rects)
 		return
 	for side_index in range(side_rects.size()):
 		var side_rect: Rect2 = side_rects[side_index]
 		if side_rect.size.x <= 0.0 or side_rect.size.y <= 0.0:
 			continue
-		# Fallback (no art): flat aquamarine letterbox fill + code-native columns.
+		# Fallback (no art): flat dark-lacquer letterbox fill + code-native pillars.
 		canvas.draw_rect(side_rect, SIDE_FALLBACK_COLOR)
 		_draw_marble_columns(canvas, side_rect, side_index, quality_scale)
 
@@ -366,10 +369,10 @@ func _draw_field_base(canvas: CanvasItem, game_offset: Vector2, game_size: Vecto
 		return
 	var field_rect := Rect2(game_offset, game_size)
 	if field_texture != null:
-		# Future path: real stage8 field art. Not reached in Slice 1 (texture null).
+		# Real field art: the 저승 옥사 slate courtyard.
 		canvas.draw_texture_rect(field_texture, field_rect, false)
 	else:
-		# Slice 1 placeholder: vertical aquamarine gradient via a convex quad.
+		# Fallback (no art): vertical slate gradient via a convex quad.
 		var points := PackedVector2Array([
 			field_rect.position,
 			Vector2(field_rect.end.x, field_rect.position.y),
@@ -474,8 +477,8 @@ func _clamp_rect_to_side(target_rect: Rect2, side_rect: Rect2) -> Rect2:
 
 
 func _prewarm_texture_step(path: String) -> Dictionary:
-	# Slice 1 guard: stage8 art is not generated yet. Skip absent paths so the
-	# threaded loader never re-stats a missing file; prewarm stays no-op-safe.
+	# Guard: skip absent paths so the threaded loader never re-stats a missing
+	# file (GRT-004); prewarm stays no-op-safe and the code-native fallback draws.
 	if not ResourceLoader.exists(path):
 		return {"done": true, "texture": null}
 	return ProjectResourceLoader.prewarm_texture_threaded_step(

@@ -374,8 +374,9 @@ func _draw_clone_count_badge(
 		),
 		badge_size
 	)
-	canvas.draw_rect(badge_rect, Color(0.025, 0.018, 0.05, 0.88))
-	canvas.draw_rect(badge_rect, Color(0.86, 0.68, 1.0, 0.90), false, maxf(1.0, round(0.65 * scale_factor)))
+	# 묵선 clone count: ink plate with a crimson rim (was the old Akamu violet).
+	canvas.draw_rect(badge_rect, Color(0.030, 0.024, 0.026, 0.88))
+	canvas.draw_rect(badge_rect, Color(0.94, 0.44, 0.36, 0.90), false, maxf(1.0, round(0.65 * scale_factor)))
 	var text_pos := Vector2(badge_rect.position.x, badge_rect.get_center().y + float(font_size) * 0.35)
 	canvas.draw_string(
 		font,
