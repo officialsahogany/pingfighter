@@ -13,9 +13,15 @@ const PickupFlow := preload("res://scripts/items/active_item_field_pickup_flow.g
 const EffectsContext := preload("res://scripts/core/battle_update_effects_owner_context_builder.gd")
 const FrameCache := preload("res://scripts/hud/hud_obstacle_frame_cache.gd")
 const Stage6Starpoints := preload("res://scripts/stages/stage6/stage6_tetriser_starpoint_state.gd")
+const Layout := preload("res://scripts/hud/battle_hud_obstacle_layout.gd")
+const RopeContext := preload("res://scripts/hud/hud_rope_context.gd")
+const RopeSpan := preload("res://scripts/characters/hud_rope_bounce_resolver.gd")
+const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 
 const WIDTH := 1334.0
 const HEIGHT := 750.0
+const PADDLE_WIDTH := 155.0
+const PADDLE_HEIGHT := 50.0
 # 와이드 전장의 기력구슬(왼쪽 아래) 원 장애물과 스킬카드 사각 장애물(픽스처 형태와 같은 키).
 const GAUGE_ORB := {"id": "player_gauge", "shape": "circle", "center": Vector2(120.0, 690.0), "radius": 70.0}
 const SKILL_CARD := {"id": "skill_card_0", "shape": "rect", "rect": Rect2(20.0, 200.0, 110.0, 40.0)}
@@ -44,6 +50,8 @@ func _init() -> void:
 	_geometry()
 	_starpoint_drop_bounces()
 	_starpoint_drop_without_obstacles_unchanged()
+	_starpoint_drop_sheds_toward_arena()
+	_starpoint_drop_trapped_escape()
 	_field_item_reflects()
 	_effects_context_and_stage_states()
 	_pickup_flow_passes_obstacles()
@@ -113,6 +121,131 @@ func _starpoint_drop_without_obstacles_unchanged() -> void:
 	var legacy := {"pos": Vector2(120.0, 606.0), "vel": Vector2(0.0, 8.0), "life": 600.0, "size": 12.0}
 	DropMotion.update_drop(legacy, 1.0, 0.0, WIDTH, HEIGHT, 12.0, 12.0, 0.25, 0.7)
 	_expect(Vector2(legacy.vel).y > 8.0 and Vector2(legacy.pos).y > 606.0, "the default argument keeps the legacy (760) fall unchanged")
+	_expect(Vector2(legacy.vel).x == 0.0 and not legacy.has("hud_contact_time"), "without obstacles there is no arena shed either")
+
+
+func _real_obstacles(character: String, slots: int, capacity: int = 3) -> Array:
+	return Layout.new().build_obstacles(WIDTH, HEIGHT, {"selected_character_type": character, "max_slots": slots, "item_capacity": capacity})
+
+
+# hud_rope_context.apply 와 같은 식: 패들 줄 띠에 걸친 장애물이 패들 가장자리를 막는다 → 무혼 중심이 패들에 닿는 x 범위.
+func _paddle_reach(obstacles: Array, lane_y: float) -> Vector2:
+	var band := Rect2(0.0, lane_y, WIDTH, PADDLE_HEIGHT)
+	var left := PADDLE_WIDTH * 0.5
+	var right := WIDTH - PADDLE_WIDTH * 0.5
+	for obstacle: Dictionary in obstacles:
+		var span := RopeSpan.horizontal_span(obstacle, band)
+		if span.x <= span.y:
+			if (span.x + span.y) * 0.5 < WIDTH * 0.5:
+				left = maxf(left, span.y + PADDLE_WIDTH * 0.5)
+			else:
+				right = minf(right, span.x - PADDLE_WIDTH * 0.5)
+	return Vector2(left - PADDLE_WIDTH * 0.5 - 12.0, right + PADDLE_WIDTH * 0.5 + 12.0)
+
+
+# 패들 줄을 처음 지날 때까지(또는 수명 600 끝까지) 돌린다. fell=false 면 HUD 위에 멈춘 채 수명이 다했다.
+func _run_to_lane(start: Vector2, start_vel: Vector2, obstacles: Array, fps_scale: float, lane_y: float) -> Dictionary:
+	var drop := {"pos": start, "vel": start_vel, "life": 600.0, "size": 12.0, "float_timer": start.x * 0.37}
+	var escaped := false
+	var max_x := start.x
+	var min_x := start.x
+	while true:
+		var before: Vector2 = drop.pos
+		if not DropMotion.update_drop(drop, fps_scale, 0.0, WIDTH, HEIGHT, 12.0, 12.0, 0.25, 0.7, obstacles):
+			return {"fell": false, "pos": before, "touched": drop.has("hud_bounce_id"), "escaped": escaped}
+		var pos: Vector2 = drop.pos
+		escaped = escaped or drop.has("hud_escape")
+		max_x = maxf(max_x, pos.x)
+		min_x = minf(min_x, pos.x)
+		if before.y < lane_y and pos.y >= lane_y:
+			return {"fell": true, "lane_x": pos.x, "touched": drop.has("hud_bounce_id"), "escaped": escaped,
+				"life": float(drop.life), "max_x": max_x, "min_x": min_x}
+	return {}
+
+
+# 2026-09-25 실플레이 "무혼이 떨어지다가 초식구슬에 걸림": 실제 와이드 배치에서 벽-첫 초식구슬 홈(스매셔 17px·세린 10px)과
+# 초식구슬 사이 골짜기(18.5px)가 무혼 지름 24px 보다 좁아 멈췄다(기준선 캐릭터당 ~200/1300 낙하가 수명 끝까지 정지,
+# 홈을 비집고 빠진 무혼은 기력구슬 뒤 패들이 못 닿는 구석으로). HUD 장애물은 무혼을 전장 쪽으로만 흘려보낸다.
+func _starpoint_drop_sheds_toward_arena() -> void:
+	var lane_y := WidthPolicy.get_player_lane_y(WIDTH, PADDLE_HEIGHT)
+	# 판정식이 hud_rope_context 의 패들 경계와 같은지 먼저 대조한다(같은 공유 장애물 목록).
+	var owner := Owner.new()
+	owner.values["player_pos"] = Vector2(600.0, lane_y)
+	var registry := Registry.new()
+	var cache: Object = FrameCache.new()
+	registry.modules[FrameCache.MODULE_KEY] = cache
+	var rope_context := {"paddle_width": PADDLE_WIDTH, "paddle_height": PADDLE_HEIGHT}
+	RopeContext.new().apply(rope_context, owner, registry, false)
+	var shared: Array = cache.get_obstacles(owner, WIDTH, HEIGHT)
+	var oracle := _paddle_reach(shared, lane_y)
+	_expect(is_equal_approx(oracle.x, float(rope_context.get("player_rope_left", NAN)) - 12.0) and is_equal_approx(oracle.y, float(rope_context.get("player_rope_right", NAN)) + 12.0),
+		"the paddle-reach oracle mirrors hud_rope_context (%s vs %s..%s)" % [oracle, rope_context.get("player_rope_left"), rope_context.get("player_rope_right")])
+
+	# 스크린샷 재현: 왼쪽 벽을 타고 떨어진 무혼이 첫 초식구슬 위 V자 홈(기준선 (11.97, 579.2) 에서 영구 정지).
+	var smasher := _real_obstacles("smasher", 5)
+	var reach := _paddle_reach(smasher, lane_y)
+	var orb0: Dictionary = smasher[1]
+	_expect(str(orb0.id) == "skill_orb_0" and float(Vector2(orb0.center).x) - float(orb0.radius) < 24.0, "fixture: the first skill orb leaves a wall gap narrower than the drop (%s)" % [orb0])
+	var wedge := _run_to_lane(Vector2(12.0, 420.0), Vector2.ZERO, smasher, 1.0, lane_y)
+	_expect(bool(wedge.get("fell", false)) and float(wedge.get("lane_x", -1.0)) >= reach.x, "a starpoint sliding down the left wall is not caught in the wall/skill-orb wedge and reaches the paddle lane inside reach %s (%s)" % [reach, wedge])
+	_expect(float(wedge.get("max_x", 0.0)) > float(Vector2(orb0.center).x), "it hops over the first skill orb toward the arena instead of slipping into the corner (%s)" % [wedge])
+	_expect(float(wedge.get("life", 0.0)) > 300.0, "it gets out within five seconds of its ten-second life (%s)" % [wedge])
+	# 홈 안에 멈춰 있던 자리에서 한 틱: 전장 쪽 가로 속도와 위로 튀는 속도를 얻고 벽 안쪽에 머문다.
+	var pinned := {"pos": Vector2(11.97, 579.21), "vel": Vector2(0.0, 0.3), "life": 600.0, "size": 12.0, "float_timer": 0.0}
+	DropMotion.update_drop(pinned, 1.0, 0.0, WIDTH, HEIGHT, 12.0, 12.0, 0.25, 0.7, smasher)
+	_expect(str(pinned.get("hud_bounce_id", "")) == "skill_orb_0" and Vector2(pinned.vel).x >= DropMotion.HUD_SHED_MIN_SPEED_X - 0.001 and Vector2(pinned.vel).y <= -DropMotion.HUD_SHED_MIN_POP_Y + 0.001 and Vector2(pinned.pos).x >= 12.0 - 0.001,
+		"a drop resting in the wedge is shed toward the arena with a hop (vel %s pos %s)" % [pinned.vel, pinned.pos])
+	# 오른쪽: 활주구슬 벽쪽 면에 떨어진 무혼은 벽과 구슬 사이(패들 밖 구석)로 빠지지 않고 전장 쪽으로 넘어온다.
+	var dash_side := _run_to_lane(Vector2(1296.0, 480.0), Vector2.ZERO, smasher, 1.0, lane_y)
+	_expect(bool(dash_side.get("touched", false)) and bool(dash_side.get("fell", false)) and float(dash_side.get("lane_x", 9999.0)) <= reach.y, "a starpoint landing on the wall side of the dash orb comes back into paddle reach (%s, reach %s)" % [dash_side, reach])
+
+	# 전수: 캐릭터 궤도(스매셔 205°/세린 195°)·슬롯 수·아이템 칸·틱 배율(144Hz·60Hz·30Hz 따라잡기)마다 HUD 에 닿은 무혼은
+	# 모두 수명 안에 패들이 닿는 범위로 패들 줄을 지난다. 위에서 떨어진 무혼은 안전망(장애물 무시 탈출)을 쓰지 않는다.
+	for layout_case: Array in [["smasher", 5, 3], ["viper", 5, 3], ["smasher", 6, 3], ["viper", 3, 6]]:
+		var obstacles := _real_obstacles(layout_case[0], layout_case[1], layout_case[2])
+		var case_reach := _paddle_reach(obstacles, lane_y)
+		for fps_scale: float in [1.0, 60.0 / 144.0, 2.0]:
+			var touched := 0
+			var failures: Array[String] = []
+			for spawn_y: float in [120.0, 480.0]:
+				for spawn_vx: float in [-2.5, 0.0, 2.5]:
+					var x := 0.0
+					while x <= WIDTH:
+						var run := _run_to_lane(Vector2(x, spawn_y), Vector2(spawn_vx, -3.0), obstacles, fps_scale, lane_y)
+						if bool(run.touched):
+							touched += 1
+							var lane_x := float(run.get("lane_x", NAN))
+							if not bool(run.fell) or lane_x < case_reach.x or lane_x > case_reach.y:
+								failures.append("x=%d y=%d vx=%.1f -> %s" % [x, spawn_y, spawn_vx, run])
+							elif spawn_y < 200.0 and bool(run.escaped):
+								failures.append("x=%d y=%d vx=%.1f needed the trapped escape" % [x, spawn_y, spawn_vx])
+						x += 18.0
+			_expect(touched > 100 and failures.is_empty(), "%s slots=%d items=%d fps_scale=%.2f: every HUD-touching starpoint reaches paddle reach %s (%d touched, %d failed %s)" % [layout_case[0], layout_case[1], layout_case[2], fps_scale, case_reach, touched, failures.size(), failures.slice(0, 3)])
+
+
+# 안전망: 장애물 안에서 생긴 무혼(아이템 트레이 블록 안)은 누적 접촉이 임계를 넘으면 장애물을 무시하고 전장 쪽으로 떠 흘러 나온다.
+func _starpoint_drop_trapped_escape() -> void:
+	var lane_y := WidthPolicy.get_player_lane_y(WIDTH, PADDLE_HEIGHT)
+	var obstacles := _real_obstacles("smasher", 5, 6)
+	var reach := _paddle_reach(obstacles, lane_y)
+	var backwall: Dictionary = {}
+	for obstacle: Dictionary in obstacles:
+		if str(obstacle.id) == "item_tray_backwall":
+			backwall = obstacle
+	_expect(not backwall.is_empty(), "fixture: the item tray backwall exists")
+	if backwall.is_empty():
+		return
+	# 튕김만으로는 슬롯과 뒷벽 사이에서 번갈아 밀려 못 나오는 자리(안전망 없는 프로브에서 (1308, 315) 정지).
+	var inside := Vector2(1302.0, 350.0)
+	_expect((backwall.rect as Rect2).grow(12.0).has_point(inside), "fixture: the spawn overlaps the tray backwall (%s)" % [backwall.rect])
+	var run := _run_to_lane(inside, Vector2(0.0, -3.0), obstacles, 1.0, lane_y)
+	_expect(bool(run.escaped) and bool(run.fell) and float(run.get("lane_x", 9999.0)) <= reach.y, "a starpoint born inside the tray block escapes toward the arena and reaches paddle reach (%s, reach %s)" % [run, reach])
+	# 탈출 중에는 중력 없이 전장 쪽으로 흐르고, 장애물 목록이 사라지면(760 전환) 탈출 상태를 버리고 다시 떨어진다.
+	var drifting := {"pos": inside, "vel": Vector2.ZERO, "life": 600.0, "size": 12.0, "float_timer": 0.0, "hud_escape": true}
+	DropMotion.update_drop(drifting, 1.0, 0.0, WIDTH, HEIGHT, 12.0, 12.0, 0.25, 0.7, obstacles)
+	_expect(Vector2(drifting.vel) == Vector2(-DropMotion.HUD_ESCAPE_SPEED_X, 0.0) and bool(drifting.get("hud_escape", false)), "an escaping drop drifts toward the arena without gravity while it overlaps (%s)" % [drifting.vel])
+	DropMotion.update_drop(drifting, 1.0, 0.0, WIDTH, HEIGHT, 12.0, 12.0, 0.25, 0.7)
+	_expect(not drifting.has("hud_escape") and Vector2(drifting.vel).y > 0.0, "without obstacles the escape state is dropped and gravity returns (%s)" % [drifting])
 
 
 func _field_item_reflects() -> void:
