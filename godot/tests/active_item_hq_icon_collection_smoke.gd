@@ -9,20 +9,6 @@ const LingpetMilkProductionSkill := preload("res://scripts/lingpet/lingpet_milk_
 
 const MANIFEST_PATH := "res://assets/sprites/items/active_item_hq_collection_manifest.json"
 const EXPECTED_SIZE := Vector2i(256, 256)
-const HWANGYEOK_ICON_PATHS := {
-	"doping_potion": "res://assets/sprites/items/doping_potion_icon_hwangyeok_v1.png",
-	"boomerang": "res://assets/sprites/items/boomerang_icon_hwangyeok_v1.png",
-	"boomerang_metal": "res://assets/sprites/items/boomerang_metal_icon_hwangyeok_v1.png",
-	"milk_bottle": "res://assets/sprites/items/milk_bottle_icon_hwangyeok_v1.png",
-	"milk_bottle_field": "res://assets/sprites/items/milk_bottle_field_hwangyeok_v1.png",
-	"cheddar_cheese": "res://assets/sprites/items/cheddar_cheese_icon_hwangyeok_v1.png",
-	"camembert_cheese": "res://assets/sprites/items/camembert_cheese_icon_hwangyeok_v1.png",
-	"emmental_cheese": "res://assets/sprites/items/emmental_cheese_icon_hwangyeok_v1.png",
-	"stopwatch": "res://assets/sprites/items/stopwatch_icon_hwangyeok_v1.png",
-	"magnet_field": "res://assets/sprites/items/magnet_field_icon_hwangyeok_v1.png",
-	"dynamite": "res://assets/sprites/items/dynamite_icon_hwangyeok_v1.png",
-	"molotov": "res://assets/sprites/items/molotov_icon_hwangyeok_v1.png",
-}
 const EXPECTED_IDS: Array[String] = [
 	"gauge_charge",
 	"lingpet_spirit_water",
@@ -102,7 +88,6 @@ func _verify_manifest() -> void:
 	)
 	_expect(str(manifest.get("alpha_contract", "")).contains("transparent"), "manifest should pin transparent outer corners")
 	_expect(str(manifest.get("style", "")).contains("without a shared tray or border"), "manifest should pin the frameless active-item contract")
-	_expect(manifest.get("hwangyeok_bitmap_d_20260925", {}) == HWANGYEOK_ICON_PATHS, "manifest should pin the twelve Hwangyeok bitmap D routes")
 	var exceptions: Dictionary = manifest.get("production_size_exceptions", {})
 	_expect(exceptions.size() == 1 and exceptions.has("mystic_dice"), "only the landed Fate Yut size exception should be declared")
 	_expect(_production_size("mystic_dice") == Vector2i(32, 32), "manifest should preserve the landed Fate Yut 32px decision")
@@ -132,7 +117,7 @@ func _verify_catalog_and_assets() -> void:
 	var catalog := ActiveItemCatalog.new()
 	var observed_paths: Dictionary = {}
 	for item_id: String in EXPECTED_IDS:
-		var expected_path: String = str(HWANGYEOK_ICON_PATHS.get(item_id, "res://assets/sprites/items/%s_icon_hq_v1.png" % item_id))
+		var expected_path := "res://assets/sprites/items/%s_icon_hq_v1.png" % item_id
 		var actual_path := expected_path
 		if item_id == "lucky_pouch":
 			actual_path = RuntimePerkOverlayRenderer.SHOP_LUCKY_POUCH_ICON_PATH
@@ -146,15 +131,11 @@ func _verify_catalog_and_assets() -> void:
 			var item_data: Dictionary = catalog.build_item_by_name(item_id)
 			_expect(not item_data.is_empty(), "%s should remain registered" % item_id)
 			actual_path = str(item_data.get("icon_path", ""))
-		_expect(actual_path == expected_path, "%s should route to its registered icon" % item_id)
+		_expect(actual_path == expected_path, "%s should route to its HQ v1 icon" % item_id)
 		_expect(not observed_paths.has(actual_path), "%s should have a distinct production icon path" % item_id)
 		observed_paths[actual_path] = true
 		_verify_asset(actual_path, item_id)
 	_expect(observed_paths.size() == EXPECTED_IDS.size(), "all 34 landed HQ assets should have distinct paths")
-	var milk: Dictionary = catalog.build_item_by_name("milk_bottle")
-	var field_path: String = str(HWANGYEOK_ICON_PATHS["milk_bottle_field"])
-	_expect(str(milk.get("field_icon_path", "")) == field_path, "milk field icon should use the Hwangyeok route")
-	_verify_asset(field_path, "milk_bottle_field")
 
 
 func _verify_asset(path: String, item_id: String) -> void:

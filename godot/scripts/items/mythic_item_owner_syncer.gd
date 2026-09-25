@@ -718,8 +718,8 @@ func sync_boomerang_active_slot_visuals(runtime: Object, owner: Object, constant
 		return
 	var slots: Array = slots_value
 	var use_metal: bool = _is_reinforced_boomerang_gauntlet_effect_active(runtime)
-	var normal_icon_path: String = str(constants.get("boomerang_icon_path", "res://assets/sprites/items/boomerang_icon_hwangyeok_v1.png"))
-	var metal_icon_path: String = str(constants.get("boomerang_metal_icon_path", "res://assets/sprites/items/boomerang_metal_icon_hwangyeok_v1.png"))
+	var normal_icon_path: String = str(constants.get("boomerang_icon_path", "res://assets/sprites/items/boomerang_icon_hq_v1.png"))
+	var metal_icon_path: String = str(constants.get("boomerang_metal_icon_path", "res://assets/sprites/items/boomerang_metal_icon_hq_v1.png"))
 	var changed := false
 	for i in range(slots.size()):
 		if not (slots[i] is Dictionary):

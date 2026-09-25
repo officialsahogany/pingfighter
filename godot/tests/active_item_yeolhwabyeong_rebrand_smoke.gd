@@ -4,7 +4,7 @@ const ActiveItemCatalog := preload("res://scripts/items/active_item_catalog.gd")
 const ActiveItemThrowMolotovRenderer := preload("res://scripts/items/active_item_throw_molotov_renderer.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 
-const EXPECTED_ICON_PATH := "res://assets/sprites/items/molotov_icon_hwangyeok_v1.png"
+const EXPECTED_ICON_PATH := "res://assets/sprites/items/molotov_icon_hq_v1.png"
 const LOCALIZED_NAMES := [
 	[LanguageSettings.LANGUAGE_ENGLISH, "Blazing Flask"],
 	[LanguageSettings.LANGUAGE_CHINESE, "烈火瓶"],

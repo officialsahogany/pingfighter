@@ -62,7 +62,7 @@ const _BREAKDOWN_ITEM_ICON_PATHS := {
 	"vitamin_pill": "res://assets/sprites/items/vitamin_pill_icon_hq_v1.png",
 	"long_boost": "res://assets/sprites/items/long_boost_icon_hq_v1.png",
 	"dash_boost": "res://assets/sprites/items/dash_boost_icon_hq_v1.png",
-	"milk_bottle": "res://assets/sprites/items/milk_bottle_icon_hwangyeok_v1.png",
+	"milk_bottle": "res://assets/sprites/items/milk_bottle_icon_hq_v1.png",
 }
 var _breakdown_item_icon_cache: Dictionary = {}
 

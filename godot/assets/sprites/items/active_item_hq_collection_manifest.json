@@ -31,20 +31,6 @@
       "verification": "res://tests/feedback17_y_approved_icon_wiring_smoke.gd"
     }
   },
-  "hwangyeok_bitmap_d_20260925": {
-    "doping_potion": "res://assets/sprites/items/doping_potion_icon_hwangyeok_v1.png",
-    "boomerang": "res://assets/sprites/items/boomerang_icon_hwangyeok_v1.png",
-    "boomerang_metal": "res://assets/sprites/items/boomerang_metal_icon_hwangyeok_v1.png",
-    "milk_bottle": "res://assets/sprites/items/milk_bottle_icon_hwangyeok_v1.png",
-    "milk_bottle_field": "res://assets/sprites/items/milk_bottle_field_hwangyeok_v1.png",
-    "cheddar_cheese": "res://assets/sprites/items/cheddar_cheese_icon_hwangyeok_v1.png",
-    "camembert_cheese": "res://assets/sprites/items/camembert_cheese_icon_hwangyeok_v1.png",
-    "emmental_cheese": "res://assets/sprites/items/emmental_cheese_icon_hwangyeok_v1.png",
-    "stopwatch": "res://assets/sprites/items/stopwatch_icon_hwangyeok_v1.png",
-    "magnet_field": "res://assets/sprites/items/magnet_field_icon_hwangyeok_v1.png",
-    "dynamite": "res://assets/sprites/items/dynamite_icon_hwangyeok_v1.png",
-    "molotov": "res://assets/sprites/items/molotov_icon_hwangyeok_v1.png"
-  },
   "items": [
     "gauge_charge",
     "lingpet_spirit_water",

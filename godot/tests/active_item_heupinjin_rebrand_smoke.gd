@@ -11,7 +11,7 @@ const GameplayItemModuleCatalog := preload("res://scripts/resources/gameplay_ite
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const MythicItemPandoraLegacyRuntime := preload("res://scripts/items/mythic_item_pandora_legacy_runtime.gd")
 
-const ICON_PATH := "res://assets/sprites/items/magnet_field_icon_hwangyeok_v1.png"
+const ICON_PATH := "res://assets/sprites/items/magnet_field_icon_hq_v1.png"
 const EXPECTED_LOCALIZED_NAMES := {
 	"ko": "흡인진",
 	"en": "Attraction Formation",
