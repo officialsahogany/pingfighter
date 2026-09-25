@@ -81,34 +81,48 @@ float burned_at(float arc, float perimeter) {
 	return smoothstep(front + 0.025, front - 0.025, s);
 }
 
-// One edge of flame: u runs along the edge, d is the distance into the flame
-// side. Returns the flame "heat" (1 at the root, 0 at the tongue tip).
-float tongue(float u, float d, float len, float seed, float rise, float cw) {
-	if (len < 0.5 || d < -cw * 0.017) {
+// Flame temperature for one burning edge: 1 at the white-hot root, 0 at the
+// tips. u runs along the edge, d is the distance into the flame side. Domain-
+// warped turbulence rising through the flame carves pointed, licking tongues;
+// a slow surge along the edge keeps the band from reading as an even rim.
+float flame_temp(float u, float d, float len, float seed, float t, float rise, float cw) {
+	if (len < 0.5 || d < -cw * 0.02) {
 		return 0.0;
 	}
-	float n1 = snoise(vec2(u / (cw * 0.125) + seed, rise - d / (cw * 0.32)));
+	float h = max(d, 0.0) / len;
+	if (h > 1.3) {
+		return 0.0;
+	}
+	vec2 q = vec2(u / (cw * 0.07) + seed, h * 2.4 - t * rise);
+	vec2 warp = vec2(
+		snoise(q * 0.8 + vec2(t * 0.6, 1.7)),
+		snoise(q * 0.8 + vec2(5.2, -t * 0.8))
+	);
+	q += warp * 0.5;
+	float turb = 0.5 + 0.5 * snoise(q);
 	// Reduced LOD (fps-cap / high-refresh) drops only the fine flicker octave.
-	float n2 = detail > 0.75 ? snoise(vec2(u / (cw * 0.052) - seed * 1.7, rise * 1.6 - d / (cw * 0.19))) : 0.0;
-	float peak = pow(clamp(0.55 + 0.45 * n1, 0.0, 1.0), 1.4);
-	float h = len * (0.25 + 0.75 * peak) * (0.92 + 0.08 * n2);
-	return clamp(1.0 - max(d, 0.0) / max(h, 1.0), 0.0, 1.0) * smoothstep(-cw * 0.017, 0.0, d);
+	if (detail > 0.75) {
+		turb = turb * 0.7 + (0.5 + 0.5 * snoise(q * 2.2 + vec2(9.1, 3.3))) * 0.3;
+	}
+	float surge = 0.72 + 0.28 * snoise(vec2(u / (cw * 0.28) + seed * 3.0, t * 0.7));
+	float temp = (1.0 - h) * 1.3 * surge - (1.0 - turb) * (0.30 + 1.05 * h);
+	return clamp(temp, 0.0, 1.0) * smoothstep(-cw * 0.02, 0.0, d);
 }
 
-vec3 fire_layers(float f) {
-	vec3 c = vec3(0.80, 0.25, 0.08);
-	c = mix(c, vec3(0.92, 0.42, 0.12), smoothstep(0.16, 0.34, f));
-	c = mix(c, vec3(0.98, 0.67, 0.25), smoothstep(0.42, 0.62, f));
-	c = mix(c, vec3(1.00, 0.93, 0.74), smoothstep(0.70, 0.90, f));
+// Fire colour by temperature: translucent deep red at the fringe, vermilion
+// body, orange and yellow toward the root, white-hot where it feeds.
+vec3 flame_color(float temp) {
+	vec3 c = vec3(0.42, 0.06, 0.03);
+	c = mix(c, vec3(0.84, 0.20, 0.05), smoothstep(0.02, 0.24, temp));
+	c = mix(c, vec3(1.00, 0.50, 0.12), smoothstep(0.26, 0.52, temp));
+	c = mix(c, vec3(1.00, 0.79, 0.36), smoothstep(0.56, 0.80, temp));
+	c = mix(c, vec3(1.00, 0.97, 0.86), smoothstep(0.86, 1.00, temp));
 	return c;
 }
 
-vec3 warm_grade(vec3 c) {
+vec3 fire_grade(vec3 c) {
 	float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-	vec3 g = mix(vec3(l), c, 0.80);
-	g.g = mix(g.g, g.r, 0.14);
-	g.b *= 0.92;
-	return g;
+	return mix(vec3(l), c, 0.88);
 }
 
 void fragment() {
@@ -162,6 +176,10 @@ void fragment() {
 	vec3 card = base;
 	card = mix(card, card * vec3(1.04, 0.93, 0.79) + vec3(0.06, 0.03, 0.0), heat * 0.7);
 	card = mix(card, molten, ink * heat * (0.55 + 0.4 * radiance));
+	// The paper the fire climbs toasts toward warm brown, so the flames stay the
+	// brightest thing on it and read as light rather than paint.
+	float toast = blaze * smoothstep(0.30, 1.0, cu.y) * 0.5 * intensity;
+	card = mix(card, card * vec3(0.74, 0.52, 0.34), toast);
 	float aspect = ch / max(cw, 1.0);
 	vec2 acu = vec2(cu.x, cu.y * aspect);
 	float core_dist = length(acu - vec2(0.5, 0.33 * aspect));
@@ -211,35 +229,34 @@ void fragment() {
 	card = mix(card, card * vec3(1.03, 0.99, 0.92) + vec3(0.03, 0.02, 0.0), afterglow * 0.6);
 	vec3 replaced = mix(base, card, in_card);
 
-	// 3) Flame tongues: out and up from the top and sides, and up the card face
-	// from its foot, each edge lit only where the fuse has passed.
-	float side_len = cw * (0.045 * fuse + 0.10 * blaze + 0.05 * charge);
-	float top_len = cw * (0.04 * fuse + 0.13 * blaze + 0.07 * charge);
-	float foot_len = ch * (0.05 * fuse + 0.38 * blaze + 0.10 * charge);
+	// 3) Flames: out and up from the top and sides, and up the card face from its
+	// foot, each edge lit only where the fuse has passed.
+	float side_len = cw * (0.05 * fuse + 0.11 * blaze + 0.05 * charge);
+	float top_len = cw * (0.045 * fuse + 0.15 * blaze + 0.07 * charge);
+	float foot_len = ch * (0.05 * fuse + 0.40 * blaze + 0.10 * charge);
 	float within_x = smoothstep(left - 10.0, left + 4.0, p.x) * (1.0 - smoothstep(right - 4.0, right + 10.0, p.x));
 	float within_y = smoothstep(top - 10.0, top + 4.0, p.y) * (1.0 - smoothstep(bottom - 4.0, bottom + 10.0, p.y));
 	float arc_bottom = abs(p.x - cc.x);
 	float arc_side = half_w + (bottom - clamp(p.y, top, bottom));
 	float arc_top = half_w + ch + (half_w - min(abs(p.x - cc.x), half_w));
-	float f_foot = tongue(p.x, bottom - p.y, foot_len, 3.1, t * 1.3, cw) * burned_at(arc_bottom, perimeter) * within_x;
-	float f_top = tongue(p.x, top - p.y, top_len, 7.7, t * 1.5, cw) * burned_at(arc_top, perimeter) * within_x;
-	float f_left = tongue(p.y + t * cw * 0.13, left - p.x, side_len, 1.9, t * 0.9, cw) * burned_at(arc_side, perimeter) * within_y;
-	float f_right = tongue(p.y + t * cw * 0.13, p.x - right, side_len, 5.3, t * 0.9, cw) * burned_at(arc_side, perimeter) * within_y;
+	float foot_burn = burned_at(arc_bottom, perimeter) * within_x;
+	float f_foot = flame_temp(p.x, bottom - p.y, foot_len, 3.1, t, 3.2, cw) * foot_burn;
+	float f_top = flame_temp(p.x, top - p.y, top_len, 7.7, t, 3.6, cw) * burned_at(arc_top, perimeter) * within_x;
+	float side_burn = burned_at(arc_side, perimeter) * within_y;
+	float f_left = flame_temp(p.y + t * cw * 0.30, left - p.x, side_len, 1.9, t, 2.2, cw) * side_burn;
+	float f_right = flame_temp(p.y + t * cw * 0.30, p.x - right, side_len, 5.3, t, 2.2, cw) * side_burn;
 	float fire = max(max(f_foot, f_top), max(f_left, f_right)) * intensity;
 	fire *= 1.0 - smoothstep(0.1, 0.6, flash);
-	vec3 fire_col = warm_grade(fire_layers(fire));
-	float fire_a = smoothstep(0.0, 0.10, fire) * mix(0.72, 0.96, smoothstep(0.10, 0.45, fire));
-	// Soft smoke shadow just outside the flame body on the bright card (contrast).
-	float smoke_band = tongue(p.x, bottom - p.y, foot_len * 1.18, 3.1, t * 1.3, cw) * burned_at(arc_bottom, perimeter) * within_x;
-	float smoke = max(smoothstep(0.0, 0.25, smoke_band) - fire_a, 0.0) * in_card * 0.18 * intensity;
-	replaced = mix(replaced, vec3(0.32, 0.16, 0.08), smoke);
+	vec3 fire_col = fire_grade(flame_color(fire));
+	// The cool fringe fades out instead of outlining the tongue on bright paper.
+	float fire_a = smoothstep(0.03, 0.26, fire) * (0.52 + 0.45 * smoothstep(0.2, 0.7, fire));
 
 	// 4) Light on the dark board only: halo, climax rays, the flash bloom, the wave.
 	float halo_r = cw * (0.05 + 0.07 * blaze + 0.08 * charge + 0.10 * afterglow);
 	float halo = exp(-max(sd, 0.0) / max(halo_r, 1.0)) * outside;
 	float halo_i = (0.14 * fuse + 0.26 * blaze + 0.36 * charge + 0.30 * afterglow) * intensity;
 	vec3 glow = vec3(1.0, 0.64, 0.26) * halo * halo_i;
-	glow += vec3(1.0, 0.70, 0.30) * fire * outside * 0.35;
+	glow += fire_col * fire * outside * 0.45;
 	vec2 rel = p - cc;
 	float ang = atan(rel.y, rel.x);
 	float rays = pow(max(0.0, sin(ang * 7.0 + 1.2 * snoise(vec2(ang * 2.0, t * 0.4)) + t * 0.5)), 4.0);
@@ -275,6 +292,8 @@ void fragment() {
 	rgb = fire_col * fire_a + rgb * (1.0 - fire_a);
 	a = fire_a + a * (1.0 - fire_a);
 	a = a + dim * (1.0 - a);
+	// The feeding root glows a little brighter than paint could.
+	rgb += fire_col * smoothstep(0.5, 1.0, fire) * 0.12;
 	rgb += glow + spark_col;
 	COLOR = vec4(rgb, a);
 }
