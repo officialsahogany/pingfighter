@@ -29,7 +29,7 @@ func _init() -> void:
 
 func _verify_pokryeol_hwatong_asset_contract() -> void:
 	_expect(
-		ActiveItemCatalog.DYNAMITE_ICON_PATH == "res://assets/sprites/items/dynamite_icon_hq_v1.png",
+		ActiveItemCatalog.DYNAMITE_ICON_PATH == "res://assets/sprites/items/dynamite_icon_hwangyeok_v1.png",
 		"Pokryeol Hwatong HUD icon should use the dedicated generated asset"
 	)
 	_expect(

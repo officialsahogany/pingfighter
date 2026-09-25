@@ -4,7 +4,7 @@ const ActiveItemCatalog := preload("res://scripts/items/active_item_catalog.gd")
 const ActiveItemTimerGaugeRenderer := preload("res://scripts/items/active_item_timer_gauge_renderer.gd")
 
 const GEOSINDAN_ICON_PATH := "res://assets/sprites/items/long_boost_icon_hq_v1.png"
-const YEOLHWABYEONG_ICON_PATH := "res://assets/sprites/items/molotov_icon_hq_v1.png"
+const YEOLHWABYEONG_ICON_PATH := "res://assets/sprites/items/molotov_icon_hwangyeok_v1.png"
 
 var _failures: Array[String] = []
 
