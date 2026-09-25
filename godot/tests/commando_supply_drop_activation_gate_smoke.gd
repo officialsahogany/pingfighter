@@ -256,27 +256,66 @@ func _verify_hold_buffer_survives_post_serve_gate() -> void:
 	)
 	_expect_not_activated(blocked_result, "post-serve lock should not activate before it expires")
 	_expect(
-		is_equal_approx(float(supply_state.get_snapshot().get("pending_hold_time", 0.0)), 0.7),
-		"held supply input during post-serve lock should be buffered"
+		is_equal_approx(float(supply_state.get_snapshot().get("hold_time", 0.0)), 0.7),
+		"held supply input during post-serve lock should advance the live hold"
 	)
 	_expect(
-		not bool(supply_state.build_hold_gauge_status().get("visible", false)),
-		"blocked supply hold buffer should not show the visible hold gauge"
+		bool(supply_state.build_hold_gauge_status().get("visible", false)),
+		"a hold inside the post-serve lock should show the gauge so the key visibly registers (user 2026-09-25)"
 	)
 
-	deps["current_msec"] = 13_000
-	var activated_result: Dictionary = supply_state.update_input(
-		_supply_input(),
-		0.3,
-		500.0,
-		skill_config,
-		skill_state,
-		deps
+	deps["current_msec"] = 12_950
+	var completed_result: Dictionary = supply_state.update_input(_supply_input(), 0.3, 500.0, skill_config, skill_state, deps)
+	_expect_not_activated(completed_result, "a hold completed inside the post-serve lock should not fire early")
+	_expect(bool(supply_state.get_snapshot().get("hold_queued", false)), "a hold completed inside the post-serve lock should queue the call")
+	var queued_status: Dictionary = supply_state.build_hold_gauge_status()
+	_expect(
+		bool(queued_status.get("visible", false)) and is_equal_approx(float(queued_status.get("progress", 0.0)), 1.0),
+		"a queued call should hold a full, visible gauge"
 	)
+
+	deps["current_msec"] = 12_980
+	var released_result: Dictionary = supply_state.update_input(_released_input(), 0.03, 500.0, skill_config, skill_state, deps)
+	_expect_not_activated(released_result, "releasing the key inside the lock should not fire the queued call early")
+	_expect(bool(supply_state.get_snapshot().get("hold_queued", false)), "releasing the key should not undo a queued call")
+
+	deps["current_msec"] = 13_000
+	var activated_result: Dictionary = supply_state.update_input(_released_input(), 0.02, 500.0, skill_config, skill_state, deps)
 	_expect(
 		bool(activated_result.get("activated", false)),
-		"held supply input should activate without a second key attempt once the post-serve lock expires"
+		"a queued call should fire without a second key attempt once the post-serve lock expires"
 	)
+
+	# Negative legs: an unfinished hold is still dropped on release, and a score drops a queued call.
+	var early_release_state: Object = CommandoSupplyDropState.new()
+	var early_deps := {"round_state": fresh_serve, "current_msec": 12_000}
+	early_release_state.update_input(_supply_input(), 0.6, 500.0, skill_config, CommandoSkillState.new(), early_deps)
+	early_release_state.update_input(_released_input(), 0.02, 500.0, skill_config, CommandoSkillState.new(), early_deps)
+	early_deps["current_msec"] = 13_100
+	_expect_not_activated(
+		early_release_state.update_input(_released_input(), 0.02, 500.0, skill_config, CommandoSkillState.new(), early_deps),
+		"a hold released before one second should not fire when the lock expires"
+	)
+	var scored_state: Object = CommandoSupplyDropState.new()
+	var scored_deps := {"round_state": fresh_serve, "current_msec": 12_000}
+	scored_state.update_input(_supply_input(), 1.0, 500.0, skill_config, CommandoSkillState.new(), scored_deps)
+	_expect(bool(scored_state.get_snapshot().get("hold_queued", false)), "setup: the scored-rally leg should queue a call")
+	scored_state.reset_round({})
+	scored_deps["current_msec"] = 13_100
+	_expect_not_activated(
+		scored_state.update_input(_released_input(), 0.02, 500.0, skill_config, CommandoSkillState.new(), scored_deps),
+		"a score inside the lock should drop the queued call"
+	)
+
+	# Gauge / cooldown gates keep the old silent buffer (the skill orb explains them), never a queued call.
+	var poor_state: Object = CommandoSupplyDropState.new()
+	var settled_serve := FakeRoundState.new()
+	settled_serve.waiting_for_serve = false
+	settled_serve.round_start_time_msec = 1000
+	var poor_deps := {"round_state": settled_serve, "current_msec": 20_000}
+	poor_state.update_input(_supply_input(), 1.2, 300.0, skill_config, CommandoSkillState.new(), poor_deps)
+	_expect(not bool(poor_state.get_snapshot().get("hold_queued", true)), "a gauge-short hold should not queue a call")
+	_expect(not bool(poor_state.build_hold_gauge_status().get("visible", true)), "a gauge-short hold should keep the silent buffer")
 
 
 func _verify_emergency_supply_suppresses_supply_hold() -> void:
@@ -371,6 +410,13 @@ func _run_supply(
 func _supply_input() -> Dictionary:
 	return {
 		"supply_drop_hold_pressed": true,
+		"action_pressed": false,
+	}
+
+
+func _released_input() -> Dictionary:
+	return {
+		"supply_drop_hold_pressed": false,
 		"action_pressed": false,
 	}
 

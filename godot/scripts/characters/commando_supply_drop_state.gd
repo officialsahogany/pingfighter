@@ -189,6 +189,23 @@ func update_input(input_snapshot: Dictionary, delta: float, special_gauge: float
 	if active:
 		return update(delta, deps)
 	var current_msec: int = _activation_policy.get_current_msec(deps)
+	if _hold_feedback_state.is_queued():
+		# The call was already made during the serve / post-serve window; releasing the key does not undo it.
+		if (
+			not _activation_policy.can_accept_supply_hold(deps, current_msec)
+			or not _activation_policy.can_activate(special_gauge, skill_config, skill_state, current_msec)
+		):
+			cancel_transient(deps)
+			return update(delta, deps)
+		if not _activation_policy.is_supply_drop_activation_ready(
+			special_gauge,
+			skill_config,
+			skill_state,
+			deps,
+			current_msec
+		):
+			return update(delta, deps)
+		return _activate(skill_config, deps)
 	var holding: bool = _activation_policy.is_supply_drop_hold_pressed(input_snapshot)
 	if not holding:
 		cancel_transient(deps)
@@ -196,23 +213,31 @@ func update_input(input_snapshot: Dictionary, delta: float, special_gauge: float
 	if not _activation_policy.can_accept_supply_hold(deps, current_msec):
 		cancel_transient(deps)
 		return update(delta, deps)
-	if not _activation_policy.is_supply_drop_activation_ready(
+	if not _activation_policy.can_activate(special_gauge, skill_config, skill_state, current_msec):
+		# Gauge or cooldown not ready (the skill orb shows why): buffer the hold without the gauge.
+		_hold_feedback_state.accumulate_pending_hold(delta)
+		return update(delta, deps)
+	# Only the serve / post-serve window may still block the call. The hold is shown either way, so the key
+	# visibly registers; a hold that completes inside the window is queued instead of being dropped.
+	var round_window_open: bool = _activation_policy.is_supply_drop_activation_ready(
 		special_gauge,
 		skill_config,
 		skill_state,
 		deps,
 		current_msec
-	):
-		_hold_feedback_state.accumulate_pending_hold(delta)
-		return update(delta, deps)
+	)
 	_hold_feedback_state.cache_gauge_anchor(deps)
 	if not _hold_feedback_state.advance_hold(delta):
 		if _hold_feedback_state.sync_hold_feedback(active):
 			_audio_state.play_hold_radio(deps)
 		return update(delta, deps)
-	if not _activation_policy.can_activate(special_gauge, skill_config, skill_state, current_msec):
-		cancel_transient(deps)
+	if not round_window_open:
+		_hold_feedback_state.queue_activation()
 		return update(delta, deps)
+	return _activate(skill_config, deps)
+
+
+func _activate(skill_config: Object, deps: Dictionary) -> Dictionary:
 	var should_play_radio_cue: bool = _hold_feedback_state.begin_activation()
 	active = true
 	var aircraft_begin: Dictionary = _aircraft_state.begin(deps)
@@ -343,7 +368,7 @@ func build_payload_sprite_status() -> Dictionary:
 
 
 func has_visible_effects() -> bool:
-	return (active and _aircraft_state.spawned) or _aircraft_state.crashing or _crash_impact_state.has_active_blast() or _hold_feedback_state.is_radio_motion() or _hold_feedback_state.is_gauge_visible(active) or _effect_state.has_effects() or not _collectible_state.drops.is_empty() or _fx_host_lifecycle.is_visible()
+	return (active and _aircraft_state.spawned) or _aircraft_state.crashing or _crash_impact_state.has_active_blast() or _hold_feedback_state.is_radio_motion() or _hold_feedback_state.is_display_visible(active) or _effect_state.has_effects() or not _collectible_state.drops.is_empty() or _fx_host_lifecycle.is_visible()
 
 
 func prewarm_assets() -> void:

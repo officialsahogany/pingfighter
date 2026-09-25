@@ -11,6 +11,7 @@ func _init() -> void:
 	_verify_threshold_progress_and_anchor()
 	_verify_audio_gate_and_radio_tail()
 	_verify_pending_hold_buffer()
+	_verify_queued_call_and_completion_flash()
 	_verify_snapshot_restore_and_cleanup()
 
 	if _failures.is_empty():
@@ -132,6 +133,39 @@ func _verify_pending_hold_buffer() -> void:
 	var ready_snapshot: Dictionary = state.get_snapshot(false)
 	_expect(is_zero_approx(float(ready_snapshot.get("pending_hold_time", -1.0))), "consuming buffered hold should clear the pending duration")
 	_expect(is_equal_approx(float(ready_snapshot.get("hold_time", 0.0)), 1.0), "consumed buffer should join the live hold duration")
+
+
+func _verify_queued_call_and_completion_flash() -> void:
+	var state: Object = _new_state()
+	if state == null:
+		return
+	_expect(state.advance_hold(1.0), "setup: a one-second hold should complete")
+	_expect(state.sync_hold_feedback(false), "setup: the visible hold should arm the radio gate")
+	state.queue_activation()
+	_expect(state.is_queued(), "a hold completed inside the serve window should stay queued")
+	_expect(not state.is_radio_audio_active(), "queueing should re-arm the radio gate so the real call gets its own cue")
+	var queued_status: Dictionary = state.build_gauge_status(false)
+	_expect(bool(queued_status.get("visible", false)), "a queued call should keep the gauge visible")
+	_expect(is_equal_approx(float(queued_status.get("progress", 0.0)), 1.0), "a queued call should show a full gauge")
+	_expect(bool(queued_status.get("queued", false)), "gauge status should expose the queued state")
+	state.advance(0.15, false)
+	var pulse_a := float(state.build_gauge_status(false).get("queued_pulse", -1.0))
+	state.advance(0.15, false)
+	var pulse_b := float(state.build_gauge_status(false).get("queued_pulse", -1.0))
+	_expect(pulse_a >= 0.0 and pulse_a <= 1.0 and not is_equal_approx(pulse_a, pulse_b), "a queued gauge should breathe over time")
+	_expect(state.begin_activation(), "the queued call should request a fresh radio cue when it fires")
+	_expect(not state.is_queued(), "activation should consume the queued call")
+	var flash_status: Dictionary = state.build_gauge_status(true)
+	_expect(bool(flash_status.get("visible", false)), "the full gauge should stay up for the completion flash while active")
+	_expect(float(flash_status.get("complete_flash", 0.0)) > 0.9, "the completion flash should start at full strength")
+	state.advance(0.40, true)
+	_expect(not bool(state.build_gauge_status(true).get("visible", true)), "the completion flash should end after its short fade")
+	state.queue_activation()
+	state.cancel_transient()
+	_expect(not state.is_queued(), "transient cancel (score, emergency supply) should drop a queued call")
+	state.queue_activation()
+	state.restore({"hold_time": 1.0})
+	_expect(not state.is_queued(), "restoring a save should never fire a call made before the save")
 
 
 func _verify_snapshot_restore_and_cleanup() -> void:

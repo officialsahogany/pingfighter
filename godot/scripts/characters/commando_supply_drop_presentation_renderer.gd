@@ -99,15 +99,22 @@ static func _draw_hold_gauge(canvas: CanvasItem, status: Dictionary, shake_offse
 	var progress: float = clamp(float(status.get("progress", 0.0)), 0.0, 1.0)
 	var gauge_rect: Rect2 = status.get("rect", Rect2())
 	gauge_rect.position += shake_offset
-	canvas.draw_rect(gauge_rect.grow(2.0), Color(0.0, 0.0, 0.0, 0.70))
-	canvas.draw_rect(gauge_rect, Color(0.04, 0.06, 0.06, 0.92))
-	canvas.draw_rect(gauge_rect.grow(1.0), Color(1.0, 1.0, 1.0, 0.92), false, 2.0)
+	# A call queued inside the serve window keeps the full bar breathing until it fires; after activation the
+	# bar pops bright and fades out instead of vanishing on the activation frame.
+	var queued: bool = bool(status.get("queued", false))
+	var queued_pulse: float = clamp(float(status.get("queued_pulse", 0.0)), 0.0, 1.0) if queued else 0.0
+	var complete_flash: float = clamp(float(status.get("complete_flash", 0.0)), 0.0, 1.0)
+	var fade: float = complete_flash if complete_flash > 0.0 else 1.0
+	var fill_alpha: float = (0.55 + 0.40 * queued_pulse if queued else 0.95) * fade
+	canvas.draw_rect(gauge_rect.grow(2.0), Color(0.0, 0.0, 0.0, 0.70 * fade))
+	canvas.draw_rect(gauge_rect, Color(0.04, 0.06, 0.06, 0.92 * fade))
+	canvas.draw_rect(gauge_rect.grow(1.0), Color(1.0, 1.0, 1.0, 0.92 * fade), false, 2.0)
 
 	var fill_width: int = int(floor(gauge_rect.size.x * progress))
 	if fill_width > 0:
 		for index in range(fill_width):
 			var ratio: float = float(index) / max(1.0, gauge_rect.size.x)
-			var fill_color := Color(1.0 - ratio * 0.20, 200.0 / 255.0 + (55.0 / 255.0) * ratio, 0.0, 0.95)
+			var fill_color := Color(1.0 - ratio * 0.20, 200.0 / 255.0 + (55.0 / 255.0) * ratio, 0.0, fill_alpha)
 			var x: float = gauge_rect.position.x + float(index)
 			canvas.draw_line(
 				Vector2(x, gauge_rect.position.y),
@@ -115,6 +122,8 @@ static func _draw_hold_gauge(canvas: CanvasItem, status: Dictionary, shake_offse
 				fill_color,
 				1.0
 			)
+	if complete_flash > 0.0:
+		canvas.draw_rect(gauge_rect, Color(1.0, 0.97, 0.82, 0.65 * complete_flash * complete_flash))
 
 	var font: Font = ThemeDB.fallback_font
 	if font == null:
@@ -126,8 +135,8 @@ static func _draw_hold_gauge(canvas: CanvasItem, status: Dictionary, shake_offse
 		gauge_rect.get_center().x - text_size.x * 0.5,
 		gauge_rect.position.y + (gauge_rect.size.y - text_size.y) * 0.5 + font.get_ascent(font_size)
 	)
-	canvas.draw_string_outline(font, text_pos, percent_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, 1, Color.BLACK)
-	canvas.draw_string(font, text_pos, percent_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, Color.WHITE)
+	canvas.draw_string_outline(font, text_pos, percent_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, 1, Color(0.0, 0.0, 0.0, fade))
+	canvas.draw_string(font, text_pos, percent_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, Color(1.0, 1.0, 1.0, fade))
 
 
 static func _draw_supply_texture_layers(
