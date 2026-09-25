@@ -4,10 +4,10 @@ const Stage7AkamuBossSkillHudRenderer := preload("res://scripts/stages/stage7/st
 const Stage7AkamuState := preload("res://scripts/stages/stage7/stage7_akamu_state.gd")
 
 const SKILLCARD_PATHS := {
-	"stage7_clone": "res://assets/sprites/hud/stage7_akamu_shadow_clone_skillcard_imagegen_v1.png",
-	"stage7_shuriken": "res://assets/sprites/hud/stage7_akamu_shuriken_skillcard_imagegen_v1.png",
-	"stage7_cloud": "res://assets/sprites/hud/stage7_akamu_cloud_screen_skillcard_imagegen_v1.png",
-	"stage7_superspeed": "res://assets/sprites/hud/stage7_akamu_superspeed_skillcard_imagegen_v1.png",
+	"stage7_clone": "res://assets/sprites/hud/stage7_mukseon_shadow_clone_skillcard_hwangyeok_v1.png",
+	"stage7_shuriken": "res://assets/sprites/hud/stage7_mukseon_throwing_star_skillcard_hwangyeok_v1.png",
+	"stage7_cloud": "res://assets/sprites/hud/stage7_mukseon_cloud_veil_skillcard_hwangyeok_v1.png",
+	"stage7_superspeed": "res://assets/sprites/hud/stage7_mukseon_wind_guard_skillcard_hwangyeok_v1.png",
 }
 const ASSET_STATUS_KEYS := [
 	"clone_card_texture",

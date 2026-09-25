@@ -1,0 +1,14 @@
+Batch A candidate QA, 2026-09-25
+Base: 1f91e8c427959e6f3560f78f9069dedaf4103fe4 (descends from 3eafb0fb7). Candidate work began at a0deb24f9 and fast-forwarded to this newer HEAD before commit; the intervening commit changed only viper_skill_audio.gd.
+
+Assets: 8 opaque RGB24 PNGs, each 2048x640 (3.2:1). Manifest SHA-256 and byte counts match all PNGs. Eight unique Godot UIDs; BPTC high-quality and ETC2/ASTC imported formats, no mipmaps. The 120x36 strip and 760x750 Vulkan crops are in this folder.
+
+GREEN: stage7_akamu_skillcard_art_smoke, stage6_visual_shell_prewarm_smoke, and the headless stage7_akamu_skillcard_art_visual_smoke: PASS=3 FAIL=0 TOTAL=3; wrapper terminal line "All Godot smoke tests passed." A deliberately missing stage7 clone PNG path makes the art smoke fail for existence and Texture2D importability.
+GREEN: focused 3-script GDScript warning scan; headless load wrapper with graceful shutdown; git diff --check.
+GREEN: windowed Forward Mobile Vulkan on RTX 5070, 1334x750 production stage 6/7 pillar background and boss-skill HUD renderer fixture, four cards each, 760x750 left canvas crops. Render fixture terminal line: "bitmap_a_rail_qa: ok Vulkan stages=6,7 view=1334x750 left_crop=760x750".
+
+BASELINE RED: boss_skill_card_cooldown_contract_smoke reports 14 stage 4/5/tower activation-owner fixture errors. The same errors were reproduced with all three changed GDScript files temporarily restored to HEAD, then the Batch A paths were restored.
+BASELINE RED: windowed stage7_akamu_skillcard_art_visual_smoke reports the same shuriken cooldown-wipe right-half failure at 1280x720 and 1920x1080 with Batch A art and with its original shuriken art temporarily restored. The path is restored to Batch A art.
+UNVERIFIED: full battle scene boot/capture in this isolated worktree; its log references 567 unique missing pre-existing imported caches (about 1.32 GB in the main checkout) and dependent script-load errors. The production renderer fixture above is the available Vulkan visual proof.
+
+No main-tree edits, integration, or push. Legacy bitmaps retained. Candidate awaits control-tower review and landing.

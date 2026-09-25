@@ -1,0 +1,146 @@
+﻿[
+    {
+        "skill_id":  "stage6_tetro_drop",
+        "file":  "stage6_dolmuji_rockfall_skillcard_hwangyeok_v1.png",
+        "source_generated_file":  "exec-404c8bc2-c143-48e5-967b-e8401e15e938.png",
+        "source_crop":  [
+                            0,
+                            45,
+                            2103,
+                            657
+                        ],
+        "width":  2048,
+        "height":  640,
+        "aspect_ratio":  3.2,
+        "pixel_format":  "RGB24",
+        "opaque":  true,
+        "bytes":  3534377,
+        "sha256":  "ed11b8f6587efea5cf460d6c17806299ea8d7eddc0cd371dccf29e481007b349"
+    },
+    {
+        "skill_id":  "stage6_guard",
+        "file":  "stage6_dolmuji_stone_shield_skillcard_hwangyeok_v1.png",
+        "source_generated_file":  "exec-4083577a-b59b-4dd1-b866-d9362e47c9b9.png",
+        "source_crop":  [
+                            0,
+                            166,
+                            1774,
+                            554
+                        ],
+        "width":  2048,
+        "height":  640,
+        "aspect_ratio":  3.2,
+        "pixel_format":  "RGB24",
+        "opaque":  true,
+        "bytes":  3580562,
+        "sha256":  "0e3e083045b8cc01861759476ddda821bd1c77d1eb6c9207f16f7d61332af5a3"
+    },
+    {
+        "skill_id":  "stage6_wall",
+        "file":  "stage6_dolmuji_stone_wall_skillcard_hwangyeok_v1.png",
+        "source_generated_file":  "exec-573e21a1-aab0-4c94-8d9a-6e2f26eef99d.png",
+        "source_crop":  [
+                            0,
+                            45,
+                            2103,
+                            657
+                        ],
+        "width":  2048,
+        "height":  640,
+        "aspect_ratio":  3.2,
+        "pixel_format":  "RGB24",
+        "opaque":  true,
+        "bytes":  3635609,
+        "sha256":  "90036d3675015382af87402a624dba7aa33a17c1dcf0d86d86c010fc5b238ec8"
+    },
+    {
+        "skill_id":  "stage6_super",
+        "file":  "stage6_dolmuji_great_general_skillcard_hwangyeok_v1.png",
+        "source_generated_file":  "exec-c88e0490-d184-4182-a709-831b278452a2.png",
+        "source_crop":  [
+                            0,
+                            0,
+                            2243,
+                            701
+                        ],
+        "width":  2048,
+        "height":  640,
+        "aspect_ratio":  3.2,
+        "pixel_format":  "RGB24",
+        "opaque":  true,
+        "bytes":  3397078,
+        "sha256":  "c87c68116d7a86c5f84e2cf368d3bdccc726d4d4ae92056c3610bd0dddec50f7"
+    },
+    {
+        "skill_id":  "stage7_clone",
+        "file":  "stage7_mukseon_shadow_clone_skillcard_hwangyeok_v1.png",
+        "source_generated_file":  "exec-57e752a5-8147-4904-b96e-b5787a96171f.png",
+        "source_crop":  [
+                            0,
+                            45,
+                            2103,
+                            657
+                        ],
+        "width":  2048,
+        "height":  640,
+        "aspect_ratio":  3.2,
+        "pixel_format":  "RGB24",
+        "opaque":  true,
+        "bytes":  3272975,
+        "sha256":  "a039fa3a2af5d2b5b273b1ce6d4642696d08c552cc497152e88703b8fa1c003d"
+    },
+    {
+        "skill_id":  "stage7_shuriken",
+        "file":  "stage7_mukseon_throwing_star_skillcard_hwangyeok_v1.png",
+        "source_generated_file":  "exec-28536305-8d46-4e53-a2e4-97a411393cb9.png",
+        "source_crop":  [
+                            0,
+                            0,
+                            2243,
+                            701
+                        ],
+        "width":  2048,
+        "height":  640,
+        "aspect_ratio":  3.2,
+        "pixel_format":  "RGB24",
+        "opaque":  true,
+        "bytes":  3570494,
+        "sha256":  "c4313992d432087f6de93ce7c95c9c089427745067b066802937bdc4f6c20715"
+    },
+    {
+        "skill_id":  "stage7_cloud",
+        "file":  "stage7_mukseon_cloud_veil_skillcard_hwangyeok_v1.png",
+        "source_generated_file":  "exec-0d336d49-6072-4a81-a692-de7cd733394d.png",
+        "source_crop":  [
+                            0,
+                            0,
+                            2243,
+                            701
+                        ],
+        "width":  2048,
+        "height":  640,
+        "aspect_ratio":  3.2,
+        "pixel_format":  "RGB24",
+        "opaque":  true,
+        "bytes":  3048586,
+        "sha256":  "1cdfeaf1026d0dbf57b41ce6c5cfc9fccf419fbf0bff1a7b2128b117c2b448c8"
+    },
+    {
+        "skill_id":  "stage7_superspeed",
+        "file":  "stage7_mukseon_wind_guard_skillcard_hwangyeok_v1.png",
+        "source_generated_file":  "exec-776949f8-d7a5-459f-8f1b-72e73ca8c77a.png",
+        "source_crop":  [
+                            0,
+                            50,
+                            2089,
+                            653
+                        ],
+        "width":  2048,
+        "height":  640,
+        "aspect_ratio":  3.2,
+        "pixel_format":  "RGB24",
+        "opaque":  true,
+        "bytes":  3695863,
+        "sha256":  "6b81988e17e145136dbb06a95ba6f623fda7b800cdb6d194699c8dd870de3bb2"
+    }
+]
