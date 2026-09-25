@@ -1,0 +1,12 @@
+Batch B validation, isolated worktree, base a0deb24f93a70ef541009731b975f06ba3a63d2e
+
+Asset QA: 3 RGB bitmaps at 1520x1500, 1440x1440, 1152x1152. Stage 7 changed pixels 83,897 (3.6797%), all inside neon-neighborhood mask; detected neon pixels 3,620 -> 0. Stage 8 original and new inner black window: x=302..1137, y=300..1139.
+Imports: 3/3 BPTC+ASTC, compress/mode=2, high_quality=true, mipmaps/generate=false, unique Godot UIDs.
+Focused warning scan: 3 changed .gd files, 0 warnings; wrapper PASS.
+Focused smoke after restoring final path: stage7_akamu_pillar_field_art_smoke: ok; stage8_minotaur_slice1_visual_smoke: ok; Smoke summary PASS=2 FAIL=0 TOTAL=2; All Godot smoke tests passed.
+Negative path counterproof: temporarily pointed Stage 7 owner to old field. The Stage 7 smoke failed on source-path and prewarm assertions, wrapper exit=1. Restored new path and reran focused smoke GREEN.
+Headless load: [ApplicationQuitCoordinator] graceful headless shutdown complete; Godot headless load check passed; wrapper exit=0.
+Stage 7 production boot Vulkan: 1334x750, Mobile Vulkan RTX 5070; BATCH_B_VULKAN_QA_OK stage=7; exit=0, serious errors=0. Capture stage7_production_vulkan_1334x750.jpg.
+Stage 8 direct renderer Vulkan: 1334x750, Mobile Vulkan RTX 5070; BATCH_B_STAGE8_DIRECT_1334_VULKAN_OK; exit=0, serious errors=0. Capture stage8_direct_vulkan_1334x750.jpg. This verifies the actual Stage 8 background renderer and boss art; the Stage 8 production boot did not reach this renderer.
+Baseline RED: stage8_minotaur_wiring_smoke fails its effects/update state injection and include-all reset-peek assertions, wrapper exit=1. These dependency owner/test files are unchanged by Batch B. Production Stage 8 boot probe obtained nil for stage8_minotaur_pillar_background. Runtime registration and procedural turquoise ring/border shown by the direct renderer are outside the bitmap-only directive.
+Source logs: godot/.godot/batch_b_vulkan/stage7_25236_20260925053654341.log and stage8_1334_42400_20260925054045852.log (ignored local cache logs).

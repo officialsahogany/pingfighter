@@ -13,7 +13,7 @@ const ProjectResourceLoader := preload("res://scripts/resources/project_resource
 
 const LOGICAL := Vector2(WidthPolicy.DEFAULT_PLAYFIELD_WIDTH, WidthPolicy.PLAYFIELD_HEIGHT)
 const BASE_TEXTURE_PATH := "res://assets/sprites/hud/stage7_akamu_pillar_base_imagegen_v1.png"
-const FIELD_TEXTURE_PATH := "res://assets/sprites/hud/stage7_akamu_center_field_imagegen_v1.png"
+const FIELD_TEXTURE_PATH := "res://assets/sprites/hud/stage7_mukseon_center_field_hwangyeok_v1.png"
 const MOTION_TEXTURE_PATH := "res://assets/sprites/hud/stage7_akamu_pillar_motion_sprites_imagegen_v1.png"
 const REACTIVE_TEXTURE_PATH := "res://assets/sprites/hud/stage7_akamu_pillar_reactive_sprites_imagegen_v1.png"
 const MOTION_ATLAS_COLUMNS := 4

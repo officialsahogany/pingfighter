@@ -17,8 +17,8 @@ extends RefCounted
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 
 const LOGICAL := Vector2(760.0, 750.0)
-const BASE_TEXTURE_PATH := "res://assets/sprites/hud/stage8_minotaur_pillar_base_imagegen_v1.png"
-const FIELD_TEXTURE_PATH := "res://assets/sprites/hud/stage8_minotaur_center_field_imagegen_v1.png"
+const BASE_TEXTURE_PATH := "res://assets/sprites/hud/stage8_udu_okjol_pillar_base_hwangyeok_v1.png"
+const FIELD_TEXTURE_PATH := "res://assets/sprites/hud/stage8_udu_okjol_center_field_hwangyeok_v1.png"
 const MOTION_TEXTURE_PATH := "res://assets/sprites/hud/stage8_minotaur_pillar_motion_sprites_imagegen_v1.png"
 const REACTIVE_TEXTURE_PATH := "res://assets/sprites/hud/stage8_minotaur_pillar_reactive_sprites_imagegen_v1.png"
 const MOTION_ATLAS_COLUMNS := 4

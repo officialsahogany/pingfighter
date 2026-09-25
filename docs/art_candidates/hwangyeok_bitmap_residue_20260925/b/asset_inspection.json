@@ -1,0 +1,73 @@
+{
+  "baseline_head": "a0deb24f93a70ef541009731b975f06ba3a63d2e",
+  "b1": {
+    "size": [
+      1520,
+      1500
+    ],
+    "mode": "RGB",
+    "changed_pixels": 83897,
+    "changed_fraction": 0.036797,
+    "changes_outside_mask": 0,
+    "neon_seed_pixels": 3620,
+    "mask_pixels": 87489,
+    "sha256": "6c2d392117b66c540afd7d99d202462caf06f4f15b79ad53252f99e1bbb3ca21",
+    "edit_alignment_inliers": 65,
+    "remaining_neon_seed_pixels": 0
+  },
+  "b2": {
+    "size": [
+      1440,
+      1440
+    ],
+    "mode": "RGB",
+    "original_window_inner_rect_xyxy": [
+      302,
+      300,
+      1138,
+      1140
+    ],
+    "new_window_inner_rect_xyxy": [
+      302,
+      300,
+      1138,
+      1140
+    ],
+    "sha256": "dee43e9b1a393e0290de3b08a0c0b64405cd9ddb4153809c41d6d957e9e8f8f3",
+    "window_interior_all_black": true
+  },
+  "b3": {
+    "size": [
+      1152,
+      1152
+    ],
+    "mode": "RGB",
+    "sha256": "f093d864358845d4ecb89e2d374cf5fdeb0ac6b05807e1cf87446a6ce4130db3",
+    "center_mean_luma_0_255": 29.51
+  },
+  "imports": {
+    "b1": {
+      "uid": "uid://33rgjucu1a4d",
+      "bptc_and_astc": true,
+      "high_quality": true,
+      "mipmaps_off": true
+    },
+    "b2": {
+      "uid": "uid://dpxvga640aplp",
+      "bptc_and_astc": true,
+      "high_quality": true,
+      "mipmaps_off": true
+    },
+    "b3": {
+      "uid": "uid://c82u5jl0ivk52",
+      "bptc_and_astc": true,
+      "high_quality": true,
+      "mipmaps_off": true
+    }
+  },
+  "imagegen_prompts": {
+    "b1": "Precise edit of original Stage 7 wooden floor: remove only cyan and magenta neon circuit segments; preserve central emblem, windows, planks, lighting and geometry.",
+    "b2": "Replace Greek temple frame with Joseon underworld prison gate: oxblood lacquered wood, iron bands and chains, blue-white paper lanterns, dark tiled eaves; retain large black center window.",
+    "b3": "Replace marble/meander floor with quiet dark slate prison courtyard, faded red binding-rope bands and four round unlettered corner seals."
+  }
+}

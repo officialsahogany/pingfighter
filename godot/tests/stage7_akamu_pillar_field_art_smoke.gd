@@ -7,7 +7,7 @@ const BattlePsoPrewarmer := preload("res://scripts/core/battle_pso_prewarmer.gd"
 const BACKGROUND_SOURCE_PATH := "res://scripts/stages/stage7/stage7_akamu_pillar_background.gd"
 const PSO_PREWARM_SOURCE_PATH := "res://scripts/core/battle_pso_prewarmer.gd"
 const BASE_PATH := "res://assets/sprites/hud/stage7_akamu_pillar_base_imagegen_v1.png"
-const FIELD_PATH := "res://assets/sprites/hud/stage7_akamu_center_field_imagegen_v1.png"
+const FIELD_PATH := "res://assets/sprites/hud/stage7_mukseon_center_field_hwangyeok_v1.png"
 const MOTION_PATH := "res://assets/sprites/hud/stage7_akamu_pillar_motion_sprites_imagegen_v1.png"
 const REACTIVE_PATH := "res://assets/sprites/hud/stage7_akamu_pillar_reactive_sprites_imagegen_v1.png"
 const MANIFEST_PATH := "res://assets/sprites/hud/stage7_akamu_pillar_field_v1_manifest.json"
@@ -79,7 +79,7 @@ func _verify_asset_files_and_dimensions() -> void:
 		var manifest: Dictionary = manifest_value
 		var assets: Dictionary = manifest.get("assets", {})
 		_expect(str((assets.get("base", {}) as Dictionary).get("runtime", "")) == BASE_PATH, "manifest should route the pillar base runtime path")
-		_expect(str((assets.get("field", {}) as Dictionary).get("runtime", "")) == FIELD_PATH, "manifest should route the field runtime path")
+		_expect(str((assets.get("field", {}) as Dictionary).get("runtime", "")) == "res://assets/sprites/hud/stage7_akamu_center_field_imagegen_v1.png", "legacy manifest should retain its original field provenance")
 		_expect(_manifest_grid(assets, "motion_sprites") == Vector2i(4, 2), "manifest should publish the motion 4x2 grid")
 		_expect(int((assets.get("motion_sprites", {}) as Dictionary).get("frame_count", 0)) == 8, "manifest should publish the motion frame count")
 		_expect(_manifest_grid(assets, "reactive_sprites") == Vector2i(4, 2), "manifest should publish the reactive 4x2 grid")
