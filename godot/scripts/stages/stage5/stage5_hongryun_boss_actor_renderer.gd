@@ -14,13 +14,13 @@ const ElectrocutionFieldHost := preload("res://scripts/effects/boss_electrocutio
 # SOURCE_GROUND_ANCHOR in every cell of every sheet. Drawing each cell with one
 # scale and that one anchor keeps the body the same size across walk, idle,
 # ball contact, fireball cast, dash and turn (no per-pose size jump).
-const WALK_TEXTURE_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_walk_lively_v1_4x2.png"
-const IDLE_TEXTURE_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_idle_lively_v1_4x2.png"
-const HIT_TEXTURE_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_hit_lively_v1_4x2.png"
-const ATTACK_TEXTURE_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_attack_lively_v1_4x2.png"
-const DASH_RIGHT_TEXTURE_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_dash_right_lively_v1_4x2.png"
-const DASH_LEFT_TEXTURE_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_dash_left_lively_v1_4x2.png"
-const TURN_TEXTURE_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_turn_lively_v1_4x2.png"
+const WALK_TEXTURE_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_walk_lively_v2_4x2.png"
+const IDLE_TEXTURE_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_idle_lively_v2_4x2.png"
+const HIT_TEXTURE_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_hit_lively_v2_4x2.png"
+const ATTACK_TEXTURE_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_attack_lively_v2_4x2.png"
+const DASH_RIGHT_TEXTURE_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_dash_right_lively_v2_4x2.png"
+const DASH_LEFT_TEXTURE_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_dash_left_lively_v2_4x2.png"
+const TURN_TEXTURE_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_turn_lively_v2_4x2.png"
 const DRAGON_HEAD_TEXTURE_PATH := "res://assets/sprites/hud/stage5_hongryun_dragon_head_sheet_imagegen_v3_16f.png"
 const POSE_KEYS := ["walk", "idle", "hit", "attack", "dash_right", "dash_left", "turn"]
 

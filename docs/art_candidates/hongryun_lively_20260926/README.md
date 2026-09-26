@@ -28,6 +28,8 @@
 | 왼쪽 돌진 | `dash_left_retry` | `cmuidrc3000052cllvamkc48f` | 4,7,8,11,14,18,21,22 | `..._dash_left_lively_v1_4x2.png` |
 | 방향 전환 | `twirl` | `cmuidm4cu000612c0y8b0p8te` | 5,6,8,10,12,14,18,22 | `..._turn_lively_v1_4x2.png` |
 
+위 표는 첫 착지(b7835061e) 당시의 32프레임 번호와 v1 파일이다. 지금 런타임은 같은 프레임을 풀컬러로 다시 뽑은 `..._lively_v2_4x2.png`이고, 재내보내기 시트 ID와 native 프레임 번호는 `hongryun_lively_runtime_manifest_v2.json`에 있다(아래 "풀컬러 재포장").
+
 프레임 선택 근거:
 - 걷기: 한 보폭 주기가 원본 13프레임(2→15, 15번은 2번과 거의 같음)이라 움직임 누적량이 같은 간격이 되도록 8칸을 골랐다. 마지막 칸에서 첫 칸으로 넘어가는 차이도 칸 사이 차이와 같은 크기다.
 - 정지: 16~18번의 눈 감기는 8칸 순환에 넣으면 1초마다 깜빡이므로 뺐다.
@@ -66,3 +68,14 @@
 
 - 이전 조선풍 렌더러(작업 트리 전용이던 버전): `rollback/stage5_hongryun_boss_actor_renderer.joseon_front_pixel_wip.gd.txt`(HEAD 대비 49줄 차이, 원래 diff 통계와 일치)
 - 착지 전 HEAD 렌더러: `rollback/stage5_hongryun_boss_actor_renderer.HEAD.gd.txt`
+
+## 풀컬러 재포장 (2026-09-27, 사용자 수락·착지)
+
+감사 전달 사항(`D:/tmp/art_audit_20260927/boss_sheet_directive_20260927.md`)에 따라, 착지분(b7835061e)의 시트가 AutoSprite 기본 32프레임 내보내기(P 모드, 칸당 225~256색 팔레트, 디더 점무늬)에서 뽑혔던 것을 풀컬러로 다시 포장했다.
+
+- 같은 영상을 `regenerate_spritesheet`(MAX, 압축 없음, 0크레딧)로 다시 받았다(`raw_native/`, 칸당 512px, 56프레임, RGBA).
+- 착지분의 프레임 선택을 native 프레임에 이미지로 맞췄다. 56개 선택 모두 32프레임 번호 i → native round(i x 55/31)과 일치했고(일치 차이 최대 0.0012, 다음 후보와 분명히 구분), 알파 경계는 0~1px 차이, 마스크 겹침 99.8% 이상이다. 모션·프레임 선택·발 앵커(256,433)·배율(512→140px)은 바꾸지 않았다.
+- 결과: `godot/assets/sprites/stage5/stage5_hongryun_boss_{walk,idle,hit,attack,dash_right,dash_left,turn}_lively_v2_4x2.png`(칸당 28,698~56,278색, 착지분 v1은 225~548색). 도구 `godot/tools/prepare_stage5_hongryun_lively_sprites.py`는 이제 `raw_native/`만 읽고 색 게이트(`boss_sheet_color_gate.py`)를 통과해야 쓴다. P 원본을 가리키면 거부하고, 착지분 v1 시트는 게이트에서 8칸 모두 실패한다.
+- 전후 비교: `hongryun_fullcolor_before_after_board_v1.png`. 실제 F5 진입 1920x1080 Vulkan에서 같은 포즈를 v1·v2로 찍었다(v2는 런타임에만 바꿔 끼움). 얼굴 확대에서는 v1의 디더 점무늬가 분명히 사라지고, 실제 게임 크기에서는 보스 영역 픽셀의 6~13%가 바뀌는 작은 정리 수준이다.
+- 수락(사용자 2026-09-27 "홍련은 풀컬러 v2로 바꿔 커밋"): 렌더러·`battle_boss_sprite_paths.gd`·스모크의 경로를 v2로 바꾸고 v1 시트 7장은 지웠다. 실제 F5 진입 Vulkan 1920x1080 캡처에서 7포즈 모두 v2 경로로 그려지는 것을 확인했다.
+- `raw_native/`(약 55MB)는 올리지 않았다. 역할별 AutoSprite 시트 ID와 native 프레임 번호가 `hongryun_lively_runtime_manifest_v2.json`에 있으니 `regenerate_spritesheet`(frameSize 512, maxFrames 0, compression "none")로 다시 받으면 도구를 그대로 돌릴 수 있다.

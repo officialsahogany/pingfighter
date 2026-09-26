@@ -2,7 +2,11 @@
 """Pack the lively frontal Hongryun AutoSprite takes into Stage 5 battle sheets.
 
 Every motion was rendered by AutoSprite (character cmuidieos000hixmuy0ou8x96)
-from the same "Front Step Anchor" first frame, 32 native 512px frames per take.
+from the same "Front Step Anchor" first frame. Frames come only from the
+full-frame RGBA re-export (`regenerate_spritesheet`, MAX frames, 56 native
+512px frames per take). The default 32-frame export is a 256-colour palette
+PNG and is never a frame source (boss sheet directive, 2026-09-27).
+
 This tool only selects frames, keeps each 512px cell exactly where AutoSprite
 placed it (one fixed transform, no per-frame recentering), fades detached
 sparks near the cell border, and repacks eight frames into a 4x2 sheet.
@@ -13,16 +17,21 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import sys
 from io import BytesIO
 from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw, PngImagePlugin
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import boss_sheet_color_gate as color_gate  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[2]
 CANDIDATE = ROOT / "docs/art_candidates/hongryun_lively_20260926"
-RAW = CANDIDATE / "raw"
+RAW = CANDIDATE / "raw_native"
 DEST = ROOT / "godot/assets/sprites/stage5"
+OUTPUT_VERSION = 2
 CELL = 512
 COLS = 4
 ROWS = 2
@@ -31,19 +40,23 @@ EDGE_FEATHER_PX = 18
 # Feet line and horizontal centre shared by every take (the anchor pose).
 GROUND_ANCHOR = (256, 433)
 
-# role -> (raw take, AutoSprite spritesheet id, native frame picks)
+# role -> (native take, AutoSprite spritesheet id, native frame picks)
+# The picks are the landed v1 selection (b7835061e) matched onto the native
+# re-export: every v1 32-frame index i maps to native round(i * 55 / 31), with
+# the image match confirming the same pose at the same pixel position.
 ROLES = {
-    "walk": ("march_b_raw", "cmuidrkas000d2cll0fngyt67", (2, 4, 6, 7, 9, 10, 12, 14)),
-    "idle": ("idle_raw", "cmuidwah20006ccja330nph3c", (6, 8, 10, 12, 20, 22, 24, 26)),
-    "hit": ("strike_frontal", "cmuidr8r400012cllj1lfq92e", (8, 9, 11, 13, 14, 15, 16, 17)),
-    "attack": ("throw_raw", "cmuidwaoc0008kpld1m6egcnn", (16, 17, 18, 19, 20, 22, 24, 27)),
-    "dash_right": ("dash_right", "cmuidm5oo001113y7cs0ep9s3", (6, 7, 8, 9, 12, 22, 28, 30)),
-    "dash_left": ("dash_left_retry", "cmuidrc3000052cllvamkc48f", (4, 7, 8, 11, 14, 18, 21, 22)),
-    "turn": ("twirl", "cmuidm4cu000612c0y8b0p8te", (5, 6, 8, 10, 12, 14, 18, 22)),
+    "walk": ("march_b_raw", "cmuijyosh000ow5rz25bh3s7u", (4, 7, 11, 12, 16, 18, 21, 25)),
+    "idle": ("idle_raw", "cmuijyoj8000ew5rztqx26urc", (11, 14, 18, 21, 35, 39, 43, 46)),
+    "hit": ("strike_frontal", "cmuijyop5000kw5rz94b73fzi", (14, 16, 20, 23, 25, 27, 28, 30)),
+    "attack": ("throw_raw", "cmuijyogv000cw5rzxt9srq0g", (28, 30, 32, 34, 35, 39, 43, 48)),
+    "dash_right": ("dash_right", "cmuijyp0r000yw5rz55b8uw1b", (11, 12, 14, 16, 21, 39, 50, 53)),
+    "dash_left": ("dash_left_retry", "cmuijyonh000iw5rzctc9iyor", (7, 12, 14, 20, 25, 32, 37, 39)),
+    "turn": ("twirl", "cmuijyoxf000uw5rz71xa6ul2", (9, 11, 14, 18, 21, 25, 32, 39)),
 }
 
 
 def read_take(stem: str) -> list[Image.Image]:
+    color_gate.reject_palette_source(RAW / f"{stem}_sheet.png")
     sheet = Image.open(RAW / f"{stem}_sheet.png").convert("RGBA")
     atlas = json.loads((RAW / f"{stem}_atlas.json").read_text(encoding="utf-8"))["frames"]
     frames = []
@@ -53,13 +66,10 @@ def read_take(stem: str) -> list[Image.Image]:
         if (w, h) != (CELL, CELL):
             raise ValueError(f"{stem}: frame {key} is {w}x{h}, expected {CELL}")
         frames.append(sheet.crop((x, y, x + w, y + h)))
-    if len(frames) != 32:
-        raise ValueError(f"{stem}: expected 32 native frames, got {len(frames)}")
     return frames
 
 
 def edge_feather_mask() -> np.ndarray:
-    ramp = np.ones(CELL, dtype=np.float32)
     t = np.clip(np.arange(CELL, dtype=np.float32) / EDGE_FEATHER_PX, 0.0, 1.0)
     smooth = t * t * t * (t * (t * 6.0 - 15.0) + 10.0)
     ramp = np.minimum(smooth, smooth[::-1])
@@ -94,10 +104,12 @@ def main() -> None:
     manifest: dict = {
         "autosprite_character_id": "cmuidieos000hixmuy0ou8x96",
         "anchor_pose_id": "cmuidj0770003evm7owosown0",
+        "frame_source": "raw_native (full-frame RGBA re-export)",
         "cell_size": CELL,
         "grid": [COLS, ROWS, FRAME_COUNT],
         "ground_anchor": list(GROUND_ANCHOR),
         "edge_feather_px": EDGE_FEATHER_PX,
+        "min_unique_colors_per_cell": color_gate.MIN_UNIQUE_COLORS,
         "sheets": {},
     }
     thumb = 128
@@ -110,6 +122,7 @@ def main() -> None:
         sheet = Image.new("RGBA", (CELL * COLS, CELL * ROWS))
         boxes = []
         for index, source_index in enumerate(picks):
+            color_gate.check_source_frame(native[source_index], f"{role} source frame {source_index}")
             cell = feather_cell(native[source_index])
             if edge_alpha_count(cell):
                 raise ValueError(f"{role}: frame {source_index} still touches the cell edge")
@@ -119,7 +132,10 @@ def main() -> None:
             x, y = index * thumb, row * (thumb + 16)
             board.paste(small, (x, y), small)
             draw.text((x + 3, y + thumb + 1), f"{role} {index}:{source_index}", fill="#f3e6d0")
-        path = dest / f"stage5_hongryun_boss_{role}_lively_v1_4x2.png"
+        failures = color_gate.check_image(sheet, COLS, ROWS, FRAME_COUNT, CELL, role)
+        if failures:
+            raise ValueError("colour gate failed:\n" + "\n".join(failures))
+        path = dest / f"stage5_hongryun_boss_{role}_lively_v{OUTPUT_VERSION}_4x2.png"
         encoded = BytesIO()
         info = PngImagePlugin.PngInfo()
         info.add_text("source", f"autosprite:{sheet_id}")
@@ -128,15 +144,16 @@ def main() -> None:
         if not path.exists() or path.read_bytes() != payload:
             path.write_bytes(payload)
         manifest["sheets"][role] = {
-            "raw_take": f"raw/{stem}_sheet.png",
+            "raw_take": f"raw_native/{stem}_sheet.png",
             "autosprite_spritesheet_id": sheet_id,
             "native_frames": list(picks),
             "output": f"godot/assets/sprites/stage5/{path.name}",
             "sha256": hashlib.sha256(payload).hexdigest().upper(),
+            "cell_unique_colors": color_gate.cell_color_counts(sheet, COLS, ROWS, FRAME_COUNT, CELL),
             "alpha_bboxes_xyxy": boxes,
         }
-    board.save(CANDIDATE / "hongryun_lively_motion_contact_v1.png")
-    (CANDIDATE / "hongryun_lively_runtime_manifest_v1.json").write_text(
+    board.save(CANDIDATE / f"hongryun_lively_motion_contact_v{OUTPUT_VERSION}.png")
+    (CANDIDATE / f"hongryun_lively_runtime_manifest_v{OUTPUT_VERSION}.json").write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     print("HONGRYUN_LIVELY_SHEETS_OK " + " ".join(ROLES))

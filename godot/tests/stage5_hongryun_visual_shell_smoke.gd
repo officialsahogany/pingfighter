@@ -330,12 +330,12 @@ func _verify_stage5_boss_texture_prewarm() -> void:
 		"boss_attack_sheet": stale_attack,
 		"boss_dash_sheet": stale_dash,
 	})
-	_expect(str(selected_paths.get("walk", "")) == "res://assets/sprites/stage5/stage5_hongryun_boss_walk_lively_v1_4x2.png", "boss actor should ignore stale shared walk texture context")
-	_expect(str(selected_paths.get("hit", "")) == "res://assets/sprites/stage5/stage5_hongryun_boss_hit_lively_v1_4x2.png", "boss actor should ignore stale shared hit texture context")
-	_expect(str(selected_paths.get("attack", "")) == "res://assets/sprites/stage5/stage5_hongryun_boss_attack_lively_v1_4x2.png", "boss actor should ignore stale shared attack texture context")
-	_expect(str(selected_paths.get("dash", "")) == "res://assets/sprites/stage5/stage5_hongryun_boss_dash_right_lively_v1_4x2.png", "boss actor should ignore stale shared dash texture context")
-	_expect(str(selected_paths.get("dash_left", "")) == "res://assets/sprites/stage5/stage5_hongryun_boss_dash_left_lively_v1_4x2.png", "boss actor should keep its own left dash sheet")
-	_expect(str(selected_paths.get("idle", "")) == "res://assets/sprites/stage5/stage5_hongryun_boss_idle_lively_v1_4x2.png", "boss actor should keep its own idle sheet")
+	_expect(str(selected_paths.get("walk", "")) == "res://assets/sprites/stage5/stage5_hongryun_boss_walk_lively_v2_4x2.png", "boss actor should ignore stale shared walk texture context")
+	_expect(str(selected_paths.get("hit", "")) == "res://assets/sprites/stage5/stage5_hongryun_boss_hit_lively_v2_4x2.png", "boss actor should ignore stale shared hit texture context")
+	_expect(str(selected_paths.get("attack", "")) == "res://assets/sprites/stage5/stage5_hongryun_boss_attack_lively_v2_4x2.png", "boss actor should ignore stale shared attack texture context")
+	_expect(str(selected_paths.get("dash", "")) == "res://assets/sprites/stage5/stage5_hongryun_boss_dash_right_lively_v2_4x2.png", "boss actor should ignore stale shared dash texture context")
+	_expect(str(selected_paths.get("dash_left", "")) == "res://assets/sprites/stage5/stage5_hongryun_boss_dash_left_lively_v2_4x2.png", "boss actor should keep its own left dash sheet")
+	_expect(str(selected_paths.get("idle", "")) == "res://assets/sprites/stage5/stage5_hongryun_boss_idle_lively_v2_4x2.png", "boss actor should keep its own idle sheet")
 
 	var transition_resources := BattleResources.new()
 	transition_resources.prewarm_boss_textures({"current_stage": 1})
@@ -353,11 +353,11 @@ func _verify_stage5_boss_texture_prewarm() -> void:
 		await process_frame
 	_expect(done, "Stage 5 transition prewarm should complete; pending=%s" % transition_resources.get_transition_texture_prewarm_debug_label())
 	var stage5_cache: Dictionary = transition_resources.get_resource_cache()
-	_expect(_texture_path(stage5_cache.get("boss_sprite_sheet", null)) == "res://assets/sprites/stage5/stage5_hongryun_boss_walk_lively_v1_4x2.png", "Stage 5 transition prewarm should replace stale walk sheet")
-	_expect(_texture_path(stage5_cache.get("boss_hit_sprite_sheet", null)) == "res://assets/sprites/stage5/stage5_hongryun_boss_hit_lively_v1_4x2.png", "Stage 5 transition prewarm should replace stale hit sheet")
-	_expect(_texture_path(stage5_cache.get("boss_attack_sheet", null)) == "res://assets/sprites/stage5/stage5_hongryun_boss_attack_lively_v1_4x2.png", "Stage 5 transition prewarm should replace stale attack sheet")
-	_expect(_texture_path(stage5_cache.get("boss_dash_sheet", null)) == "res://assets/sprites/stage5/stage5_hongryun_boss_dash_right_lively_v1_4x2.png", "Stage 5 transition prewarm should replace stale dash sheet")
-	_expect(_texture_path(stage5_cache.get("boss_turn_sheet", null)) == "res://assets/sprites/stage5/stage5_hongryun_boss_turn_lively_v1_4x2.png", "Stage 5 transition prewarm should load turn sheet")
+	_expect(_texture_path(stage5_cache.get("boss_sprite_sheet", null)) == "res://assets/sprites/stage5/stage5_hongryun_boss_walk_lively_v2_4x2.png", "Stage 5 transition prewarm should replace stale walk sheet")
+	_expect(_texture_path(stage5_cache.get("boss_hit_sprite_sheet", null)) == "res://assets/sprites/stage5/stage5_hongryun_boss_hit_lively_v2_4x2.png", "Stage 5 transition prewarm should replace stale hit sheet")
+	_expect(_texture_path(stage5_cache.get("boss_attack_sheet", null)) == "res://assets/sprites/stage5/stage5_hongryun_boss_attack_lively_v2_4x2.png", "Stage 5 transition prewarm should replace stale attack sheet")
+	_expect(_texture_path(stage5_cache.get("boss_dash_sheet", null)) == "res://assets/sprites/stage5/stage5_hongryun_boss_dash_right_lively_v2_4x2.png", "Stage 5 transition prewarm should replace stale dash sheet")
+	_expect(_texture_path(stage5_cache.get("boss_turn_sheet", null)) == "res://assets/sprites/stage5/stage5_hongryun_boss_turn_lively_v2_4x2.png", "Stage 5 transition prewarm should load turn sheet")
 	transition_resources.reset_transition_texture_prewarm()
 
 

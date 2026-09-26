@@ -2,9 +2,9 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://co1h02vac1kr4"
-path.bptc="res://.godot/imported/stage5_hongryun_boss_turn_lively_v1_4x2.png-3f5b5815c8258741dc7bbaa751e94f01.bptc.ctex"
-path.astc="res://.godot/imported/stage5_hongryun_boss_turn_lively_v1_4x2.png-3f5b5815c8258741dc7bbaa751e94f01.astc.ctex"
+uid="uid://c6f1wneqhmtke"
+path.bptc="res://.godot/imported/stage5_hongryun_boss_dash_left_lively_v2_4x2.png-972ac7067ae494ee455d7ac93dd091d9.bptc.ctex"
+path.astc="res://.godot/imported/stage5_hongryun_boss_dash_left_lively_v2_4x2.png-972ac7067ae494ee455d7ac93dd091d9.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,8 +12,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/sprites/stage5/stage5_hongryun_boss_turn_lively_v1_4x2.png"
-dest_files=["res://.godot/imported/stage5_hongryun_boss_turn_lively_v1_4x2.png-3f5b5815c8258741dc7bbaa751e94f01.bptc.ctex", "res://.godot/imported/stage5_hongryun_boss_turn_lively_v1_4x2.png-3f5b5815c8258741dc7bbaa751e94f01.astc.ctex"]
+source_file="res://assets/sprites/stage5/stage5_hongryun_boss_dash_left_lively_v2_4x2.png"
+dest_files=["res://.godot/imported/stage5_hongryun_boss_dash_left_lively_v2_4x2.png-972ac7067ae494ee455d7ac93dd091d9.bptc.ctex", "res://.godot/imported/stage5_hongryun_boss_dash_left_lively_v2_4x2.png-972ac7067ae494ee455d7ac93dd091d9.astc.ctex"]
 
 [params]
 

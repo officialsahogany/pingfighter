@@ -2,9 +2,9 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cw7wv8c6orvkq"
-path.bptc="res://.godot/imported/stage5_hongryun_boss_idle_lively_v1_4x2.png-643d184e73a570411bfda13c4cae1ea3.bptc.ctex"
-path.astc="res://.godot/imported/stage5_hongryun_boss_idle_lively_v1_4x2.png-643d184e73a570411bfda13c4cae1ea3.astc.ctex"
+uid="uid://deg78a4exo2pn"
+path.bptc="res://.godot/imported/stage5_hongryun_boss_hit_lively_v2_4x2.png-e074e0e3a221928321557a5eab3036d7.bptc.ctex"
+path.astc="res://.godot/imported/stage5_hongryun_boss_hit_lively_v2_4x2.png-e074e0e3a221928321557a5eab3036d7.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,8 +12,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/sprites/stage5/stage5_hongryun_boss_idle_lively_v1_4x2.png"
-dest_files=["res://.godot/imported/stage5_hongryun_boss_idle_lively_v1_4x2.png-643d184e73a570411bfda13c4cae1ea3.bptc.ctex", "res://.godot/imported/stage5_hongryun_boss_idle_lively_v1_4x2.png-643d184e73a570411bfda13c4cae1ea3.astc.ctex"]
+source_file="res://assets/sprites/stage5/stage5_hongryun_boss_hit_lively_v2_4x2.png"
+dest_files=["res://.godot/imported/stage5_hongryun_boss_hit_lively_v2_4x2.png-e074e0e3a221928321557a5eab3036d7.bptc.ctex", "res://.godot/imported/stage5_hongryun_boss_hit_lively_v2_4x2.png-e074e0e3a221928321557a5eab3036d7.astc.ctex"]
 
 [params]
 

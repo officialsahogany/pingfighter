@@ -2,9 +2,9 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bvrst1o2y3l3f"
-path.bptc="res://.godot/imported/stage5_hongryun_boss_attack_lively_v1_4x2.png-56c3c680d5484e591e0d6921e1279d98.bptc.ctex"
-path.astc="res://.godot/imported/stage5_hongryun_boss_attack_lively_v1_4x2.png-56c3c680d5484e591e0d6921e1279d98.astc.ctex"
+uid="uid://bu0jwpbvyik4f"
+path.bptc="res://.godot/imported/stage5_hongryun_boss_dash_right_lively_v2_4x2.png-8202081ffc23122651b95759cbf2ef66.bptc.ctex"
+path.astc="res://.godot/imported/stage5_hongryun_boss_dash_right_lively_v2_4x2.png-8202081ffc23122651b95759cbf2ef66.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,8 +12,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/sprites/stage5/stage5_hongryun_boss_attack_lively_v1_4x2.png"
-dest_files=["res://.godot/imported/stage5_hongryun_boss_attack_lively_v1_4x2.png-56c3c680d5484e591e0d6921e1279d98.bptc.ctex", "res://.godot/imported/stage5_hongryun_boss_attack_lively_v1_4x2.png-56c3c680d5484e591e0d6921e1279d98.astc.ctex"]
+source_file="res://assets/sprites/stage5/stage5_hongryun_boss_dash_right_lively_v2_4x2.png"
+dest_files=["res://.godot/imported/stage5_hongryun_boss_dash_right_lively_v2_4x2.png-8202081ffc23122651b95759cbf2ef66.bptc.ctex", "res://.godot/imported/stage5_hongryun_boss_dash_right_lively_v2_4x2.png-8202081ffc23122651b95759cbf2ef66.astc.ctex"]
 
 [params]
 
