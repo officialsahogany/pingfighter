@@ -1,0 +1,20 @@
+{
+  "note": "2026-09-26 frame-edge cut repair. Lines are the native AutoSprite frame edges in cell coordinates (family transforms: Serin R 23..137, Serin L 25..135, Horan 24..136, Han Miryang L 24..131 / R 26..132, blacksmith slide hold 4 / mirror 155, dolmuji 10..372 + cell top, mukseon 14..369). Sides/cells are limited to effect and hair cuts; body and prop cuts are left for regeneration.",
+  "jobs": [
+    {"sheet": "characters/viper/serin_rear_dash_slide_left_p2p_v1_4x2_160.png", "grid": [4, 2, 160], "lines": {"left": 25, "right": 135}, "sides": ["right"], "what": "dust streak"},
+    {"sheet": "characters/viper/serin_rear_dash_slide_right_p2p_v1_4x2_160.png", "grid": [4, 2, 160], "lines": {"left": 23, "right": 137}, "sides": ["left"], "what": "ponytail (the #5 toe on the right is a body cut, left alone)"},
+    {"sheet": "characters/viper/serin_rear_dash_recover_left_p2p_v1_4x2_160.png", "grid": [4, 2, 160], "lines": {"left": 25, "right": 135}, "sides": ["right"], "what": "dust mound"},
+    {"sheet": "characters/viper/serin_rear_flying_kick_right_p2p_v1_4x2_160.png", "grid": [4, 2, 160], "lines": {"left": 23, "right": 137}, "sides": ["left"], "what": "ponytail"},
+    {"sheet": "characters/viper/serin_rear_throw_p2p_v1_4x2_160.png", "grid": [4, 2, 160], "lines": {"left": 23, "right": 137}, "sides": ["left"], "what": "ponytail"},
+    {"sheet": "characters/viper/serin_rear_attack_left_kick_p2p_v2_4x4_160.png", "grid": [4, 4, 160], "lines": {"left": 25, "right": 135}, "sides": ["right"], "cells": [7, 8, 9, 10, 11, 12], "what": "ponytail"},
+    {"sheet": "characters/commando/painted/horan_rear_dash_recover_right_p2p_v1_4x2_160.png", "grid": [4, 2, 160], "lines": {"left": 24, "right": 136}, "sides": ["left"], "what": "dust puff (the #2 right side is the body, left alone)"},
+    {"sheet": "smasher/hanmiryang_rear_cloud_dash_recover_left_p2p_v1_4x2_160.png", "grid": [4, 2, 160], "lines": {"left": 24, "right": 131}, "sides": ["right"], "cells": [3, 4], "what": "cloud puff (the #2 shield on the left is a prop cut, left alone)"},
+    {"sheet": "smasher/hanmiryang_rear_cloud_dash_recover_right_p2p_v1_4x2_160.png", "grid": [4, 2, 160], "lines": {"left": 26, "right": 132}, "sides": ["left"], "what": "cloud trail (the mace on the right is a prop cut, left alone)"},
+    {"sheet": "characters/blacksmith/blacksmith_dash_slide_tackle_rear_right_hold_v4_4x2_160_clean.png", "grid": [4, 2, 160], "lines": {"left": 4}, "sides": ["left"], "what": "dust cloud"},
+    {"sheet": "characters/blacksmith/blacksmith_dash_slide_tackle_rear_left_hold_v4_mirror_from_right_4x2_160_clean.png", "grid": [4, 2, 160], "lines": {"right": 155}, "sides": ["right"], "what": "dust cloud (mirror)"},
+    {"sheet": "bosses/stage6_dolmuji/dolmuji_dash_autosprite_v1.png", "grid": [4, 2, 384], "lines": {"left": 10, "right": 372}, "sides": ["left", "right", "top"], "what": "dust clouds"},
+    {"sheet": "bosses/stage6_dolmuji/dolmuji_attack_autosprite_v1.png", "grid": [4, 2, 384], "lines": {"left": 10, "right": 372}, "sides": ["left", "right", "top"], "what": "dust clouds and debris"},
+    {"sheet": "bosses/stage6_dolmuji/dolmuji_victory_autosprite_v1.png", "grid": [4, 2, 384], "lines": {"left": 10, "right": 372}, "sides": ["left", "right", "top"], "what": "light rays"},
+    {"sheet": "bosses/stage7_mukseon/mukseon_attack_autosprite_v1.png", "grid": [4, 2, 384], "lines": {"left": 14, "right": 369}, "sides": ["right"], "cells": [5], "what": "thrown spear"}
+  ]
+}

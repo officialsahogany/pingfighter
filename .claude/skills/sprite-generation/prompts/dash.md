@@ -50,6 +50,10 @@ Sheet composition:
 - Dash should feel faster through pose, lean, trail, motion lines, cloth/hair drag
 - Do NOT shrink or enlarge the body to convey speed
 - Leave generous empty margin around each sprite
+- Dust, trails, speed lines and flying hair stay inside the frame and
+  dissipate before its edges; nothing may touch or cross the frame border
+  (AutoSprite: pose/upload the base at about 60% of the frame with the trail
+  side open, then run the SKILL.md §2.3.4 native edge gate before packing)
 
 Style rules:
 - Stylized hand-painted 2D Korean fantasy, soft painterly shading,

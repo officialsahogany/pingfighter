@@ -386,6 +386,53 @@ until Godot reimports the `.ctex` — the open editor auto-reimports on focus
 (then restart the play session); do NOT run a competing headless `--import`
 while the editor is open.
 
+### 2.3.4. AutoSprite video-frame edge cuts (effects cut inside the cell)
+
+Failure (user report 2026-09-26: Serin's dash dust and the floor-6 boss's
+dust "cut inside a square box"): AutoSprite renders every motion inside a
+fixed video frame (512 px). Dust, bursts, light rays, speed lines, hair and
+limbs that leave that frame end on a straight line. Packing places the whole
+frame inside the runtime cell with one fixed transform, so the cut lands on a
+fixed line INSIDE the cell (Serin right family x=23/137, dolmuji x=10/372).
+The packers' output checks (`edge=0`, `edge_touch_frames: []`, cell-corner
+alpha) pass: they only see the cell border and are vacuous for this failure.
+The 2026-09-26 audit found 15 shipped sheets (Serin, Han Miryang, Horan, the
+blacksmith, floor 6/7 bosses) plus body/prop cuts left for regeneration.
+
+Required for every new or regenerated AutoSprite sheet:
+
+1. Frame budget: effect-heavy motions (dash/slide dust, landing, bursts,
+   auras, light rays, thrown props, flying hair) need room. Keep the subject
+   at about 60% of the frame or less with the effect side open (padded base
+   upload or `pad_character`), and prompt that dust/effects stay inside the
+   frame and dissipate before its edges.
+2. Native gate before packing:
+   `py -3 tools/sprite_sheet_edge_cuts.py native 512 <source sheets>` fails on
+   any alpha within 2 px of a native frame edge. The packer refuses such
+   frames (regenerate with more padding) unless step 4 is recorded. An
+   output-cell edge check never replaces this gate.
+3. Record the frame placement (fixed scale + offset, or the native frame rect
+   in cell coordinates) in the sheet manifest so later audits know the exact
+   frame lines.
+4. Effect/hair-only cuts may be repaired deterministically instead of
+   regenerated: `py -3 tools/sprite_sheet_edge_cuts.py repair <sheet> <cols>
+   <rows> <cell> <out> --lines left=..,right=.. --sides ..` (narrow wavy
+   dissolve, band 6-10% of the cell scaled by cut length, only pixels inside
+   the band change, re-audits to zero). Record an `edge_cut_repair_*` block in
+   the manifest and regenerate `player_sprite_body_insets.gd` for player
+   sheets. Never dissolve a body or prop cut (head, hand, foot, weapon,
+   shield): regenerate it with more padding.
+5. `py -3 tools/sprite_sheet_edge_cuts.py audit <sheets>` lists flat straight
+   cuts at the content extreme and cell-border contact on packed sheets. It is
+   a candidate list (vertical legs and flat hat tops can match); confirm each
+   on a zoom board over dark and light backgrounds.
+
+Repair lessons: a wide linear fade turns light dust into grey fog over dark
+backgrounds, noise-threshold erosion leaves blobby holes, and blur-threshold
+rounding erases thin features and blurs nearby bodies. Clear the alpha floor
+only on pixels the repair touched: a global `alpha < 8` clear moved player
+wall anchors, which are measured at `alpha > 0`.
+
 ### 2.4. Character Live2D source-art background rule
 
 For character Live2D source illustrations / 원화 / full-body anchors that will

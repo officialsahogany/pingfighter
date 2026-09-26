@@ -52,12 +52,73 @@
   ],
   "notes": "walk = front stomp in place and dash = front lunge (one sheet each, direction neutral).",
   "sha256": {
-    "dolmuji_attack_autosprite_v1.png": "708dace1aefe1cf0a65168d0a142bc53ddff5ae621cd088314145e757e69f323",
-    "dolmuji_dash_autosprite_v1.png": "5781a20c4726e9340295484d6665caffdb6761c19b70c50ceb1d2cb4e15e5866",
+    "dolmuji_attack_autosprite_v1.png": "cec840dbd17c93849f6cbf153da0fbbb8beeab4a6403f8f7bfef17ce41a73b24",
+    "dolmuji_dash_autosprite_v1.png": "526089cb83aeff1e7471e8545af708dca069ef8366b470c156f51dc098806779",
     "dolmuji_defeat_autosprite_v1.png": "081799006d0bf4a5545623ad4a4515edb6f27fd5025a242bb97aa0c194807fc8",
     "dolmuji_idle_autosprite_v1.png": "5b62c16ec459fc942c002872b52c1410f55ae179fa90d3918bee85cb0075c589",
     "dolmuji_stun_autosprite_v1.png": "15bf2a035f931cc3a099f2348ae1b316cfd97d0eabfdd8449b476f48f6650cd3",
-    "dolmuji_victory_autosprite_v1.png": "a4c41e2d64d04da7a823cb13bc9ecd4dff88ec1e9d2fb1e3243fb946b5ea06bf",
+    "dolmuji_victory_autosprite_v1.png": "0b21c379e583b99e8e19e2dfddfd815fdb2b33ededdb2e8ca82e73acd096ce8b",
     "dolmuji_walk_autosprite_v1.png": "64918cfacc2faf6b2bf1e7d63c323a4901c56b2e69b66358c3ddc6a367c1e477"
+  },
+  "edge_cut_repair_20260926": {
+    "reason": "AutoSprite renders each motion inside a fixed video frame; dust, bursts, light rays and hair that left it were cut on a ruled line inside the runtime cell (user report 2026-09-26: Serin dash dust and the floor-6 boss read as cut inside a square box). Only effect/hair cuts on the native frame edge were dissolved; body and prop cuts are left for regeneration.",
+    "tool": "tools/sprite_sheet_edge_cuts.py repair --lines <native frame edges> --sides <cut sides> (deterministic, seed = sha256(file#cell)); audit/native gate in the same tool",
+    "record": "docs/art_candidates/sheet_edge_cut_repair_20260926/",
+    "sheets": {
+      "dolmuji_dash_autosprite_v1.png": {
+        "frame_lines": {
+          "left": 10,
+          "right": 372
+        },
+        "sides": [
+          "left",
+          "right",
+          "top"
+        ],
+        "what": "dust clouds",
+        "cells": [
+          3,
+          4,
+          5
+        ],
+        "before_sha256": "5781a20c4726e9340295484d6665caffdb6761c19b70c50ceb1d2cb4e15e5866",
+        "after_sha256": "526089cb83aeff1e7471e8545af708dca069ef8366b470c156f51dc098806779"
+      },
+      "dolmuji_attack_autosprite_v1.png": {
+        "frame_lines": {
+          "left": 10,
+          "right": 372
+        },
+        "sides": [
+          "left",
+          "right",
+          "top"
+        ],
+        "what": "dust clouds and debris",
+        "cells": [
+          4,
+          5
+        ],
+        "before_sha256": "708dace1aefe1cf0a65168d0a142bc53ddff5ae621cd088314145e757e69f323",
+        "after_sha256": "cec840dbd17c93849f6cbf153da0fbbb8beeab4a6403f8f7bfef17ce41a73b24"
+      },
+      "dolmuji_victory_autosprite_v1.png": {
+        "frame_lines": {
+          "left": 10,
+          "right": 372
+        },
+        "sides": [
+          "left",
+          "right",
+          "top"
+        ],
+        "what": "light rays",
+        "cells": [
+          2
+        ],
+        "before_sha256": "a4c41e2d64d04da7a823cb13bc9ecd4dff88ec1e9d2fb1e3243fb946b5ea06bf",
+        "after_sha256": "0b21c379e583b99e8e19e2dfddfd815fdb2b33ededdb2e8ca82e73acd096ce8b"
+      }
+    }
   }
 }

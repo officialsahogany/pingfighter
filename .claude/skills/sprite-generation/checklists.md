@@ -200,6 +200,24 @@ busts, icons) — distinct from animated VFX frames:
 
 ---
 
+## 0.2. AutoSprite video-frame edge-cut gate (SKILL.md §2.3.4)
+
+Run for every new or regenerated AutoSprite sheet, before packing and again
+on the packed runtime sheet.
+
+| # | Check | Pass |
+|---|---|---|
+| 1 | `py -3 tools/sprite_sheet_edge_cuts.py native 512 <source sheets>` reports no frame touching its 2 px edge band, or every touching frame is an effect/hair cut repaired under row 5 | yes |
+| 2 | Effect-heavy motions (dust/slide/landing/burst/aura/light rays/thrown props/flying hair) came from a padded base (subject about 60% of the frame or less) with an in-frame effect prompt | yes |
+| 3 | The manifest records the fixed transform (scale + offset) or the native frame rect in cell coordinates | yes |
+| 4 | A zoom board of every cell over a dark AND a light background shows no straight ruled edge inside the cell; a packer's `edge=0` / `edge_touch_frames: []` does not count | yes |
+| 5 | Any `repair` touched only effect/hair cuts on the recorded frame lines, re-audited to zero cuts, is recorded in the manifest, and player wall insets were regenerated | yes |
+
+Fail any row -> body and prop cuts are regenerated with more padding; effect
+and hair cuts are regenerated or repaired with the record.
+
+---
+
 ## 0.4. Character Live2D source-art chroma-key gate
 
 Run this before accepting any character Live2D source illustration / 원화 /

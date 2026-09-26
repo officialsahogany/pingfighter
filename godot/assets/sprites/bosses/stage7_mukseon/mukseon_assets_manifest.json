@@ -61,7 +61,7 @@
   },
   "notes": "native left/right walk and dash generations (no mirroring).",
   "sha256": {
-    "mukseon_attack_autosprite_v1.png": "25c5b2a569504bca7809fcd43e77e07416844011c6b47908b5c7e1b35c8a3b2f",
+    "mukseon_attack_autosprite_v1.png": "0d9062ef8bbdd3b3be526ad8fdba29e3728a2604deca335d49e97ceffea8c344",
     "mukseon_dash_left_autosprite_v1.png": "6643821309f0a62167b369dfb59cdf6e11dca9c9f458e2d4737226cdd04692b4",
     "mukseon_dash_right_autosprite_v1.png": "e1bca95ddd536ae5dbcd3e0110f6138b01425b8bf8f32b7d57dbaacce329dc41",
     "mukseon_defeat_autosprite_v1.png": "8d6c8c781b306e5a88ffb9b7777231e7690722bcf96cc74adcb09e1ffe2ae79d",
@@ -70,5 +70,27 @@
     "mukseon_victory_autosprite_v1.png": "b2e29284fe65f011103bf39496c428521039412ed550abf6484832c1a737b227",
     "mukseon_walk_left_autosprite_v1.png": "b1d2a785cfeee86235465944a474bc7c166e4cc3694013e60d048fe4ae229e94",
     "mukseon_walk_right_autosprite_v1.png": "6a98394a897b8a7671e6fb0a2e81e4544d93a50104d3179be6e0239240e25d34"
+  },
+  "edge_cut_repair_20260926": {
+    "reason": "AutoSprite renders each motion inside a fixed video frame; dust, bursts, light rays and hair that left it were cut on a ruled line inside the runtime cell (user report 2026-09-26: Serin dash dust and the floor-6 boss read as cut inside a square box). Only effect/hair cuts on the native frame edge were dissolved; body and prop cuts are left for regeneration.",
+    "tool": "tools/sprite_sheet_edge_cuts.py repair --lines <native frame edges> --sides <cut sides> (deterministic, seed = sha256(file#cell)); audit/native gate in the same tool",
+    "record": "docs/art_candidates/sheet_edge_cut_repair_20260926/",
+    "sheets": {
+      "mukseon_attack_autosprite_v1.png": {
+        "frame_lines": {
+          "left": 14,
+          "right": 369
+        },
+        "sides": [
+          "right"
+        ],
+        "what": "thrown spear",
+        "cells": [
+          5
+        ],
+        "before_sha256": "25c5b2a569504bca7809fcd43e77e07416844011c6b47908b5c7e1b35c8a3b2f",
+        "after_sha256": "0d9062ef8bbdd3b3be526ad8fdba29e3728a2604deca335d49e97ceffea8c344"
+      }
+    }
   }
 }
