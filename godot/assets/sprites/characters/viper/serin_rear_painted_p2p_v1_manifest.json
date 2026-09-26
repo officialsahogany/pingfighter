@@ -371,7 +371,7 @@
         8
       ],
       "cell": 160,
-      "sha256": "a7d448ff757a63822ac4ca4b1b7d083d232c672518f36487a610efb092980ba0"
+      "sha256": "293836030aa6e7590835dc74565fc0304d6be2c335d142511705ef54e02ce63e"
     },
     {
       "key": "dash_recover_left",
@@ -395,7 +395,7 @@
         8
       ],
       "cell": 160,
-      "sha256": "17d6399db623f09af5d9e9ecdd985f4df5e79614d5aab7e3d9e4c8852caeb7d5"
+      "sha256": "5a6149c60770e43473b5567141ba222f1f38910fc9461187466c30a56ecd84f0"
     }
   ],
   "edge_cut_repair_20260926": {
@@ -517,6 +517,38 @@
         ],
         "before_sha256": "16fc7d3d3f39c1b6de449dc6f0c2418511b4328d8ba43e92e18dbd508194876a",
         "after_sha256": "449d8fdb263c872db4a08283bc2e0b9993791ba740cc93fcf180e5c2fb815226"
+      }
+    }
+  },
+  "dash_dust_parity_20260927": {
+    "reason": "The right slide/recover AutoSprite clips lost their pale dust to background removal (white dust on a white ground), the left clips kept theirs, so the left dash showed a purple-white dust trail and the right one none (user 2026-09-27). Both Slide Tackle poses were drawn with dust, so the left frames' dust layer (light pixels of the largest light mass in the lower band) is mirrored and composited under the right frames with one fixed offset per sequence, fitted on a reference frame's lower-body mask.",
+    "tool": "docs/art_candidates/sheet_edge_cut_repair_20260926/dust_transplant.py",
+    "sheets": {
+      "serin_rear_dash_slide_right_p2p_v1_4x2_160.png": {
+        "dust_from": "serin_rear_dash_slide_left_p2p_v1_4x2_160.png",
+        "pairs": "3:3,4:4,5:5,6:6,7:7",
+        "reference": "7:7",
+        "offset": {
+          "dx": -5,
+          "dy": -3,
+          "iou": 0.594
+        },
+        "left_sha256": "27c7667d24f14edd77c1b2eeec9462b04f998de5abc699eaf41d8e2ee10d8f0b",
+        "right_before_sha256": "a7d448ff757a63822ac4ca4b1b7d083d232c672518f36487a610efb092980ba0",
+        "after_sha256": "293836030aa6e7590835dc74565fc0304d6be2c335d142511705ef54e02ce63e"
+      },
+      "serin_rear_dash_recover_right_p2p_v1_4x2_160.png": {
+        "dust_from": "serin_rear_dash_recover_left_p2p_v1_4x2_160.png",
+        "pairs": "0:0,1:1,2:2,3:3,4:4,5:5",
+        "reference": "0:0",
+        "offset": {
+          "dx": -7,
+          "dy": -3,
+          "iou": 0.614
+        },
+        "left_sha256": "88fd27638bf0209af50eaa0defd564051da2e923df1383a3a512307052af89de",
+        "right_before_sha256": "17d6399db623f09af5d9e9ecdd985f4df5e79614d5aab7e3d9e4c8852caeb7d5",
+        "after_sha256": "5a6149c60770e43473b5567141ba222f1f38910fc9461187466c30a56ecd84f0"
       }
     }
   }
