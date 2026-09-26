@@ -13985,3 +13985,8 @@ D1 rev6 preserves the opt-in gate:
   `consume_wave_hit` 로 넘긴다.
 - 씰: `smasher_nimbus_ride_smoke`(NR-10·25·31·32·33), `feedback28_nimbus_glide_card_smoke`,
   `feedback29_cloud_drop_spread_smoke`. 실창 QA: `tools/run_nimbus_feedback_20260925_visual_qa.ps1`.
+- 리뷰 P2(2026-09-26): 비행 카드 4장의 이름·설명·사용법·연출 힌트·조작 행 20문장을 6개 언어 EXACT_TEXT 표에
+  넣었다(기력=Vigor/气力/気力/vigor/Сила духа 로 툴팁 머리와 통일). `smasher_skill_orb_tooltip_renderer` 머리는
+  번역 제목이 오른쪽 "초식" 표지와 겹칠 때만 글자를 줄여 같은 기준선에 맞춘다(`fit_title_font_size`, 최소 11).
+  씰: `fb26_nimbus_skill_cards_smoke._card_copy_localized`(한글 0·설명 5줄 통째·조작 행 260px·제목 여백),
+  실창 `-OnlyRoute card_tooltips`(6개 언어, 패널 밖 픽셀 0).

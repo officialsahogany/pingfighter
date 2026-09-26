@@ -15,6 +15,7 @@ const Router := preload("res://scripts/ball/paddle_bounce_skill_router.gd")
 const SlotRenderer := preload("res://scripts/hud/smasher_skill_orb_slot_renderer.gd")
 const IconPaths := preload("res://scripts/resources/battle_skill_icon_paths.gd")
 const Tooltip := preload("res://scripts/hud/smasher_skill_orb_tooltip_renderer.gd")
+const Locale := preload("res://scripts/core/language_settings.gd")
 const ActorCatalog := preload("res://scripts/resources/gameplay_actor_module_catalog.gd")
 const EffectsDeps := preload("res://scripts/core/battle_update_effects_character_deps_builder.gd")
 const EffectsController := preload("res://scripts/effects/battle_effects_update_controller.gd")
@@ -91,6 +92,7 @@ func _init() -> void:
 	_flight_input_contract()
 	_sealing_contract()
 	_hud_contract()
+	_card_copy_localized()
 	_registration_contract()
 	_production_effects_path()
 	_void_phantom_sealed()
@@ -342,6 +344,88 @@ func _cleanup_paths() -> void:
 	flight.runtime.reset()
 	_expect(not flight.runtime.is_card_mode() and flight.runtime.get_pending_count() == 0 and not flight.runtime.needs_effect_update(), "match reset (runtime.reset) clears card mode and pending casts")
 	flight.release()
+
+
+# 리뷰 P2(2026-09-26): 비행 중 카드 표면(이름·설명·조작 행·연출 힌트)이 비한국어 설정에서 한국어로 새면 안 된다.
+# 실제 HUD 경로(build_hud_snapshot → 툴팁 지표·_build_control_rows → 그릴 때 translate_text)를 언어마다 지나며
+# 한글 0, 설명이 5줄 예산 안에 통째로 보이는지, 제목·조작 행·연출 힌트가 상자 폭 안에 드는지 잰다. 반례: 한국어는 원문 그대로.
+func _card_copy_localized() -> void:
+	var tooltip := Tooltip.new()
+	var font: Font = ThemeDB.fallback_font
+	var inner_width: float = Tooltip.TOOLTIP_WIDTH - Tooltip.PADDING * 2.0
+	var row_width_max: float = inner_width - 16.0
+	var shrunk_titles: Array[String] = []
+	for language in Locale.SUPPORTED_LANGUAGES:
+		Locale.set_test_locale_override(language)
+		var cards: Dictionary = Runtime.new().build_hud_snapshot({"equipped_skills": ["nimbus_ride"], "max_slots": 5})
+		for card in Runtime.CARD_ORDER:
+			var data: Dictionary = cards.skill_data[card]
+			var spec: Dictionary = Runtime.CARDS[card]
+			var shown: Array[String] = [str(data.korean), str(data.description)]
+			var rows: Array = tooltip._build_control_rows(card, "smasher", str(data.get("motion_hint", "")), font, 12, row_width_max)
+			for row in rows:
+				for token in row:
+					if not (str(token[0]) in ["key", "mouse_left", "mouse_right"]):
+						shown.append(Locale.translate_text(str(token[1])))
+				var width := _control_row_width(row, font)
+				_expect(width <= row_width_max, "%s control row fits the box in %s (%.1f > %.1f): %s" % [card, language, width, row_width_max, row])
+			var leaked: Array[String] = []
+			for text in shown:
+				if _has_hangul(text):
+					leaked.append(text)
+			if language == "ko":
+				_expect(str(data.korean) == str(spec.korean) and str(data.description) == str(spec.description) and not leaked.is_empty(), "ko shows the source copy for %s" % card)
+			else:
+				_expect(leaked.is_empty(), "%s card copy has no Korean left in %s: %s" % [card, language, leaked])
+			var metrics: Dictionary = tooltip._build_tooltip_metrics({"selected_character_type": "smasher", "scale_factor": 1.0}, data)
+			var visible: Array = metrics.get("desc_lines", [])
+			_expect("".join(visible) == str(data.description).replace("\n", ""), "%s description fits the 5-line budget untruncated in %s (%d lines)" % [card, language, visible.size()])
+			# 제목은 오른쪽 "초식" 표지와 겹치지 않는다(렌더러가 넘칠 때만 글자를 줄인다). 한국어는 기존 16 그대로.
+			var label_width: float = font.get_string_size(Locale.translate_text("초식"), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x
+			var title_room: float = inner_width - label_width - Tooltip.TITLE_LABEL_GAP
+			var title_size: int = Tooltip.fit_title_font_size(font, str(data.korean), 16, title_room, Tooltip.TITLE_MIN_FONT_SIZE)
+			if title_size < 16:
+				shrunk_titles.append("%s/%s=%d" % [language, card, title_size])
+			_expect(font.get_string_size(str(data.korean), HORIZONTAL_ALIGNMENT_LEFT, -1.0, title_size).x <= title_room and (language != "ko" or title_size == 16), "%s title clears the header label in %s (size %d)" % [card, language, title_size])
+	Locale.set_test_locale_override("")
+	# 반례 근거: es 천뢰반격 "Contraataque del trueno celestial" 은 16 으로는 표지와 겹친다 → 줄임이 실제로 일어나야 한다.
+	_expect(shrunk_titles.has("es/%s=%d" % [Runtime.SOLAR_BOLT, _fitted_size_for("es", Runtime.SOLAR_BOLT)]) and _fitted_size_for("es", Runtime.SOLAR_BOLT) < 16, "long translated titles are actually shrunk (%s)" % [shrunk_titles])
+
+
+func _fitted_size_for(language: String, card: String) -> int:
+	Locale.set_test_locale_override(language)
+	var font: Font = ThemeDB.fallback_font
+	var title := Locale.translate_text(str(Runtime.CARDS[card].korean))
+	var room: float = Tooltip.TOOLTIP_WIDTH - Tooltip.PADDING * 2.0 - font.get_string_size(Locale.translate_text("초식"), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x - Tooltip.TITLE_LABEL_GAP
+	var size: int = Tooltip.fit_title_font_size(font, title, 16, room, Tooltip.TITLE_MIN_FONT_SIZE)
+	Locale.set_test_locale_override("")
+	return size
+
+
+# _draw_control_rows 와 같은 폭 규칙: 키캡 max(20, 글자+14)+4, 마우스 22, 글자 조각은 번역문+6(마지막 간격 제외).
+func _control_row_width(row: Array, font: Font) -> float:
+	var width := 0.0
+	var last_gap := 0.0
+	for token in row:
+		var token_type := str(token[0])
+		if token_type == "key":
+			width += maxf(20.0, font.get_string_size(str(token[1]), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 10).x + 14.0) + 4.0
+			last_gap = 4.0
+		elif token_type in ["mouse_left", "mouse_right"]:
+			width += 22.0
+			last_gap = 4.0
+		else:
+			width += font.get_string_size(Locale.translate_text(str(token[1])), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 12).x + 6.0
+			last_gap = 6.0
+	return width - last_gap
+
+
+func _has_hangul(text: String) -> bool:
+	for index in range(text.length()):
+		var code := text.unicode_at(index)
+		if code >= 0xAC00 and code <= 0xD7A3:
+			return true
+	return false
 
 
 func _expect(value: bool, label: String) -> void:

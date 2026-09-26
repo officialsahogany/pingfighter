@@ -4,6 +4,8 @@ extends SceneTree
 # 처리기·액터/기둥 HUD 렌더러를 그대로 지나간다(자율 진행만 멈춘다).
 #   --hud  (2020x1246): 이륙 부유 중 카드 4장 쿨 링 → 비행에서 풀림.
 #   기본   (760x750, 전장 1:1): 활주 촘촘 궤적 · 궤적 구름 1개 소비 · 운폭낙하 장막 흩어짐 2회(구멍 픽셀 대조).
+#   --card-tooltips (1300x420): 리뷰 P2(2026-09-26) 비행 카드 4장 툴팁을 비한국어 6개 언어로 실제 툴팁 렌더러에 그려
+#                   글자가 틀 밖으로 넘치지 않는지 본다(패널 바깥 여백 픽셀 = 배경색 단언).
 const Controller := preload("res://scripts/characters/smasher_player_controller.gd")
 const DepsBuilder := preload("res://scripts/core/battle_update_player_control_deps_builder.gd")
 const ResultApplier := preload("res://scripts/core/battle_scene_actor_update_result_applier.gd")
@@ -13,6 +15,35 @@ const BallUpdate := preload("res://scripts/ball/ball_update_controller.gd")
 const Runtime := preload("res://scripts/characters/smasher_nimbus_skill_runtime.gd")
 const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 const OUTPUT := "res://.godot/claude_captures/nimbus_feedback_20260925/"
+const Tooltip := preload("res://scripts/hud/smasher_skill_orb_tooltip_renderer.gd")
+const Locale := preload("res://scripts/core/language_settings.gd")
+const TOOLTIP_BG := Color(0.03, 0.04, 0.05)
+const TOOLTIP_VIEW := Vector2i(1300, 420)
+const TOOLTIP_CELLS: Array[Vector2] = [Vector2(20.0, 30.0), Vector2(340.0, 30.0), Vector2(660.0, 30.0), Vector2(980.0, 30.0)]
+
+
+class CardTooltipSheet:
+	extends Node2D
+	var renderer := Tooltip.new()
+	var cards: Dictionary = {}
+	var language := ""
+	var panel_rects: Array[Rect2] = []
+
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2.ZERO, Vector2(TOOLTIP_VIEW)), TOOLTIP_BG, true)
+		panel_rects.clear()
+		var hover := {"selected_character_type": "smasher", "scale_factor": 1.0, "view_size": Vector2(TOOLTIP_VIEW), "mouse_pos": Vector2(TOOLTIP_VIEW) * 0.5, "special_gauge": 500.0}
+		for index in range(Runtime.CARD_ORDER.size()):
+			var data: Dictionary = cards.skill_data[Runtime.CARD_ORDER[index]]
+			var metrics: Dictionary = renderer._build_tooltip_metrics(hover, data)
+			var size := Vector2(float(metrics.tooltip_width), float(metrics.tooltip_height))
+			var natural: Vector2 = renderer._get_tooltip_position(hover, size.x, size.y, 1.0)
+			var cell: Vector2 = TOOLTIP_CELLS[index]
+			panel_rects.append(Rect2(cell, size))
+			draw_set_transform(cell - natural)
+			renderer._draw_tooltip(self, hover, data)
+			draw_set_transform(Vector2.ZERO)
+		draw_string(ThemeDB.fallback_font, Vector2(8.0, 18.0), language, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.9, 0.9, 0.8))
 
 class Reader:
 	extends RefCounted
@@ -43,6 +74,9 @@ func _run() -> void:
 	hud_route = "--hud" in OS.get_cmdline_user_args()
 	if DisplayServer.get_name().to_lower().contains("headless") or RenderingServer.get_rendering_device() == null:
 		_fail("needs a real Vulkan window")
+		return
+	if "--card-tooltips" in OS.get_cmdline_user_args():
+		await _run_card_tooltips()
 		return
 	if not hud_route:
 		get_root().content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
@@ -218,6 +252,56 @@ func _run_field() -> void:
 		_fail("wave must keep returning and leave a visible hole only where it was struck")
 		return
 	_finish("field", 5)
+
+
+# 비한국어 6개 언어 × 카드 4장 툴팁. 패널 사각 바로 바깥 띠(4px)가 배경색 그대로여야 한다(글자·행이 틀을 넘지 않음).
+func _run_card_tooltips() -> void:
+	get_root().content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	get_root().content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
+	get_root().content_scale_size = Vector2i.ZERO
+	get_root().size = TOOLTIP_VIEW
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUTPUT))
+	var sheet := CardTooltipSheet.new()
+	get_root().add_child(sheet)
+	var captures := 0
+	for language in ["en", "zh", "ja", "es", "pt-BR", "ru"]:
+		Locale.set_test_locale_override(language)
+		sheet.language = language
+		sheet.cards = Runtime.new().build_hud_snapshot({"equipped_skills": ["nimbus_ride"], "max_slots": 5})
+		sheet.queue_redraw()
+		await process_frame
+		await RenderingServer.frame_post_draw
+		var image: Image = get_root().get_texture().get_image()
+		if image == null or image.get_size() != TOOLTIP_VIEW or image.save_png(OUTPUT + "08_card_tooltips_%s.png" % language) != OK:
+			_fail("tooltip capture failed for %s" % language)
+			return
+		var overflow := 0
+		for rect in sheet.panel_rects:
+			overflow += _count_outside_band(image, rect)
+		print("NIMBUS-QA card tooltips %s panels=%s overflow_px=%d" % [language, sheet.panel_rects, overflow])
+		if sheet.panel_rects.size() != 4 or overflow > 0:
+			_fail("card tooltip content spills outside its panel in %s (%d px)" % [language, overflow])
+			return
+		captures += 1
+	Locale.set_test_locale_override("")
+	sheet.queue_free()
+	print("nimbus_feedback_20260925_visual_qa: ok route=card_tooltips captures=%d" % captures)
+	get_root().get_node("ApplicationQuitCoordinator").request_quit(0)
+
+
+# 패널 바깥 4px 띠에서 배경과 확연히 다른(글자) 픽셀 수. 모서리 둥근 테두리 안티앨리어싱은 띠 안쪽 1px 를 비워 피한다.
+func _count_outside_band(image: Image, rect: Rect2) -> int:
+	var count := 0
+	var outer := rect.grow(5.0)
+	var inner := rect.grow(1.0)
+	for y in range(maxi(0, int(outer.position.y)), mini(image.get_height(), int(outer.end.y))):
+		for x in range(maxi(0, int(outer.position.x)), mini(image.get_width(), int(outer.end.x))):
+			if inner.has_point(Vector2(x, y)):
+				continue
+			var color := image.get_pixel(x, y)
+			if absf(color.r - TOOLTIP_BG.r) + absf(color.g - TOOLTIP_BG.g) + absf(color.b - TOOLTIP_BG.b) > 0.25:
+				count += 1
+	return count
 
 
 func _hit_ball(ball: Vector2, player_guard: bool = true) -> String:

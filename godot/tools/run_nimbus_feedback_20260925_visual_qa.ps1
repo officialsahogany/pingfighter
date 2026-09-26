@@ -1,4 +1,4 @@
-param([string]$LogDir = "", [string]$GodotExe = "", [ValidateSet('all', 'hud', 'field')][string]$OnlyRoute = 'all')
+param([string]$LogDir = "", [string]$GodotExe = "", [ValidateSet('all', 'hud', 'field', 'card_tooltips')][string]$OnlyRoute = 'all')
 # 사용자 2026-09-25 근두운 7건 실창 Vulkan 캡처: --hud(2020x1246, 이륙 카드 링) 와 전장(760x750, 활주 궤적·궤적 1개 소비·장막 흩어짐).
 # 캡처는 res://.godot/claude_captures/nimbus_feedback_20260925/ (추적 안 됨).
 $ErrorActionPreference = 'Stop'
@@ -16,7 +16,8 @@ try {
     if (!$LogDir) { $LogDir = $env:TEMP }
     $routes = @(
         @{ Name = 'hud'; Resolution = '2020x1246'; Args = @('--', '--hud'); Marker = 'nimbus_feedback_20260925_visual_qa: ok route=hud captures=2' },
-        @{ Name = 'field'; Resolution = '760x750'; Args = @(); Marker = 'nimbus_feedback_20260925_visual_qa: ok route=field captures=5' }
+        @{ Name = 'field'; Resolution = '760x750'; Args = @(); Marker = 'nimbus_feedback_20260925_visual_qa: ok route=field captures=5' },
+        @{ Name = 'card_tooltips'; Resolution = '1300x420'; Args = @('--', '--card-tooltips'); Marker = 'nimbus_feedback_20260925_visual_qa: ok route=card_tooltips captures=6' }
     )
     foreach ($route in @($routes | Where-Object { $OnlyRoute -eq 'all' -or $_.Name -eq $OnlyRoute })) {
         $logPath = Join-Path $LogDir ("nimbus_feedback_qa_{0}_{1}_{2}.log" -f $route.Name, $PID, [DateTime]::UtcNow.ToString('yyyyMMddHHmmssfff'))
@@ -36,7 +37,7 @@ try {
         $lines | Where-Object { $_ -match '^NIMBUS-QA ' } | ForEach-Object { Write-Host $_ }
         Write-Host ("NIMBUS-QA route={0} passed: exit=0 marker='{1}' Vulkan {2}" -f $route.Name, $route.Marker, $route.Resolution)
     }
-    Write-Host 'NIMBUS-QA wrapper passed: both routes'
+    Write-Host ("NIMBUS-QA wrapper passed: route(s)={0}" -f $OnlyRoute)
 }
 finally {
     Restore-GodotValidationPriority -Context $validationPriorityContext

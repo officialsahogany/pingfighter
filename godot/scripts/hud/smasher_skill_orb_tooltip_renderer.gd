@@ -18,6 +18,9 @@ const HEADER_HEIGHT := 36.0
 const EFFECT_PREVIEW_HEIGHT := 100.0
 const PADDING := 12.0
 const CONTROL_ROW_HEIGHT := 20.0
+# 제목과 오른쪽 "초식" 표지 사이 최소 간격. 긴 번역 제목은 이 폭 안에 들 때까지 글자를 줄인다(리뷰 P2 2026-09-26).
+const TITLE_LABEL_GAP := 8.0
+const TITLE_MIN_FONT_SIZE := 11
 const COMMANDO_FIREARM_SELECTOR_OFFSET := Vector2(28.0, -64.0)
 const COMMON_CONTROL_ROWS := {
 	"soul_summon_art": [
@@ -849,9 +852,15 @@ func _draw_tooltip(canvas: CanvasItem, hover_context: Dictionary, skill_data: Di
 	_draw_panel(canvas, header_rect, Color(skill_color.r, skill_color.g, skill_color.b, 0.24), Color(0.0, 0.0, 0.0, 0.0), 0.0, 6.0 * scale_factor)
 
 	var cursor_y: float = tooltip_pos.y + padding
-	_draw_text(canvas, font, Vector2(tooltip_pos.x + padding, cursor_y), str(skill_data.get("korean", "")), title_size, Color.WHITE)
 	var active_text := LanguageSettings.translate_text("초식")
 	var active_size: Vector2 = font.get_string_size(active_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, title_size)
+	# 긴 번역 제목(es "Contraataque del trueno celestial" 등)이 오른쪽 "초식" 표지와 겹치지 않게, 넘칠 때만 제목 글자를
+	# 줄이고 같은 기준선에 맞춘다. 넘치지 않으면 기존 크기·위치 그대로.
+	var title_text := str(skill_data.get("korean", ""))
+	var title_room: float = tooltip_width - padding * 2.0 - active_size.x - TITLE_LABEL_GAP * scale_factor
+	var fitted_title_size := fit_title_font_size(font, title_text, title_size, title_room, maxi(9, int(round(float(TITLE_MIN_FONT_SIZE) * scale_factor))))
+	var title_baseline_shift: float = font.get_ascent(title_size) - font.get_ascent(fitted_title_size)
+	_draw_text(canvas, font, Vector2(tooltip_pos.x + padding, cursor_y + title_baseline_shift), title_text, fitted_title_size, Color.WHITE)
 	_draw_text(
 		canvas,
 		font,
@@ -1568,6 +1577,14 @@ func _wrap_text(text: String, font: Font, font_size: int, max_width: float, max_
 			if lines.size() >= max_lines:
 				return lines
 	return lines
+
+
+# 제목이 max_width 안에 들 때까지 글자 크기를 1씩 줄인다(min_size 아래로는 안 줄임). 넘치지 않으면 base_size 그대로.
+static func fit_title_font_size(font: Font, text: String, base_size: int, max_width: float, min_size: int) -> int:
+	var size := base_size
+	while size > min_size and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size).x > max_width:
+		size -= 1
+	return size
 
 
 func _draw_text(canvas: CanvasItem, font: Font, pos: Vector2, text: String, font_size: int, color: Color) -> Vector2:
