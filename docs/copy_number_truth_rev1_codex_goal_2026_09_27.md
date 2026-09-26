@@ -11,8 +11,10 @@
 G2 가 만진 스크립트를 참조하는 `*_smoke.gd` 245개를 둘 다 돌려 비교했다.
 
 - 이미 통과로 본 것: 알려진 3건(혈영참 기력 150·축뢰심법·재장약 "최대치까지 한 번에") 수정, 천기보도 문구
-  (`runtime_perk_progression.gd` 의 `TREASURE_MAP_MYTHIC_BONUS_PER_LEVEL := 1.50`, 상한 없는 레인이라 G2 판정이 맞다),
-  월담야습 문구(2026-08-01 사용자 확정 설계 = 진입 최소 160·진입 100·참격 60·폭발 150 과 같다), 엠대시 0건.
+  (`runtime_perk_progression.gd` 의 `TREASURE_MAP_MYTHIC_BONUS_PER_LEVEL := 1.50`, 상한 없는 레인이라 G2 판정이 맞다), 엠대시 0건.
+- **월담야습은 되돌린다(사용자 결정 2026-09-27 01:30, "180 소모로 변경, 이게 최신 버전").** 최신 설계는 "잠입 진입 한 번에 기력 180 소모,
+  참격·폭발 추가 소모 없음"이다. HEAD 의 설정값 180 과 옛 툴팁 문구가 이 설계이고, 그 런타임(`ACTIVATION_COST 180`)은 본 트리에
+  미커밋으로 있어 관제탑이 따로 착지한다. HEAD 런타임의 160·100·60·150 은 옛 설계라 문구를 거기에 맞추면 안 된다.
 - 후보 245개 중 58 RED. 그중 55개는 HEAD 에서도 같은 첫 오류로 RED 인 기존 실패다(아래 부록).
   `victory_loot_instant_perk_exclusion_smoke` 는 단독 재실행 시 양쪽 GREEN 이라 부하에 따른 흔들림이다.
 - **G2 때문에 새로 생긴 RED 3건**이 착지 보류 사유다.
@@ -33,7 +35,12 @@ G2 가 만진 스크립트를 참조하는 `*_smoke.gd` 245개를 둘 다 돌려
    같은 방식으로 요약 대체 계약을 가진 다른 퍽이 있는지 찾아 함께 확인한다.
 3. **천기보도 요약 테스트**(`treasure_map_fusion_cost_smoke`): `150%` 대신 고친 요약 형식(Lv.1/2/3 = 188%/435%/750%,
    이후 유효 경지마다 150 퍼센트포인트)을 검사하도록 바꾸고, -1·-3·무료 고정 검사는 유지한다.
-4. **넓은 회귀 비교**: G2 가 만진 스크립트를 `res://` 로 참조하는 `godot/tests/*_smoke.gd` 전부를 브랜치 끝과 기준선에서 돌려
+4. **월담야습 변경 전부 되돌림**(위 사용자 결정): `smasher_skill_orb_tooltip_renderer.gd` 의 `wall_leap_raid` 세 줄을 HEAD 문구
+   ("기력 180 소모", "추가 소모 없음 · 둔화 5초", "추가 소모 없음 · 기절 3초")로 되돌리고, `WallLeapRuntime` preload 와
+   `_get_effective_skill_cost` 의 `wall_leap_raid` 분기를 지운다. `battle_ui_localization.gd` 에 G2 가 넣은 월담야습 세 번역 키,
+   `copy_number_truth_smoke.gd` 의 월담야습 단언과 `WallLeap` preload, 시각 QA 도구의 월담야습 항목도 지운다. 감사표의 월담야습 행은
+   "사용자 결정 2026-09-27: 진입 한 번 180 소모가 최신 설계, 런타임은 관제탑이 따로 착지"로 고친다. 월담야습 설정값과 런타임은 건드리지 않는다.
+5. **넓은 회귀 비교**: G2 가 만진 스크립트를 `res://` 로 참조하는 `godot/tests/*_smoke.gd` 전부를 브랜치 끝과 기준선에서 돌려
    비교한다. 새 RED 0 이어야 한다. 한쪽만 RED 이면 단독 재실행으로 흔들림인지 가린다. 기존 RED 는 아래 부록 목록과 대조한다.
 
 ## 완료 조건 (전부 충족해야 끝)
@@ -45,6 +52,7 @@ G2 가 만진 스크립트를 참조하는 `*_smoke.gd` 245개를 둘 다 돌려
 4. `copy_number_truth_smoke` GREEN 과 반증 RED 를 다시 보였다.
 5. 만진 `.gd` 에 `run_warning_scan.ps1 -Paths` GREEN, `run_headless_load_check.ps1` GREEN, `git diff --check` 깨끗.
 6. 브랜치 커밋 SHA 보고, 본 트리에 쓴 파일 0, 푸시 0.
+7. 브랜치 전체 변경분(`8d21e065a..끝`)에 `WallLeapRuntime`·`ENTRY_COST`·`기력 160 이상` 문자열이 0건이고, `wall_leap_perk_acquisition_smoke` GREEN 이다.
 
 ## 부록: 관제탑 환경에서 HEAD 판도 RED 인 기존 실패 55개
 
