@@ -17,6 +17,7 @@ const CommandoSupplyDropAircraftLifecycleState := preload("res://scripts/charact
 const CommandoSupplyDropAircraftSpriteRenderer := preload("res://scripts/characters/commando_supply_drop_aircraft_sprite_renderer.gd")
 const CommandoSupplyDropAircraftCollisionResolver := preload("res://scripts/characters/commando_supply_drop_aircraft_collision_resolver.gd")
 const CommandoSupplyDropSnapshotCodec := preload("res://scripts/characters/commando_supply_drop_snapshot_codec.gd")
+const CommandoSupplyDropAircraftShatterState := preload("res://scripts/characters/commando_supply_drop_aircraft_shatter_state.gd")
 
 const DROP_DELAY_SECONDS := 1.15
 const DROP_EFFECT_SECONDS := CommandoSupplyDropEffectState.DROP_EFFECT_SECONDS
@@ -103,6 +104,7 @@ var _effect_state: Object = CommandoSupplyDropEffectState.new()
 var _collectible_state: Object = CommandoSupplyDropCollectibleState.new()
 var _aircraft_state: Object = CommandoSupplyDropAircraftLifecycleState.new()
 var _fx_host_lifecycle: Object = CommandoSupplyDropFxHostLifecycle.new()
+var _shatter_state: Object = CommandoSupplyDropAircraftShatterState.new()
 var active := false
 
 
@@ -112,6 +114,7 @@ func reset() -> void:
 	_audio_state.reset()
 	_aircraft_state.reset()
 	_crash_impact_state.reset()
+	_shatter_state.reset()
 	_payload_queue_state.reset()
 	_effect_state.reset()
 	_collectible_state.reset()
@@ -124,6 +127,7 @@ func reset_round(deps: Dictionary = {}) -> void:
 	# Clear any crash impulse armed on the scoring frame so it cannot fire on
 	# the next serve. cancel_transient() intentionally does not touch this owner.
 	_crash_impact_state.reset()
+	_shatter_state.reset()
 	cancel_transient(deps)
 
 
@@ -140,6 +144,7 @@ func update(delta: float, deps: Dictionary = {}) -> Dictionary:
 	_collectible_state.update(safe_delta, deps)
 	_hold_feedback_state.advance(safe_delta, active)
 	_crash_impact_state.advance(safe_delta)
+	_shatter_state.advance(safe_delta)
 	if _crash_impact_state.has_active_blast():
 		# Re-check every blast frame so a paddle WALKING INTO the erupting blast
 		# still gets shoved, not only one parked there at the explosion instant.
@@ -321,6 +326,7 @@ func apply_save_snapshot(snapshot: Dictionary, deps: Dictionary = {}) -> Diction
 	_aircraft_state.restore(normalized, active)
 	_payload_queue_state.restore(normalized, _aircraft_state.spawned)
 	_crash_impact_state.restore(normalized)
+	_shatter_state.reset()
 	_effect_state.restore(normalized)
 	_collectible_state.restore(normalized.get("collectible_drops", []))
 	_audio_state.restore(normalized, deps)
@@ -368,7 +374,7 @@ func build_payload_sprite_status() -> Dictionary:
 
 
 func has_visible_effects() -> bool:
-	return (active and _aircraft_state.spawned) or _aircraft_state.crashing or _crash_impact_state.has_active_blast() or _hold_feedback_state.is_radio_motion() or _hold_feedback_state.is_display_visible(active) or _effect_state.has_effects() or not _collectible_state.drops.is_empty() or _fx_host_lifecycle.is_visible()
+	return (active and _aircraft_state.spawned) or _aircraft_state.crashing or _crash_impact_state.has_active_blast() or _hold_feedback_state.is_radio_motion() or _hold_feedback_state.is_display_visible(active) or _effect_state.has_effects() or not _collectible_state.drops.is_empty() or _fx_host_lifecycle.is_visible() or _shatter_state.has_pieces()
 
 
 func prewarm_assets() -> void:
@@ -401,6 +407,8 @@ func _build_presentation_context(shake_offset: Vector2) -> Dictionary:
 			GrenadeExplosionDrawer.FIRE_SUPPORT_EXPLOSION_STYLE,
 			AIRCRAFT_CRASH_BLAST_SECONDS * 60.0
 		)
+		# 해동청 추락 폭발만 연기를 퍼지는 먹빛 덩어리로 그린다(공용 공습 폭발의 딱딱한 원판 연기 대신, 2026-09-26).
+		crash_blast_zone["soft_smoke"] = true
 	return {
 		"shake_offset": shake_offset,
 		"hold_gauge_status": _hold_feedback_state.build_gauge_status(active),
@@ -417,7 +425,8 @@ func _build_presentation_context(shake_offset: Vector2) -> Dictionary:
 		},
 		"drop_effects": _effect_state.get_drop_effects(),
 		"collectible_drops": _collectible_state.drops,
-		"crash_bl ast_zone": crash_blast_zone,
+		"crash_blast_zone": crash_blast_zone,
+		"aircraft_shatter": _shatter_state.get_draw_data(),
 	}
 
 
@@ -636,6 +645,14 @@ func _resolve_aircraft_obstacle_collision_from_deps(deps: Dictionary) -> Diction
 
 func _resolve_aircraft_crash_impact(deps: Dictionary, impact_pos: Vector2) -> void:
 	_effect_state.spawn_aircraft_explosion(impact_pos)
+	# 땅에 닿는 순간 화면의 비행선 그림(추락 시트 마지막 칸·같은 기울기) 자체가 조각나 튄다.
+	_shatter_state.spawn(
+		impact_pos,
+		_aircraft_state.direction,
+		_aircraft_state.crash_rotation,
+		CommandoSupplyDropAircraftSpriteRenderer.get_crash_frame(AIRCRAFT_CRASH_SECONDS, AIRCRAFT_CRASH_FRAME_INTERVAL),
+		CommandoSupplyDropAircraftSpriteRenderer.CRASH_DRAW_SIZE
+	)
 	_crash_response.apply_screen_shake(
 		deps,
 		AIRCRAFT_CRASH_IMPACT_SHAKE_AMOUNT,
@@ -675,7 +692,7 @@ func _can_aircraft_be_hit(context: Dictionary, deps: Dictionary) -> bool:
 
 
 func _has_supply_vfx_layers() -> bool:
-	return (active and _aircraft_state.spawned) or _aircraft_state.crashing or _crash_impact_state.has_active_blast() or _effect_state.has_effects() or not _collectible_state.drops.is_empty()
+	return (active and _aircraft_state.spawned) or _aircraft_state.crashing or _crash_impact_state.has_active_blast() or _effect_state.has_effects() or not _collectible_state.drops.is_empty() or _shatter_state.has_pieces()
 
 
 func _get_vector2(value: Variant, fallback: Vector2) -> Vector2:

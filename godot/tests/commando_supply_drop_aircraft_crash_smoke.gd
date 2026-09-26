@@ -140,6 +140,9 @@ func _verify_supply_aircraft_can_be_shot_down_by_player_ball() -> void:
 	_expect(bool(supply_state.has_visible_effects()), "explosion particles should keep the supply visual alive briefly")
 
 	supply_state.update(1.2, deps)
+	# 2026-09-26: the wreck now shatters into debris that settles for up to ~2.7 s (commando_supply_drop_aircraft_shatter_smoke).
+	_expect(bool(supply_state.has_visible_effects()), "settling crash debris should keep the supply visual alive after the blast")
+	supply_state.update(1.6, deps)
 	_expect(not bool(supply_state.has_visible_effects()), "crash explosion visuals should expire cleanly")
 
 

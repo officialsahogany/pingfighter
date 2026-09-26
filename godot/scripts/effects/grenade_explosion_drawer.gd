@@ -82,6 +82,8 @@ static func draw_zone(canvas: CanvasItem, zone: Dictionary, shake_offset: Vector
 				color = Color(lerp(100.0 / 255.0, 200.0 / 255.0, ratio), lerp(10.0 / 255.0, 50.0 / 255.0, ratio), 30.0 / 255.0, 0.58 * life * ratio)
 			canvas.draw_circle(center, ring_radius, color)
 
+	# soft_smoke(해동청 추락 폭발): 연기를 딱딱한 원판 대신 가장자리가 풀리는 글로 덩어리로 그린다.
+	var soft_smoke: bool = bool(zone.get("soft_smoke", false))
 	var smoke_radius: float = radius * 0.6 + elapsed * 3.0
 	for j in range(GRENADE_EXPLOSION_SMOKE_PUFFS):
 		var angle: float = float(j) * TAU / float(GRENADE_EXPLOSION_SMOKE_PUFFS) + elapsed * 0.09
@@ -89,7 +91,11 @@ static func draw_zone(canvas: CanvasItem, zone: Dictionary, shake_offset: Vector
 		var offset := Vector2(cos(angle), sin(angle)) * distance + Vector2(0.0, -elapsed * 1.5)
 		var smoke_alpha: float = 0.22 * life
 		var tone: float = 0.22 + float(j % 3) * 0.04
-		canvas.draw_circle(center + offset, smoke_radius * (0.42 + float(j % 2) * 0.08), Color(tone, tone * 0.9, tone * 0.78, smoke_alpha))
+		var puff_radius: float = smoke_radius * (0.42 + float(j % 2) * 0.08)
+		if soft_smoke:
+			ImpactFlareTextureCache.draw_glow(canvas, center + offset, puff_radius * 2.0, Color(tone, tone * 0.9, tone * 0.78), min(1.0, smoke_alpha * 1.3))
+		else:
+			canvas.draw_circle(center + offset, puff_radius, Color(tone, tone * 0.9, tone * 0.78, smoke_alpha))
 
 	if elapsed < 6.0:
 		var spark_alpha: float = 0.78 * (1.0 - elapsed / 6.0)
@@ -190,8 +196,9 @@ static func _draw_fire_support_airstrike_layers(
 		var ring_alpha: float = (0.36 - float(ring_index) * 0.05) * life * (1.0 - ring_progress * 0.30)
 		ImpactShockwaveTextureCache.draw_full_ring(canvas, center, ring_radius, secondary, ring_alpha)
 
-	_draw_fire_support_smoke_column(canvas, center, radius, elapsed, life)
-	_draw_fire_support_mushroom_cap(canvas, center, radius, elapsed, life)
+	var soft_smoke: bool = bool(zone.get("soft_smoke", false))
+	_draw_fire_support_smoke_column(canvas, center, radius, elapsed, life, soft_smoke)
+	_draw_fire_support_mushroom_cap(canvas, center, radius, elapsed, life, soft_smoke)
 	_draw_fire_support_debris_chunks(canvas, center, radius, elapsed, life)
 
 
@@ -216,7 +223,8 @@ static func _draw_fire_support_mushroom_cap(
 	center: Vector2,
 	radius: float,
 	elapsed: float,
-	life: float
+	life: float,
+	soft_smoke: bool = false
 ) -> void:
 	if elapsed < 6.0:
 		return
@@ -229,6 +237,10 @@ static func _draw_fire_support_mushroom_cap(
 		var puff_radius: float = radius * (0.34 + ratio * 0.10) + elapsed * 0.6
 		var tone: float = 0.22 - ratio * 0.04
 		var alpha: float = (0.22 + ratio * 0.06) * sqrt(life) * (0.55 + rise_progress * 0.45)
+		if soft_smoke:
+			ImpactFlareTextureCache.draw_glow(canvas, cap_center + offset, puff_radius * 2.0, Color(tone, tone * 0.94, tone * 0.82), min(1.0, alpha * 1.3))
+			ImpactFlareTextureCache.draw_glow(canvas, cap_center + offset + Vector2(-puff_radius * 0.20, -puff_radius * 0.16), puff_radius * 0.9, Color(0.40, 0.35, 0.29), alpha * 0.5)
+			continue
 		canvas.draw_circle(cap_center + offset, puff_radius, Color(tone, tone * 0.94, tone * 0.82, alpha))
 		canvas.draw_circle(cap_center + offset + Vector2(-puff_radius * 0.20, -puff_radius * 0.16), puff_radius * 0.42, Color(0.36, 0.32, 0.26, alpha * 0.42))
 
@@ -271,7 +283,8 @@ static func _draw_fire_support_smoke_column(
 	center: Vector2,
 	radius: float,
 	elapsed: float,
-	life: float
+	life: float,
+	soft_smoke: bool = false
 ) -> void:
 	var lingering: float = sqrt(clamp(life, 0.0, 1.0))
 	for index in range(FIRE_SUPPORT_SMOKE_PUFFS):
@@ -282,6 +295,10 @@ static func _draw_fire_support_smoke_column(
 		var smoke_radius: float = radius * (0.28 + ratio * 0.26) + elapsed * (1.3 + ratio * 0.8)
 		var tone: float = 0.20 + ratio * 0.07
 		var alpha: float = (0.22 + ratio * 0.08) * lingering
+		if soft_smoke:
+			ImpactFlareTextureCache.draw_glow(canvas, smoke_pos, smoke_radius * 2.0, Color(tone, tone * 0.92, tone * 0.78), min(1.0, alpha * 1.3))
+			ImpactFlareTextureCache.draw_glow(canvas, smoke_pos + Vector2(-smoke_radius * 0.22, -smoke_radius * 0.18), smoke_radius * 0.9, Color(0.40, 0.35, 0.29), alpha * 0.5)
+			continue
 		canvas.draw_circle(smoke_pos, smoke_radius, Color(tone, tone * 0.92, tone * 0.78, alpha))
 		canvas.draw_circle(smoke_pos + Vector2(-smoke_radius * 0.22, -smoke_radius * 0.18), smoke_radius * 0.42, Color(0.36, 0.32, 0.26, alpha * 0.45))
 

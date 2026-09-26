@@ -22,6 +22,15 @@ const SUPPLY_PAYLOAD_CRATE_CENTER_OFFSET := Vector2.ZERO
 
 static var _supply_payload_texture: Texture2D = null
 static var _supply_payload_texture_checked := false
+# 추락 파편 그리기용 재사용 버퍼(draw_primitive 가 호출마다 내용을 복사하므로 프레임마다 새로 만들지 않는다).
+static var _shard_points := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+static var _shard_uvs := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+static var _shard_colors := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE])
+static var _chip_points := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+static var _chip_colors := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE])
+static var _no_uvs := PackedVector2Array()
+const SHATTER_HOT_TINT := Color(1.45, 1.18, 0.92, 1.0)
+const SHATTER_CHARRED_TINT := Color(0.58, 0.47, 0.42, 1.0)
 
 
 static func build_draw_plan(context: Dictionary) -> Dictionary:
@@ -33,6 +42,7 @@ static func build_draw_plan(context: Dictionary) -> Dictionary:
 		"drop_effects": _get_array(context.get("drop_effects", [])),
 		"collectible_drops": _get_array(context.get("collectible_drops", [])),
 		"crash_blast_zone": _get_dict(context.get("crash_blast_zone", {})),
+		"aircraft_shatter": _get_dict(context.get("aircraft_shatter", {})),
 	}
 
 
@@ -80,6 +90,7 @@ static func draw(canvas: CanvasItem, context: Dictionary) -> void:
 	)
 	if not crash_blast_zone.is_empty():
 		GrenadeExplosionDrawer.draw_zone(canvas, crash_blast_zone, shake_offset)
+	_draw_aircraft_shatter(canvas, plan.get("aircraft_shatter", {}), shake_offset)
 	for effect_value in explosion_effects:
 		if effect_value is Dictionary:
 			_draw_explosion_effect(canvas, effect_value, shake_offset)
@@ -277,8 +288,14 @@ static func _draw_explosion_effect(canvas: CanvasItem, effect: Dictionary, shake
 	var base_color: Color = _get_color(effect, "color", Color(1.0, 0.5, 0.1, 1.0))
 	base_color.a *= alpha
 	var radius: float = max(1.0, float(effect.get("radius", 4.0))) * (1.15 - alpha * 0.15)
-	if str(effect.get("kind", "")) == "debris":
+	var kind: String = str(effect.get("kind", ""))
+	if kind == "debris":
 		canvas.draw_rect(Rect2(pos - Vector2(radius, radius) * 0.5, Vector2(radius, radius)), base_color)
+	elif kind == "smoke":
+		# 추락 연기 자국·폭발 연기는 딱딱한 검은 원 대신 퍼지며 옅어지는 먹빛 연기 덩어리(2026-09-26: 원을 이어 붙인
+		# 구슬 줄과 폭발 한가운데 검은 덩어리로 보이던 것).
+		var spread: float = 1.0 + (1.0 - alpha) * 1.6
+		ImpactFlareTextureCache.draw_glow(canvas, pos, radius * 2.6 * spread, Color(0.22, 0.20, 0.19, 1.0), alpha * 0.40)
 	else:
 		canvas.draw_circle(pos, radius, base_color)
 
@@ -334,6 +351,106 @@ static func _get_supply_payload_texture() -> Texture2D:
 static func _get_color(entry: Dictionary, key: String, fallback: Color) -> Color:
 	var value: Variant = entry.get(key, fallback)
 	return value if value is Color else fallback
+
+
+# 땅에 닿은 비행선 그림 자체가 조각나 흩어진다: 조각마다 같은 추락 시트·같은 칸의 UV 를 쓰고, 처음엔 달궈져 밝다가 그을려
+# 어두워지며 마지막 FADE_SECONDS 동안 사라진다. 나무 파편·밧줄·한지 조각은 색 쿼드, 불티는 빛 글로.
+static func _draw_aircraft_shatter(canvas: CanvasItem, shatter_value: Variant, shake_offset: Vector2) -> void:
+	var shatter: Dictionary = _get_dict(shatter_value)
+	if shatter.is_empty():
+		return
+	var fade_seconds: float = max(0.001, float(shatter.get("fade_seconds", 0.38)))
+	var hot_seconds: float = max(0.001, float(shatter.get("hot_seconds", 0.14)))
+	var shards: Array = _get_array(shatter.get("shards", []))
+	if not shards.is_empty():
+		var sheet: Texture2D = CommandoSupplyDropAircraftSpriteRenderer.get_crash_sheet(str(shatter.get("direction", "left_to_right")))
+		if sheet != null:
+			var texture_size: Vector2 = sheet.get_size()
+			var source: Rect2 = CommandoSupplyDropAircraftSpriteRenderer.get_crash_source_rect(sheet, int(shatter.get("frame", 0)))
+			if texture_size.x > 0.0 and texture_size.y > 0.0:
+				for shard_value in shards:
+					_draw_shard(canvas, shard_value, sheet, source, texture_size, shake_offset, fade_seconds, hot_seconds)
+	for chip_value in _get_array(shatter.get("chips", [])):
+		_draw_chip(canvas, chip_value, shake_offset, fade_seconds)
+	for hanji_value in _get_array(shatter.get("hanji", [])):
+		_draw_chip(canvas, hanji_value, shake_offset, fade_seconds)
+	for ember_value in _get_array(shatter.get("embers", [])):
+		var ember: Dictionary = _get_dict(ember_value)
+		if ember.is_empty():
+			continue
+		var ember_life: float = max(0.001, float(ember.get("life", 1.0)))
+		var ember_age: float = float(ember.get("age", 0.0))
+		var ember_alpha: float = clamp(1.0 - ember_age / ember_life, 0.0, 1.0)
+		var flicker: float = 0.75 + 0.25 * sin(ember_age * 31.0 + float(ember.get("phase", 0.0)))
+		var ember_pos: Vector2 = _get_vector2(ember.get("pos", Vector2.ZERO), Vector2.ZERO) + shake_offset
+		var ember_radius: float = float(ember.get("radius", 6.0))
+		var ember_color: Color = _get_color(ember, "color", Color(1.0, 0.62, 0.22, 1.0))
+		ImpactFlareTextureCache.draw_glow(canvas, ember_pos, ember_radius * 2.4, ember_color, ember_alpha * flicker * 0.55)
+		canvas.draw_rect(Rect2(ember_pos - Vector2.ONE * 1.5, Vector2.ONE * 3.0), Color(1.0, 0.92, 0.70, ember_alpha * flicker))
+
+
+static func _draw_shard(
+	canvas: CanvasItem,
+	shard_value: Variant,
+	sheet: Texture2D,
+	source: Rect2,
+	texture_size: Vector2,
+	shake_offset: Vector2,
+	fade_seconds: float,
+	hot_seconds: float
+) -> void:
+	var shard: Dictionary = _get_dict(shard_value)
+	if shard.is_empty():
+		return
+	var points: PackedVector2Array = shard.get("points", PackedVector2Array())
+	var cell_uv: PackedVector2Array = shard.get("cell_uv", PackedVector2Array())
+	if points.size() != 3 or cell_uv.size() != 3:
+		return
+	var age: float = float(shard.get("age", 0.0))
+	var life: float = max(0.001, float(shard.get("life", 1.0)))
+	var alpha: float = clamp((life - age) / fade_seconds, 0.0, 1.0)
+	if alpha <= 0.0:
+		return
+	var tint: Color
+	if age < hot_seconds:
+		tint = SHATTER_HOT_TINT.lerp(Color.WHITE, age / hot_seconds)
+	else:
+		tint = Color.WHITE.lerp(SHATTER_CHARRED_TINT, clamp((age - hot_seconds) / (life * 0.55), 0.0, 1.0))
+	tint.a = alpha
+	var pos: Vector2 = _get_vector2(shard.get("pos", Vector2.ZERO), Vector2.ZERO) + shake_offset
+	var rotation: float = float(shard.get("rot", 0.0))
+	for index in range(3):
+		_shard_points[index] = pos + points[index].rotated(rotation)
+		var uv: Vector2 = cell_uv[index]
+		_shard_uvs[index] = (source.position + uv * source.size) / texture_size
+		_shard_colors[index] = tint
+	canvas.draw_primitive(_shard_points, _shard_colors, _shard_uvs, sheet)
+
+
+static func _draw_chip(canvas: CanvasItem, chip_value: Variant, shake_offset: Vector2, fade_seconds: float) -> void:
+	var chip: Dictionary = _get_dict(chip_value)
+	if chip.is_empty():
+		return
+	var age: float = float(chip.get("age", 0.0))
+	var life: float = max(0.001, float(chip.get("life", 1.0)))
+	var alpha: float = clamp((life - age) / fade_seconds, 0.0, 1.0)
+	if alpha <= 0.0:
+		return
+	var color: Color = _get_color(chip, "color", Color(0.42, 0.28, 0.17, 1.0))
+	color.a *= alpha
+	var half: Vector2 = _get_vector2(chip.get("size", Vector2(8.0, 4.0)), Vector2(8.0, 4.0)) * 0.5
+	var pos: Vector2 = _get_vector2(chip.get("pos", Vector2.ZERO), Vector2.ZERO) + shake_offset
+	var rotation: float = float(chip.get("rot", 0.0))
+	_chip_points[0] = pos + Vector2(-half.x, -half.y).rotated(rotation)
+	_chip_points[1] = pos + Vector2(half.x, -half.y).rotated(rotation)
+	_chip_points[2] = pos + Vector2(half.x, half.y).rotated(rotation)
+	_chip_points[3] = pos + Vector2(-half.x, half.y).rotated(rotation)
+	var shade := Color(color.r * 0.72, color.g * 0.72, color.b * 0.72, color.a)
+	_chip_colors[0] = color
+	_chip_colors[1] = color
+	_chip_colors[2] = shade
+	_chip_colors[3] = shade
+	canvas.draw_primitive(_chip_points, _chip_colors, _no_uvs)
 
 
 static func _get_array(value: Variant) -> Array:
