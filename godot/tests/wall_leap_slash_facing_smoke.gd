@@ -23,7 +23,7 @@ func _verify_directional_offset(direction: int, signed_forward_offset: float, sh
 	_advance_until_return(fixture)
 	var calls: Array = fixture["status"].calls
 	_expect((not calls.is_empty()) == should_hit, "%s blade hit result mismatch" % label)
-	_expect(is_equal_approx(float(fixture["special_gauge"]), 340.0), "%s must keep the committed entry 100 plus slash 60 cost" % label)
+	_expect(is_equal_approx(float(fixture["special_gauge"]), 320.0), "%s must keep the gauge left after the single 180 activation cost" % label)
 	if should_hit and not calls.is_empty():
 		var call: Dictionary = calls[0]
 		_expect(str(call.get("status_id", "")) == "slow", "blade slash must use shared slow status")
@@ -37,7 +37,7 @@ func _verify_rect_edge_without_center_misses() -> void:
 	var fixture: Dictionary = _start_slash(1, 361.0)
 	_advance_until_return(fixture)
 	_expect((fixture["status"].calls as Array).is_empty(), "boss rect edge inside range must miss when boss center X is outside 360px")
-	_expect(is_equal_approx(float(fixture["special_gauge"]), 340.0), "rect-edge miss must still keep the committed slash cost")
+	_expect(is_equal_approx(float(fixture["special_gauge"]), 320.0), "rect-edge miss must not add a follow-up gauge cost")
 
 
 func _start_slash(direction: int, signed_forward_offset: float) -> Dictionary:

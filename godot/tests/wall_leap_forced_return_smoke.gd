@@ -26,7 +26,7 @@ var _failures: Array[String] = []
 
 
 func _init() -> void:
-	_verify_precommit_and_fuse_cost_contracts()
+	_verify_single_activation_cost_contracts()
 	_verify_power_freeze_through_production_deps()
 	_verify_previous_frame_commit_observation_a()
 	_verify_boss_ai_same_frame_commit()
@@ -34,14 +34,14 @@ func _init() -> void:
 	_finish()
 
 
-func _verify_precommit_and_fuse_cost_contracts() -> void:
+func _verify_single_activation_cost_contracts() -> void:
 	var pre: Dictionary = _support.make_fixture()
 	_support.enter(pre)
 	_support.advance_to_infiltrating(pre)
 	var before_pre: float = pre["special_gauge"]
 	_observe_with_ball_controller(pre, {"skip_ball_motion_step": true})
 	_expect(str(pre["runtime"].get_snapshot().get("wall_leap_raid_state", "")) == "return", "precommit unavailable must force return at observation A")
-	_expect(is_equal_approx(float(pre["special_gauge"]), before_pre), "precommit forced return must not spend branch gauge")
+	_expect(is_equal_approx(float(pre["special_gauge"]), before_pre), "precommit forced return must not spend additional gauge")
 
 	var fuse: Dictionary = _support.make_fixture()
 	_support.enter(fuse)
@@ -49,10 +49,10 @@ func _verify_precommit_and_fuse_cost_contracts() -> void:
 	_support.advance_frames(fuse, 16)
 	_support.route_once(fuse, {"secondary_action_pressed": true, "secondary_action_just_pressed": true})
 	var committed: float = fuse["special_gauge"]
-	_expect(is_equal_approx(committed, 250.0), "FUSE must commit 150 before forced-return observation")
+	_expect(is_equal_approx(committed, 320.0), "FUSE must keep the gauge left after the single 180 activation cost")
 	_observe_with_ball_controller(fuse, {"skip_ball_motion_step": true})
 	_expect(str(fuse["runtime"].get_snapshot().get("wall_leap_raid_state", "")) == "return", "FUSE unavailable must force return")
-	_expect(is_equal_approx(float(fuse["special_gauge"]), committed), "FUSE forced return must neither refund nor double-charge")
+	_expect(is_equal_approx(float(fuse["special_gauge"]), committed), "FUSE forced return must not add a second charge")
 
 
 func _verify_power_freeze_through_production_deps() -> void:

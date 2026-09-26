@@ -15,10 +15,7 @@ const STATE_BLADE_FLIGHT := "blade_flight"
 const STATE_FUSE := "fuse"
 const STATE_RETURN := "return"
 
-const ENTRY_MIN_GAUGE := 160.0
-const ENTRY_COST := 100.0
-const SLASH_COST := 60.0
-const BLAST_COST := 150.0
+const ACTIVATION_COST := 180.0
 const TWEEN_SECONDS := 0.22
 const TWEEN_ARC_HEIGHT := 48.0
 const FUSE_SECONDS := 0.70
@@ -162,7 +159,7 @@ func try_update_or_activate(
 		return {}
 	_begin_entry(player_pos, config, deps)
 	_play_entry_sound(deps)
-	return _handled_result(special_gauge - ENTRY_COST, true)
+	return _handled_result(special_gauge - ACTIVATION_COST, true)
 
 
 func is_active() -> bool:
@@ -244,7 +241,7 @@ func is_command_armable_from_owner(owner: Object, registry: Object) -> bool:
 		return false
 	if str(owner.get("selected_character_type")).strip_edges().to_lower() != "viper":
 		return false
-	if owner.get("ball_active") != true or float(owner.get("special_gauge")) < ENTRY_MIN_GAUGE:
+	if owner.get("ball_active") != true or float(owner.get("special_gauge")) < ACTIVATION_COST:
 		return false
 	var skill_config: Object = _peek(registry, "viper_skill_config")
 	if skill_config == null or not skill_config.has_method("is_skill_equipped") or not bool(skill_config.is_skill_equipped(SKILL_ID)):
@@ -481,7 +478,7 @@ func reset() -> void:
 func _can_enter(runtime: Object, special_gauge: float, config: Dictionary, deps: Dictionary, now_msec: int) -> bool:
 	if str(config.get("selected_character_type", "viper")).strip_edges().to_lower() != "viper":
 		return false
-	if special_gauge < ENTRY_MIN_GAUGE or not bool(config.get("ball_active", true)):
+	if special_gauge < ACTIVATION_COST or not bool(config.get("ball_active", true)):
 		return false
 	if runtime.visibility_query.is_control_locked(deps) or runtime.visibility_query.is_round_waiting_for_serve(deps):
 		return false
@@ -516,7 +513,7 @@ func _begin_entry(player_pos: Vector2, config: Dictionary, deps: Dictionary) -> 
 	forced_return_reason = ""
 	last_action = "entry"
 	last_action_hit = false
-	last_committed_cost = ENTRY_COST
+	last_committed_cost = ACTIVATION_COST
 	_landing_cooldown_pending = false
 	_suppress_primary_pointer_until_release(deps)
 
@@ -540,30 +537,24 @@ func _update_active(runtime: Object, delta: float, player_pos: Vector2, special_
 			elapsed_seconds += safe_delta
 			_update_lateral_position(safe_delta, config, input_snapshot)
 			if bool(input_snapshot.get("mouse_left_just_pressed", false)):
-				if special_gauge < SLASH_COST:
-					_trigger_gauge_flash(deps)
-				else:
-					state = STATE_SLASH
-					elapsed_seconds = 0.0
-					slash_animation_elapsed_seconds = 0.0
-					slash_presentation_active = true
-					lateral_motion_dir = 0
-					blade_direction = facing_dir
-					last_action = "slash"
-					last_action_hit = false
-					last_committed_cost = SLASH_COST
-					return _handled_result(special_gauge - SLASH_COST, false)
+				state = STATE_SLASH
+				elapsed_seconds = 0.0
+				slash_animation_elapsed_seconds = 0.0
+				slash_presentation_active = true
+				lateral_motion_dir = 0
+				blade_direction = facing_dir
+				last_action = "slash"
+				last_action_hit = false
+				last_committed_cost = 0.0
+				return _handled_result(special_gauge, false)
 			if bool(input_snapshot.get("secondary_action_just_pressed", false)) and elapsed_seconds >= RMB_INPUT_LOCK_SECONDS:
-				if special_gauge < BLAST_COST:
-					_trigger_gauge_flash(deps)
-				else:
-					state = STATE_FUSE
-					elapsed_seconds = 0.0
-					fuse_visual_center = _presentation_body_center(config)
-					last_action = "fuse"
-					last_action_hit = false
-					last_committed_cost = BLAST_COST
-					return _handled_result(special_gauge - BLAST_COST, false)
+				state = STATE_FUSE
+				elapsed_seconds = 0.0
+				fuse_visual_center = _presentation_body_center(config)
+				last_action = "fuse"
+				last_action_hit = false
+				last_committed_cost = 0.0
+				return _handled_result(special_gauge, false)
 		STATE_FUSE:
 			elapsed_seconds += safe_delta
 			_update_lateral_position(safe_delta, config, input_snapshot)
@@ -1281,12 +1272,6 @@ func _suppress_primary_pointer_until_release(deps: Dictionary) -> void:
 	var input_reader: Object = _peek(registry, "viper_input_reader")
 	if input_reader != null and input_reader.has_method("suppress_primary_pointer_until_release"):
 		input_reader.suppress_primary_pointer_until_release()
-
-
-func _trigger_gauge_flash(deps: Dictionary) -> void:
-	var feedback: Object = deps.get("feedback", null)
-	if feedback != null and feedback.has_method("trigger_gauge_flash"):
-		feedback.trigger_gauge_flash()
 
 
 func _play_entry_sound(deps: Dictionary) -> void:

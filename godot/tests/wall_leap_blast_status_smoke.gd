@@ -88,7 +88,7 @@ func _verify_blast_offset(offset: float, should_hit: bool) -> void:
 	var player_center_x: float = (fixture["player_pos"] as Vector2).x + 77.5
 	fixture["context"]["boss_pos"] = Vector2(player_center_x + offset - 50.0, 25.0)
 	_support.route_once(fixture, {"secondary_action_pressed": true, "secondary_action_just_pressed": true})
-	_expect(is_equal_approx(float(fixture["special_gauge"]), 250.0), "blast branch must commit 150 gauge at FUSE entry")
+	_expect(is_equal_approx(float(fixture["special_gauge"]), 320.0), "blast branch must keep the gauge left after the single 180 activation cost")
 	# 43프레임 = FUSE 커밋(1차 폭발), +27프레임 = 0.4초 뒤 2차 폭발까지 포함
 	_support.advance_frames(fixture, 70)
 	var stun: Dictionary = status.get_status("boss", "stun")

@@ -17,7 +17,7 @@ func _init() -> void:
 	_verify_swept_segment_prevents_tunneling()
 	_verify_range_boundary()
 	_verify_single_hit_and_return_timing()
-	_verify_forced_return_clears_blade_without_refund()
+	_verify_forced_return_clears_blade_without_extra_cost()
 	_finish()
 
 
@@ -50,7 +50,7 @@ func _verify_rear_target_misses() -> void:
 	var fixture := _start_slash(1, -60.0)
 	_advance_until_return(fixture)
 	_expect((fixture["status"].calls as Array).is_empty(), "a target behind the latched slash direction must miss")
-	_expect(is_equal_approx(float(fixture["special_gauge"]), 340.0), "a rear miss must still keep the committed 100 + 60 cost")
+	_expect(is_equal_approx(float(fixture["special_gauge"]), 320.0), "a rear miss must not add a follow-up gauge cost")
 
 
 func _verify_swept_segment_prevents_tunneling() -> void:
@@ -91,7 +91,7 @@ func _verify_single_hit_and_return_timing() -> void:
 	_expect((fixture["status"].calls as Array).size() == 1, "a destroyed blade must never re-hit during RETURN or landing")
 
 
-func _verify_forced_return_clears_blade_without_refund() -> void:
+func _verify_forced_return_clears_blade_without_extra_cost() -> void:
 	var fixture := _start_slash(1, 240.0)
 	_support.advance_frames(fixture, 6)
 	_expect(str(fixture["runtime"].get_snapshot().get("wall_leap_raid_state", "")) == "blade_flight", "forced-return fixture must own a live blade")
@@ -100,7 +100,7 @@ func _verify_forced_return_clears_blade_without_refund() -> void:
 	_expect(forced, "BLADE_FLIGHT must accept state-based forced return")
 	_expect(str(snapshot.get("wall_leap_raid_state", "")) == "return", "forced return must enter RETURN immediately")
 	_expect(not bool(snapshot.get("wall_leap_raid_blade_active", true)), "forced return must destroy the live blade")
-	_expect(is_equal_approx(float(fixture["special_gauge"]), 340.0), "forced return after slash commit must not refund the 60 cost")
+	_expect(is_equal_approx(float(fixture["special_gauge"]), 320.0), "forced return after slash must not add a follow-up gauge cost")
 
 
 func _start_slash(direction: int, boss_offset_in_slash_direction: float) -> Dictionary:
@@ -114,7 +114,7 @@ func _start_slash(direction: int, boss_offset_in_slash_direction: float) -> Dict
 	fixture["context"]["boss_pos"] = Vector2(boss_center_x - BOSS_HALF_WIDTH, 25.0)
 	_support.route_once(fixture, {"mouse_left_pressed": true, "mouse_left_just_pressed": true})
 	_expect(str(fixture["runtime"].get_snapshot().get("wall_leap_raid_state", "")) == "slash", "LMB must enter SLASH before spawning the blade")
-	_expect(is_equal_approx(float(fixture["special_gauge"]), 340.0), "slash must commit 60 after the 100 entry cost")
+	_expect(is_equal_approx(float(fixture["special_gauge"]), 320.0), "slash must keep the gauge left after the single 180 activation cost")
 	return fixture
 
 

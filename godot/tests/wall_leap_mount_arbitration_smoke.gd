@@ -16,7 +16,7 @@ var _failures: Array[String] = []
 
 func _init() -> void:
 	_verify_armable_claims_without_mount()
-	_verify_denials_preserve_mount("gauge", func(f): f["owner"].values["special_gauge"] = 159.0)
+	_verify_denials_preserve_mount("gauge", func(f): f["owner"].values["special_gauge"] = 179.0)
 	_verify_denials_preserve_mount("cooldown", func(f): f["skill_state"].trigger_configured_cooldown("wall_leap_raid", Time.get_ticks_msec(), f["skill_config"]))
 	_verify_denials_preserve_mount("unequipped", func(f): f["skill_config"].equipped_skills = [])
 	_verify_denials_preserve_mount("other_character", func(f): f["owner"].values["selected_character_type"] = "smasher")
