@@ -83,7 +83,7 @@
         16
       ],
       "cell": 160,
-      "sha256": "c40233ec610c1f49ee18ae64d5c9ecd56d7b70ff3318d2afc236724bc801bc89"
+      "sha256": "449d8fdb263c872db4a08283bc2e0b9993791ba740cc93fcf180e5c2fb815226"
     },
     {
       "key": "attack_right",
@@ -215,7 +215,7 @@
         8
       ],
       "cell": 160,
-      "sha256": "71231bc19bec18890a105851cad10356939376fc3938e2400c3125f6249a388c"
+      "sha256": "abb45210eaf6ac064456aae83d142017935b850535c0a09dd7efdc93975e6eaa"
     },
     {
       "key": "tumble",
@@ -251,7 +251,7 @@
         8
       ],
       "cell": 160,
-      "sha256": "999690b4771b2faf9de2a70ea1cca1ef60350a19b8048cc54c4947c855ae74d4"
+      "sha256": "5fe6482e50823292d6d992937a9c20978addb0231628d8284db490654454245b"
     },
     {
       "key": "stun",
@@ -359,7 +359,7 @@
         8
       ],
       "cell": 160,
-      "sha256": "2ef53dacf96387945d9beb0e0d996ad78d8731e9620a97c101d0bcec75e9cb6f"
+      "sha256": "27c7667d24f14edd77c1b2eeec9462b04f998de5abc699eaf41d8e2ee10d8f0b"
     },
     {
       "key": "dash_right",
@@ -371,7 +371,7 @@
         8
       ],
       "cell": 160,
-      "sha256": "1a6bc5df01bfc0b9889e249b8e676a024d47e8c569e77e2e36d3b24352e2ec56"
+      "sha256": "a7d448ff757a63822ac4ca4b1b7d083d232c672518f36487a610efb092980ba0"
     },
     {
       "key": "dash_recover_left",
@@ -383,7 +383,7 @@
         8
       ],
       "cell": 160,
-      "sha256": "9521cb662705a8fbec81f850c9449c3dba262702ee930d33cd8903f964aefb4c"
+      "sha256": "88fd27638bf0209af50eaa0defd564051da2e923df1383a3a512307052af89de"
     },
     {
       "key": "dash_recover_right",
@@ -399,8 +399,8 @@
     }
   ],
   "edge_cut_repair_20260926": {
-    "reason": "AutoSprite renders each motion inside a fixed video frame; dust, bursts, light rays and hair that left it were cut on a ruled line inside the runtime cell (user report 2026-09-26: Serin dash dust and the floor-6 boss read as cut inside a square box). Only effect/hair cuts on the native frame edge were dissolved; body and prop cuts are left for regeneration.",
-    "tool": "tools/sprite_sheet_edge_cuts.py repair --lines <native frame edges> --sides <cut sides> (deterministic, seed = sha256(file#cell)); audit/native gate in the same tool",
+    "reason": "AutoSprite renders each motion inside a fixed video frame; dust, bursts, light rays and hair that left it were cut on a ruled line inside the runtime cell (user report 2026-09-26: Serin dash dust and the floor-6 boss read as cut inside a square box). Only effect/hair cuts on the native frame edge were dissolved; body and prop cuts are left for regeneration. 2026-09-27 in-game review: the first narrow wave left a blurred vertical wall on tall dust masses, so dust/cloud masses now use the taper shape (dissolve deepening toward the top of the cut).",
+    "tool": "tools/sprite_sheet_edge_cuts.py repair --lines <native frame edges> --sides <cut sides> --shape wave|taper (deterministic, seed = sha256(file#cell)); audit/native gate in the same tool",
     "record": "docs/art_candidates/sheet_edge_cut_repair_20260926/",
     "sheets": {
       "serin_rear_dash_slide_left_p2p_v1_4x2_160.png": {
@@ -411,6 +411,7 @@
         "sides": [
           "right"
         ],
+        "shape": "taper",
         "what": "dust streak",
         "cells": [
           4,
@@ -418,7 +419,7 @@
           7
         ],
         "before_sha256": "cf93ce62b5713d17a126f9e662209ceb4a787fc584520124e2543a1441ca9b42",
-        "after_sha256": "2ef53dacf96387945d9beb0e0d996ad78d8731e9620a97c101d0bcec75e9cb6f"
+        "after_sha256": "27c7667d24f14edd77c1b2eeec9462b04f998de5abc699eaf41d8e2ee10d8f0b"
       },
       "serin_rear_dash_slide_right_p2p_v1_4x2_160.png": {
         "frame_lines": {
@@ -428,6 +429,7 @@
         "sides": [
           "left"
         ],
+        "shape": "wave",
         "what": "ponytail (the #5 toe on the right is a body cut, left alone)",
         "cells": [
           2,
@@ -436,7 +438,7 @@
           6
         ],
         "before_sha256": "b0ea74bd32cbc038a1bc445999c1822dd8176b1cc42c5b433a53260d16a12276",
-        "after_sha256": "1a6bc5df01bfc0b9889e249b8e676a024d47e8c569e77e2e36d3b24352e2ec56"
+        "after_sha256": "a7d448ff757a63822ac4ca4b1b7d083d232c672518f36487a610efb092980ba0"
       },
       "serin_rear_dash_recover_left_p2p_v1_4x2_160.png": {
         "frame_lines": {
@@ -446,6 +448,7 @@
         "sides": [
           "right"
         ],
+        "shape": "taper",
         "what": "dust mound",
         "cells": [
           1,
@@ -456,7 +459,7 @@
           6
         ],
         "before_sha256": "c4406b4a314c8fb20a66ca25e22013387236d41c921fdcd08484cb22ca684fe5",
-        "after_sha256": "9521cb662705a8fbec81f850c9449c3dba262702ee930d33cd8903f964aefb4c"
+        "after_sha256": "88fd27638bf0209af50eaa0defd564051da2e923df1383a3a512307052af89de"
       },
       "serin_rear_flying_kick_right_p2p_v1_4x2_160.png": {
         "frame_lines": {
@@ -466,6 +469,7 @@
         "sides": [
           "left"
         ],
+        "shape": "wave",
         "what": "ponytail",
         "cells": [
           4,
@@ -474,7 +478,7 @@
           7
         ],
         "before_sha256": "a1147703b85f54008ca9bec987e13e4a6e6646e9665b177225197bba2ae0f6f0",
-        "after_sha256": "71231bc19bec18890a105851cad10356939376fc3938e2400c3125f6249a388c"
+        "after_sha256": "abb45210eaf6ac064456aae83d142017935b850535c0a09dd7efdc93975e6eaa"
       },
       "serin_rear_throw_p2p_v1_4x2_160.png": {
         "frame_lines": {
@@ -484,13 +488,14 @@
         "sides": [
           "left"
         ],
+        "shape": "wave",
         "what": "ponytail",
         "cells": [
           2,
           3
         ],
         "before_sha256": "356fbb11fc1db8b79f12052003b663c1f30c251068dff5c1f095ecd78e9c2bde",
-        "after_sha256": "999690b4771b2faf9de2a70ea1cca1ef60350a19b8048cc54c4947c855ae74d4"
+        "after_sha256": "5fe6482e50823292d6d992937a9c20978addb0231628d8284db490654454245b"
       },
       "serin_rear_attack_left_kick_p2p_v2_4x4_160.png": {
         "frame_lines": {
@@ -500,6 +505,7 @@
         "sides": [
           "right"
         ],
+        "shape": "wave",
         "what": "ponytail",
         "cells": [
           7,
@@ -510,7 +516,7 @@
           12
         ],
         "before_sha256": "16fc7d3d3f39c1b6de449dc6f0c2418511b4328d8ba43e92e18dbd508194876a",
-        "after_sha256": "c40233ec610c1f49ee18ae64d5c9ecd56d7b70ff3318d2afc236724bc801bc89"
+        "after_sha256": "449d8fdb263c872db4a08283bc2e0b9993791ba740cc93fcf180e5c2fb815226"
       }
     }
   }

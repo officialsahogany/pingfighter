@@ -211,7 +211,8 @@ on the packed runtime sheet.
 | 2 | Effect-heavy motions (dust/slide/landing/burst/aura/light rays/thrown props/flying hair) came from a padded base (subject about 60% of the frame or less) with an in-frame effect prompt | yes |
 | 3 | The manifest records the fixed transform (scale + offset) or the native frame rect in cell coordinates | yes |
 | 4 | A zoom board of every cell over a dark AND a light background shows no straight ruled edge inside the cell; a packer's `edge=0` / `edge_touch_frames: []` does not count | yes |
-| 5 | Any `repair` touched only effect/hair cuts on the recorded frame lines, re-audited to zero cuts, is recorded in the manifest, and player wall insets were regenerated | yes |
+| 5 | Any `repair` started from the original sheet, touched only effect/hair cuts on the recorded frame lines (`--shape taper` for dust mounds and cloud banks, `wave` for hair/rays/props), re-audited to zero cuts, is recorded in the manifest, and player wall insets were regenerated | yes |
+| 6 | The repaired motion was checked at game scale over the real stage floor, including the dash afterimage when the motion has one (no blurred vertical wall left at the old cut) | yes |
 
 Fail any row -> body and prop cuts are regenerated with more padding; effect
 and hair cuts are regenerated or repaired with the record.

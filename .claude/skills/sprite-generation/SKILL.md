@@ -416,22 +416,31 @@ Required for every new or regenerated AutoSprite sheet:
    frame lines.
 4. Effect/hair-only cuts may be repaired deterministically instead of
    regenerated: `py -3 tools/sprite_sheet_edge_cuts.py repair <sheet> <cols>
-   <rows> <cell> <out> --lines left=..,right=.. --sides ..` (narrow wavy
-   dissolve, band 6-10% of the cell scaled by cut length, only pixels inside
-   the band change, re-audits to zero). Record an `edge_cut_repair_*` block in
-   the manifest and regenerate `player_sprite_body_insets.gd` for player
+   <rows> <cell> <out> --lines left=..,right=.. --sides .. --shape wave|taper`
+   from the ORIGINAL sheet. `wave` (narrow band, 6-10% of the cell) suits hair
+   ends, light rays and thrown props; `taper` suits dust mounds and cloud
+   banks (the dissolve deepens toward the top of the cut, up to 25% of the
+   cell, so the mass thins out along a slope). Only pixels inside the band
+   change and the cell re-audits to zero. Record an `edge_cut_repair_*` block
+   in the manifest and regenerate `player_sprite_body_insets.gd` for player
    sheets. Never dissolve a body or prop cut (head, hand, foot, weapon,
    shield): regenerate it with more padding.
+   Judge a repair at game scale over the real stage floor, with the dash
+   afterimage if the motion has one. A narrow wave on a 28-row dust mound
+   looked fine on a zoom board but read in game as a blurred vertical wall,
+   doubled by the afterimage (2026-09-27).
 5. `py -3 tools/sprite_sheet_edge_cuts.py audit <sheets>` lists flat straight
    cuts at the content extreme and cell-border contact on packed sheets. It is
    a candidate list (vertical legs and flat hat tops can match); confirm each
    on a zoom board over dark and light backgrounds.
 
 Repair lessons: a wide linear fade turns light dust into grey fog over dark
-backgrounds, noise-threshold erosion leaves blobby holes, and blur-threshold
-rounding erases thin features and blurs nearby bodies. Clear the alpha floor
-only on pixels the repair touched: a global `alpha < 8` clear moved player
-wall anchors, which are measured at `alpha > 0`.
+backgrounds, noise-threshold erosion leaves blobby holes, blur-threshold
+rounding erases thin features and blurs nearby bodies, a sloped (bell) end
+reads as a geometric peak, and row-by-row rounding leaves thin slivers.
+Clear the alpha floor only on pixels the repair touched: a global
+`alpha < 8` clear moved player wall anchors, which are measured at
+`alpha > 0`.
 
 ### 2.4. Character Live2D source-art background rule
 

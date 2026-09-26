@@ -22,13 +22,18 @@ Subcommands
       manifest next to the sheet or a "<cols>x<rows>_<cell>" filename token whose size matches the image;
       hard-edged (pixel-art/aliased) sheets get the border test only.
   repair <sheet.png> <cols> <rows> <cell> <out.png> --lines left=..,right=..[,top=..,bottom=..]
-         [--sides left,right,...] [--cells 1,2,...] [--report out.json]
-      Deterministic narrow wavy dissolve on the declared native-frame edge lines (cell coordinates; any
-      content reaching a declared line, +-1 px for a mid-pixel edge, is a cut) and on the cell border.
-      Band depth scales with the cut length (6-10% of the cell) and waves along the edge; only pixels
-      inside the band change (RGB kept, alpha floor applied to touched pixels only), then the cell is
-      re-audited. Use it for effect/hair ends only. A cut through a body part or prop (head, hand, foot,
-      weapon, shield) needs regeneration with more frame padding, not a fade.
+         [--shape wave|taper] [--sides left,right,...] [--cells 1,2,...] [--report out.json]
+      Deterministic dissolve on the declared native-frame edge lines (cell coordinates; any content
+      reaching a declared line, +-1 px for a mid-pixel edge, is a cut) and on the cell border, then the
+      cell is re-audited. Only pixels inside the band change (RGB kept, alpha floor on touched pixels).
+        wave  - narrow band (6-10% of the cell by cut length) waving along the edge: hair ends, light
+                rays, speed lines, thrown props.
+        taper - dust masses cut on a tall edge (a slide's dust wave, cloud banks): the band deepens toward
+                the top of a ground-anchored cut (toward both ends of a mid-air one), so the mass thins
+                into wisps along a slope. A plain wave on such a mass leaves a blurred vertical wall at
+                game scale (2026-09-27 in-game review of Serin's dash recovery).
+      Use it for effect/hair ends only. A cut through a body part or prop (head, hand, foot, weapon,
+      shield) needs regeneration with more frame padding, not a fade.
 
 Exit code 1 when anything is flagged (native/audit) or a repaired cell still has a cut (repair).
 """
@@ -58,6 +63,13 @@ WAVE_AMP = 0.9
 WAVE_FEATURE_OF_WIDTH = 0.7
 EDGE_SOFTNESS = 0.5
 GRAIN_AMP = 0.15
+TAPER_DEPTH_PER_LEN = 1.5
+TAPER_MAX_OF_CELL = 0.25
+TAPER_BASE = 0.6
+ISLAND_MAX_OF_CELL2 = 0.0008
+TAPER_POWER = 1.8
+TAPER_SOFTNESS = 0.6
+TAPER_GRAIN = 0.3
 GRID_TOKEN = re.compile(r"(\d+)x(\d+)_(\d+)")
 SIDES = ("left", "right", "top", "bottom")
 Image.MAX_IMAGE_PIXELS = None
@@ -255,7 +267,14 @@ def _spread(values, radius, sigma):
     return values
 
 
-def dissolve_cell(rgba, cuts, cell, seed, softness=None, grain_amp=None):
+def taper_cell(rgba, cuts, cell, seed):
+    """Dust masses cut on a tall edge (a slide's dust wave, a cloud bank): dissolve deeper toward the top
+    of a ground-anchored cut (toward both ends of a mid-air one), so the mass thins out into wisps along
+    a slope instead of ending on a blurred wall."""
+    return dissolve_cell(rgba, cuts, cell, seed, TAPER_SOFTNESS, TAPER_GRAIN, taper=True)
+
+
+def dissolve_cell(rgba, cuts, cell, seed, softness=None, grain_amp=None, taper=False):
     """Erode content towards each cut. Returns the new RGBA cell (uint8).
 
     Within a band whose depth scales with the cut length, a noisy boundary replaces the ruled line:
@@ -275,21 +294,40 @@ def dissolve_cell(rgba, cuts, cell, seed, softness=None, grain_amp=None):
         vertical = side in ("left", "right")
         distance = {"left": xx - line, "right": line - xx, "top": yy - line, "bottom": line - yy}[side].astype(np.float32)
         along = yy if vertical else xx
-        for start, length in runs_of(profile > 0):
+        segments = _merged_segments(profile, profile.size) if taper else runs_of(profile > 0)
+        for start, length in segments:
             segment = np.zeros_like(profile)
-            segment[start:start + length] = profile[start:start + length]
-            width = float(np.clip(FADE_PER_CUT_PX * length, FADE_MIN_OF_CELL * cell, FADE_MAX_OF_CELL * cell))
+            segment[start:start + length] = 1.0
+            if taper:
+                width = float(np.clip(TAPER_DEPTH_PER_LEN * length, FADE_MIN_OF_CELL * cell, TAPER_MAX_OF_CELL * cell))
+            else:
+                width = float(np.clip(FADE_PER_CUT_PX * length, FADE_MIN_OF_CELL * cell, FADE_MAX_OF_CELL * cell))
             strength = _spread(segment, int(width / 4), width / 5)
             peak = strength.max()
             if peak <= 0:
                 continue
-            strength = strength / peak * segment.max()
+            strength = np.maximum(strength / peak * segment.max(), segment)  # full strength on every cut row
             wave = _smooth_noise_1d(profile.size, max(3.0, width * WAVE_FEATURE_OF_WIDTH), rng)
             depth = width * (1.0 - WAVE_AMP / 2.0 + WAVE_AMP * wave)
+            if taper:
+                positions = np.arange(profile.size, dtype=np.float32)
+                end = start + length - 1
+                view = _oriented(alpha, side)
+                base = line if side in ("left", "top") else view.shape[1] - 1 - line
+                below = view[end + 1:min(view.shape[0], end + 4), max(0, base - 1):base + 4]
+                anchored = vertical and (below.size == 0 or below.max() < FRAME_CONTACT)
+                if anchored:
+                    nt = np.clip((end - positions) / max(1.0, length - 1.0), 0.0, 1.0)
+                    shape = 1.0 - (1.0 - nt) ** TAPER_POWER
+                else:
+                    nt = np.clip(np.abs(positions - (start + end) / 2.0) / max(1.0, length / 2.0), 0.0, 1.0)
+                    shape = nt ** 2
+                depth = depth * (TAPER_BASE + (1.0 - TAPER_BASE) * shape)
             t = distance / depth[along] + grain_amp * (grain - 0.5)
             lo, hi = 0.5 - softness / 2.0, 0.5 + softness / 2.0
             t = np.clip((t - lo) / max(1e-6, hi - lo), 0.0, 1.0)
-            t[distance < 0] = 0.0  # a mid-pixel frame edge leaves one partial column just outside the line
+            # the line, the +-1 px tolerance band around it and a mid-pixel partial column always clear
+            t[distance < 2.0] = 0.0
             fade = t * t * t * (t * (t * 6 - 15) + 10)
             local = 1.0 - strength[along] * (1.0 - fade)
             multiplier = np.minimum(multiplier, local)
@@ -298,11 +336,58 @@ def dissolve_cell(rgba, cuts, cell, seed, softness=None, grain_amp=None):
     touched = multiplier < 1.0
     out = rgba.copy()
     new_alpha = np.round(alpha * multiplier)
+    new_alpha = np.where(_islands_left_by_dissolve(new_alpha, touched, cell), 0.0, new_alpha)
     cleared = touched & (new_alpha < EMPTY)
     new_alpha[cleared] = 0
     out[:, :, 3] = np.where(touched, new_alpha, alpha).astype(np.uint8)
     out[cleared] = 0
     return out
+
+
+def _islands_left_by_dissolve(new_alpha, touched, cell):
+    """Small specks the dissolve cut loose from a mass: 4-connected components of visible pixels that lie
+    entirely inside the touched band and are smaller than ISLAND_MAX_OF_CELL2 * cell^2. Objects that were
+    already separate (debris, stars) keep untouched pixels and are never removed."""
+    visible = new_alpha >= EMPTY
+    candidates = visible & touched
+    remove = np.zeros_like(visible)
+    seen = np.zeros_like(visible)
+    h, w = visible.shape
+    limit = max(4, int(ISLAND_MAX_OF_CELL2 * cell * cell))
+    for y0, x0 in zip(*np.nonzero(candidates)):
+        if seen[y0, x0]:
+            continue
+        stack, component, inside = [(y0, x0)], [], True
+        seen[y0, x0] = True
+        while stack:
+            y, x = stack.pop()
+            component.append((y, x))
+            if not touched[y, x]:
+                inside = False
+            for ny, nx in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
+                if 0 <= ny < h and 0 <= nx < w and visible[ny, nx] and not seen[ny, nx]:
+                    seen[ny, nx] = True
+                    stack.append((ny, nx))
+        if inside and len(component) <= limit:
+            for y, x in component:
+                remove[y, x] = True
+    return remove
+
+
+def _merged_segments(profile, total):
+    """Contact segments with short gaps closed (a one-row alpha dip between two puffs must not split
+    one cut into two shapes: the seam between them would read as a dark slit)."""
+    segments = runs_of(profile > 0)
+    merged = []
+    for start, length in segments:
+        if merged:
+            prev_start, prev_length = merged[-1]
+            gap = start - (prev_start + prev_length)
+            if gap <= max(3, int(0.25 * min(prev_length, length))):
+                merged[-1] = (prev_start, start + length - prev_start)
+                continue
+        merged.append((start, length))
+    return merged
 
 
 # ---------------------------------------------------------------- subcommands
@@ -397,6 +482,8 @@ def repair(argv):
     only_cells = _pop_option(argv, "--cells")
     only_sides = _pop_option(argv, "--sides")
     lines_arg = _pop_option(argv, "--lines")
+    shape = _pop_option(argv, "--shape") or "wave"
+    assert shape in ("wave", "taper"), shape
     sheet_path, cols, rows, cell, out_path = argv[0], int(argv[1]), int(argv[2]), int(argv[3]), argv[4]
     cells_filter = {int(v) for v in only_cells.split(",")} if only_cells else None
     sides = tuple(only_sides.split(",")) if only_sides else SIDES
@@ -406,7 +493,7 @@ def repair(argv):
     pixels = np.array(source)
     name = Path(sheet_path).name
     report = {"source": str(sheet_path), "source_sha256": hashlib.sha256(Path(sheet_path).read_bytes()).hexdigest(),
-              "grid": [cols, rows, cell], "sides": list(sides), "frame_lines": lines, "cells": []}
+              "grid": [cols, rows, cell], "sides": list(sides), "frame_lines": lines, "shape": shape, "cells": []}
     remaining = 0
     for index in range(cols * rows):
         if cells_filter is not None and index not in cells_filter:
@@ -417,7 +504,7 @@ def repair(argv):
         if not cuts:
             continue
         seed = int(hashlib.sha256(("%s#%d" % (name, index)).encode()).hexdigest()[:8], 16)
-        fixed = dissolve_cell(block, cuts, cell, seed)
+        fixed = dissolve_cell(block, cuts, cell, seed) if shape == "wave" else taper_cell(block, cuts, cell, seed)
         after = cell_cuts(fixed[:, :, 3], sides, lines)
         remaining += len(after)
         pixels[y:y + cell, x:x + cell] = fixed

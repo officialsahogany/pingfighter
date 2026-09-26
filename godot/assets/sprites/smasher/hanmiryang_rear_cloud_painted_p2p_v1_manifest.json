@@ -104,7 +104,7 @@
         8
       ],
       "cell": 160,
-      "sha256": "5d29341c8b33c2f1724ee2d356660dbc350decb83de4012dfb3f7d4a9ab39a6d"
+      "sha256": "bb07a9976d89a70b41ba75a8a317bd5602179294a19eb45a64edfeaee4259e86"
     },
     {
       "key": "dash_recover_right",
@@ -115,12 +115,12 @@
         8
       ],
       "cell": 160,
-      "sha256": "a1f129b7bb066c072a5b0625bbd9611cc373bca9ca3226ed241f89ec48e4a3a8"
+      "sha256": "6ea709456ceef2112b51dbd8ce65de683702da401582ae3c4370fe74268cec19"
     }
   ],
   "edge_cut_repair_20260926": {
-    "reason": "AutoSprite renders each motion inside a fixed video frame; dust, bursts, light rays and hair that left it were cut on a ruled line inside the runtime cell (user report 2026-09-26: Serin dash dust and the floor-6 boss read as cut inside a square box). Only effect/hair cuts on the native frame edge were dissolved; body and prop cuts are left for regeneration.",
-    "tool": "tools/sprite_sheet_edge_cuts.py repair --lines <native frame edges> --sides <cut sides> (deterministic, seed = sha256(file#cell)); audit/native gate in the same tool",
+    "reason": "AutoSprite renders each motion inside a fixed video frame; dust, bursts, light rays and hair that left it were cut on a ruled line inside the runtime cell (user report 2026-09-26: Serin dash dust and the floor-6 boss read as cut inside a square box). Only effect/hair cuts on the native frame edge were dissolved; body and prop cuts are left for regeneration. 2026-09-27 in-game review: the first narrow wave left a blurred vertical wall on tall dust masses, so dust/cloud masses now use the taper shape (dissolve deepening toward the top of the cut).",
+    "tool": "tools/sprite_sheet_edge_cuts.py repair --lines <native frame edges> --sides <cut sides> --shape wave|taper (deterministic, seed = sha256(file#cell)); audit/native gate in the same tool",
     "record": "docs/art_candidates/sheet_edge_cut_repair_20260926/",
     "sheets": {
       "hanmiryang_rear_cloud_dash_recover_left_p2p_v1_4x2_160.png": {
@@ -131,13 +131,14 @@
         "sides": [
           "right"
         ],
+        "shape": "taper",
         "what": "cloud puff (the #2 shield on the left is a prop cut, left alone)",
         "cells": [
           3,
           4
         ],
         "before_sha256": "f3859ac49cb3a3394b4d335ebaa18c6216395818896e6009512866a424392831",
-        "after_sha256": "5d29341c8b33c2f1724ee2d356660dbc350decb83de4012dfb3f7d4a9ab39a6d"
+        "after_sha256": "bb07a9976d89a70b41ba75a8a317bd5602179294a19eb45a64edfeaee4259e86"
       },
       "hanmiryang_rear_cloud_dash_recover_right_p2p_v1_4x2_160.png": {
         "frame_lines": {
@@ -147,6 +148,7 @@
         "sides": [
           "left"
         ],
+        "shape": "taper",
         "what": "cloud trail (the mace on the right is a prop cut, left alone)",
         "cells": [
           1,
@@ -156,7 +158,7 @@
           5
         ],
         "before_sha256": "4b59987bb1b244f16f43ebc7ce77a4d85bb5b9bf52e5014e1090d802814cf4aa",
-        "after_sha256": "a1f129b7bb066c072a5b0625bbd9611cc373bca9ca3226ed241f89ec48e4a3a8"
+        "after_sha256": "6ea709456ceef2112b51dbd8ce65de683702da401582ae3c4370fe74268cec19"
       }
     }
   }
