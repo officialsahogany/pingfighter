@@ -1,5 +1,7 @@
 extends SceneTree
 
+const SourceContractFunctionBody := preload("res://tests/source_contract_function_body.gd")
+
 const ChaosSpearFxHost := preload("res://scripts/characters/viper_chaos_spear_fx_host.gd")
 
 const BASELINE_COMMIT := "8513715166cef1197747e7a529cb79d0c71af1f7"
@@ -108,10 +110,7 @@ func _normalized_function_body(source: String, signature: String) -> String:
 	var start := source.find(signature)
 	if start < 0:
 		return ""
-	var next_function := source.find("\nfunc ", start + signature.length())
-	if next_function < 0:
-		next_function = source.length()
-	var body := source.substr(start, next_function - start)
+	var body := SourceContractFunctionBody.extract(source, signature)
 	var whitespace := RegEx.new()
 	if whitespace.compile("\\s+") != OK:
 		return ""

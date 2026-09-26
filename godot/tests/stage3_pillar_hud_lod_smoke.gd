@@ -1,5 +1,7 @@
 extends SceneTree
 
+const SourceContractFunctionBody := preload("res://tests/source_contract_function_body.gd")
+
 const Stage3PillarSceneDrawer := preload("res://scripts/stages/stage3/stage3_pillar_scene_drawer.gd")
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 const ViperAirborneLod := preload("res://scripts/core/viper_airborne_lod.gd")
@@ -103,10 +105,7 @@ func _function_body(source: String, signature: String) -> String:
 	var start := source.find(signature)
 	if start < 0:
 		return ""
-	var next_func := source.find("\nfunc ", start + signature.length())
-	if next_func < 0:
-		return source.substr(start)
-	return source.substr(start, next_func - start)
+	return SourceContractFunctionBody.extract(source, signature)
 
 
 func _expect(condition: bool, message: String) -> void:

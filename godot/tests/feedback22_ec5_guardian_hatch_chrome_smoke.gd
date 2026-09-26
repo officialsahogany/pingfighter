@@ -1,4 +1,6 @@
 extends SceneTree
+
+const SourceContractFunctionBody := preload("res://tests/source_contract_function_body.gd")
 # expect-zero-object-leaks
 
 const LingpetOverflowChoiceOverlayHost := preload(
@@ -215,16 +217,12 @@ func _verify_production_text_model() -> void:
 	var owner_source := FileAccess.get_file_as_string(
 		"res://scripts/hud/lingpet_overflow_choice_overlay_host.gd"
 	)
-	var draw_start := owner_source.find("func draw(")
-	var draw_end := owner_source.find("\nfunc handle_input", draw_start)
-	var draw_body := owner_source.substr(draw_start, draw_end - draw_start)
+	var draw_body := SourceContractFunctionBody.extract(owner_source, "func draw(")
 	_expect(draw_body.find("load_texture") < 0 and draw_body.find("load_imported_texture") < 0, "visible draw must not synchronously load the frame")
 	_expect(draw_body.find("_draw_choice_frame") >= 0, "production draw must own the approved frame traversal")
 	_expect(draw_body.find("_draw_hwangyeok_panel") < 0, "promoted draw must not place a flat panel behind the frame")
 	_expect(owner_source.count("ColorRect") == 0, "guardian hatch overlay must create zero ColorRect backing nodes")
-	var prewarm_start := owner_source.find("func prewarm_assets_step(")
-	var prewarm_end := owner_source.find("\nfunc ", prewarm_start + 1)
-	var prewarm_body := owner_source.substr(prewarm_start, prewarm_end - prewarm_start)
+	var prewarm_body := SourceContractFunctionBody.extract(owner_source, "func prewarm_assets_step(")
 	_expect(prewarm_body.find("prewarm_texture_threaded_step") >= 0, "frame must enter through the staged threaded prewarm owner")
 
 

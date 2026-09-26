@@ -1,5 +1,7 @@
 extends SceneTree
 
+const SourceContractFunctionBody := preload("res://tests/source_contract_function_body.gd")
+
 const RuntimePerkChoiceOfferModifiers := preload("res://scripts/characters/runtime_perk_choice_offer_modifiers.gd")
 const PhysiqueTrainingCatalog := preload("res://scripts/characters/physique_training_catalog.gd")
 const PhysiqueTrainingOfferPlanner := preload("res://scripts/characters/physique_training_offer_planner.gd")
@@ -123,10 +125,7 @@ func _function_body(source: String, signature: String) -> String:
 	var start := source.find(signature)
 	if start < 0:
 		return ""
-	var next := source.find("\n\nfunc ", start + signature.length())
-	if next < 0:
-		next = source.length()
-	return source.substr(start, next - start)
+	return SourceContractFunctionBody.extract(source, signature)
 
 
 func _get_array(value: Variant) -> Array:

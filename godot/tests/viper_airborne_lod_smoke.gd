@@ -1,5 +1,7 @@
 extends SceneTree
 
+const SourceContractFunctionBody := preload("res://tests/source_contract_function_body.gd")
+
 const BattleDrawBallContext := preload("res://scripts/core/battle_draw_ball_context.gd")
 const Stage1PlayfieldRenderer := preload("res://scripts/stages/stage1/stage1_playfield_renderer.gd")
 const Stage1PillarSceneDrawer := preload("res://scripts/stages/stage1/stage1_pillar_scene_drawer.gd")
@@ -280,10 +282,7 @@ func _function_body(source: String, signature: String) -> String:
 	var start := source.find(signature)
 	if start < 0:
 		return ""
-	var next_func := source.find("\nfunc ", start + signature.length())
-	if next_func < 0:
-		return source.substr(start)
-	return source.substr(start, next_func - start)
+	return SourceContractFunctionBody.extract(source, signature)
 
 
 func _expect(condition: bool, message: String) -> void:

@@ -1,5 +1,7 @@
 extends "res://tests/tower_ascent_guardian_spring_node_smoke.gd"
 
+const SourceContractFunctionBody := preload("res://tests/source_contract_function_body.gd")
+
 const PrayerPresentation := preload("res://scripts/tower_ascent/tower_guardian_spring_presentation_state.gd")
 const PrayerHost := preload("res://scripts/tower_ascent/tower_guardian_spring_ritual_fx_host.gd")
 const PrayerRenderer := preload("res://scripts/tower_ascent/tower_guardian_spring_prayer_result_renderer.gd")
@@ -200,8 +202,7 @@ func _function_text(source: String, method: String) -> String:
 	var start := source.find("func %s(" % method)
 	if start < 0:
 		return ""
-	var end := source.find("\nfunc ", start + 5)
-	return source.substr(start, end - start if end >= 0 else -1)
+	return SourceContractFunctionBody.extract(source, "func %s(" % method)
 
 
 func _key(code: Key, echo: bool = false) -> InputEventKey:

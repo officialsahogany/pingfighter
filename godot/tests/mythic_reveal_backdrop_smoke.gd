@@ -1,5 +1,7 @@
 extends SceneTree
 
+const SourceContractFunctionBody := preload("res://tests/source_contract_function_body.gd")
+
 # 신화퍽 오퍼 리빌 백드롭 복원 씰(오버레이 측 첫 슬라이스).
 #  - _choices_include_mythic: 일반 오퍼=false / 신화 포함 오퍼=true(발동 게이트)
 #  - prewarm_assets: 리빌 lightburst/smoke + 쇼케이스 백플레이트 텍스처를
@@ -167,10 +169,7 @@ func _extract_function_source(source: String, header: String) -> String:
 	var start := source.find(header)
 	if start < 0:
 		return ""
-	var next := source.find("\nfunc ", start + header.length())
-	if next < 0:
-		return source.substr(start)
-	return source.substr(start, next - start)
+	return SourceContractFunctionBody.extract(source, header)
 
 
 func _expect(condition: bool, message: String) -> void:

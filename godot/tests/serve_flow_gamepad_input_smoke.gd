@@ -1,5 +1,7 @@
 extends SceneTree
 
+const SourceContractFunctionBody := preload("res://tests/source_contract_function_body.gd")
+
 const ServeFlowController := preload("res://scripts/core/serve_flow_controller.gd")
 
 var _failures: Array[String] = []
@@ -76,10 +78,7 @@ func _extract_function_body(source: String, signature: String) -> String:
 	var start: int = source.find(signature)
 	if start < 0:
 		return ""
-	var next: int = source.find("\nfunc ", start + signature.length())
-	if next < 0:
-		return source.substr(start)
-	return source.substr(start, next - start)
+	return SourceContractFunctionBody.extract(source, signature)
 
 
 func _verify_scoreboard_banner_does_not_swallow_manual_player_serve() -> void:

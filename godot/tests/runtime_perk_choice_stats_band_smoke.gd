@@ -1,5 +1,7 @@
 extends SceneTree
 
+const SourceContractFunctionBody := preload("res://tests/source_contract_function_body.gd")
+
 # 퍽 선택 화면 하단 능력치 원장(2026-08-06 요청) 봉인.
 #
 # 요구: "캐릭터정보창 능력치 항목들을 그대로 밑에 보여줘 -- 어디가 부족한지 보고
@@ -785,10 +787,7 @@ func _function_body(source: String, signature: String) -> String:
 	var start := source.find(signature)
 	if start < 0:
 		return ""
-	var next := source.find("\n\nfunc ", start + signature.length())
-	if next < 0:
-		next = source.length()
-	return source.substr(start, next - start)
+	return SourceContractFunctionBody.extract(source, signature)
 
 
 func _rect(value: Variant) -> Rect2:

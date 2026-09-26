@@ -1,5 +1,7 @@
 extends SceneTree
 
+const SourceContractFunctionBody := preload("res://tests/source_contract_function_body.gd")
+
 const TowerAscentFlowRenderer := preload(
 	"res://scripts/tower_ascent/tower_ascent_flow_renderer.gd"
 )
@@ -420,8 +422,7 @@ func _function_body(source: String, signature: String) -> String:
 	var start := source.find(signature)
 	if start < 0:
 		return ""
-	var next := source.find("\nfunc ", start + signature.length())
-	return source.substr(start) if next < 0 else source.substr(start, next - start)
+	return SourceContractFunctionBody.extract(source, signature)
 
 
 func _expect_promoted_texture(presentation: Dictionary, identity: String) -> void:

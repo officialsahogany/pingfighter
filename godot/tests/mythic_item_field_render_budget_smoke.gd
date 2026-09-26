@@ -1,5 +1,7 @@
 extends SceneTree
 
+const SourceContractFunctionBody := preload("res://tests/source_contract_function_body.gd")
+
 const MythicItemFieldEffectRenderer := preload("res://scripts/items/mythic_item_field_effect_renderer.gd")
 
 var _failures: Array[String] = []
@@ -314,10 +316,7 @@ func _function_body(source: String, signature: String) -> String:
 	var start := source.find(signature)
 	if start < 0:
 		return ""
-	var next_func := source.find("\nfunc ", start + signature.length())
-	if next_func < 0:
-		return source.substr(start)
-	return source.substr(start, next_func - start)
+	return SourceContractFunctionBody.extract(source, signature)
 
 
 func _expect(condition: bool, message: String) -> void:

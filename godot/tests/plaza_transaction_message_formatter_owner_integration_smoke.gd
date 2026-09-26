@@ -1,5 +1,7 @@
 extends SceneTree
 
+const SourceContractFunctionBody := preload("res://tests/source_contract_function_body.gd")
+
 const OWNER_PATH := "res://scripts/plaza/plaza_transaction_message_formatter.gd"
 const SCENE_PATH := "res://scripts/plaza/plaza_scene.gd"
 
@@ -44,8 +46,7 @@ func _function_body(source: String, signature: String) -> String:
 	var start := source.find(signature)
 	if start < 0:
 		return ""
-	var end := source.find("\nfunc ", start + signature.length())
-	return source.substr(start) if end < 0 else source.substr(start, end - start)
+	return SourceContractFunctionBody.extract(source, signature)
 
 
 func _count_nonempty_body_lines(body: String) -> int:

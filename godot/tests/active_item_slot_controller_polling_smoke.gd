@@ -1,5 +1,7 @@
 extends SceneTree
 
+const SourceContractFunctionBody := preload("res://tests/source_contract_function_body.gd")
+
 const ActiveItemHudState := preload("res://scripts/hud/active_item_hud_state.gd")
 const ActiveItemSlotController := preload("res://scripts/items/active_item_slot_controller.gd")
 
@@ -217,10 +219,7 @@ func _extract_function_body(source: String, signature: String) -> String:
 	var start: int = source.find(signature)
 	if start < 0:
 		return ""
-	var next_func: int = source.find("\nfunc ", start + signature.length())
-	if next_func < 0:
-		return source.substr(start)
-	return source.substr(start, next_func - start)
+	return SourceContractFunctionBody.extract(source, signature)
 
 
 func _apply_item_effect(_item_data: Dictionary, _owner: Object, _registry: Object) -> bool:

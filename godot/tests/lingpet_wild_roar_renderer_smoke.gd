@@ -1,5 +1,7 @@
 extends SceneTree
 
+const SourceContractFunctionBody := preload("res://tests/source_contract_function_body.gd")
+
 const WildRoarRenderer := preload("res://scripts/lingpet/lingpet_wild_roar_renderer.gd")
 const WildRoarSkill := preload("res://scripts/lingpet/lingpet_wild_roar_skill.gd")
 
@@ -145,8 +147,7 @@ func _method_source(source: String, method_name: String) -> String:
 	var start := source.find(marker)
 	if start < 0:
 		return ""
-	var next_method := source.find("\nfunc ", start + marker.length())
-	return source.substr(start) if next_method < 0 else source.substr(start, next_method - start)
+	return SourceContractFunctionBody.extract(source, marker)
 
 
 func _expect(condition: bool, message: String) -> void:

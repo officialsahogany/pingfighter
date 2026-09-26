@@ -1,5 +1,7 @@
 extends SceneTree
 
+const SourceContractFunctionBody := preload("res://tests/source_contract_function_body.gd")
+
 const Stage5HongryunState := preload("res://scripts/stages/stage5/stage5_hongryun_state.gd")
 const Stage5HongryunFireMachineEvent := preload("res://scripts/stages/stage5/stage5_hongryun_fire_machine_event.gd")
 const StatusEffectState := preload("res://scripts/status/status_effect_state.gd")
@@ -621,10 +623,7 @@ func _source_function_body(source: String, signature: String) -> String:
 	var start := source.find(signature)
 	if start < 0:
 		return ""
-	var next := source.find("\nfunc ", start + signature.length())
-	if next < 0:
-		return source.substr(start)
-	return source.substr(start, next - start)
+	return SourceContractFunctionBody.extract(source, signature)
 
 
 func _expect(condition: bool, message: String) -> void:

@@ -1,5 +1,7 @@
 extends SceneTree
 
+const SourceContractFunctionBody := preload("res://tests/source_contract_function_body.gd")
+
 const RuntimePerkCatalog := preload("res://scripts/characters/runtime_perk_catalog.gd")
 const RuntimePerkDebugPicker := preload("res://scripts/hud/runtime_perk_debug_picker.gd")
 const RuntimePerkIconRenderer := preload("res://scripts/hud/runtime_perk_icon_renderer.gd")
@@ -334,10 +336,7 @@ func _function_body(source: String, signature: String) -> String:
 	var start: int = source.find(signature)
 	if start < 0:
 		return ""
-	var next: int = source.find("\nfunc ", start + 1)
-	if next < 0:
-		next = source.length()
-	return source.substr(start, next - start)
+	return SourceContractFunctionBody.extract(source, signature)
 
 
 func _expect(condition: bool, message: String) -> void:

@@ -1,5 +1,7 @@
 extends SceneTree
 
+const SourceContractFunctionBody := preload("res://tests/source_contract_function_body.gd")
+
 # Seals the "현재 퍽" owned-perk hover tooltip in the perk choice modal (2026-07-09
 # request): hovering an owned-perk icon shows a character-info-style tooltip
 # (left = friendly detail, right = "능력치" numeric breakdown). Guards:
@@ -288,10 +290,7 @@ func _extract_function_source(source: String, header: String) -> String:
 	var start := source.find(header)
 	if start < 0:
 		return ""
-	var next := source.find("\nfunc ", start + header.length())
-	if next < 0:
-		return source.substr(start)
-	return source.substr(start, next - start)
+	return SourceContractFunctionBody.extract(source, header)
 
 
 func _expect(condition: bool, message: String) -> void:

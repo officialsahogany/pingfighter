@@ -1,5 +1,7 @@
 extends SceneTree
 
+const SourceContractFunctionBody := preload("res://tests/source_contract_function_body.gd")
+
 const SCENE_PATH := "res://scripts/plaza/plaza_scene.gd"
 
 const FACILITY_TRIGGERS := {
@@ -59,8 +61,7 @@ func _function_body(source: String, method: String) -> String:
 	var start := source.find("func %s(" % method)
 	if start < 0:
 		return ""
-	var end := source.find("\nfunc ", start + method.length())
-	return source.substr(start) if end < 0 else source.substr(start, end - start)
+	return SourceContractFunctionBody.extract(source, "func %s(" % method)
 
 
 func _expect(condition: bool, label: String) -> void:

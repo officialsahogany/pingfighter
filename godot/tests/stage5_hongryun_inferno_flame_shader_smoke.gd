@@ -1,5 +1,7 @@
 extends SceneTree
 
+const SourceContractFunctionBody := preload("res://tests/source_contract_function_body.gd")
+
 # 배치 V5 — stage5 홍련 전용 화염 셰이더 포커스 스모크.
 #
 # 덮는 것.
@@ -501,10 +503,7 @@ func _function_body(source: String, signature: String) -> String:
 	var start := source.find(signature)
 	if start < 0:
 		return ""
-	var next_function := source.find("\nfunc ", start + signature.length())
-	if next_function < 0:
-		return source.substr(start)
-	return source.substr(start, next_function - start)
+	return SourceContractFunctionBody.extract(source, signature)
 
 
 func _expect(condition: bool, message: String) -> void:

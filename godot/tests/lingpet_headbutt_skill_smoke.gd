@@ -1,5 +1,7 @@
 extends SceneTree
 
+const SourceContractFunctionBody := preload("res://tests/source_contract_function_body.gd")
+
 const HeadbuttSkill := preload("res://scripts/lingpet/lingpet_headbutt_skill.gd")
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
 const LingpetSkillDispatcher := preload("res://scripts/lingpet/lingpet_skill_dispatcher.gd")
@@ -521,7 +523,4 @@ func _function_body(source: String, signature: String) -> String:
 	var start := source.find(signature)
 	if start < 0:
 		return ""
-	var next := source.find("\nfunc ", start + signature.length())
-	if next < 0:
-		return source.substr(start)
-	return source.substr(start, next - start)
+	return SourceContractFunctionBody.extract(source, signature)

@@ -1,5 +1,7 @@
 extends SceneTree
 
+const SourceContractFunctionBody := preload("res://tests/source_contract_function_body.gd")
+
 # expect-zero-object-leaks -- the coordinator must not retain its runtime facade.
 
 const LingpetCompanionMotionCoordinator := preload("res://scripts/lingpet/lingpet_companion_motion_coordinator.gd")
@@ -130,5 +132,4 @@ func _function_body(source: String, signature: String) -> String:
 	var start := source.find(signature)
 	if start < 0:
 		return ""
-	var next := source.find("\n\nfunc ", start + signature.length())
-	return source.substr(start) if next < 0 else source.substr(start, next - start)
+	return SourceContractFunctionBody.extract(source, signature)

@@ -1,5 +1,7 @@
 extends SceneTree
 
+const SourceContractFunctionBody := preload("res://tests/source_contract_function_body.gd")
+
 const BallMotionCollisionDetector := preload("res://scripts/ball/ball_motion_collision_detector.gd")
 const BlacksmithThorShieldState := preload("res://scripts/characters/blacksmith_thor_shield_state.gd")
 const BlacksmithPlayerController := preload("res://scripts/characters/blacksmith_player_controller.gd")
@@ -628,7 +630,4 @@ func _function_body(source: String, signature: String) -> String:
 	var start: int = source.find(signature)
 	if start < 0:
 		return ""
-	var next_func: int = source.find("\nfunc ", start + signature.length())
-	if next_func < 0:
-		return source.substr(start)
-	return source.substr(start, next_func - start)
+	return SourceContractFunctionBody.extract(source, signature)
