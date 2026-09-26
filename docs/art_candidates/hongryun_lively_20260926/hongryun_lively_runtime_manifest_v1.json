@@ -1,0 +1,479 @@
+{
+  "autosprite_character_id": "cmuidieos000hixmuy0ou8x96",
+  "anchor_pose_id": "cmuidj0770003evm7owosown0",
+  "cell_size": 512,
+  "grid": [
+    4,
+    2,
+    8
+  ],
+  "ground_anchor": [
+    256,
+    433
+  ],
+  "edge_feather_px": 18,
+  "sheets": {
+    "walk": {
+      "raw_take": "raw/march_b_raw_sheet.png",
+      "autosprite_spritesheet_id": "cmuidrkas000d2cll0fngyt67",
+      "native_frames": [
+        2,
+        4,
+        6,
+        7,
+        9,
+        10,
+        12,
+        14
+      ],
+      "output": "godot/assets/sprites/stage5/stage5_hongryun_boss_walk_lively_v1_4x2.png",
+      "sha256": "C4FC035889C1FB4D7DC0D03FB438B735023B6C6239227C691841E39FF5640CAE",
+      "alpha_bboxes_xyxy": [
+        [
+          143,
+          72,
+          379,
+          430
+        ],
+        [
+          138,
+          75,
+          379,
+          425
+        ],
+        [
+          128,
+          82,
+          388,
+          433
+        ],
+        [
+          131,
+          81,
+          383,
+          433
+        ],
+        [
+          143,
+          71,
+          378,
+          429
+        ],
+        [
+          140,
+          73,
+          378,
+          426
+        ],
+        [
+          129,
+          81,
+          387,
+          433
+        ],
+        [
+          137,
+          77,
+          379,
+          432
+        ]
+      ]
+    },
+    "idle": {
+      "raw_take": "raw/idle_raw_sheet.png",
+      "autosprite_spritesheet_id": "cmuidwah20006ccja330nph3c",
+      "native_frames": [
+        6,
+        8,
+        10,
+        12,
+        20,
+        22,
+        24,
+        26
+      ],
+      "output": "godot/assets/sprites/stage5/stage5_hongryun_boss_idle_lively_v1_4x2.png",
+      "sha256": "EDD62944056E0392B1A32824CFC4FE3B64389EEFB3616EC5A09C32A7D1F4B120",
+      "alpha_bboxes_xyxy": [
+        [
+          135,
+          88,
+          384,
+          434
+        ],
+        [
+          133,
+          87,
+          391,
+          434
+        ],
+        [
+          134,
+          85,
+          393,
+          434
+        ],
+        [
+          138,
+          85,
+          390,
+          434
+        ],
+        [
+          143,
+          83,
+          386,
+          434
+        ],
+        [
+          140,
+          85,
+          386,
+          434
+        ],
+        [
+          138,
+          86,
+          386,
+          434
+        ],
+        [
+          138,
+          87,
+          388,
+          434
+        ]
+      ]
+    },
+    "hit": {
+      "raw_take": "raw/strike_frontal_sheet.png",
+      "autosprite_spritesheet_id": "cmuidr8r400012cllj1lfq92e",
+      "native_frames": [
+        8,
+        9,
+        11,
+        13,
+        14,
+        15,
+        16,
+        17
+      ],
+      "output": "godot/assets/sprites/stage5/stage5_hongryun_boss_hit_lively_v1_4x2.png",
+      "sha256": "C4565492B05B99CC612270AAF686EDAE37D63D837F76D3F5805E2B2592EC566A",
+      "alpha_bboxes_xyxy": [
+        [
+          122,
+          86,
+          381,
+          434
+        ],
+        [
+          111,
+          78,
+          359,
+          435
+        ],
+        [
+          94,
+          77,
+          346,
+          436
+        ],
+        [
+          93,
+          94,
+          383,
+          436
+        ],
+        [
+          92,
+          94,
+          446,
+          436
+        ],
+        [
+          101,
+          93,
+          501,
+          458
+        ],
+        [
+          107,
+          93,
+          504,
+          447
+        ],
+        [
+          119,
+          93,
+          375,
+          436
+        ]
+      ]
+    },
+    "attack": {
+      "raw_take": "raw/throw_raw_sheet.png",
+      "autosprite_spritesheet_id": "cmuidwaoc0008kpld1m6egcnn",
+      "native_frames": [
+        16,
+        17,
+        18,
+        19,
+        20,
+        22,
+        24,
+        27
+      ],
+      "output": "godot/assets/sprites/stage5/stage5_hongryun_boss_attack_lively_v1_4x2.png",
+      "sha256": "2DC5A19EA5869BD36EDB4F2BB116B29B901E932007266101D8D959590A9FF989",
+      "alpha_bboxes_xyxy": [
+        [
+          95,
+          93,
+          433,
+          433
+        ],
+        [
+          87,
+          93,
+          438,
+          433
+        ],
+        [
+          19,
+          38,
+          497,
+          488
+        ],
+        [
+          7,
+          7,
+          504,
+          462
+        ],
+        [
+          47,
+          7,
+          499,
+          432
+        ],
+        [
+          104,
+          90,
+          414,
+          433
+        ],
+        [
+          122,
+          89,
+          391,
+          433
+        ],
+        [
+          138,
+          89,
+          384,
+          433
+        ]
+      ]
+    },
+    "dash_right": {
+      "raw_take": "raw/dash_right_sheet.png",
+      "autosprite_spritesheet_id": "cmuidm5oo001113y7cs0ep9s3",
+      "native_frames": [
+        6,
+        7,
+        8,
+        9,
+        12,
+        22,
+        28,
+        30
+      ],
+      "output": "godot/assets/sprites/stage5/stage5_hongryun_boss_dash_right_lively_v1_4x2.png",
+      "sha256": "14F36A96A0B149E94555BE321DEA498B616046B950CCD15F36969020F0B3A201",
+      "alpha_bboxes_xyxy": [
+        [
+          105,
+          100,
+          394,
+          434
+        ],
+        [
+          95,
+          119,
+          407,
+          434
+        ],
+        [
+          99,
+          146,
+          429,
+          434
+        ],
+        [
+          107,
+          141,
+          429,
+          436
+        ],
+        [
+          104,
+          141,
+          429,
+          434
+        ],
+        [
+          100,
+          146,
+          430,
+          434
+        ],
+        [
+          104,
+          129,
+          421,
+          434
+        ],
+        [
+          125,
+          82,
+          388,
+          434
+        ]
+      ]
+    },
+    "dash_left": {
+      "raw_take": "raw/dash_left_retry_sheet.png",
+      "autosprite_spritesheet_id": "cmuidrc3000052cllvamkc48f",
+      "native_frames": [
+        4,
+        7,
+        8,
+        11,
+        14,
+        18,
+        21,
+        22
+      ],
+      "output": "godot/assets/sprites/stage5/stage5_hongryun_boss_dash_left_lively_v1_4x2.png",
+      "sha256": "24437BF83DA2950196F8C261162C877F791576594765AD906BBB0084BA2F629A",
+      "alpha_bboxes_xyxy": [
+        [
+          122,
+          119,
+          405,
+          433
+        ],
+        [
+          101,
+          125,
+          442,
+          431
+        ],
+        [
+          99,
+          125,
+          431,
+          431
+        ],
+        [
+          93,
+          125,
+          430,
+          431
+        ],
+        [
+          88,
+          125,
+          433,
+          432
+        ],
+        [
+          82,
+          125,
+          423,
+          432
+        ],
+        [
+          94,
+          124,
+          395,
+          433
+        ],
+        [
+          133,
+          78,
+          378,
+          433
+        ]
+      ]
+    },
+    "turn": {
+      "raw_take": "raw/twirl_sheet.png",
+      "autosprite_spritesheet_id": "cmuidm4cu000612c0y8b0p8te",
+      "native_frames": [
+        5,
+        6,
+        8,
+        10,
+        12,
+        14,
+        18,
+        22
+      ],
+      "output": "godot/assets/sprites/stage5/stage5_hongryun_boss_turn_lively_v1_4x2.png",
+      "sha256": "6FCB7D989E11FB0124285285DE87E97CF464B4D3CE120B17AC4478D355F8C465",
+      "alpha_bboxes_xyxy": [
+        [
+          122,
+          87,
+          387,
+          433
+        ],
+        [
+          134,
+          63,
+          433,
+          432
+        ],
+        [
+          109,
+          70,
+          440,
+          433
+        ],
+        [
+          102,
+          52,
+          442,
+          434
+        ],
+        [
+          58,
+          60,
+          423,
+          429
+        ],
+        [
+          74,
+          81,
+          429,
+          433
+        ],
+        [
+          131,
+          67,
+          443,
+          432
+        ],
+        [
+          99,
+          84,
+          444,
+          433
+        ]
+      ]
+    }
+  }
+}

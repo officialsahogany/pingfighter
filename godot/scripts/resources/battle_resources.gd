@@ -250,6 +250,7 @@ const STAGE3_MENHERA_BOSS_VICTORY_PATH := BattleBossSpritePaths.STAGE3_MENHERA_B
 const STAGE3_MENHERA_BOSS_DEFEAT_PATH := BattleBossSpritePaths.STAGE3_MENHERA_BOSS_DEFEAT_PATH
 const STAGE4_PONK_BOSS_VICTORY_PATH := BattleBossSpritePaths.STAGE4_PONK_BOSS_VICTORY_PATH
 const STAGE5_HONGRYUN_BOSS_SHEET_PATH := BattleBossSpritePaths.STAGE5_HONGRYUN_BOSS_SHEET_PATH
+const STAGE5_HONGRYUN_BOSS_HIT_PATH := BattleBossSpritePaths.STAGE5_HONGRYUN_BOSS_HIT_PATH
 const STAGE5_HONGRYUN_BOSS_ATTACK_PATH := BattleBossSpritePaths.STAGE5_HONGRYUN_BOSS_ATTACK_PATH
 const STAGE5_HONGRYUN_BOSS_DASH_PATH := BattleBossSpritePaths.STAGE5_HONGRYUN_BOSS_DASH_PATH
 const STAGE5_HONGRYUN_BOSS_TURN_PATH := BattleBossSpritePaths.STAGE5_HONGRYUN_BOSS_TURN_PATH
@@ -1440,7 +1441,8 @@ func _get_stage3_boss_texture_specs(include_result_sheets: bool) -> Array:
 func _get_stage5_hongryun_boss_texture_specs() -> Array:
 	return [
 		_texture_spec(["boss_walk_left_sheet", "boss_walk_right_sheet", "boss_sprite_sheet"], STAGE5_HONGRYUN_BOSS_SHEET_PATH),
-		_texture_spec(["boss_attack_sheet", "boss_hit_sprite_sheet"], STAGE5_HONGRYUN_BOSS_ATTACK_PATH),
+		_texture_spec(["boss_hit_sprite_sheet"], STAGE5_HONGRYUN_BOSS_HIT_PATH),
+		_texture_spec(["boss_attack_sheet"], STAGE5_HONGRYUN_BOSS_ATTACK_PATH),
 		_texture_spec(["boss_dash_sheet"], STAGE5_HONGRYUN_BOSS_DASH_PATH),
 		_texture_spec(["boss_turn_sheet"], STAGE5_HONGRYUN_BOSS_TURN_PATH),
 	]

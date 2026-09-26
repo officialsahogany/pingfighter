@@ -9,54 +9,68 @@ const ElectricStunVisual := preload("res://scripts/status/boss_electric_stun_vis
 const HitFlashVisual := preload("res://scripts/status/boss_hit_flash_visual.gd")
 const ElectrocutionFieldHost := preload("res://scripts/effects/boss_electrocution_field_fx_host.gd")
 
-const WALK_TEXTURE_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_sheet.png"
-const ATTACK_TEXTURE_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_attack.png"
-const DASH_TEXTURE_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_dash.png"
-const TURN_TEXTURE_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_turn.png"
+# Lively frontal Hongryun (AutoSprite, 2026-09-26). Every take starts from the
+# same front-step anchor in the same 512px camera, so her feet sit on
+# SOURCE_GROUND_ANCHOR in every cell of every sheet. Drawing each cell with one
+# scale and that one anchor keeps the body the same size across walk, idle,
+# ball contact, fireball cast, dash and turn (no per-pose size jump).
+const WALK_TEXTURE_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_walk_lively_v1_4x2.png"
+const IDLE_TEXTURE_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_idle_lively_v1_4x2.png"
+const HIT_TEXTURE_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_hit_lively_v1_4x2.png"
+const ATTACK_TEXTURE_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_attack_lively_v1_4x2.png"
+const DASH_RIGHT_TEXTURE_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_dash_right_lively_v1_4x2.png"
+const DASH_LEFT_TEXTURE_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_dash_left_lively_v1_4x2.png"
+const TURN_TEXTURE_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_turn_lively_v1_4x2.png"
 const DRAGON_HEAD_TEXTURE_PATH := "res://assets/sprites/hud/stage5_hongryun_dragon_head_sheet_imagegen_v3_16f.png"
+const POSE_KEYS := ["walk", "idle", "hit", "attack", "dash_right", "dash_left", "turn"]
 
 const SHEET_COLS := 4
 const SHEET_ROWS := 2
 const FRAME_COUNT := SHEET_COLS * SHEET_ROWS
-const TURN_SHEET_COLS := 8
-const TURN_SHEET_ROWS := 2
-const TURN_FRAME_COUNT := TURN_SHEET_COLS * TURN_SHEET_ROWS
-const WALK_FRAME_INTERVAL_SEC := 0.085
-const ATTACK_FRAME_INTERVAL_SEC := 0.045
+const SOURCE_CELL_SIZE := 512.0
+const SOURCE_GROUND_ANCHOR := Vector2(256.0, 433.0)
+# 512px cell -> 140 canvas px keeps the walking body about 97px tall, the same
+# read as the previous 110px frontal sheet. The feet sit 5px lower than that
+# sheet so the highest walk-bob frames keep the buns below the top scoreboard.
+const CELL_DRAW_SIZE := 140.0
+const VISUAL_CENTER_Y_OFFSET := 37.0
+const FOOT_BELOW_CENTER := 54.0
+const WALK_FRAME_INTERVAL_SEC := 0.10
+const IDLE_FRAME_INTERVAL_SEC := 0.14
+const HIT_FRAME_INTERVAL_SEC := 0.075
+const ATTACK_FRAME_INTERVAL_SEC := 0.052
 const DASH_FRAME_INTERVAL_SEC := 0.060
 const TURN_FRAME_INTERVAL_SEC := 0.055
-const TURN_DURATION_SEC := 0.32
+const TURN_DURATION_SEC := TURN_FRAME_INTERVAL_SEC * FRAME_COUNT
+const TURN_HOLD_SEC := 0.08
+const TURN_HOP_PX := 4.0
 const DRAGON_HEAD_FRAME_COUNT := 16
 const DRAGON_HEAD_FRAME_INTERVAL_SEC := 1.0 / 12.0
-const WALK_SOURCE_INSET_X := 88.0
-const WALK_SOURCE_INSET_Y := 0.0
-const WALK_SOURCE_SIZE := Vector2(528.0, 768.0)
-const DEFAULT_DRAW_SIZE := Vector2(68.0, 100.0)
-const ATTACK_DRAW_SIZE := Vector2(76.0, 108.0)
-const DASH_DRAW_SIZE := Vector2(76.0, 106.0)
+const FALLBACK_DRAW_SIZE := Vector2(110.0, 110.0)
 const DRAGON_HEAD_DRAW_SIZE := Vector2(72.0, 32.0)
-const VISUAL_CENTER_Y_OFFSET := 25.0
+const GROUND_SHADOW_SIZE := Vector2(64.0, 8.0)
+const GROUND_SHADOW_ABOVE_FEET := 5.0
 const MOVING_THRESHOLD := 0.16
 const MOVE_RELEASE_SEC := 0.12
-const TURN_HOP_HEIGHT_RATIO := 0.04
-# Visible turn pose is disabled: shipped turn sheet packs 7 chars/row at
-# ~390 px spacing but the code slices 8 cols at 344 px, leaking neighbor
-# frames. Hop-only fallback until the turn art is regenerated to a clean
-# 8x2 layout. See CLAUDE.md "Apparent turn-face clipping" rule.
-const TURN_POSE_VISIBLE := false
 
 var walk_texture: Texture2D = null
+var idle_texture: Texture2D = null
+var hit_texture: Texture2D = null
 var attack_texture: Texture2D = null
 var dash_texture: Texture2D = null
+var dash_left_texture: Texture2D = null
 var turn_texture: Texture2D = null
 var dragon_head_texture: Texture2D = null
 var textures_loaded := false
 var _last_center_x := INF
 var _facing := 1
+var _pending_facing := 0
+var _pending_facing_time := 0.0
 var _turn_active := false
 var _turn_time := 0.0
 var _move_release_time := 0.0
 var _is_moving := false
+var _idle_time := 0.0
 var _last_draw_msec := 0
 var time_sec := 0.0
 var status_overlay_renderer: Object = StatusEffectOverlayRenderer.new()
@@ -72,21 +86,15 @@ func prewarm_assets() -> void:
 func prewarm_assets_step() -> bool:
 	if textures_loaded:
 		return true
-	match _prewarm_step_index:
-		0:
-			walk_texture = ProjectResourceLoader.load_texture(WALK_TEXTURE_PATH)
-		1:
-			attack_texture = ProjectResourceLoader.load_texture(ATTACK_TEXTURE_PATH)
-		2:
-			dash_texture = ProjectResourceLoader.load_texture(DASH_TEXTURE_PATH)
-		3:
-			turn_texture = ProjectResourceLoader.load_texture(TURN_TEXTURE_PATH)
-		4:
-			dragon_head_texture = ProjectResourceLoader.load_texture(DRAGON_HEAD_TEXTURE_PATH)
-		_:
-			textures_loaded = true
-			_prewarm_step_index = 0
-			return true
+	if _prewarm_step_index < POSE_KEYS.size():
+		var key := str(POSE_KEYS[_prewarm_step_index])
+		_set_pose_texture(key, ProjectResourceLoader.load_texture(_get_pose_texture_path(key)))
+	elif _prewarm_step_index == POSE_KEYS.size():
+		dragon_head_texture = ProjectResourceLoader.load_texture(DRAGON_HEAD_TEXTURE_PATH)
+	else:
+		textures_loaded = true
+		_prewarm_step_index = 0
+		return true
 	_prewarm_step_index += 1
 	return false
 
@@ -94,10 +102,13 @@ func prewarm_assets_step() -> bool:
 func reset() -> void:
 	_last_center_x = INF
 	_facing = 1
+	_pending_facing = 0
+	_pending_facing_time = 0.0
 	_turn_active = false
 	_turn_time = 0.0
 	_move_release_time = 0.0
 	_is_moving = false
+	_idle_time = 0.0
 	_last_draw_msec = 0
 
 
@@ -118,20 +129,16 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 	var dt := _consume_draw_delta()
 	_update_motion_state(dt, center.x, context)
 	var pose := _select_pose(context)
-	var draw_size := _get_pose_draw_size(pose)
-	center.y += _get_turn_hop_offset(draw_size.y)
 	center += ElectricStunVisual.body_jitter(context)
+	var ground := center + Vector2(0.0, FOOT_BELOW_CENTER)
+	var feet := ground + Vector2(0.0, _get_turn_hop_offset() if str(pose.get("key", "")) == "turn" else 0.0)
 	ElectrocutionFieldHost.drive_from_context(canvas, center, context)
 	var inferno_active := bool(context.get("stage5_hongryun_inferno_active", false))
 	var inferno_phase := int(context.get("stage5_hongryun_inferno_phase", 0))
 	var hit_active := bool(context.get("boss_hit_active", false))
 
 	if not bool(context.get("boss_soul_snapshot", false)):
-		_draw_ground_shadow(
-			canvas,
-			center + Vector2(0.0, draw_size.y * 0.40),
-			Vector2(maxf(42.0, draw_size.x * 0.58), 8.0)
-		)
+		_draw_ground_shadow(canvas, ground - Vector2(0.0, GROUND_SHADOW_ABOVE_FEET), GROUND_SHADOW_SIZE)
 	# 2026-05-18 사용자 보고: phase 2(trail)에서는 보스 옆 inferno overlay가
 	# trail VFX(ball 따라감)와 분리되어 stuck처럼 보임. Phase 2 시각 강조는
 	# trail_fx_host에 전적으로 위임하고, boss_actor는 charge phase(보스가
@@ -139,11 +146,11 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 	if inferno_active and inferno_phase == 1 and not bool(context.get("boss_soul_snapshot", false)):
 		_draw_inferno_aura(canvas, center, inferno_phase)
 	var flash_token: Variant = HitFlashVisual.begin_body_flash(canvas, context)
-	var drawn := _draw_pose(canvas, context, pose, center, draw_size, ElectricStunVisual.body_modulate(context))
+	var drawn := _draw_pose(canvas, pose, feet, ElectricStunVisual.body_modulate(context))
 	if drawn and (hit_active or bool(context.get("stage5_hongryun_boss_throwing", false))):
-		_draw_pose(canvas, context, pose, center, draw_size, Color(1.0, 0.24, 0.12, 0.28))
+		_draw_pose(canvas, pose, feet, Color(1.0, 0.24, 0.12, 0.28))
 	if not drawn:
-		_draw_fallback(canvas, center, draw_size, hit_active, inferno_active)
+		_draw_fallback(canvas, center, FALLBACK_DRAW_SIZE, hit_active, inferno_active)
 	HitFlashVisual.end_body_flash(canvas, flash_token)
 	if inferno_active and inferno_phase == 1 and not bool(context.get("boss_soul_snapshot", false)):
 		_draw_dragon_head(canvas, context, center)
@@ -154,38 +161,45 @@ func get_asset_status() -> Dictionary:
 	_ensure_textures()
 	return {
 		"stage5_hongryun_walk": walk_texture != null,
+		"stage5_hongryun_idle": idle_texture != null,
+		"stage5_hongryun_hit": hit_texture != null,
 		"stage5_hongryun_attack": attack_texture != null,
-		"stage5_hongryun_dash": dash_texture != null,
+		"stage5_hongryun_dash": dash_texture != null and dash_left_texture != null,
+		"stage5_hongryun_dash_right": dash_texture != null,
+		"stage5_hongryun_dash_left": dash_left_texture != null,
 		"stage5_hongryun_turn": turn_texture != null,
 		"stage5_hongryun_dragon_head": dragon_head_texture != null,
 		"frame_count": FRAME_COUNT,
-		"turn_frame_count": TURN_FRAME_COUNT,
-		"turn_pose_visible": TURN_POSE_VISIBLE,
+		"turn_frame_count": FRAME_COUNT,
+		"turn_pose_visible": true,
 		"dragon_head_frame_count": DRAGON_HEAD_FRAME_COUNT,
 	}
 
 
-func get_debug_selected_texture_paths(context: Dictionary = {}) -> Dictionary:
+func get_debug_selected_texture_paths(_context: Dictionary = {}) -> Dictionary:
 	_ensure_textures()
-	return {
-		"walk": _texture_path(_get_pose_texture(context, "walk")),
-		"attack": _texture_path(_get_pose_texture(context, "attack")),
-		"dash": _texture_path(_get_pose_texture(context, "dash")),
-		"turn": _texture_path(_get_pose_texture(context, "turn")),
-	}
+	var paths := {}
+	for key in POSE_KEYS:
+		paths[str(key)] = _texture_path(_get_pose_texture(str(key)))
+	# Legacy key kept for callers that only know one dash sheet.
+	paths["dash"] = paths.get("dash_right", "")
+	return paths
 
 
 func get_debug_frame_geometry() -> Dictionary:
 	_ensure_textures()
-	return {
-		"walk_source_rect": _get_pose_source_rect(walk_texture, "walk", 0),
-		"attack_source_rect": _get_pose_source_rect(attack_texture, "attack", 0),
-		"dash_source_rect": _get_pose_source_rect(dash_texture, "dash", 0),
-		"turn_source_rect": _get_pose_source_rect(turn_texture, "turn", 0),
-		"walk_draw_size": DEFAULT_DRAW_SIZE,
-		"attack_draw_size": ATTACK_DRAW_SIZE,
-		"dash_draw_size": DASH_DRAW_SIZE,
+	var geometry := {
+		"cell_draw_size": Vector2(CELL_DRAW_SIZE, CELL_DRAW_SIZE),
+		"source_ground_anchor": SOURCE_GROUND_ANCHOR,
+		"foot_below_center": FOOT_BELOW_CENTER,
 	}
+	for key in POSE_KEYS:
+		var pose_key := str(key)
+		geometry["%s_source_rect" % pose_key] = _get_cell_rect(_get_pose_texture(pose_key), 0)
+		geometry["%s_draw_size" % pose_key] = Vector2(CELL_DRAW_SIZE, CELL_DRAW_SIZE)
+	geometry["dash_source_rect"] = geometry.get("dash_right_source_rect", Rect2())
+	geometry["dash_draw_size"] = geometry.get("dash_right_draw_size", Vector2.ZERO)
+	return geometry
 
 
 func _ensure_textures() -> void:
@@ -196,111 +210,126 @@ func _ensure_textures() -> void:
 
 func _select_pose(context: Dictionary) -> Dictionary:
 	if bool(context.get("boss_dash_active", false)):
+		var direction := int(context.get("boss_dash_direction", 0))
+		if direction == 0:
+			direction = _facing
 		return {
-			"key": "dash",
-			"frame": int(context.get("boss_dash_frame", _time_frame(DASH_FRAME_INTERVAL_SEC))) % FRAME_COUNT,
-			"flip_h": int(context.get("boss_dash_direction", _facing)) < 0,
+			"key": "dash_left" if direction < 0 else "dash_right",
+			"frame": _dash_frame(context),
 		}
 	if bool(context.get("stage5_hongryun_boss_throwing", false)):
-		var progress := clampf(float(context.get("stage5_hongryun_boss_throw_progress", -1.0)), 0.0, 1.0)
-		var frame := int(floor(progress * float(FRAME_COUNT))) if progress >= 0.0 else _time_frame(ATTACK_FRAME_INTERVAL_SEC)
+		var progress := float(context.get("stage5_hongryun_boss_throw_progress", -1.0))
+		var frame := int(floor(clampf(progress, 0.0, 0.999) * float(FRAME_COUNT))) if progress >= 0.0 else _time_frame(ATTACK_FRAME_INTERVAL_SEC)
 		return {
 			"key": "attack",
 			"frame": clampi(frame, 0, FRAME_COUNT - 1),
-			"flip_h": _facing < 0,
 		}
 	if bool(context.get("boss_hit_active", false)):
 		return {
-			"key": "attack",
-			"frame": int(context.get("boss_hit_frame", _time_frame(ATTACK_FRAME_INTERVAL_SEC))) % FRAME_COUNT,
-			"flip_h": _facing < 0,
+			"key": "hit",
+			"frame": int(context.get("boss_hit_frame", _time_frame(HIT_FRAME_INTERVAL_SEC))) % FRAME_COUNT,
+		}
+	if _turn_active:
+		return {
+			"key": "turn",
+			"frame": clampi(int(floor(_turn_time / TURN_FRAME_INTERVAL_SEC)), 0, FRAME_COUNT - 1),
+		}
+	if _is_moving:
+		return {
+			"key": "walk",
+			"frame": int(context.get("boss_sprite_frame", _time_frame(WALK_FRAME_INTERVAL_SEC))) % FRAME_COUNT,
 		}
 	return {
-		"key": "walk",
-		"frame": int(context.get("boss_sprite_frame", _time_frame(WALK_FRAME_INTERVAL_SEC))) % FRAME_COUNT if _is_moving else 0,
-		"flip_h": _facing < 0,
+		"key": "idle",
+		"frame": int(floor(_idle_time / IDLE_FRAME_INTERVAL_SEC)) % FRAME_COUNT,
 	}
 
 
-func _get_pose_draw_size(pose: Dictionary) -> Vector2:
-	match str(pose.get("key", "walk")):
-		"attack":
-			return ATTACK_DRAW_SIZE
-		"dash":
-			return DASH_DRAW_SIZE
-	return DEFAULT_DRAW_SIZE
+func _dash_frame(context: Dictionary) -> int:
+	# The shared AI publishes a continuous progress; its 4-step boss_dash_frame
+	# would only ever reach the first half of the 8-cell sheet.
+	if context.has("boss_dash_progress"):
+		var progress := clampf(float(context.get("boss_dash_progress", 0.0)), 0.0, 0.999)
+		return clampi(int(floor(progress * float(FRAME_COUNT))), 0, FRAME_COUNT - 1)
+	return int(context.get("boss_dash_frame", _time_frame(DASH_FRAME_INTERVAL_SEC))) % FRAME_COUNT
 
 
-func _draw_pose(canvas: CanvasItem, context: Dictionary, pose: Dictionary, center: Vector2, draw_size: Vector2, modulate: Color) -> bool:
-	var texture := _get_pose_texture(context, str(pose.get("key", "walk")))
+func _draw_pose(canvas: CanvasItem, pose: Dictionary, feet: Vector2, modulate: Color) -> bool:
+	var texture := _get_pose_texture(str(pose.get("key", "walk")))
 	if texture == null:
 		return false
-	var texture_size := texture.get_size()
-	if texture_size.x <= 0.0 or texture_size.y <= 0.0:
+	var source_rect := _get_cell_rect(texture, clampi(int(pose.get("frame", 0)), 0, FRAME_COUNT - 1))
+	if source_rect.size.x <= 0.0 or source_rect.size.y <= 0.0:
 		return false
-	var pose_key := str(pose.get("key", "walk"))
-	var frame := clampi(int(pose.get("frame", 0)), 0, _get_pose_frame_count(pose_key) - 1)
-	var source_rect := _get_pose_source_rect(texture, pose_key, frame)
-	var target_rect := Rect2(center - draw_size * 0.5, draw_size)
-	if bool(pose.get("flip_h", false)):
-		_draw_flipped_texture_region(canvas, texture, source_rect, target_rect, modulate)
-	else:
-		canvas.draw_texture_rect_region(texture, target_rect, source_rect, modulate, false, true)
+	var scale := CELL_DRAW_SIZE / SOURCE_CELL_SIZE
+	var target_rect := Rect2(feet - SOURCE_GROUND_ANCHOR * scale, Vector2(CELL_DRAW_SIZE, CELL_DRAW_SIZE))
+	canvas.draw_texture_rect_region(texture, target_rect, source_rect, modulate, false, true)
 	return true
 
 
-func _get_pose_texture(_context: Dictionary, key: String) -> Texture2D:
+func _get_pose_texture(key: String) -> Texture2D:
 	match key:
+		"idle":
+			return idle_texture
+		"hit":
+			return hit_texture
 		"attack":
 			return attack_texture
-		"dash":
+		"dash", "dash_right":
 			return dash_texture
+		"dash_left":
+			return dash_left_texture
 		"turn":
 			return turn_texture
 	return walk_texture
 
 
-func _get_pose_source_rect(texture: Texture2D, key: String, frame: int) -> Rect2:
+func _get_pose_texture_path(key: String) -> String:
+	match key:
+		"idle":
+			return IDLE_TEXTURE_PATH
+		"hit":
+			return HIT_TEXTURE_PATH
+		"attack":
+			return ATTACK_TEXTURE_PATH
+		"dash_right":
+			return DASH_RIGHT_TEXTURE_PATH
+		"dash_left":
+			return DASH_LEFT_TEXTURE_PATH
+		"turn":
+			return TURN_TEXTURE_PATH
+	return WALK_TEXTURE_PATH
+
+
+func _set_pose_texture(key: String, texture: Texture2D) -> void:
+	match key:
+		"idle":
+			idle_texture = texture
+		"hit":
+			hit_texture = texture
+		"attack":
+			attack_texture = texture
+		"dash_right":
+			dash_texture = texture
+		"dash_left":
+			dash_left_texture = texture
+		"turn":
+			turn_texture = texture
+		_:
+			walk_texture = texture
+
+
+func _get_cell_rect(texture: Texture2D, frame: int) -> Rect2:
 	if texture == null:
 		return Rect2()
 	var texture_size := texture.get_size()
 	if texture_size.x <= 0.0 or texture_size.y <= 0.0:
 		return Rect2()
-	var cols := _get_pose_sheet_cols(key)
-	var rows := _get_pose_sheet_rows(key)
-	var cell_size := Vector2(texture_size.x / float(cols), texture_size.y / float(rows))
-	var frame_idx := clampi(frame, 0, _get_pose_frame_count(key) - 1)
-	var col := frame_idx % cols
+	var cell_size := Vector2(texture_size.x / float(SHEET_COLS), texture_size.y / float(SHEET_ROWS))
+	var frame_idx := clampi(frame, 0, FRAME_COUNT - 1)
 	@warning_ignore("integer_division")
-	var row := int(frame_idx / cols)
-	var cell_origin := Vector2(float(col) * cell_size.x, float(row) * cell_size.y)
-	if key == "walk" and cell_size.x >= WALK_SOURCE_SIZE.x and cell_size.y >= WALK_SOURCE_SIZE.y:
-		return Rect2(
-			cell_origin + Vector2(WALK_SOURCE_INSET_X, WALK_SOURCE_INSET_Y),
-			Vector2(
-				minf(WALK_SOURCE_SIZE.x, cell_size.x - WALK_SOURCE_INSET_X),
-				minf(WALK_SOURCE_SIZE.y, cell_size.y - WALK_SOURCE_INSET_Y)
-			)
-		)
-	return Rect2(cell_origin, cell_size)
-
-
-func _get_pose_sheet_cols(key: String) -> int:
-	if key == "turn":
-		return TURN_SHEET_COLS
-	return SHEET_COLS
-
-
-func _get_pose_sheet_rows(key: String) -> int:
-	if key == "turn":
-		return TURN_SHEET_ROWS
-	return SHEET_ROWS
-
-
-func _get_pose_frame_count(key: String) -> int:
-	if key == "turn":
-		return TURN_FRAME_COUNT
-	return FRAME_COUNT
+	var row := int(frame_idx / SHEET_COLS)
+	return Rect2(Vector2(float(frame_idx % SHEET_COLS) * cell_size.x, float(row) * cell_size.y), cell_size)
 
 
 func _texture_path(texture: Texture2D) -> String:
@@ -380,34 +409,63 @@ func _draw_status_overlays(
 
 
 func _update_motion_state(delta: float, center_x: float, context: Dictionary) -> void:
-	var previous_facing := _facing
-	if _last_center_x < INF:
-		var dx := center_x - _last_center_x
-		if absf(dx) > MOVING_THRESHOLD:
-			_facing = -1 if dx < 0.0 else 1
-			_move_release_time = MOVE_RELEASE_SEC
-			_is_moving = true
-	if bool(context.get("boss_is_walking", false)):
-		_is_moving = true
+	if _last_center_x == INF:
+		_last_center_x = center_x
+	var dx := center_x - _last_center_x
+	_last_center_x = center_x
+	var moving_now := absf(dx) > MOVING_THRESHOLD or bool(context.get("boss_is_walking", false))
+	# A direction change inside a dash, cast or ball contact is hidden by that
+	# pose, so it re-faces silently instead of queueing a late twirl.
+	var busy := (
+		bool(context.get("boss_dash_active", false))
+		or bool(context.get("stage5_hongryun_boss_throwing", false))
+		or bool(context.get("boss_hit_active", false))
+	)
+	if busy:
+		_turn_active = false
+		_turn_time = 0.0
+	if moving_now:
 		_move_release_time = MOVE_RELEASE_SEC
+		var requested := -1 if dx < -MOVING_THRESHOLD else (1 if dx > MOVING_THRESHOLD else int(context.get("boss_facing", _facing)))
+		_update_requested_facing(delta, requested, busy)
 	else:
 		_move_release_time = maxf(0.0, _move_release_time - delta)
-		_is_moving = _move_release_time > 0.0
-	if previous_facing != _facing:
-		_turn_active = true
-		_turn_time = 0.0
+	_is_moving = moving_now or _move_release_time > 0.0
+	_idle_time = 0.0 if _is_moving else _idle_time + delta
 	if _turn_active:
 		_turn_time += delta
 		if _turn_time >= TURN_DURATION_SEC:
 			_turn_active = false
-	_last_center_x = center_x
+			_turn_time = 0.0
 
 
-func _get_turn_hop_offset(rendered_height: float) -> float:
+func _update_requested_facing(delta: float, requested: int, busy: bool) -> void:
+	if requested == 0 or requested == _facing or _turn_active:
+		_pending_facing = 0
+		_pending_facing_time = 0.0
+		return
+	if busy:
+		_facing = requested
+		_pending_facing = 0
+		_pending_facing_time = 0.0
+		return
+	if _pending_facing != requested:
+		_pending_facing = requested
+		_pending_facing_time = 0.0
+	_pending_facing_time += delta
+	if _pending_facing_time >= TURN_HOLD_SEC:
+		_facing = requested
+		_turn_active = turn_texture != null
+		_turn_time = 0.0
+		_pending_facing = 0
+		_pending_facing_time = 0.0
+
+
+func _get_turn_hop_offset() -> float:
 	if not _turn_active or TURN_DURATION_SEC <= 0.0:
 		return 0.0
 	var progress: float = clampf(_turn_time / TURN_DURATION_SEC, 0.0, 1.0)
-	return -maxf(1.0, rendered_height * TURN_HOP_HEIGHT_RATIO) * sin(PI * progress)
+	return -TURN_HOP_PX * sin(PI * progress)
 
 
 func _consume_draw_delta() -> float:

@@ -153,17 +153,36 @@ func _verify_renderer_asset_status() -> void:
 	boss.prewarm_assets()
 	var boss_status: Dictionary = boss.get_asset_status()
 	_expect(bool(boss_status.get("stage5_hongryun_walk", false)), "boss actor should load walk sheet")
+	_expect(bool(boss_status.get("stage5_hongryun_hit", false)), "boss actor should load grounded ball-contact sheet")
 	_expect(bool(boss_status.get("stage5_hongryun_attack", false)), "boss actor should load attack sheet")
 	_expect(bool(boss_status.get("stage5_hongryun_dash", false)), "boss actor should load dash sheet")
 	_expect(bool(boss_status.get("stage5_hongryun_turn", false)), "boss actor should load turn sheet")
 	_expect(bool(boss_status.get("stage5_hongryun_dragon_head", false)), "boss actor should load dragon head sheet")
-	_expect(int(boss_status.get("turn_frame_count", 0)) == 16, "boss actor should keep 8x2 turn sheet metadata for future reactivation")
-	_expect(not bool(boss_status.get("turn_pose_visible", true)), "boss actor should keep visible turn pose disabled until turn sheet is regenerated (shipped sheet packs 7 chars per row, not 8)")
+	_expect(bool(boss_status.get("stage5_hongryun_idle", false)), "boss actor should load the frontal idle sheet")
+	_expect(bool(boss_status.get("stage5_hongryun_dash_left", false)), "boss actor should load the native left dash sheet")
+	_expect(int(boss_status.get("turn_frame_count", 0)) == 8, "boss actor should play the 4x2 lively turn twirl")
+	_expect(bool(boss_status.get("turn_pose_visible", false)), "boss actor should show the regenerated turn twirl")
 	var boss_geometry: Dictionary = boss.get_debug_frame_geometry()
 	var walk_source_rect: Rect2 = boss_geometry.get("walk_source_rect", Rect2())
+	var hit_source_rect: Rect2 = boss_geometry.get("hit_source_rect", Rect2())
 	var walk_draw_size: Vector2 = boss_geometry.get("walk_draw_size", Vector2.ZERO)
-	_expect(walk_source_rect.size.x < 620.0, "boss actor should trim walk source rect so neighboring sheet frames cannot show")
+	var hit_draw_size: Vector2 = boss_geometry.get("hit_draw_size", Vector2.ZERO)
+	_expect(walk_source_rect.size == Vector2(512.0, 512.0), "boss actor should slice one complete frontal walk cell")
+	_expect(hit_source_rect.size == Vector2(512.0, 512.0), "boss actor should slice one complete grounded ball-contact cell")
+	_expect(walk_draw_size == Vector2(140.0, 140.0), "boss actor should keep the square frontal walk cell undistorted")
 	_expect(walk_draw_size.y <= 140.0, "boss actor should keep Hongryun walk draw size below oversized preview height")
+	for pose_key in ["idle", "hit", "attack", "dash_right", "dash_left", "turn"]:
+		var pose_draw_size: Vector2 = boss_geometry.get("%s_draw_size" % pose_key, Vector2.ZERO)
+		var pose_source_rect: Rect2 = boss_geometry.get("%s_source_rect" % pose_key, Rect2())
+		_expect(pose_draw_size == walk_draw_size, "%s should share the walk body scale without a sprite size jump" % pose_key)
+		_expect(pose_source_rect.size == walk_source_rect.size, "%s should slice the same 512px AutoSprite camera cell" % pose_key)
+	_expect(str(boss._select_pose({"boss_hit_active": true, "boss_hit_frame": 4}).get("key", "")) == "hit", "ball contact should use grounded hit pose at the contact apex")
+	_expect(str(boss._select_pose({"stage5_hongryun_boss_throwing": true, "stage5_hongryun_boss_throw_progress": 0.5}).get("key", "")) == "attack", "fireball cast should keep the separate airborne attack pose")
+	_expect(str(boss._select_pose({"boss_hit_active": true, "stage5_hongryun_boss_throwing": true}).get("key", "")) == "attack", "fireball cast should take priority over a simultaneous contact flag")
+	_expect(str(boss._select_pose({}).get("key", "")) == "idle", "a stationary boss should breathe in the idle loop instead of freezing on a walk frame")
+	var left_dash: Dictionary = boss._select_pose({"boss_dash_active": true, "boss_dash_direction": -1, "boss_dash_progress": 0.9, "boss_dash_frame": 3})
+	_expect(str(left_dash.get("key", "")) == "dash_left" and int(left_dash.get("frame", -1)) == 7, "left dash should use its native sheet and reach the settle cell from dash progress")
+	_verify_stage5_boss_turn_twirl()
 
 	var actor := Stage5HongryunActorRenderer.new()
 	actor.prewarm_assets()
@@ -171,6 +190,50 @@ func _verify_renderer_asset_status() -> void:
 	_expect(bool(actor_status.get("stage5_fireball_atlas", false)), "actor wrapper should report playfield assets")
 	_expect(bool(actor_status.get("stage5_center_border_texture", false)), "actor wrapper should report the Hongryun center border asset")
 	_expect(bool(actor_status.get("stage5_hongryun_walk", false)), "actor wrapper should report boss assets")
+
+
+func _verify_stage5_boss_turn_twirl() -> void:
+	var step := 1.0 / 60.0
+	var turner := Stage5HongryunBossActorRenderer.new()
+	turner.prewarm_assets()
+	turner._update_motion_state(step, 300.0, {})
+	for index in range(4):
+		turner._update_motion_state(step, 304.0 + float(index) * 4.0, {})
+	_expect(str(turner._select_pose({}).get("key", "")) == "walk", "rightward travel should walk without a turn")
+	for index in range(8):
+		turner._update_motion_state(step, 316.0 - float(index + 1) * 4.0, {})
+	_expect(str(turner._select_pose({}).get("key", "")) == "turn", "a held leftward reversal should play the twirl")
+
+	var flicker := Stage5HongryunBossActorRenderer.new()
+	flicker.prewarm_assets()
+	flicker._update_motion_state(step, 300.0, {})
+	flicker._update_motion_state(step, 304.0, {})
+	for index in range(3):
+		flicker._update_motion_state(step, 300.0 - float(index) * 4.0, {})
+	_expect(str(flicker._select_pose({}).get("key", "")) == "walk", "a reversal shorter than the hold should not twirl")
+
+	# The hold would complete on the last dash frame; the reversal must re-face
+	# silently instead of starting a twirl that shows once the dash ends.
+	var dasher := Stage5HongryunBossActorRenderer.new()
+	dasher.prewarm_assets()
+	dasher._update_motion_state(step, 300.0, {})
+	dasher._update_motion_state(step, 304.0, {})
+	for index in range(5):
+		dasher._update_motion_state(step, 296.0 - float(index) * 8.0, {"boss_dash_active": true})
+	dasher._update_motion_state(step, 256.0, {})
+	_expect(str(dasher._select_pose({}).get("key", "")) == "walk", "a reversal hidden by a dash should not leave a late twirl")
+
+	var interrupted := Stage5HongryunBossActorRenderer.new()
+	interrupted.prewarm_assets()
+	interrupted._update_motion_state(step, 300.0, {})
+	interrupted._update_motion_state(step, 304.0, {})
+	for index in range(5):
+		interrupted._update_motion_state(step, 300.0 - float(index) * 4.0, {})
+	_expect(str(interrupted._select_pose({}).get("key", "")) == "turn", "the interrupted leg should start from a real twirl")
+	for index in range(2):
+		interrupted._update_motion_state(step, 276.0 - float(index) * 8.0, {"boss_dash_active": true})
+	interrupted._update_motion_state(step, 256.0, {})
+	_expect(str(interrupted._select_pose({}).get("key", "")) == "walk", "a dash should cancel a twirl instead of resuming it afterwards")
 
 
 func _verify_stage5_center_border_collision_edge_asset() -> void:
@@ -255,6 +318,7 @@ func _verify_stage5_boss_texture_prewarm() -> void:
 	resources.prewarm_boss_textures({"current_stage": 1})
 	var stale_cache: Dictionary = resources.get_resource_cache()
 	var stale_walk: Variant = stale_cache.get("boss_sprite_sheet", null)
+	var stale_hit: Variant = stale_cache.get("boss_hit_sprite_sheet", null)
 	var stale_attack: Variant = stale_cache.get("boss_attack_sheet", null)
 	var stale_dash: Variant = stale_cache.get("boss_dash_sheet", null)
 
@@ -262,17 +326,24 @@ func _verify_stage5_boss_texture_prewarm() -> void:
 	boss.prewarm_assets()
 	var selected_paths: Dictionary = boss.get_debug_selected_texture_paths({
 		"boss_sprite_sheet": stale_walk,
+		"boss_hit_sprite_sheet": stale_hit,
 		"boss_attack_sheet": stale_attack,
 		"boss_dash_sheet": stale_dash,
 	})
-	_expect(str(selected_paths.get("walk", "")) == "res://assets/sprites/stage5/stage5_hongryun_boss_sheet.png", "boss actor should ignore stale shared walk texture context")
-	_expect(str(selected_paths.get("attack", "")) == "res://assets/sprites/stage5/stage5_hongryun_boss_attack.png", "boss actor should ignore stale shared attack texture context")
-	_expect(str(selected_paths.get("dash", "")) == "res://assets/sprites/stage5/stage5_hongryun_boss_dash.png", "boss actor should ignore stale shared dash texture context")
+	_expect(str(selected_paths.get("walk", "")) == "res://assets/sprites/stage5/stage5_hongryun_boss_walk_lively_v1_4x2.png", "boss actor should ignore stale shared walk texture context")
+	_expect(str(selected_paths.get("hit", "")) == "res://assets/sprites/stage5/stage5_hongryun_boss_hit_lively_v1_4x2.png", "boss actor should ignore stale shared hit texture context")
+	_expect(str(selected_paths.get("attack", "")) == "res://assets/sprites/stage5/stage5_hongryun_boss_attack_lively_v1_4x2.png", "boss actor should ignore stale shared attack texture context")
+	_expect(str(selected_paths.get("dash", "")) == "res://assets/sprites/stage5/stage5_hongryun_boss_dash_right_lively_v1_4x2.png", "boss actor should ignore stale shared dash texture context")
+	_expect(str(selected_paths.get("dash_left", "")) == "res://assets/sprites/stage5/stage5_hongryun_boss_dash_left_lively_v1_4x2.png", "boss actor should keep its own left dash sheet")
+	_expect(str(selected_paths.get("idle", "")) == "res://assets/sprites/stage5/stage5_hongryun_boss_idle_lively_v1_4x2.png", "boss actor should keep its own idle sheet")
 
 	var transition_resources := BattleResources.new()
 	transition_resources.prewarm_boss_textures({"current_stage": 1})
 	var done := false
-	for _idx in range(240):
+	# Threaded readiness depends on elapsed time, not a fixed number of
+	# render frames. The selected resource set can also grow independently.
+	var deadline_msec := Time.get_ticks_msec() + 15000
+	while Time.get_ticks_msec() < deadline_msec:
 		done = transition_resources.prewarm_transition_textures_step({
 			"current_stage": 5,
 			"selected_character_type": "smasher",
@@ -280,12 +351,13 @@ func _verify_stage5_boss_texture_prewarm() -> void:
 		if done:
 			break
 		await process_frame
-	_expect(done, "Stage 5 transition prewarm should complete")
+	_expect(done, "Stage 5 transition prewarm should complete; pending=%s" % transition_resources.get_transition_texture_prewarm_debug_label())
 	var stage5_cache: Dictionary = transition_resources.get_resource_cache()
-	_expect(_texture_path(stage5_cache.get("boss_sprite_sheet", null)) == "res://assets/sprites/stage5/stage5_hongryun_boss_sheet.png", "Stage 5 transition prewarm should replace stale walk sheet")
-	_expect(_texture_path(stage5_cache.get("boss_attack_sheet", null)) == "res://assets/sprites/stage5/stage5_hongryun_boss_attack.png", "Stage 5 transition prewarm should replace stale attack sheet")
-	_expect(_texture_path(stage5_cache.get("boss_dash_sheet", null)) == "res://assets/sprites/stage5/stage5_hongryun_boss_dash.png", "Stage 5 transition prewarm should replace stale dash sheet")
-	_expect(_texture_path(stage5_cache.get("boss_turn_sheet", null)) == "res://assets/sprites/stage5/stage5_hongryun_boss_turn.png", "Stage 5 transition prewarm should load turn sheet")
+	_expect(_texture_path(stage5_cache.get("boss_sprite_sheet", null)) == "res://assets/sprites/stage5/stage5_hongryun_boss_walk_lively_v1_4x2.png", "Stage 5 transition prewarm should replace stale walk sheet")
+	_expect(_texture_path(stage5_cache.get("boss_hit_sprite_sheet", null)) == "res://assets/sprites/stage5/stage5_hongryun_boss_hit_lively_v1_4x2.png", "Stage 5 transition prewarm should replace stale hit sheet")
+	_expect(_texture_path(stage5_cache.get("boss_attack_sheet", null)) == "res://assets/sprites/stage5/stage5_hongryun_boss_attack_lively_v1_4x2.png", "Stage 5 transition prewarm should replace stale attack sheet")
+	_expect(_texture_path(stage5_cache.get("boss_dash_sheet", null)) == "res://assets/sprites/stage5/stage5_hongryun_boss_dash_right_lively_v1_4x2.png", "Stage 5 transition prewarm should replace stale dash sheet")
+	_expect(_texture_path(stage5_cache.get("boss_turn_sheet", null)) == "res://assets/sprites/stage5/stage5_hongryun_boss_turn_lively_v1_4x2.png", "Stage 5 transition prewarm should load turn sheet")
 	transition_resources.reset_transition_texture_prewarm()
 
 
