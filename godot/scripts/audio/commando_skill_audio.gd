@@ -122,7 +122,8 @@ const CUE_SPECS := {
 	},
 	"reload": {
 		"player_name": "CommandoReloadSfx",
-		"path": "res://assets/sounds/reload.wav",
+		# 재장약 포졸이 화약을 건넬 때: 옛 현대식 탄창·노리쇠 장전음 → 화약 붓기 + 꽂을대 탁탁(사용자 2026-09-26 3안 중 C 선택).
+		"path": "res://assets/sounds/commando_reload_ramrod_hwangyeok_v1.wav",
 		"gain_db": -6.0206,
 	},
 	"ak47_fire": {
