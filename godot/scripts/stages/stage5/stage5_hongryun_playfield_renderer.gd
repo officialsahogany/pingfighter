@@ -187,13 +187,9 @@ func _ensure_textures() -> void:
 
 
 func _draw_playfield_heat(canvas: CanvasItem, width: float, height: float, context: Dictionary, quality_scale: float) -> void:
+	# 옛 사이버 테마의 흘러내리는 붉은 가로 열선은 제거했다(2026-09-27 사용자 보고).
+	# 바닥 톤을 잡는 정지 틴트만 남긴다.
 	canvas.draw_rect(Rect2(0.0, 0.0, width, height), Color(0.12, 0.035, 0.025, 0.16))
-	var phase := time_sec * 0.8
-	var line_count := 7 if quality_scale > 0.8 else 4
-	for idx in range(line_count):
-		var y := fposmod(phase * 38.0 + float(idx) * height / float(line_count), height)
-		var alpha := 0.035 + 0.025 * sin(phase + float(idx))
-		canvas.draw_line(Vector2(14.0, y), Vector2(width - 14.0, y + sin(phase + float(idx)) * 8.0), Color(1.0, 0.26, 0.08, alpha), 1.2, true)
 	if not WidthPolicy.is_full_bleed(width):
 		_draw_stage5_border(canvas, width, height, context, quality_scale)
 

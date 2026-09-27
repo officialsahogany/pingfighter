@@ -2,12 +2,25 @@ extends SceneTree
 
 const Stage5HongryunPillarBackground := preload("res://scripts/stages/stage5/stage5_hongryun_pillar_background.gd")
 const Stage5HongryunPlayfieldRenderer := preload("res://scripts/stages/stage5/stage5_hongryun_playfield_renderer.gd")
+const SourceContractFunctionBody := preload("res://tests/source_contract_function_body.gd")
+
+const PLAYFIELD_RENDERER_PATH := "res://scripts/stages/stage5/stage5_hongryun_playfield_renderer.gd"
+const AMBIENT_PASS_SIGNATURE := "func _draw_playfield_heat"
+# The removed ambient pass: red heat lines scrolling down the whole field.
+const SCROLLING_HEAT_LINE_FIXTURE := """func _draw_playfield_heat(canvas: CanvasItem, width: float, height: float, context: Dictionary, quality_scale: float) -> void:
+	canvas.draw_rect(Rect2(0.0, 0.0, width, height), Color(0.12, 0.035, 0.025, 0.16))
+	var phase := time_sec * 0.8
+	for idx in range(7):
+		var y := fposmod(phase * 38.0 + float(idx) * height / 7.0, height)
+		canvas.draw_line(Vector2(14.0, y), Vector2(width - 14.0, y), Color(1.0, 0.26, 0.08, 0.05), 1.2, true)
+"""
 
 var _failures: Array[String] = []
 
 
 func _init() -> void:
 	_verify_playfield_center_border_contract()
+	_verify_playfield_ambient_pass_has_no_scrolling_lines()
 	_verify_background_severe_lod_contract()
 
 	if _failures.is_empty():
@@ -69,6 +82,18 @@ func _verify_center_border_alpha() -> void:
 			if edge_distance <= int(Stage5HongryunPlayfieldRenderer.CENTER_BORDER_COLLISION_EDGE_BAND_PX) and image.get_pixel(x, y).a > 0.01:
 				edge_alpha_pixels += 1
 	_expect(edge_alpha_pixels > 1000, "Stage 5 center border PNG should contain visible alpha near the collision edge")
+
+
+func _verify_playfield_ambient_pass_has_no_scrolling_lines() -> void:
+	var body := SourceContractFunctionBody.extract(FileAccess.get_file_as_string(PLAYFIELD_RENDERER_PATH), AMBIENT_PASS_SIGNATURE)
+	_expect(body.find("draw_rect") >= 0, "Stage 5 ambient playfield pass should still draw its static floor tint")
+	_expect(not _draws_animated_lines(body), "Stage 5 playfield should not draw the old scrolling red heat lines")
+	var fixture_body := SourceContractFunctionBody.extract(SCROLLING_HEAT_LINE_FIXTURE, AMBIENT_PASS_SIGNATURE)
+	_expect(_draws_animated_lines(fixture_body), "scrolling heat-line detector should flag the removed ambient pass")
+
+
+func _draws_animated_lines(body: String) -> bool:
+	return body.find("time_sec") >= 0 or body.find("draw_line") >= 0 or body.find("draw_polyline") >= 0
 
 
 func _verify_background_severe_lod_contract() -> void:
