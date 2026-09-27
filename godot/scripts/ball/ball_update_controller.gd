@@ -54,7 +54,8 @@ func update(delta: float, context: Dictionary, deps: Dictionary, callbacks: Dict
 	if not bool(frame_context.get("ball_active", false)):
 		return _snapshot_result(scene) if ricochet_released else {}
 	var sanjeok: Object = frame_deps.get("tower_sanjeok_combat_state", null)
-	if sanjeok != null and sanjeok.advance_ball_hold(fps_scale, scene, frame_context):
+	# frame_deps carries round_state/feedback/audio/ball_effects for the release impact.
+	if sanjeok != null and sanjeok.advance_ball_hold(fps_scale, scene, frame_context, frame_deps):
 		_update_ball_effects(scene, fps_scale, frame_context, frame_deps)
 		return _snapshot_result(scene)
 	_apply_stage5_ball_motion_hijack(scene, frame_context, frame_deps)

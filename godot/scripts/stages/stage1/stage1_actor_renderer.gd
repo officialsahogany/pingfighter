@@ -10,6 +10,7 @@ const Stage1PododaejangSkillRenderer := preload("res://scripts/stages/stage1/sta
 const Stage1CommandoFirearmRenderer := preload("res://scripts/stages/stage1/stage1_commando_firearm_renderer.gd")
 const SanjeokChargeRenderer := preload("res://scripts/tower_ascent/tower_sanjeok_charge_renderer.gd")
 const SanjeokBombRenderer := preload("res://scripts/tower_ascent/tower_sanjeok_bomb_renderer.gd")
+const SanjeokClubRenderer := preload("res://scripts/tower_ascent/tower_sanjeok_club_renderer.gd")
 
 var playfield_renderer: Object = Stage1PlayfieldRenderer.new()
 var player_renderer: Object = Stage1PlayerActorRenderer.new()
@@ -19,6 +20,7 @@ var fan_throw_renderer: Object = Stage1GaksitalFanThrowRenderer.new()
 var pododaejang_skill_renderer: Object = Stage1PododaejangSkillRenderer.new()
 var commando_firearm_renderer: Object = Stage1CommandoFirearmRenderer.new()
 var sanjeok_bomb_renderer := SanjeokBombRenderer.new()
+var sanjeok_club_renderer := SanjeokClubRenderer.new()
 var _prewarm_step_index := 0
 
 
@@ -49,6 +51,10 @@ func prewarm_assets_step() -> bool:
 				commando_firearm_renderer.prewarm_runtime_assets()
 		3:
 			sanjeok_bomb_renderer.prewarm_assets()
+		4:
+			# One baked club-strike fragment per step (disc, band, ray, capsule, knot).
+			if not sanjeok_club_renderer.prewarm_assets_step():
+				return false
 		_:
 			_prewarm_step_index = 0
 			return true
@@ -74,6 +80,7 @@ func draw(canvas: CanvasItem, context: Dictionary, perf_logger: Object = null) -
 	SanjeokChargeRenderer.draw(canvas, context, shake_offset)
 	if not bool(context.get("boss_soul_ascension_hidden", false)):
 		boss_renderer.draw(canvas, context, shake_offset)
+	sanjeok_club_renderer.draw(canvas, context, shake_offset)
 	_perf_end(perf_logger, "actors.stage1.boss", sample_start)
 	sample_start = _perf_begin(perf_logger)
 	commando_firearm_renderer.draw(canvas, context, shake_offset)
@@ -82,6 +89,7 @@ func draw(canvas: CanvasItem, context: Dictionary, perf_logger: Object = null) -
 
 func clear_transient_canvas_items() -> void:
 	sanjeok_bomb_renderer.clear_transient_canvas_items()
+	sanjeok_club_renderer.clear_transient_canvas_items()
 	_clear_renderer_transients(player_renderer)
 	_clear_renderer_transients(boss_renderer)
 	_clear_renderer_transients(commando_firearm_renderer)
@@ -89,6 +97,7 @@ func clear_transient_canvas_items() -> void:
 
 func prewarm_runtime_nodes(owner: Object) -> void:
 	sanjeok_bomb_renderer.prewarm_runtime_nodes(owner)
+	sanjeok_club_renderer.prewarm_runtime_nodes(owner)
 
 
 func draw_spinning_top(canvas: CanvasItem, context: Dictionary, perf_logger: Object = null) -> void:

@@ -41,5 +41,5 @@ func _get_tooltip_info(skill: Dictionary) -> Dictionary:
 			"description": "플레이어가 있던 위치로 화약탄을 포물선으로 던집니다. 투척 3초 뒤 폭화탄 기본 범위의 70%로 폭발하며, 범위 안의 플레이어를 밀쳐내고 1.2초 동안 기절시킵니다."}
 	if str(skill.get("id", "")) == SanjeokState.SKILL_ID:
 		return {"name": "방망이강타", "trigger": "보스 타격 시 발동", "cooldown_seconds": 30.0,
-			"description": "공이 오기 전에 방망이를 들어 준비합니다. 타격 시 공과 산적이 1초 동안 멈춰 에너지를 응축한 뒤, 방망이를 휘두르며 공을 수직으로 내려칩니다. 일반 타격보다 공속이 50% 증가하며, 플레이어가 방어하면 강타 전 속도로 돌아옵니다."}
+			"description": "공이 오기 전에 방망이를 들어 준비합니다. 타격 시 공과 산적이 1~3초(매번 무작위) 동안 멈춰 기를 모으며, 남은 시간은 산적 발밑 게이지로 보입니다. 게이지가 차면 방망이를 휘둘러 공을 수직으로 내려칩니다. 일반 타격보다 공속이 50% 증가하며, 플레이어가 방어하면 강타 전 속도로 돌아옵니다."}
 	return super._get_tooltip_info(skill)

@@ -3,11 +3,21 @@ extends RefCounted
 const Trigger := preload("res://scripts/stages/common/boss_skill_trigger_class.gd")
 const Parry := preload("res://scripts/stages/common/boss_skill_parry_gate.gd")
 const BombState := preload("res://scripts/tower_ascent/tower_sanjeok_bomb_state.gd")
+const ShortHitstopState := preload("res://scripts/core/short_hitstop_state.gd")
 const SKILL_ID := "sanjeok_club_strike"
 const COOLDOWN_FRAMES := 30.0 * 60.0
 const PREPARE_LEAD_FRAMES := 30.0
-const CHARGE_FRAMES := 60.0
+# 사용자 2026-09-27: 기를 모으는 시간은 잡을 때마다 1~3초 사이에서 새로 정하고, 산적 발밑 게이지로 보여 준다.
+const CHARGE_MIN_FRAMES := 60.0
+const CHARGE_MAX_FRAMES := 180.0
+# 응축의 마지막 0.1초는 방망이를 뒤로 젖히는 스윙 자세(공격 시트 2번)와 휘두르는 소리다.
+const SWING_LEAD_FRAMES := 6.0
 const RECOVERY_FRAMES := 30.0
+# 맞히는 순간의 타격감: 세계 정지(선풍각 6프레임보다 무겁게), 세로가 강한 감쇠 흔들림, 게이지가 터지며 사라지는 시간.
+const IMPACT_HITSTOP_FRAMES := 8.0
+const IMPACT_SHAKE_SECONDS := 0.34
+const IMPACT_SHAKE_PEAK := Vector2(6.0, 11.0)
+const GAUGE_BURST_FRAMES := 14.0
 const SPEED_MULTIPLIER := 1.5
 const DEFENSIVE_RETURNS := ["holy_barrier", "horn_strawberry_field", "lingpet_bone_barrier", "adversity_armor", "brick_wall", "trampoline", "campfire"]
 
@@ -20,11 +30,35 @@ var boosted_speed := 0.0
 var flash_frames := 0.0
 var cooldown_paused := false
 var charge_remaining_frames := 0.0
+var charge_total_frames := 0.0
+var swing_cue_played := false
+var gauge_burst_active := false
 var held_ball_pos := Vector2.ZERO
 var held_boss_pos := Vector2.ZERO
 var pending_restore_speed := 0.0
 var normal_return_speed := 0.0
+# The impact event is presentation only. The serial never rewinds, so a
+# detached host can adopt it once and react to every later change.
+var impact_serial := 0
+var impact_position := Vector2.ZERO
+var impact_velocity := Vector2.ZERO
+var impact_usec := 0
 var bomb_state := BombState.new()
+# The charge roll runs inside the paddle-bounce path. Its own generator keeps
+# the global RNG sequence identical to an ordinary boss return.
+var _charge_rng := RandomNumberGenerator.new()
+
+
+func _init() -> void:
+	_charge_rng.randomize()
+
+
+func seed_charge_rng(value: int) -> void:
+	_charge_rng.seed = value
+
+
+func roll_charge_frames() -> float:
+	return _charge_rng.randf_range(CHARGE_MIN_FRAMES, CHARGE_MAX_FRAMES)
 
 
 func reset_slot_cooldown(skill_id: String) -> bool:
@@ -51,6 +85,9 @@ func reset_round() -> void:
 	flash_frames = 0.0
 	cooldown_paused = false
 	charge_remaining_frames = 0.0
+	charge_total_frames = 0.0
+	swing_cue_played = false
+	gauge_burst_active = false
 	held_ball_pos = Vector2.ZERO
 	held_boss_pos = Vector2.ZERO
 	pending_restore_speed = 0.0
@@ -105,7 +142,10 @@ func register_boss_hit(velocity: Vector2, context: Dictionary, deps: Dictionary 
 	normal_return_speed = ordinary_return_speed if ordinary_return_speed > 0.0 else velocity.length()
 	held_ball_pos = context.get("ball_pos", Vector2.ZERO)
 	held_boss_pos = context.get("boss_pos", Vector2.ZERO)
-	charge_remaining_frames = CHARGE_FRAMES
+	charge_total_frames = roll_charge_frames()
+	charge_remaining_frames = charge_total_frames
+	swing_cue_played = false
+	gauge_burst_active = false
 	return Vector2.ZERO
 
 
@@ -132,13 +172,16 @@ func pin_held_ball(scene: Dictionary) -> void:
 
 # Only BallUpdate advances this clock, after global freeze guards. Effects/AI
 # may still tick while the ball is paused and must never consume charge time.
-func advance_ball_hold(fps_scale: float, scene: Dictionary, context: Dictionary) -> bool:
+func advance_ball_hold(fps_scale: float, scene: Dictionary, context: Dictionary, deps: Dictionary = {}) -> bool:
 	if not is_holding_ball():
 		return false
 	pin_held_ball(scene)
 	var interrupted := _blocked(context)
 	charge_remaining_frames = maxf(0.0, charge_remaining_frames - maxf(0.0, fps_scale))
 	if not interrupted and charge_remaining_frames > 0.0001:
+		if not swing_cue_played and charge_remaining_frames <= SWING_LEAD_FRAMES:
+			swing_cue_played = true
+			_play_audio(deps, "play_sanjeok_club_swing")
 		return true
 	charge_remaining_frames = 0.0
 	if interrupted:
@@ -151,8 +194,58 @@ func advance_ball_hold(fps_scale: float, scene: Dictionary, context: Dictionary)
 		scene["ball_vel"] = Vector2(0.0, boosted_speed)
 		recovery_remaining_frames = RECOVERY_FRAMES
 		flash_frames = 30.0
+		_publish_impact(scene["ball_vel"], deps)
 	pending_restore_speed = 0.0
 	return true
+
+
+# The release tick is the contact: freeze the world, shake it, crack the bat
+# and pulse the ball. The ball stays on the contact point through the freeze
+# because this tick never reaches step_motion.
+func _publish_impact(velocity: Vector2, deps: Dictionary) -> void:
+	impact_serial += 1
+	impact_position = held_ball_pos
+	impact_velocity = velocity
+	impact_usec = Time.get_ticks_usec()
+	gauge_burst_active = true
+	var hitstop: Object = ShortHitstopState.from_round(deps.get("round_state", null))
+	if hitstop != null:
+		hitstop.request_frames(IMPACT_HITSTOP_FRAMES)
+	var feedback: Object = deps.get("feedback", null)
+	if feedback != null and feedback.has_method("max_decaying_screen_shake"):
+		feedback.max_decaying_screen_shake(IMPACT_SHAKE_SECONDS, IMPACT_SHAKE_PEAK.x, IMPACT_SHAKE_PEAK.y)
+	_play_audio(deps, "play_sanjeok_club_crack")
+	var ball_effects: Object = deps.get("ball_effects", null)
+	if ball_effects != null and ball_effects.has_method("register_hit_pulse"):
+		ball_effects.register_hit_pulse(held_ball_pos, velocity, 1.0, SKILL_ID)
+
+
+func _play_audio(deps: Dictionary, method: String) -> void:
+	var audio: Object = deps.get("audio", null)
+	if audio != null and audio.has_method(method):
+		audio.call(method)
+
+
+func get_charge_progress() -> float:
+	if not is_holding_ball():
+		return 0.0
+	return clampf(1.0 - charge_remaining_frames / maxf(1.0, charge_total_frames), 0.0, 1.0)
+
+
+func is_swinging() -> bool:
+	return is_holding_ball() and charge_remaining_frames <= SWING_LEAD_FRAMES
+
+
+# 0 at the contact tick, 1 when the burst has faded; -1 when no gauge remains.
+# Recovery ticks on the effects path, so the burst holds its peak through the
+# hitstop freeze and then fades.
+func get_gauge_burst() -> float:
+	if not gauge_burst_active or recovery_remaining_frames <= 0.0:
+		return -1.0
+	var elapsed := RECOVERY_FRAMES - recovery_remaining_frames
+	if elapsed >= GAUGE_BURST_FRAMES:
+		return -1.0
+	return clampf(elapsed / GAUGE_BURST_FRAMES, 0.0, 1.0)
 
 
 func get_ai_context() -> Dictionary:
@@ -189,7 +282,14 @@ func get_draw_context() -> Dictionary:
 	var result := {
 		"sanjeok_club_preparing": preparing, "sanjeok_club_boost_active": restore_speed > 0.0,
 		"sanjeok_club_holding": is_holding_ball(), "sanjeok_club_hold_ball_pos": held_ball_pos,
-		"sanjeok_club_charge_progress": 1.0 - charge_remaining_frames / CHARGE_FRAMES,
+		"sanjeok_club_charge_progress": get_charge_progress(),
+		"sanjeok_club_charge_seconds": charge_total_frames / 60.0,
+		"sanjeok_club_swinging": is_swinging(),
+		"sanjeok_club_gauge_burst": get_gauge_burst(),
+		"sanjeok_club_impact_serial": impact_serial,
+		"sanjeok_club_impact_pos": impact_position,
+		"sanjeok_club_impact_velocity": impact_velocity,
+		"sanjeok_club_impact_usec": impact_usec,
 	}
 	result.merge(bomb_state.get_draw_context())
 	if bomb_state.is_winding_up():
@@ -206,7 +306,7 @@ func get_draw_context() -> Dictionary:
 		result["boss_hit_active"] = true
 		result["boss_hit_frame"] = prepare_frame if preparing else mini(7, 3 + int((RECOVERY_FRAMES - recovery_remaining_frames) / 6.0))
 		if is_holding_ball():
-			result["boss_hit_frame"] = 1
+			result["boss_hit_frame"] = 2 if is_swinging() else 1
 	return result
 
 

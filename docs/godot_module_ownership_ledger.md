@@ -676,6 +676,15 @@ character controllers, actual distance, special modes, 760 and rope recoil;
 - `tower_combat_owner_checkpoint.gd`: read-only compatibility for the retired
   optional Sanjeok cooldown field from a live integration session. New saves
   omit it; restoration skips it without requiring a Sanjeok owner.
+- 2026-09-27 club-strike feel: `tower_sanjeok_combat_state.gd` rolls the 1–3 s
+  hold on its own RandomNumberGenerator, plays the swing cue in the last six hold
+  frames and owns the release hitstop/shake/crack/ball pulse plus the impact
+  serial. `tower_sanjeok_club_fx_textures.gd` bakes the five procedural fragments
+  (stage-entry only; draw paths peek). `tower_sanjeok_club_renderer.gd` is the
+  Stage 1 actor prewarm/runtime-node/cleanup owner of the registered
+  `tower_sanjeok_club_fx_host.gd` (field clip, MIX gauge + ADD impact light).
+  The `sanjeok_club_swing` / `sanjeok_club_crack` cues land in
+  `stage1_boss_skill_audio.gd` after listening; seal `tower_sanjeok_club_strike_smoke.gd`.
 
 ## Sanjeok encounter combat art (2026-09-12)
 

@@ -574,6 +574,23 @@ checkpoint capture schema is unchanged; event combat remains outside it.
 The owner reader accepts and retires the exact optional Sanjeok cooldown field
 written by a live session during integration. It is never captured again or
 restored into runtime, and unknown owners/fields remain rejected.
+
+2026-09-27 club-strike feel (user: a random 1–3 s charge shown by a gauge near
+the bandit, and a baseball-like hit with sound): contact rolls the hold length
+(60–180 frames) on a dedicated RandomNumberGenerator, so the bounce path never
+consumes the global RNG. The last six hold frames show attack frame 2 and play
+`sanjeok_club_swing`. The release tick requests an 8-frame `ShortHitstopState`
+freeze, a 0.34 s decaying shake (6×11 field px), `sanjeok_club_crack` and a ball
+hit pulse, and publishes a never-rewinding impact serial. The Stage 1 actor
+renderer's prewarm step and runtime-node entry let `tower_sanjeok_club_renderer.gd`
+bake five procedural fragments (`tower_sanjeok_club_fx_textures.gd`) and attach
+the registered `tower_sanjeok_club_fx_host.gd`: a field-width clip with a MIX
+gauge layer under the bandit's feet and an ADD light layer (flash, rays, one
+soft light-band shock wave, sparks) on a real-time clock that keeps moving through the hitstop.
+The host adopts the serial on its first sync, ignores events older than 0.35 s,
+seeds its layout RNG from the serial and tears itself down when idle; Stage 1
+actor cleanup retires it. Both cue calls go through `has_method`, so the strike
+stays silent until the listening-approved cues land in `stage1_boss_skill_audio.gd`.
 See `docs/sanjeok_club_strike.md` for behavior and validation evidence.
 
 ## Sanjeok encounter combat art (2026-09-12)
