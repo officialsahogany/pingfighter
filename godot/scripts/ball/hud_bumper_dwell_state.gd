@@ -112,6 +112,9 @@ var _last_release: Dictionary = {}
 var _roll: Dictionary = {}
 # 마지막으로 소비한 활주 반동 요청 serial(hud_obstacle_hit_state.paddle_dash_recoil). 단조 — reset() 이 되감지 않는다.
 var _recoil_serial_seen := 0
+# 성공한 활주 반동 수(방출 속도 교체·즉시 발사·테두리 굴림 시작). 단조 — reset() 이 되감지 않는다. 요청 소비 번호는
+# 실패(대상 아닌 구슬·주머니 밖·다른 소유자)에도 오르므로 "구출"을 판정하는 연출(hud_dash_pocket_alert)은 이 값을 본다.
+var _recoil_launch_serial := 0
 
 
 static func is_big_orb(obstacle_id: String) -> bool:
@@ -462,11 +465,16 @@ func get_recoil_serial_seen() -> int:
 	return _recoil_serial_seen
 
 
+func get_recoil_launch_serial() -> int:
+	return _recoil_launch_serial
+
+
 # 활주 반동 발사 소비(공 경로, apply_dwell_ball_motion 뒤·프레임당 1회). 요청은 적중 여부와 무관하게 한 번만 시도한다.
 # 요청이 없거나 대상 구슬이 아니면 빈 dict.
 #  - 이 구슬 눌림 중(굴림 아님): 보관된 방출 속도를 접촉점 기준 발사로 바꾼다 → {"override": true, "ball_vel"} (방출 프레임에 실린다).
 #  - 다른 소유자(ball_owned)·다른 구슬 눌림·굴림 중: 손대지 않는다 → 빈 dict.
 #  - 자유 공, 주머니 안: clean 발사면 {"ball_vel"}; 아니면 테두리 굴림을 시작하고 {"roll": true, "ball_vel": ZERO, "skip_ball_motion_step": true}.
+#  - 성공(빈 dict 가 아닌 반환)마다 _recoil_launch_serial 을 올린다(get_recoil_launch_serial).
 func consume_paddle_dash_recoil(hits: Object, ball_pos: Vector2, ball_vel: Vector2, ball_radius: float, hud_obstacles: Array, field_width: float, max_speed: float, ball_owned: bool) -> Dictionary:
 	if hits == null or not hits.has_method("has_pending_paddle_dash_recoil") or not bool(hits.has_pending_paddle_dash_recoil(_recoil_serial_seen)):
 		return {}
@@ -489,6 +497,7 @@ func consume_paddle_dash_recoil(hits: Object, ball_pos: Vector2, ball_vel: Vecto
 		if held.is_empty():
 			return {}
 		_exit_velocity = held.ball_vel
+		_recoil_launch_serial += 1
 		return {"override": true, "ball_vel": _exit_velocity}
 	if ball_owned:
 		return {}
@@ -496,11 +505,14 @@ func consume_paddle_dash_recoil(hits: Object, ball_pos: Vector2, ball_vel: Vecto
 	if launch.is_empty():
 		return {}
 	if bool(launch.get("clean", false)):
+		_recoil_launch_serial += 1
 		return {"ball_vel": launch.ball_vel}
 	var roll := build_recoil_rim_roll(ball_pos, ball_vel.length(), ball_radius, center, radius, field_width, max_speed)
 	if roll.is_empty():
+		_recoil_launch_serial += 1
 		return {"ball_vel": launch.ball_vel}
 	begin_pocket_roll(obstacle_id, ball_pos, (ball_pos - center).normalized(), roll, center, radius)
+	_recoil_launch_serial += 1
 	return {"roll": true, "ball_vel": Vector2.ZERO, "skip_ball_motion_step": true}
 
 

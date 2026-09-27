@@ -5,6 +5,8 @@ extends SceneTree
 #     다른 소유자 = 아님. 이 구슬 눌림 중이면 보관된 방출 속도(아래 = 갇힘, 위 = 아님), 반동 테두리 굴림·다른 구슬 눌림 = 아님.
 #  2. 실 경로(hud_obstacle_fixture = 실 ball_update_controller 틱): 주머니에 떨어지는 공은 갇힘 → 경고가 선다. 활주 접촉
 #     틱에 반동 발사 → 갇힘 해제 + 구출 피어남. 반증 다리: 걷기 접촉이면 공은 계속 갇혀 경고가 남는다.
+#     구출은 실제 반동 성공 번호(get_recoil_launch_serial)로만 — 자연 탈출 중 기력구슬 활주·주머니 밖 활주구슬 활주는
+#     소비만 되고 피어남이 없다(b80aca359 리뷰 P2).
 #  3. 시계: 무장 지연(ARM_MSEC 전엔 안 보임), 페이드 인 상승, 페이드 아웃 소멸, reset 즉시 내림(생산 정리 경로
 #     reset_for_serve), 전투 국면 밖·760 레거시(장애물 없음)·오른쪽 아래 사분면 밖 = 무표시(사분면 밖은 장애물 peek 도 안 함).
 #  4. 호스트: 프리웜 노드(스크린 스코프·전장 클립·z 936/952·보간 OFF), 배치(문구는 전장 클립 안·구슬 위·오른쪽 정렬, 키캡 2,
@@ -86,6 +88,7 @@ func _run() -> void:
 	root.add_child(canvas)
 	_check_clock_and_host(canvas, center, radius)
 	_check_live_path(canvas)
+	_check_rescue_needs_real_launch(canvas, center, radius)
 	_check_wiring()
 	_check_copy()
 	Engine.max_fps = previous_max_fps
@@ -334,6 +337,68 @@ func _check_live_path(canvas: Node2D) -> void:
 	_expect(walk_alert.is_trapped() and bool(walk_drawn.get("active", false)) and walk_alert.get_clear_flare_progress(now + 64) < 0.0, "counter-proof: a walk contact launches nothing and the alert stays (vel %s)" % [walk.context.ball_vel])
 	walk_alert.reset()
 	walk_registry.modules.clear()
+
+
+# b80aca359 리뷰 P2(2026-09-28): 반동 요청 소비 번호는 실패한 요청에도 오른다. 구출 피어남은 실제 반동 성공
+# (get_recoil_launch_serial)으로만 켜져야 한다. 리뷰 반례 = 공이 스스로 빠져나가는 중 기력구슬 활주(결과 {}).
+func _check_rescue_needs_real_launch(canvas: Node2D, center: Vector2, radius: float) -> void:
+	var registry := RegistryStub.new()
+	var ball_context := BallContextStub.new()
+	ball_context.hud_obstacle_layout.obstacles = _obstacles(center, radius)
+	registry.modules["ball_update_context"] = ball_context
+	var obstacles := _obstacles(center, radius)
+	var layout := _layout()
+	var pocket := Vector2(1316, 660)
+	var falling := Vector2(1.5, 7.0)
+	var rising := Vector2(0.5, -9.0)
+	var dwell := Dwell.new()
+	var hits := Hits.new()
+	var alert := Presentation.new()
+	alert.prewarm_runtime_nodes(canvas)
+	var now := 70000
+	alert.sync(canvas, registry, dwell, _draw_context(pocket, falling), FIELD.x, FIELD.y, layout, now)
+	alert.sync(canvas, registry, dwell, _draw_context(pocket, falling), FIELD.x, FIELD.y, layout, now + 48)
+	_expect(alert.get_level() > 0.0, "alert armed before the rescue counter-proofs")
+	# 1) 리뷰 반례: 자연 탈출 중 기력구슬 활주 → 소비만 되고 발사 없음 → 피어남 금지.
+	hits.register_paddle_hit("player_gauge", "dash", 1, now + 50)
+	var missed: Dictionary = dwell.consume_paddle_dash_recoil(hits, pocket, rising, BALL_RADIUS, obstacles, FIELD.x, 26.0, false)
+	_expect(missed.is_empty() and dwell.get_recoil_serial_seen() == 1 and dwell.get_recoil_launch_serial() == 0, "gauge-orb dash is consumed without a launch (serial %d, launches %d)" % [dwell.get_recoil_serial_seen(), dwell.get_recoil_launch_serial()])
+	alert.sync(canvas, registry, dwell, _draw_context(pocket, rising), FIELD.x, FIELD.y, layout, now + 64)
+	_expect(not alert.is_trapped() and alert.get_clear_flare_progress(now + 64) < 0.0, "natural escape plus an other-orb dash shows no rescue flare")
+	# 2) 활주구슬 활주지만 공이 이미 주머니 위로 빠져나감 → 발사 없음 → 피어남 금지.
+	var above := Vector2(1300, 560)
+	hits.register_paddle_hit("player_dash", "dash", -1, now + 80)
+	var outside: Dictionary = dwell.consume_paddle_dash_recoil(hits, above, rising, BALL_RADIUS, obstacles, FIELD.x, 26.0, false)
+	_expect(outside.is_empty() and dwell.get_recoil_serial_seen() == 2 and dwell.get_recoil_launch_serial() == 0, "dash-orb dash after the ball left the pocket launches nothing")
+	alert.sync(canvas, registry, dwell, _draw_context(above, rising), FIELD.x, FIELD.y, layout, now + 96)
+	_expect(alert.get_clear_flare_progress(now + 96) < 0.0, "a failed dash-orb recoil shows no rescue flare")
+	# 3) 실제 발사(자유 공 즉시 발사) → 성공 번호 증가 + 피어남.
+	alert.reset()
+	var t := now + 400
+	alert.sync(canvas, registry, dwell, _draw_context(pocket, falling), FIELD.x, FIELD.y, layout, t)
+	alert.sync(canvas, registry, dwell, _draw_context(pocket, falling), FIELD.x, FIELD.y, layout, t + 48)
+	hits.register_paddle_hit("player_dash", "dash", -1, t + 50)
+	var launched: Dictionary = dwell.consume_paddle_dash_recoil(hits, pocket, falling, BALL_RADIUS, obstacles, FIELD.x, 26.0, false)
+	var launched_vel: Vector2 = launched.get("ball_vel", Vector2.ZERO)
+	_expect(not launched.is_empty() and launched_vel.y < 0.0 and dwell.get_recoil_launch_serial() == 1, "a real recoil launch counts one launch (%s)" % [launched])
+	alert.sync(canvas, registry, dwell, _draw_context(pocket, launched_vel), FIELD.x, FIELD.y, layout, t + 64)
+	_expect(alert.get_clear_flare_progress(t + 64) >= 0.0, "a real recoil launch starts the rescue flare")
+	alert.reset()
+	# 4) 성공 번호는 방출 속도 교체(이 구슬 눌림 중)와 테두리 굴림에서도 오르고, 걷기 접촉에서는 오르지 않는다.
+	var contact := center + Vector2(radius + BALL_RADIUS, 0.0)
+	dwell.begin("player_dash", contact, Vector2.RIGHT, Vector2(-4.0, 9.0), center, radius)
+	dwell.apply_dwell_ball_motion(1.0)
+	hits.register_paddle_hit("player_dash", "dash", -1, t + 100)
+	var swapped: Dictionary = dwell.consume_paddle_dash_recoil(hits, dwell.get_current_ball_pos(), Vector2.ZERO, BALL_RADIUS, obstacles, FIELD.x, 26.0, true)
+	_expect(bool(swapped.get("override", false)) and dwell.get_recoil_launch_serial() == 2, "dent exit swap counts as a launch")
+	dwell.reset()
+	hits.register_paddle_hit("player_dash", "dash", -1, t + 120)
+	var rolled: Dictionary = dwell.consume_paddle_dash_recoil(hits, Vector2(1250, 735), falling, BALL_RADIUS, obstacles, FIELD.x, 26.0, false)
+	_expect(bool(rolled.get("roll", false)) and dwell.get_recoil_launch_serial() == 3, "rim roll counts as a launch")
+	dwell.reset()
+	hits.register_paddle_hit("player_dash", "walk", -1, t + 140)
+	var walked: Dictionary = dwell.consume_paddle_dash_recoil(hits, pocket, falling, BALL_RADIUS, obstacles, FIELD.x, 26.0, false)
+	_expect(walked.is_empty() and dwell.get_recoil_launch_serial() == 3, "walk contact registers no launch")
 
 
 func _sync_fixture(presentation: Object, canvas: Node2D, fixture: Object, registry: Object, now: int) -> Dictionary:

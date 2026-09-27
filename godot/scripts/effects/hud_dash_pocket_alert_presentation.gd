@@ -56,7 +56,7 @@ var _trapped := false
 var _trapped_since_msec := -1
 var _shown_since_msec := -1
 var _clear_started_msec := -1
-var _recoil_serial_seen := -1
+var _recoil_launch_seen := -1
 var _orb_center := Vector2.INF
 var _orb_radius := 0.0
 var _ball_pos := Vector2.ZERO
@@ -222,7 +222,7 @@ func get_debug_status() -> Dictionary:
 		"trapped_since_msec": _trapped_since_msec,
 		"shown_since_msec": _shown_since_msec,
 		"clear_started_msec": _clear_started_msec,
-		"recoil_serial_seen": _recoil_serial_seen,
+		"recoil_launch_seen": _recoil_launch_seen,
 		"orb_center": _orb_center,
 		"headline": _headline,
 		"call": _call,
@@ -239,7 +239,7 @@ func reset() -> void:
 	_trapped_since_msec = -1
 	_shown_since_msec = -1
 	_clear_started_msec = -1
-	_recoil_serial_seen = -1
+	_recoil_launch_seen = -1
 	_state = {}
 	_hide_fx_host()
 
@@ -271,13 +271,15 @@ static func _is_near_right_floor(ball_pos: Vector2, field_width: float, field_he
 	return ball_pos.x > field_width * 0.5 and ball_pos.y > field_height * 0.5
 
 
+# 구출 = 경고가 보이던 중 활주 반동이 **실제로 성공**했고(get_recoil_launch_serial 증가: 방출 속도 교체·즉시 발사·테두리
+# 굴림) 공이 더는 갇혀 있지 않은 것. 요청 소비 번호(get_recoil_serial_seen)는 실패한 요청(기력구슬 활주·주머니 밖 공·다른
+# 소유자)에도 올라, 공이 스스로 빠져나가는 중에 다른 구슬을 치면 구출로 오판했다(b80aca359 리뷰 P2, 2026-09-28).
 func _observe_recoil(dwell: Object, trapped: bool, now_msec: int) -> void:
-	var serial := int(dwell.get_recoil_serial_seen()) if dwell != null and dwell.has_method("get_recoil_serial_seen") else -1
+	var serial := int(dwell.get_recoil_launch_serial()) if dwell != null and dwell.has_method("get_recoil_launch_serial") else -1
 	if serial < 0:
 		return
-	var fresh := _recoil_serial_seen >= 0 and serial != _recoil_serial_seen
-	_recoil_serial_seen = serial
-	# 경고가 보이던 중에 활주 반동 요청이 소비됐고 공이 더는 갇혀 있지 않으면(위로 발사·테두리 굴림) = 구출.
+	var fresh := _recoil_launch_seen >= 0 and serial != _recoil_launch_seen
+	_recoil_launch_seen = serial
 	if fresh and not trapped and _level > 0.0:
 		_clear_started_msec = now_msec
 

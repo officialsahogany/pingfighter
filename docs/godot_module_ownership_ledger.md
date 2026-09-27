@@ -6,8 +6,10 @@
   `hud_dash_pocket_alert_presentation`). 공이 플레이어 활주구슬(`player_dash`)과 오른쪽 벽 사이 주머니
   (`HudBumperDwellState.is_in_orb_wall_pocket`, 물리와 같은 식)에서 떨어지는 중이면 경고를 켠다. 자유 공은
   vel.y ≥ -0.25, 이 구슬 눌림 중이면 보관된 방출 속도로 보고, 반동 테두리 굴림·다른 소유자·전투 국면 밖·760 레거시는
-  제외한다. 30ms 무장 뒤 110ms 페이드 인, 풀리면 170ms 페이드 아웃. 활주 반동 요청 소비(`get_recoil_serial_seen`)와
-  함께 풀리면 420ms 구출 피어남. 입력은 드로어 컨텍스트의 물리 공 위치·속도·소유 플래그와 물리가 이미 만든 HUD 장애물
+  제외한다. 30ms 무장 뒤 110ms 페이드 인, 풀리면 170ms 페이드 아웃. 활주 반동 **성공**(dwell `get_recoil_launch_serial`:
+  방출 속도 교체·즉시 발사·테두리 굴림)과 함께 풀리면 420ms 구출 피어남. 요청 소비 번호(`get_recoil_serial_seen`)는
+  실패한 요청(기력구슬 활주·주머니 밖 공)에도 올라 구출로 오판했다(b80aca359 리뷰 P2, 2026-09-28 수정).
+  입력은 드로어 컨텍스트의 물리 공 위치·속도·소유 플래그와 물리가 이미 만든 HUD 장애물
   목록 peek(공이 오른쪽 아래 사분면일 때만). 게임플레이 상태·RNG·오디오 무접촉.
 - `scripts/effects/hud_dash_pocket_alert_fx_host.gd`: 스크린 스코프 battle FX host(경화수월 반전 없음, 전장 클립
   Control, 보간 OFF). 위험 빛 z 936(구슬 눌림 호스트 940 아래), 신호 z 952: 구슬 광대 후광·들뜸, 구슬로 흘러드는
