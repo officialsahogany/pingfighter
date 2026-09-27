@@ -100,6 +100,7 @@ func _run() -> void:
 	_verify_retention()
 	_verify_rev1(hud, fixture)
 	_verify_painted_clouds()
+	_verify_shared_strip_mapping()
 	if failures.is_empty():
 		print("EMBER_CHROME_SEALS fallback_texture=PASS fallback_space=PASS fallback_margin=PASS aspect=PASS plaques=PASS retained=PASS")
 		print("ember_top_bar_chrome_smoke: ok checks=%d" % checks)
@@ -248,6 +249,48 @@ func _verify_cloud_retention() -> void:
 		before += 1
 		check(host.part_layers[0].command_build_count == before, "capacity changes reflow painted clouds in both directions")
 	host.free()
+
+
+# The board's flower-side rail stubs, the plaques and the stretched rail columns are cut from
+# one painted strip. A slice with its own vertical mapping steps the gold rules at its join
+# (2026-09-28: rails/plaques drawn 5 art px off the board read as a cut seam beside the flowers).
+func _verify_shared_strip_mapping() -> void:
+	var cover := [Rect2(-100000, -100000, 200000, 200000)]
+	var legs := 0
+	for view: Vector2 in [Vector2(1334, 750), Vector2(1920, 1080), Vector2(1600, 1000), Vector2(2560, 1080)]:
+		var game: Dictionary = Layout.new().build_game_layout(view, 1334, 750)
+		for hud_rects: Dictionary in [{}, {"left": cover, "right": cover}]:
+			var chrome: Dictionary = Chrome.build_layout(game.game_offset, game.game_size, 1334, hud_rects)
+			check(bool(chrome.left_cap_visible) != hud_rects.is_empty() and bool(chrome.right_cap_visible) != hud_rects.is_empty(), "strip mapping legs reach both plaques and end caps")
+			for region: Dictionary in chrome.regions:
+				check(_strip_step(region, chrome.regions[2]) < 0.01, "painted slice shares the board mapping %s" % region.art_source)
+			legs += 1
+	var legacy: Dictionary = Chrome.build_layout(Vector2(46, 45), Vector2(668, 660))
+	check(int(legacy.plaque_count) == 0 and bool(legacy.left_cap_visible), "760 strip mapping leg draws end caps")
+	for region: Dictionary in legacy.regions:
+		check(_strip_step(region, legacy.regions[2]) < 0.01, "760 end-cap slice shares the board mapping %s" % region.art_source)
+	var wide_game: Dictionary = Layout.new().build_game_layout(Vector2(1920, 1080), 1334, 750)
+	var wide: Dictionary = Chrome.build_layout(wide_game.game_offset, wide_game.game_size, 1334)
+	var stepped_rail := {"art_source": Rect2(520, 360, 1, 107), "rect": wide.regions[0].rect}
+	var stepped_plaque := {"art_source": Rect2(4, 347, 500, 122), "rect": wide.left_plaque_rect}
+	check(_strip_step(stepped_rail, wide.regions[2]) > 4.0 and _strip_step(stepped_plaque, wide.regions[2]) > 4.0, "strip mapping seal rejects the stepped 9/17 rail and plaque origins")
+	print("EMBER_STRIP_MAPPING legs=%d legacy_regions=%d stepped_rejected=true" % [legs, legacy.regions.size()])
+
+
+# Largest vertical disagreement (art px) between a slice's own mapping and the board's at the
+# slice's top and bottom edges. Both mappings are linear in y, so two edges decide the span.
+func _strip_step(region: Dictionary, board: Dictionary) -> float:
+	var rect: Rect2 = region.rect
+	var step := 0.0
+	for y: float in [rect.position.y, rect.end.y]:
+		step = maxf(step, absf(_art_y(region, y) - _art_y(board, y)))
+	return step
+
+
+func _art_y(region: Dictionary, y: float) -> float:
+	var art: Rect2 = region.art_source
+	var rect: Rect2 = region.rect
+	return art.position.y + (y - rect.position.y) * art.size.y / rect.size.y
 
 
 func check(condition: bool, message: String) -> void:

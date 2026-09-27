@@ -15,8 +15,13 @@ const MODULATE := Color(0.94, 0.94, 0.91, 1.0)
 const END_CAP_SOURCE_WIDTH := 64.0
 const END_JOINT_SOURCE_WIDTH := 80.0
 const ART_SIZE := Vector2(1920, 819)
-# Score apertures retain the original vertical anchor; the outer rails moved 5px.
+# Score apertures retain the original vertical anchor. Every painted slice shares this
+# board mapping (logical y 10..168 -> art y 342..464): the board's flower-side rail stubs,
+# the plaques and the stretched rail columns are cut from one strip, so a different y origin
+# per slice shows as a stepped, cut-off gold rule at each join.
 const ART_BOARD := Rect2(708, 342, 504, 122)
+const ART_RAIL_TOP := 342.0 + 16.0 * 122.0 / 158.0
+const ART_RAIL_HEIGHT := 142.0 * 122.0 / 158.0
 const ART_CLOUD := Rect2(1515, 379, 275, 74)
 const CLOUD_MODULATE := Color(0.94, 0.94, 0.91, 0.52)
 # 0.94 squared leaves 88.36% motif area without moving any information anchors.
@@ -92,14 +97,14 @@ static func _build_layout(offset: Vector2, size: Vector2, gameplay_width: float,
 	# still maps exactly to BOARD_SOURCE / board, with no horizontal distortion.
 	var board_slice := Rect2(704, 10, 576, 158)
 	var regions: Array[Dictionary] = [
-		{"source": Rect2(609, 26, 1, 142), "art_source": Rect2(520, 360, 1, 107), "rect": Rect2(rail_left, board.position.y, board.position.x - rail_left, height)},
-		{"source": Rect2(1317, 26, 1, 142), "art_source": Rect2(1228, 360, 1, 107), "rect": Rect2(board.end.x, board.position.y, rail_right - board.end.x, height)},
+		{"source": Rect2(609, 26, 1, 142), "art_source": Rect2(520, ART_RAIL_TOP, 1, ART_RAIL_HEIGHT), "rect": Rect2(rail_left, board.position.y, board.position.x - rail_left, height)},
+		{"source": Rect2(1317, 26, 1, 142), "art_source": Rect2(1228, ART_RAIL_TOP, 1, ART_RAIL_HEIGHT), "rect": Rect2(board.end.x, board.position.y, rail_right - board.end.x, height)},
 		{"source": board_slice, "art_source": ART_BOARD, "rect": Rect2(board.position + (board_slice.position - BOARD_SOURCE.position) * scale, board_slice.size * scale)},
 	]
 	if left_visible:
-		regions.append({"source": Rect2(10, 10, 565, 158), "art_source": Rect2(4, 347, 500, 122), "rect": left_rect})
+		regions.append({"source": Rect2(10, 10, 565, 158), "art_source": Rect2(4, 342, 500, 122), "rect": left_rect})
 	if right_visible:
-		regions.append({"source": Rect2(1410, 10, 566, 158), "art_source": Rect2(1411, 347, 504, 122), "rect": right_rect})
+		regions.append({"source": Rect2(1410, 10, 566, 158), "art_source": Rect2(1411, 342, 504, 122), "rect": right_rect})
 	# 명판이 없는 쪽은 레일이 허공에서 끊긴다. 명판의 바깥 끝 64px(모서리 필리그리 + 옥 점)을
 	# 끝마감으로 잘라 레일 끝 **안쪽**에 정확히 맞춰 붙인다. 플레이필드 밖으로 한 px 도 안 나가므로
 	# 옆 HUD(보스 구슬 등)와 겹칠 수 없고, 명판이 못 들어가는 어느 해상도에서도 띠가 닫힌다.
@@ -113,11 +118,11 @@ static func _build_layout(offset: Vector2, size: Vector2, gameplay_width: float,
 	var left_cap: bool = not left_visible
 	var right_cap: bool = not right_visible
 	if left_cap:
-		regions.append({"source": Rect2(10, 10, END_CAP_SOURCE_WIDTH, 158), "art_source": Rect2(4, 347, 60, 122), "rect": Rect2(left_cap_rect.position, Vector2(tip_w, 158.0 * scale))})
-		regions.append({"source": Rect2(500, 10, END_JOINT_SOURCE_WIDTH, 158), "art_source": Rect2(443, 347, 61, 122), "rect": Rect2(left_cap_rect.position + Vector2(tip_w, 0.0), Vector2(joint_w, 158.0 * scale))})
+		regions.append({"source": Rect2(10, 10, END_CAP_SOURCE_WIDTH, 158), "art_source": Rect2(4, 342, 60, 122), "rect": Rect2(left_cap_rect.position, Vector2(tip_w, 158.0 * scale))})
+		regions.append({"source": Rect2(500, 10, END_JOINT_SOURCE_WIDTH, 158), "art_source": Rect2(443, 342, 61, 122), "rect": Rect2(left_cap_rect.position + Vector2(tip_w, 0.0), Vector2(joint_w, 158.0 * scale))})
 	if right_cap:
-		regions.append({"source": Rect2(1400, 10, END_JOINT_SOURCE_WIDTH, 158), "art_source": Rect2(1411, 347, 63, 122), "rect": Rect2(right_cap_rect.position, Vector2(joint_w, 158.0 * scale))})
-		regions.append({"source": Rect2(1976 - END_CAP_SOURCE_WIDTH, 10, END_CAP_SOURCE_WIDTH, 158), "art_source": Rect2(1855, 347, 60, 122), "rect": Rect2(right_cap_rect.position + Vector2(joint_w, 0.0), Vector2(tip_w, 158.0 * scale))})
+		regions.append({"source": Rect2(1400, 10, END_JOINT_SOURCE_WIDTH, 158), "art_source": Rect2(1411, 342, 63, 122), "rect": Rect2(right_cap_rect.position, Vector2(joint_w, 158.0 * scale))})
+		regions.append({"source": Rect2(1976 - END_CAP_SOURCE_WIDTH, 10, END_CAP_SOURCE_WIDTH, 158), "art_source": Rect2(1855, 342, 60, 122), "rect": Rect2(right_cap_rect.position + Vector2(joint_w, 0.0), Vector2(tip_w, 158.0 * scale))})
 	return {"board_rect": board, "windows": windows, "regions": regions, "full_bleed": wide,
 		"rail_left": rail_left, "rail_right": rail_right,
 		"left_plaque_visible": left_visible, "right_plaque_visible": right_visible,
