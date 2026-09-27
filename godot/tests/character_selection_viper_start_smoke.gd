@@ -314,13 +314,17 @@ func _run() -> void:
 		"baltor portrait should use the compact 4.5-head Kohaku Live2D still"
 	)
 	_expect(
-		str(baltor.get("live2d_fullframe_sheet_path", "")).ends_with("baltor_kohaku_hwangyeok_compact4p5head_idle_loop49_autosprite_v2_realesrgan_animev3_hq1024_safe.png"),
-		"baltor preview should use the compact 4.5-head Kohaku AutoSprite loop as the idle base"
+		str(baltor.get("live2d_fullframe_sheet_path", "")).ends_with("byeori_moe_upperbody_idle_max97_v2_page00.png"),
+		"벼리 preview should use page00 of the accepted moe cel 97-frame idle as its one-sheet fallback"
 	)
-	_expect(int(baltor.get("live2d_fullframe_cols", 0)) == 7, "baltor redraw preview should use the native 7-column AutoSprite loop")
-	_expect(int(baltor.get("live2d_fullframe_rows", 0)) == 7, "baltor redraw preview should use the native 7-row AutoSprite loop")
-	_expect(int(baltor.get("live2d_fullframe_count", 0)) == 49, "baltor redraw preview should expose the native 49-frame loop")
-	_expect(is_equal_approx(float(baltor.get("live2d_fullframe_interval", 0.0)), 0.042), "baltor idle should use the fixed-crop 49-frame production cadence")
+	_expect(
+		str(baltor.get("live2d_preview_still_path", "")).ends_with("byeori_moe_upperbody_idle_max97_v2_still.png"),
+		"벼리 preview still should be frame 0 of the accepted moe cel idle"
+	)
+	_expect(int(baltor.get("live2d_fullframe_cols", 0)) == 5, "벼리 idle pages should use five columns")
+	_expect(int(baltor.get("live2d_fullframe_rows", 0)) == 5, "벼리 idle pages should use five rows")
+	_expect(int(baltor.get("live2d_fullframe_count", 0)) == 97, "벼리 idle should expose all 97 native frames")
+	_expect(is_equal_approx(float(baltor.get("live2d_fullframe_interval", 0.0)), 0.021), "벼리 idle should use the shared 0.021 s character-select cadence")
 	_expect(not bool(baltor.get("live2d_deform_still", true)), "baltor upper-body redraw should use the generated AutoSprite loop")
 	var baltor_idle_stage_scale := float(baltor.get("live2d_stage_scale", 1.0))
 	_expect(is_equal_approx(baltor_idle_stage_scale, 0.92), "baltor bishoujo preview should fill the hero stage without crowding its upper-thigh crop")
@@ -336,9 +340,9 @@ func _run() -> void:
 	var baltor_texture := load(str(baltor.get("portrait_path", ""))) as Texture2D
 	_expect(baltor_texture != null, "baltor dwarf maid card asset should load")
 	var baltor_sheet := load(str(baltor.get("live2d_fullframe_sheet_path", ""))) as Texture2D
-	_expect(baltor_sheet != null, "baltor full-body-based AutoSprite idle sheet should load")
+	_expect(baltor_sheet != null, "벼리 idle page00 should load")
 	if baltor_sheet != null:
-		_expect(baltor_sheet.get_size() == Vector2(7168, 7168), "baltor full-body-based idle sheet should use 1024 px cells in a 7x7 grid")
+		_expect(baltor_sheet.get_size() == Vector2(4160, 5120), "벼리 idle page should hold 5x5 cells of 832x1024")
 	_expect(
 		_prewarm_has_job(prewarm, str(baltor.get("live2d_fullframe_sheet_path", "")), "Texture2D"),
 		"character-select loading screen should prewarm the baltor Hwangyeok bishoujo idle sheet"
@@ -348,14 +352,19 @@ func _run() -> void:
 	if not baltor_idle_candidates.is_empty():
 		var first_baltor_idle_candidate: Dictionary = baltor_idle_candidates[0]
 		_expect(
-			str(first_baltor_idle_candidate.get("path", "")).ends_with("baltor_kohaku_hwangyeok_compact4p5head_idle_loop49_autosprite_v2_realesrgan_animev3_hq1024_safe.png"),
-			"baltor idle candidate order should prefer the compact 4.5-head sheet"
+			str(first_baltor_idle_candidate.get("path", "")).ends_with("byeori_moe_upperbody_idle_max97_v2_page00.png"),
+			"벼리 idle candidate order should prefer the accepted moe cel 97-frame pages"
 		)
-		_expect(first_baltor_idle_candidate.get("trim_rect", null) is Rect2, "baltor bishoujo idle candidate should use the shared fixed-crop trim rect")
+		var first_baltor_idle_pages: Array = first_baltor_idle_candidate.get("pages", [])
+		_expect(first_baltor_idle_pages.size() == 4, "벼리 idle should page its 97 frames across four 5x5 sheets")
+		_expect(int(first_baltor_idle_candidate.get("count", 0)) == 97, "벼리 idle candidate should expose all 97 native frames")
+		_expect(first_baltor_idle_candidate.get("trim_rect", null) is Rect2, "벼리 idle candidate should use the shared fixed-crop trim rect")
 		var first_baltor_idle_trim: Rect2 = first_baltor_idle_candidate.get("trim_rect", Rect2())
-		_expect(first_baltor_idle_trim.position.y <= 118.0, "baltor compact idle trim should preserve the hair and hammer top margin")
-		_expect(first_baltor_idle_trim.size.y >= 840.0, "baltor compact idle trim should preserve the upper-thigh area")
-		_expect(first_baltor_idle_trim.size.x >= 650.0, "baltor compact idle trim should keep the hammer and elongated shield readable")
+		_expect(first_baltor_idle_trim.is_equal_approx(Rect2(27.0, 36.0, 773.0, 987.0)), "벼리 idle, click and chest share one trim so scale never pops")
+		_expect(baltor_idle_candidates.size() > 1, "벼리 should keep a rollback idle candidate")
+		if baltor_idle_candidates.size() > 1:
+			var baltor_rollback_candidate: Dictionary = baltor_idle_candidates[1]
+			_expect(str(baltor_rollback_candidate.get("path", "")).ends_with("baltor_kohaku_hwangyeok_compact4p5head_idle_loop49_autosprite_v2_realesrgan_animev3_hq1024_safe.png"), "벼리 should keep the compact 4.5-head idle as the first rollback candidate")
 	_expect(
 		str(baltor.get("full_body_live2d_sheet_path", "")).ends_with("baltor_kohaku_fullbody_proportionfix_idle_loop49_autosprite_asset_v8b_realesrgan_animev3_hq1024_safe.png"),
 		"baltor full-body panel should use the proportion-fixed Kohaku AutoSprite sheet"
@@ -384,18 +393,20 @@ func _run() -> void:
 		"restored full-body rail should prewarm the baltor full-body Live2D sheet"
 	)
 	_expect(
-		str(baltor.get("confirm_intro_sheet_path", "")).ends_with("baltor_kohaku_hwangyeok_compact4p5head_click_confused_hammer_wobble49_autosprite_v2_realesrgan_animev3_hq1024_safe.png"),
-		"baltor confirm intro should use the matching confused hammer-wobble click sheet"
+		str(baltor.get("confirm_intro_sheet_path", "")).ends_with("byeori_moe_upperbody_click_max97_v2_page00.png"),
+		"벼리 confirm intro should replay the accepted click pages"
 	)
-	_expect(int(baltor.get("confirm_intro_cols", 0)) == 7, "baltor confirm intro should use the native 7-column runtime sheet")
-	_expect(int(baltor.get("confirm_intro_rows", 0)) == 7, "baltor confirm intro should use the 7-row 49-frame runtime sheet")
-	_expect(int(baltor.get("confirm_intro_count", 0)) == 49, "baltor confirm intro should expose the native 49-frame gesture")
-	_expect(is_equal_approx(float(baltor.get("confirm_intro_interval", 0.0)), 0.042), "baltor confirm intro should use the fixed-crop 49-frame production cadence")
-	_expect(float(baltor.get("confirm_intro_min_duration", 0.0)) >= 2.10, "baltor confirm intro should hold the complete confused hammer-wobble motion")
+	var baltor_confirm_pages: Array = baltor.get("confirm_intro_pages", [])
+	_expect(baltor_confirm_pages.size() == 4, "벼리 confirm intro should page all 97 click frames")
+	_expect(int(baltor.get("confirm_intro_cols", 0)) == 5, "벼리 confirm intro should use five-column pages")
+	_expect(int(baltor.get("confirm_intro_rows", 0)) == 5, "벼리 confirm intro should use five-row pages")
+	_expect(int(baltor.get("confirm_intro_count", 0)) == 97, "벼리 confirm intro should expose all 97 click frames")
+	_expect(is_equal_approx(float(baltor.get("confirm_intro_interval", 0.0)), 0.021), "벼리 confirm intro should use the shared 0.021 s cadence")
+	_expect(float(baltor.get("confirm_intro_min_duration", 0.0)) >= 2.04, "벼리 confirm intro should hold the complete click round trip")
 	_expect(bool(baltor.get("confirm_intro_trim_transparent_source", false)), "baltor confirm intro should trim its transparent source for stable scale")
 	_expect(baltor.get("confirm_intro_trim_rect", null) is Rect2, "baltor confirm intro should use a precomputed trim rect")
 	var baltor_confirm_trim: Rect2 = baltor.get("confirm_intro_trim_rect", Rect2())
-	_expect(baltor_confirm_trim.position.y <= 118.0 and baltor_confirm_trim.size.y >= 840.0, "baltor confirm trim should preserve the compact fixed-crop click motion")
+	_expect(baltor_confirm_trim.is_equal_approx(Rect2(27.0, 36.0, 773.0, 987.0)), "벼리 confirm trim should equal the idle trim so the handoff keeps scale")
 	_expect(not bool(baltor.get("confirm_intro_float_motion_enabled", true)), "baltor confirm intro should not layer runtime bob over the AutoSprite hop")
 	_expect(float(baltor.get("confirm_intro_transition_duration", 0.0)) > 0.0, "baltor confirm intro should crossfade from idle")
 	var baltor_confirm_stage_scale := float(baltor.get("confirm_intro_stage_scale", 0.0))
@@ -405,25 +416,16 @@ func _run() -> void:
 	_expect(bool(baltor.get("confirm_intro_align_bottom_to_cutline", false)), "baltor confirm intro should align to the same bottom cutline as the idle Live2D")
 	_expect(is_equal_approx(float(baltor.get("confirm_intro_return_transition_duration", 0.0)), 0.12), "baltor confirm intro should softly return to the idle anchor")
 	_expect(str(baltor.get("confirm_intro_restore_elapsed_mode", "")) == "restart", "baltor preview click should restart the idle loop after the talk sheet finishes")
-	_expect(
-		str(baltor.get("confirm_intro_voice_path", "")).ends_with("kohaku_select_confirm_naneun_domangchilggeoya_v4.mp3"),
-		"baltor confirm intro should use the accepted Kohaku escape voice"
-	)
-	_expect(float(baltor.get("confirm_intro_voice_delay", -1.0)) >= 0.12 and float(baltor.get("confirm_intro_voice_delay", -1.0)) <= 0.16, "baltor confirm voice should start with the early smile-talk mouth motion")
-	_expect(is_equal_approx(float(baltor.get("confirm_intro_voice_volume_db", 0.0)), -5.0), "baltor confirm voice should sit under the character-select BGM")
+	_expect(str(baltor.get("confirm_intro_voice_path", "x")) == "", "벼리 confirm stays silent until a line is authored for the new mouth motion (user 2026-09-28)")
+	_expect(bool(baltor.get("click_motion_voice_disabled", false)), "벼리 click stays silent instead of falling back to the old Kohaku line (user 2026-09-28)")
+	_expect(str(baltor.get("chest_click_motion_voice_path", "x")) == "", "벼리 chest click stays silent (user 2026-09-28)")
 	_expect(bool(baltor.get("confirm_intro_exit_flash_enabled", false)), "baltor confirm intro should hide the one-shot-to-battle cut with an exit flash")
 	_expect(str(baltor.get("confirm_intro_exit_flash_style", "")) == "burst", "baltor exit flash should use a warm gold burst")
 	var baltor_intro_sheet := load(str(baltor.get("confirm_intro_sheet_path", ""))) as Texture2D
-	_expect(baltor_intro_sheet != null, "baltor confirm intro AutoSprite sheet should load")
-	var baltor_voice := load(str(baltor.get("confirm_intro_voice_path", ""))) as AudioStream
-	_expect(baltor_voice != null, "baltor confirm intro escape voice should load")
+	_expect(baltor_intro_sheet != null, "벼리 confirm intro click page should load")
 	_expect(
 		_prewarm_has_job(prewarm, str(baltor.get("confirm_intro_sheet_path", "")), "Texture2D"),
 		"character-select loading screen should prewarm the baltor confirm intro sheet"
-	)
-	_expect(
-		_prewarm_has_job(prewarm, str(baltor.get("confirm_intro_voice_path", "")), "AudioStream"),
-		"character-select loading screen should prewarm the baltor confirm intro voice"
 	)
 	_expect(
 		str(viper.get("live2d_preview_still_path", "")).ends_with("viper_serin_hwangyeok_bandit_upperbody_idle_loop97_autosprite_v5_max_flagship_native97_4s_x4plusanime_hq1024_cutlinelock_paged_still.png"),
@@ -659,10 +661,11 @@ func _run() -> void:
 		await _wait_for_one_shot_load(preview_node, "baltor confirm intro")
 		_expect(bool(preview_node.call("is_one_shot_playing")), "baltor confirm intro should remain active after starting")
 		_expect(is_equal_approx(float(preview_node.get("one_shot_min_duration")), float(screen.characters[baltor_index].get("confirm_intro_min_duration", 0.0))), "baltor confirm intro should preserve the configured minimum duration in the preview runtime")
-		_expect(int(preview_node.get("fullframe_cols")) == 7, "baltor confirm intro should use the native 7-column click sheet")
-		_expect(int(preview_node.get("fullframe_rows")) == 7, "baltor confirm intro should use the 7-row 49-frame click sheet")
-		_expect(int(preview_node.get("fullframe_count")) == 49, "baltor confirm intro should expose all 49 confused hammer-wobble frames")
-		_expect(preview_node.get("fullframe_sheet_texture") is Texture2D, "baltor confirm intro should load the matching Hwangyeok bishoujo Texture2D")
+		_expect(int(preview_node.get("fullframe_cols")) == 5, "벼리 runtime confirm should use five-column click pages")
+		_expect(int(preview_node.get("fullframe_rows")) == 5, "벼리 runtime confirm should use five-row click pages")
+		_expect(int(preview_node.get("fullframe_count")) == 97, "벼리 runtime confirm should expose all 97 click frames")
+		_expect((preview_node.get("fullframe_page_textures") as Array).size() == 4, "벼리 runtime confirm should keep all four click pages resident")
+		_expect(preview_node.get("fullframe_sheet_texture") is Texture2D, "벼리 runtime confirm should load the click page Texture2D")
 		var baltor_stage_offset_value: Variant = preview_node.get("one_shot_stage_offset_ratio")
 		_expect(baltor_stage_offset_value is Vector2 and is_zero_approx(float(baltor_stage_offset_value.x)), "baltor confirm intro should keep zero extra runtime x offset")
 		_expect(baltor_stage_offset_value is Vector2 and is_zero_approx(float(baltor_stage_offset_value.y)), "baltor confirm intro should keep zero extra runtime y offset")

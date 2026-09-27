@@ -1,0 +1,800 @@
+{
+ "character": "벼리",
+ "runtime_id": "blacksmith",
+ "date": "2026-09-28",
+ "status": "promoted",
+ "user_decisions_2026_09_28": {
+  "acting": "accepted (수락) from the review page after the v2 rework",
+  "voices": "confirm, click and chest stay silent until lines are authored for the new mouth motion",
+  "confirm_intro": "select-confirm replays the accepted click pages (Serin pattern)",
+  "shared_crossfade_dim": "left for a separate character_live_preview owner task",
+  "commit": "local commit on the current branch only; no push"
+ },
+ "catalog": {
+  "owner": "godot/scripts/ui/character_select_data.gd (blacksmith entry)",
+  "idle": "live2d_fullframe_sheet_candidates[0] with four pages; one-sheet fallback live2d_fullframe_sheet_path = idle page00",
+  "click": "click_motion_* with four pages, click_motion_voice_disabled = true",
+  "chest": "chest_click_motion_* with four pages, chest_click_motion_voice_path = \"\"",
+  "confirm_intro": "confirm_intro_* = the click pages, confirm_intro_voice_path = \"\"",
+  "rollback": "the compact 4.5-head idle stays as live2d_fullframe_sheet_candidates[1]; its files are unchanged",
+  "focused_smoke": "godot/tests/byeori_moe_upperbody_live2d_smoke.gd",
+  "sibling_smoke_pins": "godot/tests/character_selection_viper_start_smoke.gd (blacksmith block)"
+ },
+ "source": {
+  "approved_still": {
+   "path": "art_sources/byeori_upperbody_20260927/byeori_moe_cel_upperbody_v2.png",
+   "sha256": "9d8b9ad8155c344a1e6be74611811eefdc0f2c464f1489d832661dc7f6cc95e0",
+   "modified": false
+  },
+  "anchor": {
+   "upload": "anchor_sq_upload_magenta.png",
+   "upload_sha256": "ae1555b78deb44d42ec1b569de029420f66ed4b127a0cba5e156cd0207ca72b0",
+   "alpha_master": "anchor_sq_alpha_master.png",
+   "canvas": [
+    1792,
+    1792
+   ],
+   "art_offset": [
+    374,
+    150
+   ],
+   "art_scale": 1.0,
+   "note": "The click and chest assets were created from the same uploaded bytes; their base hashes were verified equal to the upload."
+  },
+  "work_folder": "art_sources/byeori_upperbody_20260927/claude_live2d_v1 (local; candidate_record.json, generation_record.json, takes, builds, qa_runs)",
+  "discarded": "the Codex live2d_idle_v1 folder was not used"
+ },
+ "autosprite": {
+  "credits_spent_total": 385,
+  "jobs_total": 11,
+  "accepted_takes": {
+   "idle": {
+    "take": "art_sources/byeori_upperbody_20260927/claude_live2d_v1/takes/idle_v3",
+    "prompt": "Seamless idle loop. One slow breath across the whole clip and one soft blink. Hammer, shield and hands stay rigid, no rocking. Dazed look, small open mouth kept. Fixed camera, crop. Magenta.",
+    "autosprite": {
+     "asset_id": "cmujwijyc0012ulu721qczeqd",
+     "job_id": "wf_3b479eb5-ce3e-48ba-bf18-38de22fcc4bc",
+     "params": {
+      "videoTier": "max",
+      "durationSec": 4,
+      "isLooping": true,
+      "frameSize": 512,
+      "maxFrames": 64,
+      "removeBg": "ultra"
+     },
+     "credits": 35
+    },
+    "raw_video_sha256": "c36bcecc698bf63732a4c2682437f04fc657a526948aae06dd5c00629a9b02bc",
+    "native": {
+     "size": [
+      640,
+      640
+     ],
+     "fps": "24/1",
+     "frames": 97,
+     "unique": 97
+    },
+    "frame_mapping": "native 0..96 -> runtime 0..96 identity; no holds, no interpolation",
+    "f0_vs_anchor_alpha_iou": 0.9918,
+    "native_edge_band_frames": [],
+    "chroma_grid_ratio_max": 0.0182,
+    "spill_rgb_repaired_px_max_native": 219,
+    "rim_decontaminated_px_max_native": 5352,
+    "island_px_removed_max_native": 45,
+    "post_upscale_spill_rgb_px_max": 24,
+    "still": "D:/main/bosspong/art_sources/byeori_upperbody_20260927/claude_live2d_v1/builds/v2_idle/still.png",
+    "still_sha256": "1c5e785ded411e1a87565f8e17223d1b915008907d57494d574adccb1718ca26",
+    "offline_gates": {
+     "adjacent_mad_mean": 1.678,
+     "adjacent_mad_p95": 2.675,
+     "adjacent_mad_max": 3.56,
+     "last_to_first_mad": 3.322,
+     "last_to_first_alpha_iou": 0.9963,
+     "union_bbox_gt16": [
+      103,
+      106,
+      716,
+      1022
+     ],
+     "bottom_row_range": [
+      1022,
+      1022
+     ],
+     "key_hue_rim_px_max": 2566,
+     "key_hue_rim_px_mean": 2168.3,
+     "exterior_islands_max": 0,
+     "enclosed_holes_max": 13,
+     "cell_edge_alpha_max": 0,
+     "corner_alpha_max": 0,
+     "visible_magenta_px_max": 0,
+     "visible_magenta_px_frames": [],
+     "near_white_partial_px_max": 1669
+    }
+   },
+   "click": {
+    "take": "art_sources/byeori_upperbody_20260927/claude_live2d_v1/takes/click_v4",
+    "prompt": "Round trip. 0-1s small dip, eyes widen. 1-2.4s surprised huh with open mouth, head tilt, hammer raised a little in same hand, held. Then settles slowly to exact start pose by 3.4s. No jump. Magenta.",
+    "autosprite": {
+     "asset_id": "cmujx1a710001qv7vzr3efu4k",
+     "job_id": "wf_5976cb51-af1d-4221-88e6-25f76486ead0",
+     "params": {
+      "videoTier": "max",
+      "durationSec": 4,
+      "isLooping": true,
+      "frameSize": 512,
+      "maxFrames": 64,
+      "removeBg": "ultra"
+     },
+     "credits": 35
+    },
+    "raw_video_sha256": "63c82eb55a67005215d675657dda09ba03f636a7d0616e61c6ba998f68e387d7",
+    "native": {
+     "size": [
+      640,
+      640
+     ],
+     "fps": "24/1",
+     "frames": 97,
+     "unique": 97
+    },
+    "frame_mapping": "native 0..96 -> runtime 0..96 identity; no holds, no interpolation",
+    "f0_vs_anchor_alpha_iou": 0.992,
+    "native_edge_band_frames": [],
+    "chroma_grid_ratio_max": 0.0151,
+    "spill_rgb_repaired_px_max_native": 429,
+    "rim_decontaminated_px_max_native": 7336,
+    "island_px_removed_max_native": 53,
+    "post_upscale_spill_rgb_px_max": 63,
+    "still": "D:/main/bosspong/art_sources/byeori_upperbody_20260927/claude_live2d_v1/builds/v2_click/still.png",
+    "still_sha256": "a15523da10931ddec9e134045e5e605f1f20156ac38540abfa4aabe59baa88b9",
+    "offline_gates": {
+     "adjacent_mad_mean": 6.079,
+     "adjacent_mad_p95": 16.854,
+     "adjacent_mad_max": 18.319,
+     "last_to_first_mad": 3.216,
+     "last_to_first_alpha_iou": 0.9969,
+     "union_bbox_gt16": [
+      33,
+      42,
+      787,
+      1022
+     ],
+     "bottom_row_range": [
+      1022,
+      1022
+     ],
+     "key_hue_rim_px_max": 3815,
+     "key_hue_rim_px_mean": 2767.6,
+     "exterior_islands_max": 1,
+     "enclosed_holes_max": 16,
+     "cell_edge_alpha_max": 0,
+     "corner_alpha_max": 0,
+     "visible_magenta_px_max": 0,
+     "visible_magenta_px_frames": [],
+     "near_white_partial_px_max": 1826
+    }
+   },
+   "chest": {
+    "take": "art_sources/byeori_upperbody_20260927/claude_live2d_v1/takes/chest_v4",
+    "prompt": "Loop. Blank stare, then blush; lifts rigid shield to chin height over her chest, eyes and blush visible, shy pout. Lowers it slowly from 2.6s, in exact start pose by 3.4s. Hammer upright. Magenta.",
+    "autosprite": {
+     "asset_id": "cmujx1bht0003qv7vvyn4z80y",
+     "job_id": "wf_baa84b33-77d4-4c65-8fea-a083531cf868",
+     "params": {
+      "videoTier": "max",
+      "durationSec": 4,
+      "isLooping": true,
+      "frameSize": 512,
+      "maxFrames": 64,
+      "removeBg": "ultra"
+     },
+     "credits": 35
+    },
+    "raw_video_sha256": "691a9e15e131b282612d4ec49db42b1cda32a3a78c87e8cbbf31ab383bbed1b6",
+    "native": {
+     "size": [
+      640,
+      640
+     ],
+     "fps": "24/1",
+     "frames": 97,
+     "unique": 97
+    },
+    "frame_mapping": "native 0..96 -> runtime 0..96 identity; no holds, no interpolation",
+    "f0_vs_anchor_alpha_iou": 0.9919,
+    "native_edge_band_frames": [],
+    "chroma_grid_ratio_max": 0.0144,
+    "spill_rgb_repaired_px_max_native": 292,
+    "rim_decontaminated_px_max_native": 6144,
+    "island_px_removed_max_native": 48,
+    "post_upscale_spill_rgb_px_max": 109,
+    "still": "D:/main/bosspong/art_sources/byeori_upperbody_20260927/claude_live2d_v1/builds/v2_chest/still.png",
+    "still_sha256": "55132c3b0478430868b61d10ccaad7eee9e0102317faaed597befab2e35542c4",
+    "offline_gates": {
+     "adjacent_mad_mean": 4.587,
+     "adjacent_mad_p95": 11.775,
+     "adjacent_mad_max": 13.552,
+     "last_to_first_mad": 3.118,
+     "last_to_first_alpha_iou": 0.9967,
+     "union_bbox_gt16": [
+      46,
+      112,
+      793,
+      1022
+     ],
+     "bottom_row_range": [
+      1022,
+      1022
+     ],
+     "key_hue_rim_px_max": 3066,
+     "key_hue_rim_px_mean": 2206.6,
+     "exterior_islands_max": 1,
+     "enclosed_holes_max": 12,
+     "cell_edge_alpha_max": 0,
+     "corner_alpha_max": 0,
+     "visible_magenta_px_max": 0,
+     "visible_magenta_px_frames": [],
+     "near_white_partial_px_max": 1835
+    }
+   }
+  },
+  "rejected_or_superseded_takes": [
+   {
+    "take": "idle_v1",
+    "asset_id": "cmujw5een0001capqw904axak",
+    "job_id": "wf_e8359dad-2ba9-48e1-b3a3-c0bbb8bef7be",
+    "status": "rejected",
+    "reason": "Max center-crops a 3:4 anchor to its middle square: hammer head and thigh cutline cut by the frame in all 97 frames.",
+    "credits": 35
+   },
+   {
+    "take": "idle_v2",
+    "asset_id": "cmujwijyc0012ulu721qczeqd",
+    "job_id": "wf_0cfb215a-9eee-4f6e-910d-877b0f913b69",
+    "status": "superseded (kept as alternative)",
+    "reason": "Two breaths and two blinks per 2.04 s loop at 0.021 s; hammer rocks about 9 screen px; mid-loop click entry doubles the hammer during the 0.10 s crossfade (review MAT-03/05).",
+    "credits": 35
+   },
+   {
+    "take": "click_v1 (sheet only)",
+    "asset_id": "cmujwijyc0012ulu721qczeqd",
+    "job_id": "wf_909b3694-8aba-432a-9e82-49a89bf78b34",
+    "status": "rejected",
+    "reason": "Raw video lost: three parallel jobs on one asset share one asset-level video URL. Peak was weak.",
+    "credits": 35
+   },
+   {
+    "take": "chest_v1 (sheet only)",
+    "asset_id": "cmujwijyc0012ulu721qczeqd",
+    "job_id": "wf_aeb74b9e-600e-4171-a768-df27af316eab",
+    "status": "rejected",
+    "reason": "Raw video lost (same trap); body turns and the hammer swings horizontal.",
+    "credits": 35
+   },
+   {
+    "take": "click_v2",
+    "asset_id": "cmujx1a710001qv7vzr3efu4k",
+    "job_id": "wf_604d8fb7-77a4-44be-be95-d94d719ec15d",
+    "status": "rejected",
+    "reason": "Full jump: the body floats above the cutline F11-F19 and the hammer touches the frame top.",
+    "credits": 35
+   },
+   {
+    "take": "chest_v2",
+    "asset_id": "cmujx1bht0003qv7vvyn4z80y",
+    "job_id": "wf_196edcf2-9dc3-4af9-b782-28edd2f153f3",
+    "status": "rejected",
+    "reason": "Turns her back for about 1 s; the hammer passes behind the head (checklist 0.7 row 6).",
+    "credits": 35
+   },
+   {
+    "take": "click_v3",
+    "asset_id": "cmujx1a710001qv7vzr3efu4k",
+    "job_id": "wf_d084f3eb-6269-41ab-8c83-abb34129eeee",
+    "status": "superseded",
+    "reason": "Peak only 0.25 s after a 0.23 s dead hold, no anticipation, mouth closed during the peak (review ID-03/MAT-04).",
+    "credits": 35
+   },
+   {
+    "take": "chest_v3",
+    "asset_id": "cmujx1bht0003qv7vvyn4z80y",
+    "job_id": "wf_67b0aad9-3694-4bb8-abd8-ce514e90a861",
+    "status": "superseded",
+    "reason": "Snaps from full reaction to neutral in the last 3 frames (F93-F96); shield hides the mouth for about 1 s (review ID-01/MAT-02).",
+    "credits": 35
+   }
+  ]
+ },
+ "processing": {
+  "decode": "ffmpeg -fps_mode passthrough -sws_flags spline+accurate_rnd+full_chroma_int+full_chroma_inp; 2x2 chroma staircase gate < 0.10",
+  "key": "per-frame physical magenta unmix (dom=min(R,B)-G, a=1-dom/median(dom>150)); weak-dominance guard: dom<=30 farther than 4 px from strong background stays opaque (still body max dominance 25)",
+  "spill_repair": "RGB only, alpha untouched: above native row 370 dom>12 and R-B<45, elsewhere dom>30 -> nearest clean opaque colour; repeated after upscale with dom>16 (head) / dom>40",
+  "upscale": "Real-ESRGAN realesrgan-x4plus-anime x4 on nearest-body-bled RGB; A/B vs realesr-animevideov3 x2 (Laplacian variance 3043 vs 1453)",
+  "alpha": "resize_alpha_sdf band 1.6 output px, inward bias 0.45 native px (idle F0 partial px 40,723 -> 15,240 vs Lanczos)",
+  "fixed_transform": {
+   "native_size": [
+    640,
+    640
+   ],
+   "canvas_to_native": 0.35714285714285715,
+   "native_crop": [
+    90,
+    13,
+    557,
+    596
+   ],
+   "cell": [
+    832,
+    1024
+   ],
+   "cell_scale": 1.7130620985010707,
+   "content_size": [
+    800,
+    999
+   ],
+   "offset": [
+    16,
+    25
+   ]
+  },
+  "shared_trim_rect_cell_px": [
+   27,
+   36,
+   773,
+   987
+  ],
+  "rim_decontamination": "take_prep.decontaminate_rim: rim band <=3 native px; reference = nearest pixel deeper than 5 px within 9 px; pixels whose deviation points at the key colour (t>0.04, cos>0.55) take the reference colour; green-cast references skipped; alpha untouched. A/B 2026-09-28: key-component subtraction and per-channel box clamp both produced green fringes and were rejected. Key-hue rim px per cell idle 11,160 -> 2,173 (per contour px 3.52 -> 0.71)",
+  "island_removal": "detached alpha components < 48 native px removed (checklist 0.4b row 9)",
+  "bottom_cutline": "cell row 1023 cleared; rows 1021-1022 RGB rebuilt from row 1020 (codec ringing along the cut); bottom content row 1022 in every frame; shared trim ends at row 1023",
+  "per_frame_recenter": false,
+  "endpoint_replacement": false,
+  "temporal_rgb_stabilization": "not applied; pending real-playback judgement"
+ },
+ "runtime": {
+  "cadence": {
+   "frames": 97,
+   "interval": 0.021,
+   "timeline_sec": 2.037,
+   "pages": "5x5 x4 = 25+25+25+22",
+   "cell": [
+    832,
+    1024
+   ],
+   "page_size": [
+    4160,
+    5120
+   ]
+  },
+  "classification": {
+   "idle": "loop (95 -> 96 -> 0 -> 1 checked)",
+   "click": "one-shot, min_duration 2.10 s; also the select-confirm intro",
+   "chest": "one-shot, min_duration 2.04 s"
+  },
+  "shared_trim_rect_cell_px": [
+   27,
+   36,
+   773,
+   987
+  ],
+  "cutline": "bottom content row 1022 in all 291 frames; row 1023 cleared",
+  "per_frame_recenter": false,
+  "transitions": {
+   "entry": 0.1,
+   "return": 0.12,
+   "restore_elapsed_mode": "restart",
+   "align_bottom_to_cutline": true,
+   "stage_scale": 1.0
+  },
+  "hit_regions": {
+   "coordinate_system": "normalized inside the fitted trimmed idle rect (CharacterLivePreview.get_live2d_region_rect)",
+   "chest_click_hit_rect": [
+    0.3182,
+    0.4557,
+    0.2792,
+    0.1701
+   ],
+   "non_chest_probe_used_in_qa": [
+    0.4622,
+    0.2995,
+    0.0621,
+    0.0486
+   ],
+   "note": "boxes defined in native video coordinates measured on idle F0 (bust 240,282-366,380; face 305,192-333,220); priority chest -> normal click verified through screen._gui_input; re-entry blocked; reverse leg without the rect routes the same point to the normal click"
+  },
+  "filter": "project default linear; no per-character snap or filter override",
+  "import": {
+   "policy": "VRAM compressed (compress/mode=2), high quality, BPTC desktop + ASTC mobile, mipmaps off, fix_alpha_border on, size_limit 0",
+   "ctex_bytes_per_page": 21299252,
+   "vram_mb_all_pages": 243.8,
+   "lossless_equivalent_mb": 975.0
+  },
+  "prewarm": "character_select_prewarm prewarms and retains the still and all 12 pages (idle candidate pages, confirm/click pages, chest pages); the rollback sheet and the retired Kohaku confirm line are no longer prewarmed"
+ },
+ "files": {
+  "idle": [
+   {
+    "path": "godot/assets/ui/character_live2d/byeori_moe_upperbody_idle_max97_v2_page00.png",
+    "sha256": "2806d5cbf2e3d6b1c4511324da31f115545b03ba71c7e0546eaf6576bda12d6e",
+    "bytes": 20599680
+   },
+   {
+    "path": "godot/assets/ui/character_live2d/byeori_moe_upperbody_idle_max97_v2_page01.png",
+    "sha256": "c1a065bbb9d7d629e82beb51f6fbedd70c4cc69a796de2004e39c893a117efdd",
+    "bytes": 20755114
+   },
+   {
+    "path": "godot/assets/ui/character_live2d/byeori_moe_upperbody_idle_max97_v2_page02.png",
+    "sha256": "99e9bbd08ef113363f7e9b69e0ba885a0f6b33aa135964f92e4bd7ab62a8b4d7",
+    "bytes": 20413798
+   },
+   {
+    "path": "godot/assets/ui/character_live2d/byeori_moe_upperbody_idle_max97_v2_page03.png",
+    "sha256": "f55c88f41872fa9095693d49791530c85d07c9a95d76ad4d78e242d0562e5ba0",
+    "bytes": 18167437
+   }
+  ],
+  "click": [
+   {
+    "path": "godot/assets/ui/character_live2d/byeori_moe_upperbody_click_max97_v2_page00.png",
+    "sha256": "73b660e50b52c1f8c0ca921a889b171075e9ca18a2808ec93e7ba6df313b99eb",
+    "bytes": 20365452
+   },
+   {
+    "path": "godot/assets/ui/character_live2d/byeori_moe_upperbody_click_max97_v2_page01.png",
+    "sha256": "9be7dfcaf0275b704de48b06d40cff9e0d2e181c61fb439d77b1b4c9efe949ef",
+    "bytes": 21094890
+   },
+   {
+    "path": "godot/assets/ui/character_live2d/byeori_moe_upperbody_click_max97_v2_page02.png",
+    "sha256": "94db18d574c91285483111c4ba43952d20f127aad47e12da664f43838575b207",
+    "bytes": 21284567
+   },
+   {
+    "path": "godot/assets/ui/character_live2d/byeori_moe_upperbody_click_max97_v2_page03.png",
+    "sha256": "84900fa6b411fc7d9413e9083490e777da29992d032eb2e9fc5a45aec7c95b31",
+    "bytes": 18260635
+   }
+  ],
+  "chest": [
+   {
+    "path": "godot/assets/ui/character_live2d/byeori_moe_upperbody_chest_max97_v2_page00.png",
+    "sha256": "25a0ae6a01ca441829ec3f29925d277dabc5260cc65b922a7e5e7bbc247ac1a8",
+    "bytes": 20096472
+   },
+   {
+    "path": "godot/assets/ui/character_live2d/byeori_moe_upperbody_chest_max97_v2_page01.png",
+    "sha256": "f3d0c8a6e6d2cf7ebc2644d4538244e942bd206c7ac1d9c561af584d88991785",
+    "bytes": 18347898
+   },
+   {
+    "path": "godot/assets/ui/character_live2d/byeori_moe_upperbody_chest_max97_v2_page02.png",
+    "sha256": "9ce193298c7b0749044eaa731ee1c6d41ea9a1cfa9603daeb4d0c02f277d44f6",
+    "bytes": 18534624
+   },
+   {
+    "path": "godot/assets/ui/character_live2d/byeori_moe_upperbody_chest_max97_v2_page03.png",
+    "sha256": "07930ce86581a59c9eb5f8d985013d4d7e05f788d22eabfda5593b9d8f881f88",
+    "bytes": 17703973
+   }
+  ],
+  "still": {
+   "path": "godot/assets/ui/character_live2d/byeori_moe_upperbody_idle_max97_v2_still.png",
+   "sha256": "1c5e785ded411e1a87565f8e17223d1b915008907d57494d574adccb1718ca26",
+   "bytes": 822042
+  }
+ },
+ "measurements": {
+  "offline_seams": {
+   "idleLast_to_clickFirst": {
+    "mad": 3.375,
+    "alpha_iou": 0.9965
+   },
+   "clickLast_to_idleFirst": {
+    "mad": 3.259,
+    "alpha_iou": 0.9967
+   },
+   "idleLast_to_chestFirst": {
+    "mad": 3.374,
+    "alpha_iou": 0.9964
+   },
+   "chestLast_to_idleFirst": {
+    "mad": 3.182,
+    "alpha_iou": 0.9966
+   }
+  },
+  "idle_loop_boundary_95_96_0_1": [
+   1.425,
+   3.322,
+   2.272
+  ],
+  "reverify_v2": {
+   "source": "reverify_v2.py -> qa_runs/final_v2/reverify/ (boards: face_*.jpg, idle_loop_seam_zoom.jpg, edge_v1_vs_v2_idle_f0.jpg, hit_rects_on_idle_capture.png)",
+   "click_distinct_from_idle_frames": [
+    77,
+    [
+     6,
+     82
+    ],
+    "accepted references: Serin click 76, Horan click 43"
+   ],
+   "chest_distinct_from_idle_frames": [
+    65,
+    [
+     17,
+     81
+    ]
+   ],
+   "click_last12_adjacent_cell": [
+    2.96,
+    2.1,
+    2.02,
+    1.8,
+    1.82,
+    1.28,
+    1.11,
+    1.25,
+    1.11,
+    1.41,
+    0.81,
+    0.68
+   ],
+   "chest_last12_adjacent_cell": [
+    6.99,
+    3.47,
+    1.59,
+    1.15,
+    1.18,
+    0.72,
+    0.6,
+    0.72,
+    0.89,
+    0.96,
+    0.78,
+    0.57
+   ],
+   "chest_cover_cream_ratio_every4": [
+    1.0,
+    0.99,
+    0.99,
+    0.98,
+    1.0,
+    0.99,
+    0.76,
+    0.19,
+    0.06,
+    0.07,
+    0.06,
+    0.05,
+    0.05,
+    0.04,
+    0.04,
+    0.05,
+    0.05,
+    0.06,
+    0.39,
+    0.97,
+    0.99,
+    1.0,
+    0.99,
+    0.99,
+    1.01
+   ],
+   "idle_breath": "one cycle per loop (collar dy 0 -> -5 -> 0 -> +3 -> 0 cell px)",
+   "idle_blink_frames": [
+    26,
+    27
+   ],
+   "idle_hammer_sway_runtime_px": [
+    -3,
+    0,
+    -4,
+    3
+   ],
+   "idle_loop_cell": {
+    "adjacent_median": 1.695,
+    "adjacent_max": 3.56,
+    "loop_96_to_0": 3.322
+   },
+   "mouth_visible_windows": {
+    "click": "wide open huh F12-F32; small o F72-F96",
+    "chest": "closed pout F12-F28 and F72-F80; hidden by the shield F28-F68"
+   },
+   "spill_predicate_hits_on_approved_still": {
+    "native_rule": 0,
+    "cell_rule": 0,
+    "opaque_px": 1024368
+   },
+   "hit_rects": "verified on the runtime capture after canvas->window scaling (2020x1246 canvas_items -> 1920x1080, x0.8668): chest rect covers the bust, face probe on the face",
+   "cutline_bottom_row": "last visible row is ~7% darker on page-row-5 cells (161 -> 150); v1 swung 6/37/98. Residual, 1 px",
+   "top_clip": "click peak hammer stays ~51 window px below the preview top",
+   "qa_harness_units_fix": "capture crop now scaled canvas->window; hit rects were always consistent (both in canvas units)"
+  },
+  "focused_smoke_metrics": {
+   "all_frames_inside_shared_trim": true,
+   "cutline_row_1022_all_frames": true,
+   "unused_cells_empty": true,
+   "still_equals_idle_f0": true,
+   "bust_cream_px": {
+    "idle_f0": 14092,
+    "idle_f48": 14040,
+    "chest_f48": 605,
+    "chest_f96": 14372
+   },
+   "hammer_top_band_alpha_px": {
+    "idle_f0": 1240,
+    "idle_f48": 1229,
+    "click_f48": 11437,
+    "click_f96": 1236
+   },
+   "quarter_scale_seam_mad_iou": {
+    "idle_loop_96_to_0": [
+     6.455,
+     0.9966
+    ],
+    "idle_to_click": [
+     5.334,
+     0.9978
+    ],
+    "click_to_idle": [
+     6.096,
+     0.9967
+    ],
+    "idle_to_chest": [
+     4.814,
+     0.9981
+    ],
+    "chest_to_idle": [
+     5.746,
+     0.9966
+    ]
+   },
+   "red_counterproofs": [
+    "chest quality check fed idle frames",
+    "click quality check fed idle frames",
+    "seam check fed the click peak",
+    "trim shrunk by 8 px",
+    "cutline row moved to 1021",
+    "HEAD catalog (unpromoted wiring)"
+   ]
+  }
+ },
+ "compression_ab": {
+  "contract": "docs/character_select_live2d_edge_stabilization_contract.md section 3.3",
+  "method": "same PNG bytes, same code and layout, same frames and capture rect; A = promoted catalog with imported BPTC pages, B = uncompressed ImageTexture injection; character masked by each frame's own alpha mapped onto the capture",
+  "leg_a": {
+   "report": "art_sources/byeori_upperbody_20260927/claude_live2d_v1/qa_runs/final_v2/runtime_vulkan_production/report.json",
+   "status": "pass",
+   "starts": [
+    "",
+    "",
+    "",
+    "preview_click",
+    "preview_click",
+    "preview_click"
+   ],
+   "capture_rect": [
+    351,
+    48,
+    1065,
+    977
+   ]
+  },
+  "leg_b": {
+   "report": "art_sources/byeori_upperbody_20260927/claude_live2d_v1/qa_runs/final_v2/runtime_vulkan_headov_uncompressed/report.json",
+   "status": "pass",
+   "starts": [
+    "",
+    "",
+    "",
+    "preview_click",
+    "preview_click",
+    "preview_click"
+   ],
+   "capture_rect": [
+    351,
+    48,
+    1065,
+    977
+   ]
+  },
+  "result": {
+   "fitted_rect_capture_px": [
+    281.8,
+    99.7,
+    503.6,
+    643.0
+   ],
+   "states": {
+    "idle": {
+     "static_char_absdiff_mean": 1.591,
+     "static_char_absdiff_p999_max": 15.0,
+     "static_char_absdiff_max": 98,
+     "static_outside_char_max": 65.0,
+     "shimmer_outer_band_mean": 1.999,
+     "shimmer_interior_mean": 1.828,
+     "motion_outer_band_mean": 5.099,
+     "crawl_amplification_outer_mean_max": [
+      1.076,
+      1.173
+     ],
+     "outer_band_shimmer_over12_mean_max": [
+      0.0098,
+      0.01402
+     ],
+     "outer_band_shimmer_over24_max": 0.00131,
+     "outer_band_chroma_shimmer_over16_max": 0.00131
+    },
+    "click": {
+     "static_char_absdiff_mean": 1.565,
+     "static_char_absdiff_p999_max": 15.0,
+     "static_char_absdiff_max": 85,
+     "static_outside_char_max": 65.0,
+     "shimmer_outer_band_mean": 2.076,
+     "shimmer_interior_mean": 1.911,
+     "motion_outer_band_mean": 19.523,
+     "crawl_amplification_outer_mean_max": [
+      1.04,
+      1.352
+     ],
+     "outer_band_shimmer_over12_mean_max": [
+      0.01021,
+      0.01518
+     ],
+     "outer_band_shimmer_over24_max": 0.00141,
+     "outer_band_chroma_shimmer_over16_max": 0.00229
+    },
+    "chest": {
+     "static_char_absdiff_mean": 1.516,
+     "static_char_absdiff_p999_max": 15.0,
+     "static_char_absdiff_max": 82,
+     "static_outside_char_max": 193.0,
+     "shimmer_outer_band_mean": 1.955,
+     "shimmer_interior_mean": 1.806,
+     "motion_outer_band_mean": 13.714,
+     "crawl_amplification_outer_mean_max": [
+      1.052,
+      1.203
+     ],
+     "outer_band_shimmer_over12_mean_max": [
+      0.00909,
+      0.01423
+     ],
+     "outer_band_shimmer_over24_max": 0.00141,
+     "outer_band_chroma_shimmer_over16_max": 0.00218
+    }
+   },
+   "hotspot": {
+    "state": "click",
+    "pair": [
+     39,
+     40
+    ],
+    "center_capture_px": [
+     633,
+     557
+    ],
+    "board": "D:\\main\\bosspong\\art_sources\\byeori_upperbody_20260927\\claude_live2d_v1\\qa_runs\\final_v2\\compression_ab\\hotspot_click_039_040_top_A_bottom_B_x3.png",
+    "outer_band_shimmer_over12": 0.01518
+   }
+  },
+  "decision": "keep the VRAM BPTC/ASTC policy (contract section 6): contour crawl +4-8% on average (worst pair 1.35x on a fast click frame), shimmer at the contour no higher than inside, chroma flicker > 16 levels on at most 0.23% of contour pixels, and the worst hotspot is visually identical at 3x; Lossless would cost 4x the VRAM",
+  "non_character_differences": "the preview-frame corner marks fade in on a real-time clock and differ between the two runs; they are outside the character mask and not compression"
+ },
+ "qa": {
+  "renderer": "production character_select.tscn, Vulkan Forward+, 1920x1080, look_offset pinned, optional aura off",
+  "environment": "HEAD 21c077e27 code with this promotion overlaid (private project; asset and import cache junctions to the main tree)",
+  "harness": "godot/tests/byeori_live2d_candidate_qa.gd --production via godot/tools/run_byeori_live2d_candidate_qa.ps1 -Production (the uncompressed leg: -OutputSuffix _headov_uncompressed)",
+  "captures": "art_sources/byeori_upperbody_20260927/claude_live2d_v1/qa_runs/final_v2/runtime_vulkan_production",
+  "head_chest_context_note": "HEAD character_select_screen.gd starts the chest one-shot with an empty request_context; routing and pages are correct"
+ },
+ "known_residuals": [
+  "last cutline row is about 7% darker on page-row-5 cells (161 -> 150)",
+  "shared crossfade draws the old frame at 1-p and the new at p, dimming every character about 21% mid-blend (runtime owner; user left it for later)",
+  "no voice lines yet: confirm, click and chest are silent by decision",
+  "temporal RGB stabilization was not applied"
+ ],
+ "unverified": [
+  "user judgement of temporal crawl at normal playback in the running game",
+  "character_select_large_sheet_import_smoke is RED at HEAD for 41 Lossless large sheets; this promotion removes the two old 7168 blacksmith sheets (41 -> 39) and adds none"
+ ]
+}

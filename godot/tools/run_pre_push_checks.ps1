@@ -721,6 +721,7 @@ $focusedSmoke = @(
     "res://tests/serin_max_idle_runtime_smoke.gd",
     "res://tests/serin_click_runtime_smoke.gd",
     "res://tests/serin_chest_click_runtime_smoke.gd",
+    "res://tests/byeori_moe_upperbody_live2d_smoke.gd",
     "res://tests/character_select_live2d_touch_cursor_smoke.gd",
     "res://tests/feedback19_guardian_star_compression_smoke.gd",
     "res://tests/feedback23_a_character_text_smoke.gd",
