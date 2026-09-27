@@ -4,10 +4,15 @@ const Layout := preload("res://scripts/hud/stage1_pillar_ui_layout.gd")
 const TouchControls := preload("res://scripts/core/mobile_touch_controls.gd")
 const BattleViewLayout := preload("res://scripts/core/battle_view_layout.gd")
 const OrbBody := preload("res://scripts/hud/pillar_dash_orb_body_renderer.gd")
+const TexturePaths := preload("res://scripts/resources/battle_core_texture_paths.gd")
 var _failures: Array[String] = []
 
 
 func _initialize() -> void:
+	var atlas_texture := load(TexturePaths.DASH_ORB_STATE_ATLAS_TEXTURE_PATH) as Texture2D
+	var atlas_image := atlas_texture.get_image()
+	if atlas_image.is_compressed():
+		_expect(atlas_image.decompress() == OK, "imported atlas must decompress for bounds inspection")
 	for resolution in [Vector2(2020, 1246), Vector2(1456, 1086)]:
 		var game_layout := BattleViewLayout.new().build_game_layout(resolution, 760, 750)
 		var game_size: Vector2 = game_layout.game_size
@@ -22,8 +27,15 @@ func _initialize() -> void:
 		_expect(is_equal_approx(gap, expected_gap), "FB23-A3 wall gap must use 50px or available pillar width: %s gap=%f expected=%f" % [resolution, gap, expected_gap])
 		_expect(is_equal_approx(player.x, boss.x), "boss and player must share the column")
 		_expect(player.x + radius <= resolution.x + 0.01, "narrow window orb must remain within pillar")
-		var atlas_radius := OrbBody.new().get_state_atlas_draw_diameter(radius) * 0.5
-		_expect(player.x + atlas_radius <= resolution.x + 0.01, "painted atlas must also remain within the narrow pillar")
+		var atlas_rect := OrbBody.new().get_state_atlas_draw_rect(player, radius)
+		# The accepted atlas has transparent padding. Check every imported cell's
+		# actual alpha bounds, including a one-source-pixel filtering guard.
+		for row in range(OrbBody.STATE_ATLAS_ROWS):
+			for column in range(OrbBody.STATE_ATLAS_COLUMNS):
+				var cell_rect := Rect2i(Vector2i(column, row) * OrbBody.STATE_ATLAS_CELL_SIZE, OrbBody.STATE_ATLAS_CELL_SIZE)
+				var bounds := atlas_image.get_region(cell_rect).get_used_rect()
+				var painted_right := atlas_rect.position.x + (float(bounds.end.x) + 1.0) * atlas_rect.size.x / float(OrbBody.STATE_ATLAS_CELL_SIZE.x)
+				_expect(bounds.has_area() and painted_right <= resolution.x + 0.01, "painted atlas pixels must remain within the narrow pillar, state %d/%d" % [row, column])
 		var screen_rect := Rect2(Vector2.ZERO, resolution)
 		var avoidance: Dictionary = TouchControls.new().call("_get_pillar_hud_avoid_rects", screen_rect, {"field_height": 750.0}, Rect2(offset, game_size))
 		var expected_avoidance := Rect2(player - Vector2(125, 125) * scale_value, Vector2(250, 250) * scale_value).intersection(screen_rect)
