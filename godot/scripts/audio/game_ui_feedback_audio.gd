@@ -16,22 +16,27 @@ const UI_PERK_SELECT_GAIN_DB := 0.0
 const CHARACTER_INFO_TOGGLE_GAIN_DB := 0.0
 
 const SOUND_WORK1_IDS := ["ui_overtime_notice", "tower_spring_palm_touch", "tower_spring_chosik_learn", "ui_card_select", "ui_button_hover", "ui_button_click"]
-# 무공 강화 성공 연출(3.3 s: 점화·도화선·불길·1.45 s 섬광·낙관)에 박자를 맞춘 합성 큐 한 개와,
-# 강화된 카드의 수치 증가분이 한 줄씩 떠오를 때마다 한 음씩 오르는 띵 4개(G6·A6·C7·D7).
-# tools/synth_upgrade_forge_sfx_20260927.py A안(2026-09-27 사용자 선택)과 바이트 동일.
-const TOWER_REWARD_UPGRADE_FORGE_CUE := "tower_reward_upgrade_forge"
+# 무공 강화 성공 연출(3.3 s)의 소리: 강화를 누르는 순간의 구매음, 1.45 s 섬광에서 강화된 카드가
+# 나타나는 순간의 등장음(사용자 2026-09-27 지정), 수치 증가분이 한 줄씩 떠오를 때마다 한 음씩 오르는
+# 띵 4개(G6·Bb6·C7·D7, tools/synth_upgrade_forge_sfx_20260927.py --ship 과 바이트 동일).
+const TOWER_REWARD_UPGRADE_PRESS_CUE := "tower_reward_upgrade_press"
+const TOWER_REWARD_UPGRADE_REVEAL_CUE := "tower_reward_upgrade_reveal"
 const TOWER_REWARD_UPGRADE_DELTA_PING_CUES := [
 	"tower_reward_upgrade_delta_ping_1",
 	"tower_reward_upgrade_delta_ping_2",
 	"tower_reward_upgrade_delta_ping_3",
 	"tower_reward_upgrade_delta_ping_4",
 ]
-# A skipped presentation fades the forge cue out instead of cutting it (a hard stop clicks).
-const TOWER_REWARD_UPGRADE_FORGE_FADE_OUT_SEC := 0.12
+# A skipped presentation fades its cues out instead of cutting them (a hard stop clicks).
+const TOWER_REWARD_UPGRADE_FADE_OUT_SEC := 0.12
 const FADE_OUT_FLOOR_DB := -60.0
-const CUE_IDS := ["ui_move", "ui_confirm", "ui_back", "ui_perk_select", "character_info_toggle", "ui_overtime_notice", "tower_spring_palm_touch", "tower_spring_chosik_learn", "ui_card_select", "ui_button_hover", "ui_button_click", "tower_floor_reveal", "ember_panel_burn_out", "tower_route_node_hit", "tower_route_ember_pickup", "tower_reward_upgrade_forge", "tower_reward_upgrade_delta_ping_1", "tower_reward_upgrade_delta_ping_2", "tower_reward_upgrade_delta_ping_3", "tower_reward_upgrade_delta_ping_4"]
+const CUE_IDS := ["ui_move", "ui_confirm", "ui_back", "ui_perk_select", "character_info_toggle", "ui_overtime_notice", "tower_spring_palm_touch", "tower_spring_chosik_learn", "ui_card_select", "ui_button_hover", "ui_button_click", "tower_floor_reveal", "ember_panel_burn_out", "tower_route_node_hit", "tower_route_ember_pickup", "tower_reward_upgrade_press", "tower_reward_upgrade_reveal", "tower_reward_upgrade_delta_ping_1", "tower_reward_upgrade_delta_ping_2", "tower_reward_upgrade_delta_ping_3", "tower_reward_upgrade_delta_ping_4"]
 const CUE_SPECS := {
-	"tower_reward_upgrade_forge": {"player_name": "TowerRewardUpgradeForgeSfx", "path": "res://assets/sounds/tower_reward_upgrade_forge.wav", "gain_db": 0.0},
+	# 강화 구매음(사용자 제공 FireballPassByHeavy_SFXB._4.wav, 96k/24bit 원본을 48k/16bit fmt+data 로 정리해 편입).
+	"tower_reward_upgrade_press": {"player_name": "TowerRewardUpgradePressSfx", "path": "res://assets/sounds/tower_reward_upgrade_press.wav", "gain_db": -5.0},
+	# 강화 카드 등장음(사용자 제공 ESM_FX_alert_game_win_quick_match_chime_ring_postive_02.wav,
+	# 96k/24bit 원본을 48k/16bit fmt+data 로 정리, ID3·표지 이미지 등 메타 청크 제거).
+	"tower_reward_upgrade_reveal": {"player_name": "TowerRewardUpgradeRevealSfx", "path": "res://assets/sounds/tower_reward_upgrade_reveal.wav", "gain_db": -2.0},
 	"tower_reward_upgrade_delta_ping_1": {"player_name": "TowerRewardUpgradeDeltaPing1Sfx", "path": "res://assets/sounds/tower_reward_upgrade_delta_ping_1.wav", "gain_db": -6.0},
 	"tower_reward_upgrade_delta_ping_2": {"player_name": "TowerRewardUpgradeDeltaPing2Sfx", "path": "res://assets/sounds/tower_reward_upgrade_delta_ping_2.wav", "gain_db": -6.0},
 	"tower_reward_upgrade_delta_ping_3": {"player_name": "TowerRewardUpgradeDeltaPing3Sfx", "path": "res://assets/sounds/tower_reward_upgrade_delta_ping_3.wav", "gain_db": -6.0},

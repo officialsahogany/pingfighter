@@ -991,9 +991,10 @@ func _test_production_audio_rng() -> void:
 			unique_streams[path] = true
 	# RS-10: 검기파 보스 적중 SFX +1. cf9c53410의 노드/불씨 2종을 포함한 227 -> 228.
 	# 2026-09-27 무공 강화 연출 효과음 5종(합성 큐 1 + 증가분 띵 4, UI 피드백 step 0): 228 -> 233.
-	print("RS1 audio setup entries=%d unique_streams=%d budget=233" % [stream_count, unique_streams.size()])
-	expect(unique_streams.size() <= 233, "leg14 unique sound budget 233")
-	expect(unique_streams.size() == 233, "leg14 exact unique streams 233 (228 + five upgrade forge cues)")
+	# 같은 날 합성 큐를 사용자 지정 구매음·등장음 2종으로 바꿔 233 -> 234.
+	print("RS1 audio setup entries=%d unique_streams=%d budget=234" % [stream_count, unique_streams.size()])
+	expect(unique_streams.size() <= 234, "leg14 unique sound budget 234")
+	expect(unique_streams.size() == 234, "leg14 exact unique streams 234 (228 + six upgrade presentation cues)")
 	var player := AudioStreamPlayer.new()
 	player.stream = load("res://assets/sounds/venomattack.wav")
 	player.volume_db = -80.0

@@ -51,8 +51,10 @@ const Queue := preload("res://scripts/resources/boot_script_request_queue.gd")
 # 2026-09-27 audio 228 -> 233: 무공 강화 연출 합성 큐(tower_reward_upgrade_forge) 1 + 수치 증가분
 #   띵(tower_reward_upgrade_delta_ping_1..4) 4. game_ui_feedback_audio step 0 확정 경로에 실리는
 #   콘텐츠 증가분이라 실측 233 으로 맞춘다(사용자 청감 선택 A안, 597303481 기준 228 + 5).
+# 2026-09-27 audio 233 -> 234: 합성 큐 대신 사용자 지정 구매음(tower_reward_upgrade_press)과
+#   강화 카드 등장음(tower_reward_upgrade_reveal) 2종, 띵 4 유지. 순증 +1, 실측 234.
 const MAX_CONFIRM_SCRIPTS := 364
-const MAX_CONFIRM_AUDIO := 233
+const MAX_CONFIRM_AUDIO := 234
 const MAX_TRANSITION_TEXTURES := 71
 const MAX_SYNTHETIC_FRAMES := 4
 const REVERSE_ENV := "LOADING_I_BUDGET_REVERSE"

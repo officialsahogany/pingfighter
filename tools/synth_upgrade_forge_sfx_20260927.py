@@ -20,14 +20,14 @@ runtime_perk_reward_upgrade_renderer.gd 의 성급·증가분 상수를 그대�
   B jing   : 불 + 징 (C3, 우웅 하고 부풀며 느린 맥놀이) — 묵직한 의식
   C fire   : 불만 (큰 불덩이 폭발 + 불티 소나기, 울림 없음) — 절제·사실적
 
-사용자 2026-09-27 미리듣기(연출 영상에 입힌 A·B·C 비교) 뒤 "a로 가자" → A 채택.
-  godot/assets/sounds/tower_reward_upgrade_forge.wav            = upgrade_forge_A_bronze.wav
+사용자 2026-09-27 미리듣기(연출 영상에 입힌 A·B·C 비교) 뒤 "a로 가자" → A 채택(5a8ee9221).
+같은 날 사용자가 구매음(FireballPassByHeavy)과 강화 카드 등장음(ESM quick match chime)을 직접 골라
+합성 큐 A 는 게임에서 빠졌다. 남은 산출물은 수치 증가분 띵 4개뿐이다.
   godot/assets/sounds/tower_reward_upgrade_delta_ping_{1..4}.wav = upgrade_delta_ping_{1..4}.wav
-세 후보를 같은 통합 음량(가장 조용한 후보)에 맞추므로 A 의 최종 이득도 B·C 를 함께 그려야 나온다.
-그래서 --ship 도 세 후보를 모두 합성하고 A 와 띵 4개만 채택 이름으로 쓴다(바이트 동일 재현).
+후보 모드는 여전히 A·B·C(와 A 스템)를 그대로 재현한다(기록용, 시드 고정).
 
 usage: py -3 tools/synth_upgrade_forge_sfx_20260927.py <out_dir>          후보 3안 + 띵 + A 스템
-       py -3 tools/synth_upgrade_forge_sfx_20260927.py --ship <sounds_dir> 채택본 5개만
+       py -3 tools/synth_upgrade_forge_sfx_20260927.py --ship <sounds_dir> 게임에 쓰는 띵 4개만
 (seeds fixed; deterministic) 48 kHz 16bit 스테레오, RIFF(fmt+data)만.
 """
 import os
@@ -721,7 +721,10 @@ def make_c(rng):
 
 
 # ---------------------------------------------------------------- delta pings
-PING_SEMITONES = (0, 2, 5, 7)  # G6 A6 C7 D7: pentatonic steps up for each stat that rises
+# G6 Bb6 C7 D7: steps up for each stat that rises. The second note was A6 until the reveal chime
+# (user-supplied ESM quick-match chime, pitch set F Ab Bb C Eb + D G) replaced the forge cue;
+# A6 rubbed against its Ab/Bb, so it moved to Bb6. The other three already sit in the chime.
+PING_SEMITONES = (0, 3, 5, 7)
 PING_TARGET = -14.0  # loudest 100 ms window of each ping file
 
 
@@ -751,8 +754,6 @@ VARIANTS = (
 )
 
 
-SHIPPED_FORGE = 'tower_reward_upgrade_forge.wav'
-SHIPPED_FORGE_SOURCE = 'upgrade_forge_A_bronze'
 SHIPPED_PING = 'tower_reward_upgrade_delta_ping_%d.wav'
 
 
@@ -762,15 +763,6 @@ def main():
     out_dir = args[0] if args else '.'
     os.makedirs(out_dir, exist_ok=True)
     if ship:
-        rendered = []
-        for name, maker, seed in VARIANTS:
-            rendered.append((name, master(sum(maker(np.random.default_rng(seed)).values()))))
-        match = min(lufs(y) for _, y in rendered)
-        for name, y in rendered:
-            if name == SHIPPED_FORGE_SOURCE:
-                y = y * 10 ** ((match - lufs(y)) / 20.0)
-                write(os.path.join(out_dir, SHIPPED_FORGE), y)
-                print('%s %.2fs  %.1f LUFS  tp %.1f dBTP' % (SHIPPED_FORGE, y.shape[1] / SR, lufs(y), true_peak_db(y)))
         for i in range(len(PING_SEMITONES)):
             st = make_ping(i)
             write(os.path.join(out_dir, SHIPPED_PING % (i + 1)), st)

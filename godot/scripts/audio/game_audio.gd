@@ -4026,15 +4026,21 @@ func play_ui_card_select() -> void:
 	game_ui_feedback_audio.play_cue("ui_card_select")
 
 
-func play_tower_reward_upgrade_forge() -> void:
-	game_ui_feedback_audio.play_cue(GameUiFeedbackAudio.TOWER_REWARD_UPGRADE_FORGE_CUE)
+func play_tower_reward_upgrade_press() -> void:
+	game_ui_feedback_audio.play_cue(GameUiFeedbackAudio.TOWER_REWARD_UPGRADE_PRESS_CUE)
 
 
-func stop_tower_reward_upgrade_forge() -> void:
-	game_ui_feedback_audio.fade_out_cue(
-		GameUiFeedbackAudio.TOWER_REWARD_UPGRADE_FORGE_CUE,
-		GameUiFeedbackAudio.TOWER_REWARD_UPGRADE_FORGE_FADE_OUT_SEC
-	)
+func play_tower_reward_upgrade_reveal() -> void:
+	game_ui_feedback_audio.play_cue(GameUiFeedbackAudio.TOWER_REWARD_UPGRADE_REVEAL_CUE)
+
+
+# A skipped or reset presentation fades whichever of its cues is still sounding.
+func stop_tower_reward_upgrade_sounds() -> void:
+	for cue_id: String in [
+		GameUiFeedbackAudio.TOWER_REWARD_UPGRADE_PRESS_CUE,
+		GameUiFeedbackAudio.TOWER_REWARD_UPGRADE_REVEAL_CUE,
+	]:
+		game_ui_feedback_audio.fade_out_cue(cue_id, GameUiFeedbackAudio.TOWER_REWARD_UPGRADE_FADE_OUT_SEC)
 
 
 # ordinal is 1-based: the first rising stat line rings the lowest note.
