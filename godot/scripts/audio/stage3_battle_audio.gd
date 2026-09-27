@@ -16,6 +16,7 @@ const CUE_IDS := [
 	"kuromi_tongue",
 	"kuromi_swallow",
 	"kuromi_spit",
+	"bonghongwe_vent",
 ]
 const CUE_SPECS := {
 	"tail": {
@@ -73,6 +74,16 @@ const CUE_SPECS := {
 		"player_name": "Stage3KuromiSpitSfx",
 		"path": "res://assets/sounds/kuromispit.wav",
 		"gain_db": -4.0,
+	},
+	# Yeonmyo Vision chest smoke vent. Its own player on the shared smokebomb
+	# asset, so the tear-gas item and the chest never cut each other off. The
+	# first 1.1s of smokebomb.wav is a lid pop that the boxopen cue already
+	# covers (user 2026-09-28); the remaining ~7.15s matches the 7-second vent.
+	"bonghongwe_vent": {
+		"player_name": "Stage3BonghongweVentSfx",
+		"path": "res://assets/sounds/smokebomb.wav",
+		"gain_db": -5.0,
+		"start_sec": 1.1,
 	},
 }
 

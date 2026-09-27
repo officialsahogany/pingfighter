@@ -311,7 +311,7 @@ func _update_effects(delta: float, config: Dictionary, deps: Dictionary) -> void
 		if not _open_pending and _boss_passes_chest(config, deps):
 			_open_pending = true
 		if _open_pending and landing_elapsed >= LANDING_SETTLE_SEC:
-			_open_chest()
+			_open_chest(deps)
 			_update_smoke_contact(config, deps)
 			return
 		active_remaining = maxf(0.0, active_remaining - delta)
@@ -327,12 +327,16 @@ func _update_effects(delta: float, config: Dictionary, deps: Dictionary) -> void
 		phase = "idle"
 
 
-func _open_chest() -> void:
+func _open_chest(deps: Dictionary) -> void:
 	chest_opened = true
 	_open_pending = false
 	phase = "open"
 	smoke_elapsed = 0.0
 	active_remaining = 0.0
+	# Lid pop (the old result-box open cue) layered with the smoke vent (user
+	# 2026-09-28: "둘다 같이 쓰자", vent from 1.1s past smokebomb's own lid pop).
+	_play_audio(deps, "play_result_box_open")
+	_play_audio(deps, "play_stage3_bonghongwe_vent")
 
 
 func _boss_passes_chest(config: Dictionary, deps: Dictionary) -> bool:

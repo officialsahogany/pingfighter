@@ -1397,6 +1397,11 @@ var stage3_kuromi_spit_sfx: AudioStreamPlayer:
 		return stage3_battle_audio.get_player("kuromi_spit") as AudioStreamPlayer
 	set(value):
 		stage3_battle_audio.set_player("kuromi_spit", value)
+var stage3_bonghongwe_vent_sfx: AudioStreamPlayer:
+	get:
+		return stage3_battle_audio.get_player("bonghongwe_vent") as AudioStreamPlayer
+	set(value):
+		stage3_battle_audio.set_player("bonghongwe_vent", value)
 var stage4_moon_shoot_sfx: AudioStreamPlayer:
 	get:
 		return stage4_ponk_audio.get_player("moon_shoot") as AudioStreamPlayer
@@ -3628,6 +3633,24 @@ func play_stage3_kuromi_swallow() -> void:
 
 func play_stage3_kuromi_spit() -> void:
 	_play_with_pitch(stage3_kuromi_spit_sfx, randf_range(0.97, 1.03))
+
+
+# Yeonmyo Vision chest opening layers this vent under play_result_box_open(); it
+# starts past smokebomb.wav's own lid pop (Stage3BattleAudio spec start_sec).
+func play_stage3_bonghongwe_vent() -> void:
+	var player: AudioStreamPlayer = stage3_bonghongwe_vent_sfx
+	if player == null or player.stream == null:
+		return
+	player.pitch_scale = 1.0
+	if player.playing:
+		player.stop()
+	PerfEventTrace.emit(16, 230)
+	player.play(float(stage3_battle_audio.get_spec("bonghongwe_vent").get("start_sec", 0.0)))
+
+
+func stop_stage3_bonghongwe_vent() -> void:
+	if stage3_bonghongwe_vent_sfx != null and stage3_bonghongwe_vent_sfx.playing:
+		stage3_bonghongwe_vent_sfx.stop()
 
 
 func play_lingpet_ghost_summon() -> void:

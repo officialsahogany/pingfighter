@@ -30,6 +30,7 @@ const STOP_METHODS := [
 	"stop_bomb_surprise_urgent_tick",
 	"stop_stage2_quake_loop",
 	"stop_stage3_psychoball_loop",
+	"stop_stage3_bonghongwe_vent",
 	"stop_stage4_magnetic_loop",
 	"stop_stage4_illusion_loop",
 	"stop_stage5_hongryun_fireball",

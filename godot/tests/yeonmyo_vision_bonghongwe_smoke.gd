@@ -84,12 +84,18 @@ class FakeAudio:
 	var whip_calls := 0
 	var dollcurse_calls := 0
 	var chest_land_calls := 0
+	var box_open_calls := 0
+	var vent_calls := 0
 	func play_whip() -> void:
 		whip_calls += 1
 	func play_stage3_dollcurse() -> void:
 		dollcurse_calls += 1
 	func play_stage3_chest_land() -> void:
 		chest_land_calls += 1
+	func play_result_box_open() -> void:
+		box_open_calls += 1
+	func play_stage3_bonghongwe_vent() -> void:
+		vent_calls += 1
 	func stop_dash_delay() -> void:
 		pass
 
@@ -264,6 +270,7 @@ func _verify_activation_landing_and_recast_block() -> void:
 	_expect(not bool(landed.get("smoke_confusion_consumed", true)), "landing alone must not confuse the boss")
 	_expect_eq(float(landed.get("active_remaining", 0.0)), 12.0, "chest lifetime")
 	_expect_eq(audio.chest_land_calls, 1, "landing impact cue fires once")
+	_expect_eq(audio.box_open_calls + audio.vent_calls, 0, "landing alone plays no lid or smoke sound")
 	_expect(status.get_status("boss", "confusion").is_empty(), "landing emits no confusion")
 	_tick(state, config, deps, 1.0, 0.1)
 	_expect_eq(state.phase, "closed", "a boss that never crosses the chest leaves it closed")
@@ -312,11 +319,15 @@ func _verify_walking_pass_opens_without_dash() -> void:
 	var state := _landed_state()
 	var config := _base_player_config(owner)
 	var deps := _deps(owner, status, ai)
+	var audio: FakeAudio = deps["audio"]
 	_move_boss(owner, Vector2(224.0, LANE_Y), Vector2(240.0, LANE_Y))
 	state.update(0.016, {}, false, Vector2.ZERO, config, deps)
 	_expect_eq(state.phase, "closed", "approaching boss has not reached the chest column yet")
+	_expect_eq(audio.box_open_calls + audio.vent_calls, 0, "a closed chest is silent")
 	_move_boss(owner, Vector2(240.0, LANE_Y), Vector2(256.0, LANE_Y))
 	state.update(0.016, {}, false, Vector2.ZERO, config, deps)
+	_expect_eq(audio.box_open_calls, 1, "the lid opens with the result-box open cue once")
+	_expect_eq(audio.vent_calls, 1, "the smoke vent cue starts with the lid once")
 	_expect(not bool(ai.get_dash_token_snapshot().get("active", true)), "the opener is a plain walk, not a dash")
 	_expect_eq(state.phase, "open", "a walking boss crossing the chest column opens it")
 	_expect(state.chest_opened, "opened chest state is latched")
@@ -324,6 +335,8 @@ func _verify_walking_pass_opens_without_dash() -> void:
 	_expect_eq(state.get_smoke_radius(), YeonmyoVisionChosikState.SMOKE_RADIUS_START, "smoke starts small")
 	_expect(not state.is_boss_in_smoke(), "opening is separate from touching the smoke")
 	_expect(status.get_status("boss", "confusion").is_empty(), "the boss at the column edge is not yet in the smoke")
+	state.update(0.5, {}, false, Vector2.ZERO, config, deps)
+	_expect_eq(audio.box_open_calls + audio.vent_calls, 2, "venting does not retrigger the opening sounds")
 
 
 func _verify_pass_during_landing_opens_after_settle() -> void:
@@ -332,14 +345,18 @@ func _verify_pass_during_landing_opens_after_settle() -> void:
 	state.landing_elapsed = 0.0
 	var config := _base_player_config(owner)
 	var deps := _deps(owner, StatusEffectState.new())
+	var audio: FakeAudio = deps["audio"]
 	_move_boss(owner, Vector2(300.0, LANE_Y), Vector2(330.0, LANE_Y))
 	state.update(0.1, {}, false, Vector2.ZERO, config, deps)
 	_expect_eq(state.phase, "closed", "the lid waits for the landing bounce to settle")
+	_expect_eq(audio.box_open_calls, 0, "no lid sound before the chest settles")
 	_place_boss(owner, Vector2(600.0, LANE_Y))
 	state.update(0.1, {}, false, Vector2.ZERO, config, deps)
 	_expect_eq(state.phase, "closed", "still settling after the boss has left")
 	state.update(0.2, {}, false, Vector2.ZERO, config, deps)
 	_expect_eq(state.phase, "open", "a pass during the landing bounce opens the chest once it settles")
+	_expect_eq(audio.box_open_calls, 1, "the deferred opening plays the lid sound on the settle frame")
+	_expect_eq(audio.vent_calls, 1, "the deferred opening starts the smoke vent on the settle frame")
 
 
 func _verify_narrow_fast_sweep_opens_but_relocation_does_not() -> void:

@@ -8878,10 +8878,13 @@ This section is intentionally long; use search to find the nearest owner.
   Quake stream loop flag, choose playback or size-banded stonebreak pitch, or
   own round cleanup.
 - `scripts/audio/stage3_battle_audio.gd`
-  Owns eleven Stage 3 Menhera/Kuromi cue specs, native gains, stable eager
-  player-creation order, optional stonebreak-player routing, ordered stage
-  prewarm projection, and player cache. It does not mutate the Psychoball
-  stream loop flag, choose playback pitch, or own round cleanup.
+  Owns eleven Stage 3 Menhera/Kuromi cue specs plus the Yeonmyo Vision chest
+  vent (`bonghongwe_vent`: its own player on the shared smokebomb asset with a
+  1.1s `start_sec`), native gains, stable eager player-creation order, optional
+  stonebreak-player routing, ordered stage prewarm projection, and player
+  cache. It does not mutate the Psychoball stream loop flag, choose playback
+  pitch, or own round cleanup (GameAudio plays the vent from `start_sec` and
+  `GameplayLoopAudioCleanup` stops it).
 - `scripts/audio/stage4_ponk_audio.gd`
   Owns seven Stage 4 Ponk cue specs, native gains, stable eager player-creation
   order, stage prewarm projection, and player cache. It does not mutate the

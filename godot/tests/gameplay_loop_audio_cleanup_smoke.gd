@@ -105,6 +105,7 @@ func _verify_manual_round_boundary_cues_are_registered() -> void:
 		"stop_chaos_spear_flying",
 		"stop_chaos_spear_impact",
 		"stop_lingpet_guardian_enhance_cutin_loop",
+		"stop_stage3_bonghongwe_vent",
 	]:
 		_expect(
 			GameplayLoopAudioCleanup.STOP_METHODS.has(stop_method),
