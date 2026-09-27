@@ -29,7 +29,7 @@ var _walk: Texture2D = _make_texture(640, 320)
 
 
 func _init() -> void:
-	for character in ["smasher", "viper"]:
+	for character in ["smasher", "viper", "blacksmith"]:
 		_verify_return_sweep(character)
 	_verify_recover_sheet_sweep()
 	_verify_seam_with_active_hold()
@@ -172,8 +172,9 @@ func _verify_legacy_paths_untouched() -> void:
 	_expect(skip_recovery.get("texture", null) == _idle, "후딜 생략(total 0)은 복귀 모션 없이 대기 시트여야 한다")
 	var no_sheet: Dictionary = _resolve(_context("smasher", true, 0.0, 42.0, -1, false, false))
 	_expect(no_sheet.get("texture", null) == _idle, "방향 활주 시트가 없으면 대기 시트여야 한다")
-	var blacksmith: Dictionary = _resolve(_context("blacksmith", true, 0.0))
-	_expect(blacksmith.get("texture", null) == _idle, "홀드 시퀀스 계약이 없는 캐릭터는 옛 동작(대기) 그대로여야 한다")
+	# 벼리는 2026-09-28 새 활주 시트로 홀드 계약에 들어왔다. 계약 없는 캐릭터 예시는 옵티머스.
+	var no_contract: Dictionary = _resolve(_context("optimus", true, 0.0))
+	_expect(no_contract.get("texture", null) == _idle, "홀드 시퀀스 계약이 없는 캐릭터는 옛 동작(대기) 그대로여야 한다")
 	# 후딜 중 연쇄 활주로 다시 활주가 서면 활주 분기(진행 프레임)가 이긴다.
 	var chained: Dictionary = _context("smasher", true, 0.5, 42.0, -1, true)
 	chained["dash_timer"] = 15.0

@@ -48,8 +48,10 @@ const INTEGRATED_STRETCH_CENTER_OPEN := Vector2(12.0, -20.0)
 # Stretch-shield PNG alpha bbox: the visible shield fills the full draw width but
 # only ~69% of the draw height (centered, with transparent top/bottom margins).
 # The ball-collision rect scales its height by this so the hitbox tracks the
-# painted shield instead of the padded canvas. Source: blacksmith_thor_shield_stretch_imagegen_v1.png
-# alpha bbox (0,30,512,162) on a 512x192 canvas -> 132/192 = 0.688.
+# painted shield instead of the padded canvas. Both plates keep the same band:
+# blacksmith_thor_shield_stretch_imagegen_v1.png alpha bbox (0,30,512,162) and
+# byeori_thor_plate_autosprite_v1_512x192_clean.png (10,30,502,162) on a 512x192
+# canvas -> 132/192 = 0.688.
 const INTEGRATED_STRETCH_VISIBLE_HEIGHT_RATIO := 0.688
 const SHIELD_OUTLINE_SEGMENTS := 20
 # Deploy-sheet pose profiles: where the PAINTED shield sits in each deploy
@@ -61,6 +63,9 @@ const SHIELD_OUTLINE_SEGMENTS := 20
 # round(open_ratio * (count - 1)) so the shield sticks to the visible frame.
 # Optional "guard_seat" (cell px) pins where the fully spread plate sits; without
 # it the plate settles on the fixed guard seat the hitbox height was tuned for.
+# Optional "shield_tilts" (degrees, one per frame) lean the folded plate along
+# the painted shield's long axis, right end up = positive like
+# VISUAL_CLOSED_TILT_DEGREES; without it the folded plate keeps that fixed lean.
 const DEPLOY_SHEET_POSE_PROFILES := {
 	"res://assets/sprites/characters/blacksmith/blacksmith_thor_shield_overhead_autosprite_v3_hybrid_4x4_160_clean.png": {
 		"cell_size": 160.0,
@@ -69,6 +74,25 @@ const DEPLOY_SHEET_POSE_PROFILES := {
 			Vector2(42.0, 54.0), Vector2(43.0, 53.0), Vector2(42.0, 52.0), Vector2(37.0, 57.0),
 			Vector2(38.0, 62.0), Vector2(37.0, 64.0), Vector2(37.0, 63.0), Vector2(39.0, 52.0),
 			Vector2(40.0, 43.0), Vector2(45.0, 42.0), Vector2(55.0, 36.0), Vector2(58.0, 33.0),
+		],
+	},
+	# Byeori deploy v8 (Codex art_sources/byeori_battle_20260928/v8/shield_measurements_v8.json):
+	# centers are gold-outline bbox midpoints; tilts are the measured long-axis angles
+	# with the sign flipped to this file's right-end-up sense and kept on one branch
+	# (95 -> 1 degrees), so the plate follows the lift without spinning through 180.
+	"res://assets/sprites/characters/blacksmith/byeori_deploy_v8_4x4_160_clean.png": {
+		"cell_size": 160.0,
+		"shield_centers": [
+			Vector2(49.5, 114.0), Vector2(49.0, 116.5), Vector2(50.0, 119.0), Vector2(48.0, 97.0),
+			Vector2(47.5, 92.0), Vector2(54.0, 64.0), Vector2(63.5, 47.5), Vector2(67.0, 29.5),
+			Vector2(67.0, 29.5), Vector2(67.0, 30.0), Vector2(67.0, 32.5), Vector2(67.0, 32.5),
+			Vector2(67.0, 32.5), Vector2(67.0, 32.5), Vector2(67.0, 32.5), Vector2(67.0, 32.5),
+		],
+		"shield_tilts": [
+			95.38, 92.92, 89.57, 51.94,
+			37.15, 19.77, 12.15, 1.77,
+			1.64, 1.28, 1.22, 1.26,
+			1.45, 1.32, 1.07, 1.07,
 		],
 	},
 }
@@ -882,7 +906,11 @@ func _get_integrated_thor_shield_overlay_metrics(shake_offset: Vector2 = Vector2
 	var sweep: float = smoothstep(0.0, 1.0, swing_main_blend)
 	var axis_right := Vector2(1.0, 0.0)
 	var axis_down := Vector2(0.0, 1.0)
-	var tilt_angle: float = pow(1.0 - spread, 0.58) * deg_to_rad(VISUAL_CLOSED_TILT_DEGREES)
+	var deploy_pose: Dictionary = _get_deploy_sheet_pose(progress, shake_offset)
+	# The folded plate leans along the painted shield of the visible deploy frame
+	# when the sheet's profile measured it; otherwise it keeps the fixed lean.
+	var closed_tilt_degrees: float = float(deploy_pose.get("painted_tilt_degrees", VISUAL_CLOSED_TILT_DEGREES))
+	var tilt_angle: float = pow(1.0 - spread, 0.58) * deg_to_rad(closed_tilt_degrees)
 	tilt_angle += deg_to_rad(lerp(
 		-SWING_WINDUP_TILT_DEGREES * swing_pre_blend,
 		SWING_SWEEP_TILT_DEGREES,
@@ -896,7 +924,6 @@ func _get_integrated_thor_shield_overlay_metrics(shake_offset: Vector2 = Vector2
 
 	var hand_local: Vector2 = INTEGRATED_STRETCH_HAND_CLOSED.lerp(INTEGRATED_STRETCH_HAND_OPEN, lift)
 	var hand_anchor: Vector2 = pivot + hand_local * visual_scale
-	var deploy_pose: Dictionary = _get_deploy_sheet_pose(progress, shake_offset)
 	if not deploy_pose.is_empty():
 		# Ride the sheet's painted shield while it is lifted, then glide onto the
 		# guard seat as the plate spreads. Without a profile guard_seat this is the
@@ -1220,7 +1247,8 @@ func _get_swing_main_blend() -> float:
 
 func _get_deploy_sheet_pose(progress: float, shake_offset: Vector2) -> Dictionary:
 	# World positions for the deploy frame the actor renderer is showing:
-	# painted_center (always) and guard_seat (only when the profile pins one).
+	# painted_center (always), guard_seat and painted_tilt_degrees (only when the
+	# profile measured them).
 	# Empty when the active deploy sheet has no pose profile.
 	var profile: Dictionary = DEPLOY_SHEET_POSE_PROFILES.get(
 		BlacksmithSpritePaths.BLACKSMITH_PLAYER_THOR_SHIELD_DEPLOY_SHEET_PATH,
@@ -1240,6 +1268,9 @@ func _get_deploy_sheet_pose(progress: float, shake_offset: Vector2) -> Dictionar
 	var guard_seat_cell: Variant = profile.get("guard_seat", null)
 	if guard_seat_cell is Vector2:
 		pose["guard_seat"] = sprite_top_left + (guard_seat_cell as Vector2) * cell_scale
+	var tilts: Array = profile.get("shield_tilts", [])
+	if tilts.size() == centers.size():
+		pose["painted_tilt_degrees"] = float(tilts[frame])
 	return pose
 
 

@@ -66,6 +66,7 @@ func _init() -> void:
 	_verify_guard_blocks_do_not_start_paddle_swing()
 	_verify_guard_pose_outranks_paddle_hit_sheet()
 	_verify_deploy_pose_profile_rides_painted_shield()
+	_verify_folded_plate_leans_with_painted_shield()
 
 	if _failures.is_empty():
 		print("blacksmith_thor_shield_runtime_smoke: ok")
@@ -619,7 +620,8 @@ func _verify_repeat_contact_keeps_block_feedback() -> void:
 
 
 func _verify_folded_hitbox_tracks_tilted_art() -> void:
-	# The folded/closing shield PNG is drawn tilted ~75 degrees; the judged rect
+	# The folded/closing shield PNG is drawn tilted (the deploy sheet's measured
+	# lean, ~93 degrees on Byeori v8 frame 1; 75 degrees without a profile); the judged rect
 	# must be the AABB of that rotated visible quad (taller than wide), not the
 	# untilted folded rectangle (wider than tall).
 	var state: Object = BlacksmithThorShieldState.new()
@@ -949,7 +951,8 @@ func _verify_deploy_pose_profile_rides_painted_shield() -> void:
 	_expect(int(round(ratio * 15.0)) == 4, "Fixture: 0.18s into the raise should show deploy frame 4, got ratio %.3f" % ratio)
 	var raise_metrics: Dictionary = state.call("_get_integrated_thor_shield_overlay_metrics", Vector2.ZERO)
 	var raise_center: Vector2 = raise_metrics.get("shield_center", Vector2.ZERO)
-	var painted_frame4 := Vector2(316.0, 634.0) + Vector2(42.0, 54.0) * 0.8
+	# Byeori deploy v8 frame 4 painted shield, measured by Codex (shield_measurements_v8.json).
+	var painted_frame4 := Vector2(316.0, 634.0) + Vector2(47.5, 92.0) * 0.8
 	_expect(raise_center.distance_to(painted_frame4) <= 0.5, "Before the plate spreads, the Thor Shield should sit on the painted shield of the visible frame (%s vs %s)" % [str(raise_center), str(painted_frame4)])
 	state.update_input(0.60, _idle_input(), 1780, 75.0, pos, _default_config(), {})
 	var guard_metrics: Dictionary = state.call("_get_integrated_thor_shield_overlay_metrics", Vector2.ZERO)
@@ -957,6 +960,31 @@ func _verify_deploy_pose_profile_rides_painted_shield() -> void:
 	var guard_seat := Vector2(380.0, 708.0) + Vector2(-18.0 + 12.0, -64.0 - 20.0)
 	_expect(guard_center.distance_to(guard_seat) <= 0.5, "Fully spread, the Thor Shield should settle on the guard seat (%s vs %s)" % [str(guard_center), str(guard_seat)])
 
+
+
+func _verify_folded_plate_leans_with_painted_shield() -> void:
+	# Byeori deploy v8 measured long-axis angles (shield_measurements_v8.json, image
+	# y-down): frame 4 = -37.15 (right end up), frame 1 = +87.08 (near vertical). The
+	# folded plate's right axis must follow those, not the legacy fixed 75 degree lean.
+	var state: Object = BlacksmithThorShieldState.new()
+	var pos := Vector2(302.5, 700.0)
+	state.update_input(0.0, _up_input(), 1000, 75.0, pos, _default_config(), {})
+	state.update_input(0.18, _idle_input(), 1180, 75.0, pos, _default_config(), {})
+	_expect(int(round(float(state.get_open_ratio()) * 15.0)) == 4, "Fixture: 0.18s into the raise should show deploy frame 4")
+	var frame4_axis: Vector2 = state.call("_get_integrated_thor_shield_overlay_metrics", Vector2.ZERO).get("axis_right", Vector2.ZERO)
+	var frame4_degrees: float = rad_to_deg(atan2(-frame4_axis.y, frame4_axis.x))
+	_expect(absf(frame4_degrees - 37.15) <= 0.5, "Frame 4 folded plate should lean with the painted shield (37.15 deg right end up), got %.2f" % frame4_degrees)
+	var fresh: Object = BlacksmithThorShieldState.new()
+	fresh.update_input(0.0, _up_input(), 1000, 75.0, pos, _default_config(), {})
+	fresh.update_input(0.05, _idle_input(), 1050, 75.0, pos, _default_config(), {})
+	_expect(int(round(float(fresh.get_open_ratio()) * 15.0)) == 1, "Fixture: 0.05s into the raise should show deploy frame 1")
+	var frame1_axis: Vector2 = fresh.call("_get_integrated_thor_shield_overlay_metrics", Vector2.ZERO).get("axis_right", Vector2.ZERO)
+	var frame1_degrees: float = rad_to_deg(atan2(-frame1_axis.y, frame1_axis.x))
+	_expect(absf(frame1_degrees - 92.92) <= 0.5, "Frame 1 folded plate should stand with the near-vertical painted shield (92.92 deg), got %.2f" % frame1_degrees)
+	_expect(absf(frame1_degrees - 75.0) > 5.0, "Frame 1 folded plate must not fall back to the legacy fixed 75 degree lean")
+	state.update_input(0.60, _idle_input(), 1780, 75.0, pos, _default_config(), {})
+	var open_axis: Vector2 = state.call("_get_integrated_thor_shield_overlay_metrics", Vector2.ZERO).get("axis_right", Vector2.ZERO)
+	_expect(absf(open_axis.y) <= 0.01 and open_axis.x > 0.99, "Fully spread plate should sit level, got axis %s" % str(open_axis))
 
 func _expect(condition: bool, message: String) -> void:
 	if not condition:

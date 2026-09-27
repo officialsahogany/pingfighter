@@ -8,15 +8,15 @@ const BallUpdateOwnerSnapshot := preload("res://scripts/ball/ball_update_owner_s
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
 const Stage1PlayerSpriteRenderer := preload("res://scripts/stages/stage1/stage1_player_sprite_renderer.gd")
 
-const IDLE_SHEET_PATH := "res://assets/sprites/characters/blacksmith/blacksmith_idle_back_autosprite_v3_custom_4x2_160_clean.png"
-const WALK_LEFT_SHEET_PATH := "res://assets/sprites/characters/blacksmith/blacksmith_sprint_dash_left_25deg_custom_v3_selected_mirror_from_right_4x2_160_clean.png"
-const WALK_RIGHT_SHEET_PATH := "res://assets/sprites/characters/blacksmith/blacksmith_sprint_dash_right_25deg_custom_v3_selected_4x2_160_clean.png"
-const DASH_LEFT_SHEET_PATH := "res://assets/sprites/characters/blacksmith/blacksmith_dash_slide_tackle_rear_left_hold_v4_mirror_from_right_4x2_160_clean.png"
-const DASH_RIGHT_SHEET_PATH := "res://assets/sprites/characters/blacksmith/blacksmith_dash_slide_tackle_rear_right_hold_v4_4x2_160_clean.png"
-const ATTACK_LEFT_SHEET_PATH := "res://assets/sprites/characters/blacksmith/blacksmith_attack_left_shield_bash_autosprite_v2_16f_4x4_160_clean.png"
-const ATTACK_RIGHT_SHEET_PATH := "res://assets/sprites/characters/blacksmith/blacksmith_attack_right_hammer_smash_autosprite_v4_16f_4x4_160_clean.png"
-const THOR_SHIELD_DEPLOY_SHEET_PATH := "res://assets/sprites/characters/blacksmith/blacksmith_thor_shield_overhead_autosprite_v3_hybrid_4x4_160_clean.png"
-const THOR_SHIELD_STRETCH_TEXTURE_PATH := "res://assets/sprites/characters/blacksmith/blacksmith_thor_shield_stretch_imagegen_v1.png"
+const IDLE_SHEET_PATH := "res://assets/sprites/characters/blacksmith/byeori_idle_v2_4x2_160_clean.png"
+const WALK_LEFT_SHEET_PATH := "res://assets/sprites/characters/blacksmith/byeori_walk_left_dense_4x2_160_clean.png"
+const WALK_RIGHT_SHEET_PATH := "res://assets/sprites/characters/blacksmith/byeori_walk_right_dense_4x2_160_clean.png"
+const DASH_LEFT_SHEET_PATH := "res://assets/sprites/characters/blacksmith/byeori_dash_left_v1_4x2_160_clean.png"
+const DASH_RIGHT_SHEET_PATH := "res://assets/sprites/characters/blacksmith/byeori_dash_right_v1_4x2_160_clean.png"
+const ATTACK_LEFT_SHEET_PATH := "res://assets/sprites/characters/blacksmith/byeori_attack_left_v3_4x4_160_clean.png"
+const ATTACK_RIGHT_SHEET_PATH := "res://assets/sprites/characters/blacksmith/byeori_attack_right_v3_4x4_160_clean.png"
+const THOR_SHIELD_DEPLOY_SHEET_PATH := "res://assets/sprites/characters/blacksmith/byeori_deploy_v8_4x4_160_clean.png"
+const THOR_SHIELD_STRETCH_TEXTURE_PATH := "res://assets/sprites/characters/blacksmith/byeori_thor_plate_autosprite_v1_512x192_clean.png"
 const VICTORY_SHEET_PATH := "res://assets/sprites/characters/blacksmith/blacksmith_victory_rear_autosprite_v1_49f_7x7_160_clean.png"
 const DEFEAT_SHEET_PATH := "res://assets/sprites/characters/blacksmith/blacksmith_defeat_rear_autosprite_v1_49f_7x7_160_clean.png"
 const RUNTIME_SHEET_SIZE := Vector2(640.0, 320.0)
@@ -48,7 +48,7 @@ func _init() -> void:
 	_expect(_is_attack_runtime_sheet(attack_left_direct), "Blacksmith left shield-bash attack sheet should load as 4x4 160px runtime cells")
 	_expect(_is_attack_runtime_sheet(attack_right_direct), "Blacksmith right hammer-smash attack sheet should load as 4x4 160px runtime cells")
 	_expect(_is_attack_runtime_sheet(thor_shield_deploy_direct), "Blacksmith Thor Shield deploy sheet should load as 4x4 160px runtime cells")
-	_expect(_is_thor_shield_stretch_texture(thor_shield_stretch_direct), "Blacksmith Thor Shield stretch texture should load as the 512x192 imagegen prop")
+	_expect(_is_thor_shield_stretch_texture(thor_shield_stretch_direct), "Blacksmith Thor Shield plate texture should load as the 512x192 prop")
 	_expect(_is_result_49_runtime_sheet(victory_direct), "Blacksmith victory sheet should load as a 7x7 49-frame runtime sheet")
 	_expect(_is_result_49_runtime_sheet(defeat_direct), "Blacksmith defeat sheet should load as a 7x7 49-frame runtime sheet")
 
@@ -238,6 +238,7 @@ func _init() -> void:
 	_expect(renderer.call("_get_player_directional_attack_texture", right_hit_context) == attack_right_texture, "right-of-center ball contact should select the hammer-smash attack sheet")
 	_expect(renderer.call("_get_player_directional_dash_texture", left_dash_context) == dash_left_texture, "left dash should select the Blacksmith shield-side dash sheet")
 	_expect(renderer.call("_get_player_directional_dash_texture", right_dash_context) == dash_right_texture, "right dash should select the Blacksmith hammer-side dash sheet")
+	_verify_dash_hold_sequence(renderer, left_dash_context, right_dash_context)
 	_expect(renderer.call("_get_blacksmith_thor_shield_deploy_sprite_region", shield_open_context) == Rect2(480.0, 480.0, 160.0, 160.0), "open Thor Shield should sample the final 4x4 deploy cell")
 	_expect(renderer.call("_get_blacksmith_thor_shield_deploy_sprite_region", shield_mid_context) == Rect2(0.0, 320.0, 160.0, 160.0), "mid Thor Shield should sample the row-major middle deploy cell")
 	_expect(renderer.call("_get_player_defeat_sprite_region", defeat_actor_context.merged({"player_defeat_frame": 48}, true)) == Rect2(960.0, 960.0, 160.0, 160.0), "Blacksmith final defeat frame should sample the last 7x7 result cell")
@@ -282,6 +283,25 @@ func _is_result_49_runtime_sheet(value: Variant) -> bool:
 func _expect_close(actual: float, expected: float, message: String) -> void:
 	_expect(abs(actual - expected) <= 0.001, message)
 
+
+
+# New Byeori dash sheets (2026-09-28) start from the idle stance (frame 0) and hold
+# the low lunge on frame 7, so the dash must run the start -> hold contract over the
+# first 40% of the dash instead of looping the shared walk clock (player_sprite_frame),
+# which would flash the standing frames mid-dash.
+func _verify_dash_hold_sequence(renderer: Object, left_dash_context: Dictionary, right_dash_context: Dictionary) -> void:
+	var checkpoints := [[0.0, 0], [0.2, 4], [0.36, 7], [0.5, 7], [0.95, 7]]
+	for base_context in [left_dash_context, right_dash_context]:
+		for checkpoint in checkpoints:
+			var progress: float = float(checkpoint[0])
+			var context: Dictionary = (base_context as Dictionary).merged({
+				"dash_active": true,
+				"dash_elapsed_frames": progress * 20.0,
+				"dash_timer": (1.0 - progress) * 20.0,
+				"player_sprite_frame": 3,
+			}, true)
+			var frame: int = int(renderer.call("_get_player_directional_dash_frame", context))
+			_expect(frame == int(checkpoint[1]), "Blacksmith dash at %.2f progress should show frame %d, got %d (walk clock was 3)" % [progress, int(checkpoint[1]), frame])
 
 func _expect(condition: bool, message: String) -> void:
 	if condition:

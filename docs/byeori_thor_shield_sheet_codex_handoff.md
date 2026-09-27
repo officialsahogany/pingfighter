@@ -132,3 +132,24 @@ No part of the shield, hammer, hair, or body may touch or cross any cell edge.
 
 막히면 분류(A 생성 품질 / B 정체성 / C 런타임 / D 환경 / E 사용자 결정)해 기록하고 다음 항목으로 넘어간다.
 기록된 막힘은 끝난 항목으로 친다.
+
+## 8. 승격 기록 (2026-09-28, 사용자 수락)
+
+- 수락: 사용자 "수락, 전부 승격". Codex 후보 `172154f96`(대기·걷기·대쉬·타격 7장 + 판)과 들기 v8
+  `00e0632b6`(1~6칸 새 동작, 0·7~15칸은 v7 픽셀 그대로). 원본과 측정 근거는 Codex 브랜치
+  `codex/byeori-thor-sheets-20260928`의 `art_sources/byeori_battle_20260928/`에 있다.
+- 배치(`godot/assets/sprites/characters/blacksmith/`, 옛 파일은 지우지 않음):
+  `byeori_idle_v2_4x2_160_clean.png`, `byeori_walk_left_dense_4x2_160_clean.png`,
+  `byeori_walk_right_dense_4x2_160_clean.png`, `byeori_dash_left_v1_4x2_160_clean.png`,
+  `byeori_dash_right_v1_4x2_160_clean.png`, `byeori_attack_left_v3_4x4_160_clean.png`,
+  `byeori_attack_right_v3_4x4_160_clean.png`, `byeori_deploy_v8_4x4_160_clean.png`,
+  `byeori_thor_plate_autosprite_v1_512x192_clean.png`. 승리·패배 49f는 아직 옛 코하쿠 시트다(4절 2차 목록).
+- 기준표: `DEPLOY_SHEET_POSE_PROFILES`에 v8 행을 추가했다(옛 행 유지). 새 선택 키 `shield_tilts`
+  (프레임별 도, 오른쪽 끝이 올라가면 양수)로 접힌 판이 칠한 방패의 기울기를 따른다. 키가 없는 시트는
+  예전처럼 고정 75도다. `guard_seat`는 두지 않았다: v8 15칸의 칠한 방패 중심은 패들 윗변 −40px로
+  옛 시트와 같은 높이이고, 판은 기존 가드 자리(패들 윗변 −76px)로 옮겨 가 판 아랫단이 칠한 방패 위에 얹힌다.
+- 대쉬: 새 대쉬 시트는 앞 칸이 선 자세라, 공용 걷기 시계로 반복하면 대쉬 도중 서 있는 자세가 깜빡인다.
+  벼리도 "시작 → 홀드" 계약(0→7, 대쉬 시간의 40% 안에 홀드)에 넣어 후딜에는 선 자세로 되감긴다
+  (`stage1_player_sprite_renderer.gd`).
+- 판 텍스처의 보이는 높이는 옛 판과 같은 132/192라 `INTEGRATED_STRETCH_VISIBLE_HEIGHT_RATIO`는 그대로다.
+- 몸 여백 표 `player_sprite_body_insets.gd`를 재생성했고(벼리 행만 바뀜), 생성기 건너뛰기 목록의 판 경로를 바꿨다.

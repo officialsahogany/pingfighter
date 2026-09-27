@@ -90,7 +90,7 @@ RES_PATH_RE = re.compile(r'"res://(assets/sprites/[^"]+\.png)"')
 EXPECTED_SKIPS = {
     # Not body sheets -- a stretched shield prop and the detached weapon props
     # the commando renderer composites over the body.
-    "assets/sprites/characters/blacksmith/blacksmith_thor_shield_stretch_imagegen_v1.png": "prop, not a body sheet",
+    "assets/sprites/characters/blacksmith/byeori_thor_plate_autosprite_v1_512x192_clean.png": "prop, not a body sheet",
     "assets/sprites/characters/commando/weapons/commando_weapon_overlay_ak47.png": "weapon prop overlay",
     "assets/sprites/characters/commando/weapons/commando_weapon_overlay_bazooka.png": "weapon prop overlay",
     "assets/sprites/characters/commando/weapons/commando_weapon_overlay_bowling_trap.png": "weapon prop overlay",

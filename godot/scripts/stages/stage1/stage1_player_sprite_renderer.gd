@@ -26,6 +26,12 @@ const VIPER_DASH_HOLD_START_PROGRESS := 0.55
 const COMMANDO_DASH_SEQUENCE_START_FRAME := 0
 const COMMANDO_DASH_HOLD_FRAME := 7
 const COMMANDO_DASH_HOLD_START_PROGRESS := 0.55
+# 벼리 활주 = 낮은 돌진(2026-09-28 새 시트): 0 은 대기 0 과 같은 선 자세, 2~4 에 몸을 낮춰
+# 3~7 돌진을 유지한다. 앞 칸이 선 자세라 첫 40% 안에 홀드까지 가야 출발이 굼떠 보이지 않고,
+# 후딜 되감기는 0(선 자세)에서 끝나 대기 시트와 그대로 이어진다.
+const BLACKSMITH_DASH_SEQUENCE_START_FRAME := 0
+const BLACKSMITH_DASH_HOLD_FRAME := 7
+const BLACKSMITH_DASH_HOLD_START_PROGRESS := 0.4
 # 호란 무기 오버레이(트윈스틱 조준): draw_primitive 정점/UV/색은 호출마다 새로 만들지 않는다.
 static var _aim_overlay_points := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 static var _aim_overlay_uvs := PackedVector2Array([Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(1.0, 1.0), Vector2(0.0, 1.0)])
@@ -1238,6 +1244,8 @@ func _character_has_dash_hold_sequence(context: Dictionary, max_frame: int) -> b
 		return max_frame >= VIPER_DASH_HOLD_FRAME
 	if character_type == "soldier" or character_type == "commando":
 		return max_frame >= COMMANDO_DASH_HOLD_FRAME
+	if character_type == "blacksmith":
+		return max_frame >= BLACKSMITH_DASH_HOLD_FRAME
 	if max_frame < SMASHER_DASH_HOLD_FRAME:
 		return false
 	return character_type == "smasher"
@@ -1250,6 +1258,8 @@ func _get_dash_sequence_contract(context: Dictionary) -> Dictionary:
 		return {"start": VIPER_DASH_SEQUENCE_START_FRAME, "hold": VIPER_DASH_HOLD_FRAME, "hold_start": VIPER_DASH_HOLD_START_PROGRESS}
 	if character_type == "soldier" or character_type == "commando":
 		return {"start": COMMANDO_DASH_SEQUENCE_START_FRAME, "hold": COMMANDO_DASH_HOLD_FRAME, "hold_start": COMMANDO_DASH_HOLD_START_PROGRESS}
+	if character_type == "blacksmith":
+		return {"start": BLACKSMITH_DASH_SEQUENCE_START_FRAME, "hold": BLACKSMITH_DASH_HOLD_FRAME, "hold_start": BLACKSMITH_DASH_HOLD_START_PROGRESS}
 	return {"start": SMASHER_DASH_SEQUENCE_START_FRAME, "hold": SMASHER_DASH_HOLD_FRAME, "hold_start": SMASHER_DASH_HOLD_START_PROGRESS}
 
 
