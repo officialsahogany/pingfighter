@@ -217,8 +217,11 @@ func _test_dark_blade_unlock_catalog_wiring() -> void:
 	_expect(perk_state.apply_choice(unlock_data, owner, registry), "selecting dark_blade should apply cleanly")
 	_expect(perk_state.get_runtime_skill_level("dark_blade") == 1, "Dark Blade unlock should set the runtime perk level gate")
 	_expect(skill_config.is_skill_equipped("dark_blade"), "Dark Blade unlock should equip the runtime dark_blade skill")
-	_expect(abs(skill_config.get_skill_cost("dark_blade") - 150.0) < 0.01, "Dark Blade gauge cost should be 150")
-	_expect(abs(float(skill_config.get_skill_data("dark_blade").get("cost", 0.0)) - 150.0) < 0.01, "Dark Blade tooltip cost should be 150")
+	# 기력 비용(사용자 결정 2026-09-27): 월영참 200→160, 혈영참 150→130.
+	_expect(abs(skill_config.get_skill_cost("dark_blade") - 130.0) < 0.01, "Dark Blade gauge cost should be 130")
+	_expect(abs(float(skill_config.get_skill_data("dark_blade").get("cost", 0.0)) - 130.0) < 0.01, "Dark Blade tooltip cost should be 130")
+	_expect(abs(skill_config.get_skill_cost("blade_rush") - 160.0) < 0.01, "Moon Shadow Slash gauge cost should be 160")
+	_expect(abs(float(skill_config.get_skill_data("blade_rush").get("cost", 0.0)) - 160.0) < 0.01, "Moon Shadow Slash tooltip cost should be 160")
 
 
 func _test_blade_touch_ball_sound_route_removed() -> void:

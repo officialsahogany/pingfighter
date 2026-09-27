@@ -10,12 +10,12 @@ const MAX_SKILL_SLOTS := 5
 const EQUIPPED_SKILLS := ["shadow_step", "marshal_kick", "blade_rush"]
 const SKILL_COSTS := {
 	"shadow_step": 100.0,
-	"blade_rush": 200.0,
+	"blade_rush": 160.0,
 	"nerve_strike": 90.0,
 	"dive_strike": 250.0,
 	"marshal_kick": 80.0,
 	"phantom_kick": 60.0,
-	"dark_blade": 150.0,
+	"dark_blade": 130.0,
 	"chaos_spear": 150.0,
 	"core_flip": 120.0,
 	"dual_glitch": 220.0,
@@ -68,7 +68,7 @@ const SKILL_DATA := {
 	"blade_rush": {
 		"name": "blade_rush",
 		"korean": "월영참",
-		"cost": 200.0,
+		"cost": 160.0,
 		"color": Color(200.0 / 255.0, 50.0 / 255.0, 1.0),
 		"cooldown": 20.0,
 		"description": "체공 중 전방으로 검기를 발사합니다.\n발사 전 짧은 준비동작이 있습니다.\n검기에 맞은 공은 진행 방향으로 강하게 휘며, 난이도와 관계없이 공속 상한 40을 적용합니다.",
@@ -123,7 +123,7 @@ const SKILL_DATA := {
 	"dark_blade": {
 		"name": "dark_blade",
 		"korean": "혈영참",
-		"cost": 150.0,
+		"cost": 130.0,
 		"color": Color(120.0 / 255.0, 0.0, 30.0 / 255.0),
 		"cooldown": 45.0,
 		"description": "공을 타격한 뒤 붉게 빛나는 1초 안에 공중에서 강화 검기를 쏩니다.\n검기 적중 시 무영발 윈도우가 열립니다.\n검붉은 강화 검기에 맞은 공은 난이도와 관계없이 공속 상한 50을 적용합니다.",

@@ -85,7 +85,7 @@ func get_dual_glitch_clone_hp(four_poisons_level: int, _values: Array, _cap: int
 func get_blade_skill_cost(base_cost: float, blade_amp_level: int, skill_name: String, blade_rush_name: String, dark_blade_name: String) -> float:
 	if skill_name == blade_rush_name or skill_name == dark_blade_name:
 		if base_cost <= 0.0:
-			base_cost = 150.0 if skill_name == dark_blade_name else 200.0
+			base_cost = 130.0 if skill_name == dark_blade_name else 160.0
 		return max(100.0, base_cost - RuntimePerkProgression.get_value("blade_amp", "gauge_cost_reduction", blade_amp_level))
 	return base_cost
 

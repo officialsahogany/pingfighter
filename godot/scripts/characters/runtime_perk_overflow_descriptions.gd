@@ -578,7 +578,7 @@ static func _kick_enhance_text(level: int) -> String:
 # Runtime: range/width clamps at Lv.3 (+50%), speed keeps scaling +10%/lv
 # (viper_skill_geometry.gd). The homing labels follow the authored gating.
 # The gauge lane (-13/-29/-50, +10/lv, max 100) is what ViperSkillScaling
-# .get_blade_skill_cost subtracts from 월영참 200 / 혈영참 150; the runtime
+# .get_blade_skill_cost subtracts from 월영참 160 / 혈영참 130; the runtime
 # floors the result at 100, which the catalog fine_print states.
 static func _blade_amp_text(level: int) -> String:
 	var authored_count := RuntimePerkProgression.get_authored_level_count("blade_amp", "range_width_bonus")
