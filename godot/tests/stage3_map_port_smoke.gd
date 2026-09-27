@@ -352,7 +352,7 @@ func _init() -> void:
 	_expect(bool(boss_asset_status.get("turn", false)), "Stage 3 Menhera turn sheet should be available to the boss renderer")
 	_expect(bool(boss_asset_status.get("victory", false)), "Stage 3 Menhera victory sheet should be available to the boss renderer")
 	_expect(bool(boss_asset_status.get("defeat", false)), "Stage 3 Menhera defeat sheet should be available to the boss renderer")
-	_expect(int(boss_asset_status.get("walk_frame_count", 0)) == 8, "Stage 3 Menhera walk sheet should slice into eight frames")
+	_expect(int(boss_asset_status.get("walk_frame_count", 0)) == 23, "Stage 3 Menhera walk sheet should slice into its 23 declared high-frame cells")
 	_expect(bool(boss_asset_status.get("shared_render_quality_lod_supported", false)), "Stage 3 Menhera boss renderer should expose shared render-quality LOD support")
 	var boss_source := FileAccess.get_file_as_string("res://scripts/stages/stage3/stage3_menhera_boss_actor_renderer.gd")
 	_expect(boss_source.find("BattleRenderQuality.effect_scale(context)") >= 0, "Stage 3 Menhera boss renderer should honor shared render-quality LOD")

@@ -6136,11 +6136,15 @@ This section is intentionally long; use search to find the nearest owner.
   Owns Stage 3 checker/border texture construction and caches, image raster
   primitives, emotional phase color projection, and cache limits.
 - `scripts/stages/stage3/stage3_menhera_boss_actor_renderer.gd`
-  Owns the Godot Menhera Girl boss sprite port from
-  `entities/menhera_boss_sprite.py`: six 4x2 source sheets, alpha-bbox
-  frame trimming, Python-parity 176x88 bottom-aligned draw sizing,
-  attack/dash/turn/victory/defeat priority, dash flip, turn hold/hop,
-  boss-gauge red tint, ready aura, and psycho-ball afterimage trails.
+  Owns the Stage 3 Hwanmyo Yeonmyo boss sprite draw (compatibility id
+  `menhera`): thirteen high-frame AutoSprite sheets with grids declared in
+  `MOTION_GRIDS`, one 320px camera cell drawn 137px on one feet anchor (no
+  per-frame alpha trimming or flip), loop clocks and progress segments
+  (ball-contact apex, Curse Chest release, Tear Shower cast, dash progress),
+  the dizzy stun pose above every battle pose, point/match result reactions,
+  turn hold/hop with silent re-facing while busy, boss-gauge red tint, ready
+  aura, and psycho-ball afterimage trails. Contract:
+  `docs/sprites/stage3_yeonmyo.md`.
 - `scripts/stages/stage3/stage3_boss_skill_state.gd`
   Owns the public Stage 3 Menhera boss-skill runtime facade, with the old
   boss-hit gauge gain disabled. It retains public boss-hit/gauge fields,

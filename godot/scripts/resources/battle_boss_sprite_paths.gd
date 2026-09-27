@@ -50,11 +50,16 @@ const STAGE2_BOSS_QUAKE_STOMP_PATH := "res://assets/sprites/stage2/stage2_boss_j
 const STAGE2_BOSS_VICTORY_PATH := "res://assets/sprites/stage2/stage2_boss_victory_hop_autosprite_v1_64f.png"
 const STAGE2_BOSS_DEFEAT_PATH := "res://assets/sprites/stage2/stage2_boss_defeat_collapse_autosprite_v1_64f.png"
 
-const STAGE3_MENHERA_BOSS_WALK_PATH := "res://assets/sprites/stage3/menhera_boss_sheet.png"
-const STAGE3_MENHERA_BOSS_ATTACK_PATH := "res://assets/sprites/stage3/menhera_boss_attack.png"
-const STAGE3_MENHERA_BOSS_DASH_PATH := "res://assets/sprites/stage3/menhera_boss_dash.png"
-const STAGE3_MENHERA_BOSS_VICTORY_PATH := "res://assets/sprites/stage3/menhera_boss_victory.png"
-const STAGE3_MENHERA_BOSS_DEFEAT_PATH := "res://assets/sprites/stage3/menhera_boss_defeat.png"
+# Compatibility constant names are retained for loaders and stage routing; the
+# player-facing Stage 3 boss is Hwanmyo Yeonmyo (high-frame v1 sheets). The
+# attack sheet stays non-square so the shared ball-contact clock keeps 8 steps of
+# 0.075 s, and the victory sheet is the 4x2 defeat-continue portal
+# (stage3_yeonmyo_highframe_sprite_smoke).
+const STAGE3_MENHERA_BOSS_WALK_PATH := "res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_walk_right_highframe_v1_4x6.png"
+const STAGE3_MENHERA_BOSS_ATTACK_PATH := "res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_attack_highframe_v1_4x7.png"
+const STAGE3_MENHERA_BOSS_DASH_PATH := "res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_dash_right_highframe_v1_5x5.png"
+const STAGE3_MENHERA_BOSS_VICTORY_PATH := "res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_victory_portal_highframe_v1_4x2.png"
+const STAGE3_MENHERA_BOSS_DEFEAT_PATH := "res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_defeat_highframe_v1_4x6.png"
 
 const STAGE4_PONK_BOSS_VICTORY_PATH := "res://assets/sprites/stage4/stage4_ponk_boss_victory.png"
 

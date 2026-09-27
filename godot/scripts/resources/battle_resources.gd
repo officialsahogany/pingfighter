@@ -697,8 +697,8 @@ func _get_result_texture_specs(character_type: String, current_stage: int, resul
 			elif "monkey_defeat_sheet" in spec["keys"]:
 				boss_defeat_specs.append(spec)
 	elif current_stage == 3:
-		boss_victory_specs.append(_texture_spec(["boss_victory_sheet"], STAGE3_MENHERA_BOSS_VICTORY_PATH))
-		boss_defeat_specs.append(_texture_spec(["boss_defeat_sheet"], STAGE3_MENHERA_BOSS_DEFEAT_PATH))
+		boss_victory_specs.append(_imported_texture_spec(["boss_victory_sheet"], STAGE3_MENHERA_BOSS_VICTORY_PATH))
+		boss_defeat_specs.append(_imported_texture_spec(["boss_defeat_sheet"], STAGE3_MENHERA_BOSS_DEFEAT_PATH))
 	elif current_stage == 4:
 		boss_victory_specs.append(_texture_spec(["boss_victory_sheet"], STAGE4_PONK_BOSS_VICTORY_PATH))
 	elif current_stage == 5:
@@ -1429,14 +1429,16 @@ func _get_stage2_boss_texture_specs(include_result_sheets: bool) -> Array:
 
 
 func _get_stage3_boss_texture_specs(include_result_sheets: bool) -> Array:
+	# Imported BPTC first: the loader cache is shared with the boss renderer, and a
+	# raw PNG decode here would leave uncompressed sheets for both.
 	var specs := [
-		_texture_spec(["boss_sprite_sheet"], STAGE3_MENHERA_BOSS_WALK_PATH),
-		_texture_spec(["boss_attack_sheet", "boss_hit_sprite_sheet"], STAGE3_MENHERA_BOSS_ATTACK_PATH),
-		_texture_spec(["boss_dash_sheet"], STAGE3_MENHERA_BOSS_DASH_PATH),
+		_imported_texture_spec(["boss_sprite_sheet"], STAGE3_MENHERA_BOSS_WALK_PATH),
+		_imported_texture_spec(["boss_attack_sheet", "boss_hit_sprite_sheet"], STAGE3_MENHERA_BOSS_ATTACK_PATH),
+		_imported_texture_spec(["boss_dash_sheet"], STAGE3_MENHERA_BOSS_DASH_PATH),
 	]
 	if include_result_sheets:
-		specs.append(_texture_spec(["boss_victory_sheet"], STAGE3_MENHERA_BOSS_VICTORY_PATH))
-		specs.append(_texture_spec(["boss_defeat_sheet"], STAGE3_MENHERA_BOSS_DEFEAT_PATH))
+		specs.append(_imported_texture_spec(["boss_victory_sheet"], STAGE3_MENHERA_BOSS_VICTORY_PATH))
+		specs.append(_imported_texture_spec(["boss_defeat_sheet"], STAGE3_MENHERA_BOSS_DEFEAT_PATH))
 	return specs
 
 

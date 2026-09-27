@@ -6,176 +6,109 @@ const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.g
 const ElectricStunVisual := preload("res://scripts/status/boss_electric_stun_visual.gd")
 const HitFlashVisual := preload("res://scripts/status/boss_hit_flash_visual.gd")
 const ElectrocutionFieldHost := preload("res://scripts/effects/boss_electrocution_field_fx_host.gd")
+const ScoreboardState := preload("res://scripts/hud/scoreboard_state.gd")
 
-const WALK_RIGHT_TEXTURE_PATH := "res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_walk_right_8f_autosprite_v4_4x2.png"
-const WALK_LEFT_TEXTURE_PATH := "res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_walk_left_8f_autosprite_v1_4x2.png"
-const TEARFALL_CAST_TEXTURE_PATH := "res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_tearfall_cast_8f_autosprite_v1_4x2.png"
-const CURSE_CHEST_THROW_TEXTURE_PATH := "res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_curse_chest_throw_8f_autosprite_v1_4x2.png"
-const ATTACK_TEXTURE_PATH := "res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_attack_8f_autosprite_v2v3_4x2.png"
-const DASH_RIGHT_TEXTURE_PATH := "res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_dash_right_8f_autosprite_v2_4x2.png"
-const DASH_LEFT_TEXTURE_PATH := "res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_dash_left_8f_autosprite_v1_4x2.png"
-const TURN_TEXTURE_PATH := "res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_turn_8f_autosprite_v1_4x2.png"
-const VICTORY_TEXTURE_PATH := "res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_victory_8f_autosprite_v1_4x2.png"
-const DEFEAT_TEXTURE_PATH := "res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_defeat_8f_autosprite_v1_4x2.png"
-const GRID_COLS := 4
-const GRID_ROWS := 2
-const FRAME_COUNT := GRID_COLS * GRID_ROWS
-const FRAME_INSET := 14
-const DEFAULT_DRAW_SIZE := Vector2(176.0, 88.0)
-const VISUAL_CENTER_Y_OFFSET := 31.0
-const WALK_FRAME_INTERVAL_SEC := 0.08
-const ATTACK_FRAME_INTERVAL_SEC := 0.055
-const ATTACK_IMPACT_FRAME := 4
-const ATTACK_IMPACT_HOLD_SEC := 0.12
-const DASH_FRAME_INTERVAL_SEC := 0.07
+# Hwanmyo Yeonmyo high-frame sheets (AutoSprite, 2026-09-27). Every take was
+# rendered from the "Front Step Anchor" pose in the same 512px camera; the
+# packing tool (godot/tools/prepare_stage3_yeonmyo_highframe_sprites.py) keeps
+# every distinct native frame of the span the accepted 8-cell sheet played,
+# moves the few takes framed off that camera onto its ground line, and scales
+# each camera frame to a 320px cell. Drawing every cell with one scale and one
+# feet anchor keeps the body the same size across every pose, and hops or dips
+# in the take stay real instead of being pinned to a per-frame alpha box.
+const WALK_RIGHT_TEXTURE_PATH := "res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_walk_right_highframe_v1_4x6.png"
+const WALK_LEFT_TEXTURE_PATH := "res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_walk_left_highframe_v1_4x6.png"
+const IDLE_TEXTURE_PATH := "res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_idle_highframe_v1_3x5.png"
+const TEARFALL_CAST_TEXTURE_PATH := "res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_tearfall_cast_highframe_v1_6x7.png"
+const CURSE_CHEST_THROW_TEXTURE_PATH := "res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_curse_chest_throw_highframe_v1_5x7.png"
+const ATTACK_TEXTURE_PATH := "res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_attack_highframe_v1_4x7.png"
+const DASH_RIGHT_TEXTURE_PATH := "res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_dash_right_highframe_v1_5x5.png"
+const DASH_LEFT_TEXTURE_PATH := "res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_dash_left_highframe_v1_4x7.png"
+const TURN_TEXTURE_PATH := "res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_turn_highframe_v1_4x5.png"
+const STUN_TEXTURE_PATH := "res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_stun_highframe_v1_6x8.png"
+const VICTORY_TEXTURE_PATH := "res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_victory_highframe_v1_6x8.png"
+const DEFEAT_TEXTURE_PATH := "res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_defeat_highframe_v1_4x6.png"
+const DEFEAT_SLUMP_TEXTURE_PATH := "res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_defeat_slump_highframe_v1_4x4.png"
+const PREWARM_TEXTURE_KEYS := [
+	"walk_right", "walk_left", "idle", "tearfall_cast", "curse_chest_throw", "attack",
+	"dash_right", "dash_left", "turn", "stun", "victory", "defeat", "defeat_slump",
+]
+
+# Declared atlas grids (columns, rows, frames), from
+# docs/art_candidates/yeonmyo_highframe_20260927/yeonmyo_highframe_runtime_manifest_v1.json.
+# Cells run left to right, top to bottom; trailing cells may be empty.
+const MOTION_GRIDS := {
+	"walk_right": Vector3i(4, 6, 23),
+	"walk_left": Vector3i(4, 6, 24),
+	"idle": Vector3i(3, 5, 14),
+	"tearfall_cast": Vector3i(6, 7, 41),
+	"curse_chest_throw": Vector3i(5, 7, 33),
+	"attack": Vector3i(4, 7, 27),
+	"dash_right": Vector3i(5, 5, 25),
+	"dash_left": Vector3i(4, 7, 27),
+	"turn": Vector3i(4, 5, 20),
+	"stun": Vector3i(6, 8, 47),
+	"victory": Vector3i(6, 8, 48),
+	"defeat": Vector3i(4, 6, 21),
+	"defeat_slump": Vector3i(4, 4, 16),
+}
+# Progress segments pinned to gameplay moments, as [progress, first cell] pairs
+# (manifest "segments"). Ball contact: the giant seal paw builds over the shared
+# steps 0-3, its fully grown frame is the contact apex held for all of step 4,
+# and the recovery plays over steps 5-7. Curse Chest: she holds the chest until
+# half progress (0.3 s), swings and throws until the chest has left her paws,
+# and the first empty-paw cell lands at 5/6 progress, the 0.5 s wind-up expiry
+# where Stage3CurseChestState releases the projectile.
+const ATTACK_APEX_CELL := 17
+const ATTACK_RECOVER_CELL := 18
+const CURSE_CHEST_THROW_SWING_CELL := 16
+const CURSE_CHEST_THROW_RELEASE_CELL := 27
+const CURSE_CHEST_THROW_RELEASE_PROGRESS := 5.0 / 6.0
+const MOTION_SEGMENTS := {
+	"attack": [[0.0, 0], [0.5, ATTACK_APEX_CELL], [0.625, ATTACK_RECOVER_CELL]],
+	"curse_chest_throw": [[0.0, 0], [0.5, CURSE_CHEST_THROW_SWING_CELL], [CURSE_CHEST_THROW_RELEASE_PROGRESS, CURSE_CHEST_THROW_RELEASE_CELL]],
+}
+# Every cell is the 512px AutoSprite camera scaled to 320px, so the planted foot
+# of the front-step anchor, (256, 420) in that camera, fits every sheet.
+const SOURCE_CELL_SIZE := 320.0
+const SOURCE_GROUND_ANCHOR := Vector2(160.0, 262.5)
+# One camera cell -> 137 canvas px is the accepted body scale (the walk sheet's
+# 329px alpha box drawn 88px tall), with the feet 44px below the visual centre.
+const CELL_DRAW_SIZE := 137.0
+# The body sits 10px lower than the accepted 8-cell placement (centre offset 31):
+# the top scoreboard covers the centre lane down to boss_pos.y + 13, which hid
+# the crown at every walk hop. Psycho-ball trails keep their recorded centres
+# (OVERDRIVE_TRAIL_CENTER_Y_OFFSET) and are shifted by the same amount.
+const VISUAL_CENTER_Y_OFFSET := 41.0
+const OVERDRIVE_TRAIL_CENTER_Y_OFFSET := 31.0
+const FOOT_BELOW_CENTER := 44.0
+# The accepted walk ran the shared 8-step clock (0.10 s) across two stride
+# cycles of the take, so one stride cycle lasts 0.40 s.
+const WALK_CYCLE_SEC := 0.40
+# One breath and one double sway at the speed AutoSprite rendered them (24 fps).
+const IDLE_CYCLE_SEC := 26.0 / 24.0
+const STUN_CYCLE_SEC := 49.0 / 24.0
+# Ball contact follows the shared animation state's 8 steps of 0.075 s.
+const HIT_STEP_COUNT := 8
+const HIT_STEP_SEC := 0.075
+# Used only when a dash publishes no progress.
+const DASH_FALLBACK_CYCLE_SEC := 0.56
+# The accepted turn played 7 cells of 0.055 s after a 0.08 s direction hold.
+const TURN_DURATION_SEC := 0.385
 const TURN_HOLD_SEC := 0.08
-const TURN_FRAME_INTERVAL_SEC := 0.055
-const TURN_PLAYBACK_FRAME_COUNT := 7
-const TURN_HOP_HEIGHT_RATIO := 0.018
+const TURN_HOP_PX := 1.6
 const MOVING_THRESHOLD := 0.12
 const MOVE_RELEASE_SEC := 0.12
-const PREWARM_TEXTURE_KEYS := ["walk_right", "walk_left", "tearfall_cast", "curse_chest_throw", "attack", "dash_right", "dash_left", "turn", "victory", "defeat"]
-const BODY_SCALE_LOCK_KEYS := ["walk_right", "walk_left", "tearfall_cast", "curse_chest_throw", "attack", "dash_right", "dash_left", "turn", "victory", "defeat"]
-const FRAME_METADATA_TEXTURE_SIZE := Vector2(2048.0, 1024.0)
-# Alpha-bbox metadata is baked from the source sheets so boot and first draw
-# never have to scan millions of pixels in GDScript.
-const FRAME_SOURCE_METADATA := {
-	"walk_right": {
-		"reference": [275, 329],
-		"frames": [
-			[120, 95, 274, 327],
-			[634, 88, 273, 325],
-			[1146, 95, 273, 329],
-			[1656, 89, 275, 323],
-			[120, 607, 274, 327],
-			[634, 601, 273, 324],
-			[1146, 607, 273, 329],
-			[1656, 601, 275, 323],
-		],
-	},
-	"walk_left": {
-		"reference": [277, 333],
-		"frames": [
-			[120, 95, 274, 327],
-			[632, 90, 277, 321],
-			[1142, 95, 276, 332],
-			[1653, 91, 277, 325],
-			[120, 607, 274, 327],
-			[632, 603, 277, 319],
-			[1142, 607, 276, 333],
-			[1653, 603, 277, 325],
-		],
-	},
-	# The union crop is intentionally identical in every 512px cell. Keeping
-	# Yeonmyo registered to one fixed window prevents the orbiting talismans
-	# from making her planted casting pose wobble as their alpha bounds change.
-	"tearfall_cast": {
-		"reference": [366, 351],
-		"frames": [
-			[70, 66, 366, 351],
-			[582, 66, 366, 351],
-			[1094, 66, 366, 351],
-			[1606, 66, 366, 351],
-			[70, 578, 366, 351],
-			[582, 578, 366, 351],
-			[1094, 578, 366, 351],
-			[1606, 578, 366, 351],
-		],
-	},
-	# Keep the whole throw registered to one crop so the departing chest does
-	# not pull Yeonmyo sideways during the empty-paw follow-through.
-	"curse_chest_throw": {
-		"reference": [405, 343],
-		"frames": [
-			[107, 92, 405, 343],
-			[619, 92, 405, 343],
-			[1131, 92, 405, 343],
-			[1643, 92, 405, 343],
-			[107, 604, 405, 343],
-			[619, 604, 405, 343],
-			[1131, 604, 405, 343],
-			[1643, 604, 405, 343],
-		],
-	},
-	"attack": {
-		"reference": [354, 397],
-		"frames": [
-			[120, 95, 274, 327],
-			[632, 95, 275, 327],
-			[1139, 95, 280, 326],
-			[1633, 95, 297, 327],
-			[61, 607, 354, 397],
-			[635, 604, 270, 331],
-			[1144, 604, 274, 331],
-			[1656, 607, 274, 327],
-		],
-	},
-	"dash_right": {
-		"reference": [275, 328],
-		"frames": [
-			[120, 95, 274, 327],
-			[632, 95, 274, 327],
-			[1144, 129, 274, 300],
-			[1656, 148, 274, 284],
-			[120, 627, 275, 311],
-			[632, 608, 275, 326],
-			[1144, 606, 275, 328],
-			[1656, 607, 274, 327],
-		],
-	},
-	"dash_left": {
-		"reference": [277, 327],
-		"frames": [
-			[120, 95, 274, 327],
-			[634, 97, 272, 325],
-			[1151, 140, 266, 291],
-			[1662, 168, 271, 263],
-			[122, 630, 275, 304],
-			[632, 609, 277, 325],
-			[1144, 607, 275, 327],
-			[1656, 607, 274, 327],
-		],
-	},
-	"turn": {
-		"reference": [275, 331],
-		"frames": [
-			[120, 95, 274, 327],
-			[633, 95, 275, 327],
-			[1150, 94, 264, 329],
-			[1672, 92, 238, 331],
-			[180, 604, 153, 330],
-			[678, 605, 162, 329],
-			[1147, 606, 267, 329],
-			[1658, 607, 274, 328],
-		],
-	},
-	"victory": {
-		"reference": [355, 351],
-		"frames": [
-			[120, 95, 274, 326],
-			[619, 96, 300, 326],
-			[1117, 93, 329, 332],
-			[1625, 78, 340, 343],
-			[86, 585, 348, 350],
-			[596, 586, 355, 351],
-			[1110, 587, 351, 350],
-			[1623, 589, 348, 346],
-		],
-	},
-	"defeat": {
-		"reference": [291, 328],
-		"frames": [
-			[120, 95, 275, 327],
-			[635, 90, 271, 328],
-			[1155, 92, 259, 325],
-			[1676, 97, 246, 320],
-			[113, 619, 291, 321],
-			[621, 665, 291, 277],
-			[1149, 676, 255, 267],
-			[1664, 679, 248, 264],
-		],
-	},
-}
+# Result reactions keep the accepted 8-cell pace: six native frames per shared
+# 0.18 s result step. Winning a point plays the whole ring burst once (it ends
+# inside the 1.75 s scoreboard). Losing a point droops the talismans and she
+# stays standing; only the match-end loot phase, which outlasts the scoreboard,
+# reaches MATCH_DEFEAT_SLUMP_DELAY_SEC and sits her down.
+const VICTORY_ONCE_SEC := 1.47
+const DEFEAT_ONCE_SEC := 0.66
+const DEFEAT_SLUMP_SEC := 0.54
+const MATCH_DEFEAT_SLUMP_DELAY_SEC := ScoreboardState.SCOREBOARD_TOTAL_DURATION + 0.05
+const DEFAULT_DRAW_SIZE := Vector2(176.0, 88.0)
 const GROUND_SHADOW_SEGMENTS := 18
 const GROUND_SHADOW_SEGMENTS_LOD := 12
 const GROUND_SHADOW_SEGMENTS_SEVERE_LOD := 10
@@ -187,14 +120,8 @@ const READY_AURA_INNER_SEGMENTS_LOD := 24
 const READY_AURA_INNER_SEGMENTS_SEVERE_LOD := 16
 const MAX_RENDERED_OVERDRIVE_TRAILS_LOD := 2
 const MAX_RENDERED_OVERDRIVE_TRAILS_SEVERE_LOD := 1
-const STUN_STAR_FILL := Color(1.0, 1.0, 100.0 / 255.0, 1.0)
-const STUN_STAR_OUTLINE := Color(1.0, 200.0 / 255.0, 0.0, 1.0)
-const STUN_STAR_GLOW_OUTER := Color(1.0, 0.92, 0.20, 0.14)
-const STUN_STAR_GLOW_INNER := Color(1.0, 1.0, 0.52, 0.20)
 
 var _textures := {}
-var _frame_sources := {}
-var _frame_references := {}
 var _assets_prewarmed := false
 var _prewarm_step_index := 0
 var _last_center_x := INF
@@ -206,8 +133,15 @@ var _turn_time := 0.0
 var _turn_target_facing := 1
 var _move_release_time := 0.0
 var _is_moving := false
+var _walk_time := 0.0
+var _idle_time := 0.0
+var _hit_step_seen := -1
+var _hit_step_time := 0.0
+var _stun_time := 0.0
+var _result_key := ""
+var _result_time := 0.0
+var _dash_time := 0.0
 var _last_draw_msec := 0
-var _unit_stun_star_points := PackedVector2Array()
 var status_overlay_renderer: Object = StatusEffectOverlayRenderer.new()
 var _active_quality_scale: float = 1.0
 
@@ -221,7 +155,7 @@ func prewarm_assets_step() -> bool:
 	if _assets_prewarmed:
 		return true
 	if _prewarm_step_index < PREWARM_TEXTURE_KEYS.size():
-		_prepare_frame_source(str(PREWARM_TEXTURE_KEYS[_prewarm_step_index]))
+		_get_texture(str(PREWARM_TEXTURE_KEYS[_prewarm_step_index]))
 		_prewarm_step_index += 1
 		if _prewarm_step_index < PREWARM_TEXTURE_KEYS.size():
 			return false
@@ -240,6 +174,14 @@ func reset() -> void:
 	_turn_target_facing = 1
 	_move_release_time = 0.0
 	_is_moving = false
+	_walk_time = 0.0
+	_idle_time = 0.0
+	_hit_step_seen = -1
+	_hit_step_time = 0.0
+	_stun_time = 0.0
+	_result_key = ""
+	_result_time = 0.0
+	_dash_time = 0.0
 	_last_draw_msec = 0
 
 
@@ -261,142 +203,169 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 	_update_motion_state(dt, center.x, context)
 
 	var pose: Dictionary = _select_pose(context)
-	var draw_size: Vector2 = _as_vector2(context.get("stage3_menhera_boss_draw_size", DEFAULT_DRAW_SIZE), DEFAULT_DRAW_SIZE)
-	var pose_key: String = str(pose.get("key", ""))
-	if pose_key != "tearfall_cast" and pose_key != "curse_chest_throw":
-		center.y += _get_turn_hop_offset(draw_size.y)
 	center += ElectricStunVisual.body_jitter(context)
+	var feet := center + Vector2(0.0, FOOT_BELOW_CENTER + (_get_turn_hop_offset() if str(pose.get("key", "")) == "turn" else 0.0))
 	ElectrocutionFieldHost.drive_from_context(canvas, center, context)
 	var red_ratio: float = clamp(float(context.get("stage3_boss_red_ratio", 0.0)), 0.0, 1.0)
 	var ready_glow: bool = bool(context.get("stage3_boss_special_ready", false))
 	var overdrive_active: bool = bool(context.get("stage3_emotional_overdrive_active", false))
 
-	_draw_overdrive_trails(canvas, context, pose, draw_size)
+	_draw_overdrive_trails(canvas, context, pose)
 	if not bool(context.get("boss_soul_snapshot", false)):
 		_draw_ground_shadow(canvas, center + Vector2(0.0, 36.0), Vector2(72.0, 11.0))
 	if ready_glow or overdrive_active:
-		_draw_ready_aura(canvas, center, draw_size, overdrive_active)
+		_draw_ready_aura(canvas, center, DEFAULT_DRAW_SIZE, overdrive_active)
 
 	var flash_token: Variant = HitFlashVisual.begin_body_flash(canvas, context)
-	var drawn: bool = _draw_pose(canvas, pose, center, draw_size, false, ElectricStunVisual.body_modulate(context))
+	var drawn: bool = _draw_pose(canvas, pose, feet, ElectricStunVisual.body_modulate(context))
 	if drawn and red_ratio > 0.0:
-		_draw_pose(canvas, pose, center, draw_size, false, Color(1.0, 0.08, 0.16, 0.12 + red_ratio * 0.45))
+		_draw_pose(canvas, pose, feet, Color(1.0, 0.08, 0.16, 0.12 + red_ratio * 0.45))
 	if not drawn:
-		_draw_fallback(canvas, center, draw_size, red_ratio)
+		_draw_fallback(canvas, center, DEFAULT_DRAW_SIZE, red_ratio)
 	HitFlashVisual.end_body_flash(canvas, flash_token)
 	_draw_status_overlays(canvas, context, boss_pos, boss_paddle_size, boss_hitbox_height, shake_offset)
 
 
+# Priority: defeat > victory > stun > dash > Curse Chest > Tear Shower > ball
+# contact > turn > walk > idle.
 func _select_pose(context: Dictionary) -> Dictionary:
 	if bool(context.get("boss_defeat_active", false)):
-		return {
-			"key": "defeat",
-			"frame": min(FRAME_COUNT - 1, int(context.get("boss_defeat_frame", context.get("boss_result_frame", 0)))),
-			"flip_h": false,
-		}
+		return _defeat_pose(_result_elapsed(context))
 	if bool(context.get("boss_victory_active", false)):
-		return {
-			"key": "victory",
-			"frame": int(context.get("boss_victory_frame", context.get("boss_result_frame", 0))) % FRAME_COUNT,
-			"flip_h": false,
-		}
+		return {"key": "victory", "frame": _once_cell("victory", _result_elapsed(context) / VICTORY_ONCE_SEC)}
+	if _is_stunned(context):
+		return {"key": "stun", "frame": _loop_cell("stun", _stun_time, STUN_CYCLE_SEC)}
 	if bool(context.get("boss_dash_active", false)):
-		var dash_direction: int = int(context.get("boss_dash_direction", _facing))
-		return {
-			"key": "dash_left" if dash_direction < 0 else "dash_right",
-			"frame": int(context.get("boss_dash_frame", _time_frame(DASH_FRAME_INTERVAL_SEC))) % FRAME_COUNT,
-			"flip_h": false,
-		}
+		var dash_direction: int = int(context.get("boss_dash_direction", 0))
+		if dash_direction == 0:
+			dash_direction = _facing
+		var dash_key := "dash_left" if dash_direction < 0 else "dash_right"
+		return {"key": dash_key, "frame": _dash_frame(dash_key, context)}
 	if bool(context.get("stage3_curse_chest_throw_anim_active", false)):
 		var throw_progress: float = clamp(float(context.get("stage3_curse_chest_throw_anim_progress", 0.0)), 0.0, 1.0)
-		return {
-			"key": "curse_chest_throw",
-			"frame": _curse_chest_throw_frame(throw_progress),
-			"flip_h": false,
-		}
+		return {"key": "curse_chest_throw", "frame": _segmented_cell("curse_chest_throw", throw_progress)}
 	if bool(context.get("stage3_tear_shower_cast_active", false)):
 		var cast_progress: float = clamp(float(context.get("stage3_tear_shower_cast_progress", 0.0)), 0.0, 1.0)
-		return {
-			"key": "tearfall_cast",
-			"frame": clampi(int(floor(cast_progress * float(FRAME_COUNT))), 0, FRAME_COUNT - 1),
-			"flip_h": false,
-		}
+		return {"key": "tearfall_cast", "frame": _once_cell("tearfall_cast", cast_progress)}
 	if bool(context.get("boss_hit_active", false)):
-		return {
-			"key": "attack",
-			"frame": int(context.get("boss_hit_frame", _attack_time_frame())) % FRAME_COUNT,
-			"flip_h": false,
-		}
-	if _turn_active and _has_frame_source("turn"):
-		return {
-			"key": "turn",
-			"frame": min(TURN_PLAYBACK_FRAME_COUNT - 1, int(floor(_turn_time / TURN_FRAME_INTERVAL_SEC))),
-			"flip_h": false,
-		}
-	return {
-		"key": "walk_left" if _facing < 0 else "walk_right",
-		"frame": int(context.get("boss_sprite_frame", _time_frame(WALK_FRAME_INTERVAL_SEC))) % FRAME_COUNT if _is_moving else 0,
-		"flip_h": false,
-	}
+		return {"key": "attack", "frame": _segmented_cell("attack", _hit_progress(context))}
+	if _turn_active:
+		return {"key": "turn", "frame": _once_cell("turn", _turn_time / TURN_DURATION_SEC)}
+	if _is_moving:
+		var walk_key := "walk_left" if _facing < 0 else "walk_right"
+		return {"key": walk_key, "frame": _loop_cell(walk_key, _walk_time, WALK_CYCLE_SEC)}
+	return {"key": "idle", "frame": _loop_cell("idle", _idle_time, IDLE_CYCLE_SEC)}
 
 
-func _curse_chest_throw_frame(progress: float) -> int:
-	var clamped_progress := clampf(progress, 0.0, 1.0)
-	if clamped_progress < 0.5:
-		return clampi(int(floor(clamped_progress * 8.0)), 0, 3)
-	if clamped_progress < 2.0 / 3.0:
-		return 4
-	if clamped_progress < 5.0 / 6.0:
-		return 5
-	if clamped_progress < 11.0 / 12.0:
-		return 6
-	return 7
+# The result state's own clock wins when it is published; otherwise this
+# renderer's clock, restarted whenever a result begins, stands in.
+func _result_elapsed(context: Dictionary) -> float:
+	return maxf(0.0, float(context.get("boss_result_elapsed", _result_time)))
 
 
-func _draw_pose(
-	canvas: CanvasItem,
-	pose: Dictionary,
-	center: Vector2,
-	draw_size: Vector2,
-	_force_alpha_only: bool,
-	modulate: Color
-) -> bool:
-	var key: String = str(pose.get("key", "walk"))
+func _defeat_pose(elapsed: float) -> Dictionary:
+	if elapsed < MATCH_DEFEAT_SLUMP_DELAY_SEC:
+		return {"key": "defeat", "frame": _once_cell("defeat", elapsed / DEFEAT_ONCE_SEC)}
+	return {"key": "defeat_slump", "frame": _once_cell("defeat_slump", (elapsed - MATCH_DEFEAT_SLUMP_DELAY_SEC) / DEFEAT_SLUMP_SEC)}
+
+
+# Ball contact runs on the shared state's steps, which can start mid-way for an
+# anticipated strike; inside each step this renderer's clock fills the cells.
+func _hit_progress(context: Dictionary) -> float:
+	if context.has("boss_hit_progress"):
+		return float(context.get("boss_hit_progress", 0.0))
+	var steps := maxi(1, int(context.get("boss_hit_frame_count", HIT_STEP_COUNT)))
+	var step_sec := maxf(0.001, float(context.get("boss_hit_frame_speed", HIT_STEP_SEC)))
+	var within := clampf(_hit_step_time / step_sec, 0.0, 0.999)
+	return (float(int(context.get("boss_hit_frame", 0))) + within) / float(steps)
+
+
+# Every stun source (central status, Ragnarok, shrapnel armor, grenade) raises
+# active_item_boss_stun_active; the other keys keep replay snapshots honest.
+func _is_stunned(context: Dictionary) -> bool:
+	return (
+		bool(context.get("active_item_boss_stun_active", false))
+		or bool(context.get("status_boss_stun_active", false))
+		or bool(context.get("ragnarok_hammer_boss_stun_active", false))
+		or ElectricStunVisual.is_active(context)
+	)
+
+
+func _dash_frame(key: String, context: Dictionary) -> int:
+	# The shared AI publishes a continuous progress; its 4-step boss_dash_frame
+	# would skip most of the sheet.
+	if context.has("boss_dash_progress"):
+		return _once_cell(key, float(context.get("boss_dash_progress", 0.0)))
+	return _loop_cell(key, _dash_time, DASH_FALLBACK_CYCLE_SEC)
+
+
+func _frame_count(key: String) -> int:
+	var grid: Vector3i = MOTION_GRIDS.get(key, Vector3i(1, 1, 1))
+	return maxi(1, grid.z)
+
+
+func _once_cell(key: String, progress: float) -> int:
+	var count := _frame_count(key)
+	return clampi(int(floor(clampf(progress, 0.0, 1.0) * float(count))), 0, count - 1)
+
+
+func _loop_cell(key: String, elapsed: float, cycle_sec: float) -> int:
+	var count := _frame_count(key)
+	return int(floor(maxf(0.0, elapsed) / cycle_sec * float(count))) % count
+
+
+func _segmented_cell(key: String, progress: float) -> int:
+	var segments: Array = MOTION_SEGMENTS.get(key, [])
+	var count := _frame_count(key)
+	if segments.is_empty():
+		return _once_cell(key, progress)
+	var p := clampf(progress, 0.0, 1.0)
+	for index in range(segments.size() - 1, -1, -1):
+		var segment: Array = segments[index]
+		var start_progress := float(segment[0])
+		if p < start_progress:
+			continue
+		var first_cell := int(segment[1])
+		var end_progress := 1.0
+		var end_cell := count
+		if index + 1 < segments.size():
+			var following: Array = segments[index + 1]
+			end_progress = float(following[0])
+			end_cell = int(following[1])
+		var t := (p - start_progress) / maxf(0.0001, end_progress - start_progress)
+		return clampi(first_cell + int(floor(t * float(end_cell - first_cell))), first_cell, maxi(first_cell, end_cell - 1))
+	return 0
+
+
+func _draw_pose(canvas: CanvasItem, pose: Dictionary, feet: Vector2, modulate: Color) -> bool:
+	var key: String = str(pose.get("key", "walk_right"))
 	var texture: Texture2D = _get_texture(key)
-	var frames: Array = _get_frame_source(key)
-	if texture == null or frames.is_empty():
+	if texture == null:
 		return false
-	var frame: int = clamp(int(pose.get("frame", 0)), 0, frames.size() - 1)
-	var source: Dictionary = frames[frame]
-	var source_rect: Rect2 = _as_rect2(source.get("rect", Rect2()), Rect2())
+	var source_rect: Rect2 = _get_cell_rect(texture, key, int(pose.get("frame", 0)))
 	if source_rect.size.x <= 0.0 or source_rect.size.y <= 0.0:
 		return false
-	var visible_size: Vector2 = _as_vector2(source.get("visible_size", source_rect.size), source_rect.size)
-	@warning_ignore("shadowed_variable_base_class")
-	var reference: Vector2 = _resolve_pose_reference(key, draw_size)
-	reference.x = max(1.0, reference.x)
-	reference.y = max(1.0, reference.y)
-	var scale: float = min(draw_size.x / reference.x, draw_size.y / reference.y)
-	var target_size := Vector2(max(1.0, visible_size.x * scale), max(1.0, visible_size.y * scale))
-	var target_rect := Rect2(
-		Vector2(center.x - target_size.x * 0.5, center.y + draw_size.y * 0.5 - target_size.y),
-		target_size
-	)
-	if bool(pose.get("flip_h", false)):
-		_draw_flipped_texture_region(canvas, texture, source_rect, target_rect, modulate)
-	else:
-		canvas.draw_texture_rect_region(texture, target_rect, source_rect, modulate, false, true)
+	var scale := CELL_DRAW_SIZE / SOURCE_CELL_SIZE
+	var target_rect := Rect2(feet - SOURCE_GROUND_ANCHOR * scale, Vector2(CELL_DRAW_SIZE, CELL_DRAW_SIZE))
+	canvas.draw_texture_rect_region(texture, target_rect, source_rect, modulate, false, true)
 	return true
 
 
-func _resolve_pose_reference(key: String, fallback: Vector2) -> Vector2:
-	var reference: Vector2 = _as_vector2(_frame_references.get(key, fallback), fallback)
-	if BODY_SCALE_LOCK_KEYS.has(key) and _frame_references.has("walk_right"):
-		reference = _as_vector2(_frame_references.get("walk_right", reference), reference)
-	return reference
+func _get_cell_rect(texture: Texture2D, key: String, frame: int) -> Rect2:
+	if texture == null:
+		return Rect2()
+	var texture_size := texture.get_size()
+	var grid: Vector3i = MOTION_GRIDS.get(key, Vector3i(1, 1, 1))
+	if texture_size.x <= 0.0 or texture_size.y <= 0.0 or grid.x <= 0 or grid.y <= 0:
+		return Rect2()
+	var cell_size := Vector2(texture_size.x / float(grid.x), texture_size.y / float(grid.y))
+	var frame_idx := clampi(frame, 0, maxi(1, grid.z) - 1)
+	@warning_ignore("integer_division")
+	var row := int(frame_idx / grid.x)
+	return Rect2(Vector2(float(frame_idx % grid.x) * cell_size.x, float(row) * cell_size.y), cell_size)
 
 
-func _draw_overdrive_trails(canvas: CanvasItem, context: Dictionary, pose: Dictionary, draw_size: Vector2) -> void:
+func _draw_overdrive_trails(canvas: CanvasItem, context: Dictionary, pose: Dictionary) -> void:
 	var trails: Array = _as_array(context.get("stage3_overdrive_trails", []))
 	if trails.is_empty():
 		return
@@ -411,8 +380,13 @@ func _draw_overdrive_trails(canvas: CanvasItem, context: Dictionary, pose: Dicti
 		var alpha: float = clamp(float(trail.get("alpha", 0.0)), 0.0, 1.0)
 		if alpha <= 0.0:
 			continue
-		var center: Vector2 = _as_vector2(trail.get("center", Vector2.ZERO), Vector2.ZERO)
-		_draw_pose(canvas, pose, center, draw_size, true, Color(1.0, 0.55, 0.86, alpha))
+		var trail_center: Vector2 = _as_vector2(trail.get("center", Vector2.ZERO), Vector2.ZERO)
+		_draw_pose(canvas, pose, _overdrive_trail_feet(trail_center), Color(1.0, 0.55, 0.86, alpha))
+
+
+# Stage3PsychoballState records trail centres with the accepted 31px offset.
+func _overdrive_trail_feet(trail_center: Vector2) -> Vector2:
+	return trail_center + Vector2(0.0, VISUAL_CENTER_Y_OFFSET - OVERDRIVE_TRAIL_CENTER_Y_OFFSET + FOOT_BELOW_CENTER)
 
 
 func _draw_ground_shadow(canvas: CanvasItem, center: Vector2, size: Vector2) -> void:
@@ -455,52 +429,70 @@ func _draw_status_overlays(
 	status_overlay_renderer.draw_boss_status_overlays(canvas, context, boss_pos, boss_paddle_size, boss_hitbox_height, shake_offset)
 
 
-func _draw_stun_star(canvas: CanvasItem, center: Vector2, radius: float) -> void:
-	if _unit_stun_star_points.is_empty():
-		_unit_stun_star_points = _build_unit_stun_star_points()
-	canvas.draw_circle(center, radius * 2.0, STUN_STAR_GLOW_OUTER)
-	canvas.draw_circle(center, radius * 1.35, STUN_STAR_GLOW_INNER)
-	var points := PackedVector2Array()
-	for point in _unit_stun_star_points:
-		points.append(center + point * radius)
-	canvas.draw_colored_polygon(points, STUN_STAR_FILL)
-	for idx in range(points.size()):
-		canvas.draw_line(points[idx], points[(idx + 1) % points.size()], STUN_STAR_OUTLINE, 1.2, true)
-
-
-func _build_unit_stun_star_points() -> PackedVector2Array:
-	var points := PackedVector2Array()
-	for idx in range(10):
-		var point_angle: float = deg_to_rad(float(idx) * 36.0 - 90.0)
-		var point_radius: float = 1.0 if idx % 2 == 0 else 0.4
-		points.append(Vector2(cos(point_angle), sin(point_angle)) * point_radius)
-	return points
-
-
 func _update_motion_state(dt: float, center_x: float, context: Dictionary) -> void:
 	if _last_center_x == INF:
 		_last_center_x = center_x
 	var dx: float = center_x - _last_center_x
 	_last_center_x = center_x
 	var moving_now: bool = abs(dx) > MOVING_THRESHOLD or bool(context.get("boss_is_walking", false))
+	var stunned := _is_stunned(context)
+	_stun_time = _stun_time + dt if stunned else 0.0
+	_dash_time = _dash_time + dt if bool(context.get("boss_dash_active", false)) else 0.0
+	var result_key := ""
+	if bool(context.get("boss_defeat_active", false)):
+		result_key = "defeat"
+	elif bool(context.get("boss_victory_active", false)):
+		result_key = "victory"
+	if result_key != _result_key:
+		_result_key = result_key
+		_result_time = 0.0
+	if result_key != "":
+		_result_time += dt
+	# A direction change hidden by a stun, result, dash, skill cast or ball
+	# contact re-faces silently instead of queueing a late turn; a turn cut
+	# short by one of them finishes facing its new way.
+	var busy := (
+		stunned
+		or result_key != ""
+		or bool(context.get("boss_dash_active", false))
+		or bool(context.get("stage3_curse_chest_throw_anim_active", false))
+		or bool(context.get("stage3_tear_shower_cast_active", false))
+		or bool(context.get("boss_hit_active", false))
+	)
+	if busy and _turn_active:
+		_facing = _turn_target_facing
+		_turn_active = false
+		_turn_time = 0.0
 	if moving_now:
 		_move_release_time = MOVE_RELEASE_SEC
 		var requested_facing: int = -1 if dx < -MOVING_THRESHOLD else (1 if dx > MOVING_THRESHOLD else int(context.get("boss_facing", _facing)))
-		_update_requested_facing(dt, requested_facing)
+		_update_requested_facing(dt, requested_facing, busy)
 	else:
 		_move_release_time = max(0.0, _move_release_time - dt)
 	_is_moving = moving_now or _move_release_time > 0.0
+	_walk_time = _walk_time + dt if _is_moving else 0.0
+	_idle_time = 0.0 if _is_moving else _idle_time + dt
+	var hit_step := int(context.get("boss_hit_frame", 0)) if bool(context.get("boss_hit_active", false)) else -1
+	if hit_step != _hit_step_seen:
+		_hit_step_seen = hit_step
+		_hit_step_time = 0.0
+	else:
+		_hit_step_time += dt
 	if _turn_active:
 		_turn_time += dt
-		var total_duration: float = TURN_FRAME_INTERVAL_SEC * float(TURN_PLAYBACK_FRAME_COUNT)
-		if _turn_time >= total_duration:
+		if _turn_time >= TURN_DURATION_SEC:
 			_facing = _turn_target_facing
 			_turn_active = false
 			_turn_time = 0.0
 
 
-func _update_requested_facing(dt: float, requested_facing: int) -> void:
+func _update_requested_facing(dt: float, requested_facing: int, busy: bool) -> void:
 	if requested_facing == 0 or requested_facing == _facing or _turn_active:
+		_pending_facing = 0
+		_pending_facing_time = 0.0
+		return
+	if busy:
+		_facing = requested_facing
 		_pending_facing = 0
 		_pending_facing_time = 0.0
 		return
@@ -509,7 +501,7 @@ func _update_requested_facing(dt: float, requested_facing: int) -> void:
 		_pending_facing_time = 0.0
 	_pending_facing_time += dt
 	if _pending_facing_time >= TURN_HOLD_SEC:
-		_turn_active = _has_frame_source("turn")
+		_turn_active = _get_texture("turn") != null
 		_turn_time = 0.0
 		_turn_target_facing = requested_facing
 		if not _turn_active:
@@ -518,11 +510,11 @@ func _update_requested_facing(dt: float, requested_facing: int) -> void:
 		_pending_facing_time = 0.0
 
 
-func _get_turn_hop_offset(rendered_height: float) -> float:
+func _get_turn_hop_offset() -> float:
 	if not _turn_active:
 		return 0.0
-	var progress: float = clamp(_turn_time / max(0.001, TURN_FRAME_INTERVAL_SEC * float(TURN_PLAYBACK_FRAME_COUNT)), 0.0, 1.0)
-	return -max(1.0, rendered_height * TURN_HOP_HEIGHT_RATIO) * sin(PI * progress)
+	var progress: float = clamp(_turn_time / TURN_DURATION_SEC, 0.0, 1.0)
+	return -TURN_HOP_PX * sin(PI * progress)
 
 
 func _consume_draw_delta() -> float:
@@ -535,30 +527,15 @@ func _consume_draw_delta() -> float:
 	return delta
 
 
-func _attack_time_frame() -> int:
-	var cycle: float = fmod(float(Time.get_ticks_msec()) / 1000.0, ATTACK_FRAME_INTERVAL_SEC * float(FRAME_COUNT) + ATTACK_IMPACT_HOLD_SEC)
-	var frame := 0
-	var cursor := 0.0
-	for idx in range(FRAME_COUNT):
-		var duration := ATTACK_IMPACT_HOLD_SEC if idx == ATTACK_IMPACT_FRAME else ATTACK_FRAME_INTERVAL_SEC
-		if cycle < cursor + duration:
-			frame = idx
-			break
-		cursor += duration
-	return frame
-
-
-func _time_frame(interval_sec: float) -> int:
-	return int(floor(float(Time.get_ticks_msec()) / max(1.0, interval_sec * 1000.0))) % FRAME_COUNT
-
-
 func _get_texture(key: String) -> Texture2D:
 	if _textures.has(key):
 		return _textures[key]
 	var path := _get_texture_path(key)
 	if path == "":
 		return null
-	_textures[key] = ProjectResourceLoader.load_texture(
+	# load_texture decodes the source PNG into an uncompressed ImageTexture in
+	# editor runs (about 4x the BPTC VRAM); read the imported resource first.
+	_textures[key] = ProjectResourceLoader.load_imported_texture(
 		path,
 		"[Stage3MenheraBoss] missing texture: %s",
 		"[Stage3MenheraBoss] failed to load texture: %s"
@@ -572,6 +549,8 @@ func _get_texture_path(key: String) -> String:
 			return WALK_RIGHT_TEXTURE_PATH
 		"walk_left":
 			return WALK_LEFT_TEXTURE_PATH
+		"idle":
+			return IDLE_TEXTURE_PATH
 		"tearfall_cast":
 			return TEARFALL_CAST_TEXTURE_PATH
 		"curse_chest_throw":
@@ -584,171 +563,28 @@ func _get_texture_path(key: String) -> String:
 			return DASH_LEFT_TEXTURE_PATH
 		"turn":
 			return TURN_TEXTURE_PATH
+		"stun":
+			return STUN_TEXTURE_PATH
 		"victory":
 			return VICTORY_TEXTURE_PATH
 		"defeat":
 			return DEFEAT_TEXTURE_PATH
+		"defeat_slump":
+			return DEFEAT_SLUMP_TEXTURE_PATH
 		_:
 			return ""
 
 
-func _prepare_all_frame_sources() -> void:
-	for key in PREWARM_TEXTURE_KEYS:
-		if not _frame_sources.has(key):
-			_prepare_frame_source(str(key))
-
-
-func _prepare_frame_source(key: String) -> void:
-	var path := _get_texture_path(key)
-	var texture: Texture2D = _get_texture(key)
-	if texture == null or path == "":
-		_frame_sources[key] = []
-		return
-	var metadata: Dictionary = _as_dictionary(FRAME_SOURCE_METADATA.get(key, {}))
-	if not metadata.is_empty() and texture.get_size() == FRAME_METADATA_TEXTURE_SIZE:
-		_prepare_frame_source_from_metadata(key, metadata, texture)
-		return
-	var image: Image = texture.get_image()
-	if image == null or image.is_empty():
-		_frame_sources[key] = _fallback_cell_sources(texture)
-		_frame_references[key] = texture.get_size() / Vector2(float(GRID_COLS), float(GRID_ROWS))
-		return
-	if image.is_compressed():
-		image.decompress()
-	var image_size := Vector2i(image.get_width(), image.get_height())
-	@warning_ignore("integer_division")
-	var cell_w: int = max(1, int(image_size.x / GRID_COLS))
-	@warning_ignore("integer_division")
-	var cell_h: int = max(1, int(image_size.y / GRID_ROWS))
-	@warning_ignore("integer_division")
-	var inset_x: int = min(FRAME_INSET, max(2, int(cell_w / 32)))
-	@warning_ignore("integer_division")
-	var inset_y: int = min(FRAME_INSET, max(2, int(cell_h / 32)))
-	var frames: Array = []
-	var ref_size := Vector2.ONE
-	for frame in range(FRAME_COUNT):
-		var col: int = frame % GRID_COLS
-		@warning_ignore("integer_division")
-		var row: int = int(frame / GRID_COLS)
-		var scan_rect := Rect2i(
-			col * cell_w + inset_x,
-			row * cell_h + inset_y,
-			max(1, cell_w - inset_x * 2),
-			max(1, cell_h - inset_y * 2)
-		)
-		var visible := _scan_visible_rect(image, scan_rect)
-		var source_rect := Rect2(Vector2(visible.position), Vector2(visible.size))
-		var visible_size := Vector2(max(1.0, float(visible.size.x)), max(1.0, float(visible.size.y)))
-		ref_size.x = max(ref_size.x, visible_size.x)
-		ref_size.y = max(ref_size.y, visible_size.y)
-		frames.append({"rect": source_rect, "visible_size": visible_size})
-	_frame_sources[key] = frames
-	_frame_references[key] = ref_size
-
-
-func _prepare_frame_source_from_metadata(key: String, metadata: Dictionary, texture: Texture2D) -> void:
-	var frames: Array = []
-	var ref_size: Vector2 = _metadata_vector2(metadata.get("reference", []), Vector2.ONE)
-	for frame_value in _as_array(metadata.get("frames", [])):
-		var rect_values: Array = _as_array(frame_value)
-		if rect_values.size() < 4:
-			continue
-		var source_rect := Rect2(
-			Vector2(float(rect_values[0]), float(rect_values[1])),
-			Vector2(max(1.0, float(rect_values[2])), max(1.0, float(rect_values[3])))
-		)
-		var visible_size := source_rect.size
-		ref_size.x = max(ref_size.x, visible_size.x)
-		ref_size.y = max(ref_size.y, visible_size.y)
-		frames.append({"rect": source_rect, "visible_size": visible_size})
-	if frames.is_empty():
-		frames = _fallback_cell_sources(texture)
-		ref_size = texture.get_size() / Vector2(float(GRID_COLS), float(GRID_ROWS))
-	_frame_sources[key] = frames
-	_frame_references[key] = ref_size
-
-
-func _scan_visible_rect(image: Image, scan_rect: Rect2i) -> Rect2i:
-	var min_x: int = scan_rect.position.x + scan_rect.size.x
-	var min_y: int = scan_rect.position.y + scan_rect.size.y
-	var max_x: int = scan_rect.position.x
-	var max_y: int = scan_rect.position.y
-	var found := false
-	var end_x: int = scan_rect.position.x + scan_rect.size.x
-	var end_y: int = scan_rect.position.y + scan_rect.size.y
-	for y in range(scan_rect.position.y, end_y):
-		for x in range(scan_rect.position.x, end_x):
-			if image.get_pixel(x, y).a <= 0.01:
-				continue
-			found = true
-			min_x = min(min_x, x)
-			min_y = min(min_y, y)
-			max_x = max(max_x, x)
-			max_y = max(max_y, y)
-	if not found:
-		return scan_rect
-	return Rect2i(min_x, min_y, max(1, max_x - min_x + 1), max(1, max_y - min_y + 1))
-
-
-func _fallback_cell_sources(texture: Texture2D) -> Array:
-	var texture_size: Vector2 = texture.get_size()
-	var cell_size := Vector2(texture_size.x / float(GRID_COLS), texture_size.y / float(GRID_ROWS))
-	var frames: Array = []
-	for frame in range(FRAME_COUNT):
-		var col: int = frame % GRID_COLS
-		@warning_ignore("integer_division")
-		var row: int = int(frame / GRID_COLS)
-		frames.append({
-			"rect": Rect2(Vector2(float(col) * cell_size.x, float(row) * cell_size.y), cell_size),
-			"visible_size": cell_size,
-		})
-	return frames
-
-
-func _get_frame_source(key: String) -> Array:
-	if not _frame_sources.has(key):
-		_prepare_frame_source(key)
-	return _as_array(_frame_sources.get(key, []))
-
-
-func _has_frame_source(key: String) -> bool:
-	return not _get_frame_source(key).is_empty()
-
-
-func _draw_flipped_texture_region(
-	canvas: CanvasItem,
-	texture: Texture2D,
-	source_rect: Rect2,
-	target_rect: Rect2,
-	modulate: Color
-) -> void:
-	var texture_size: Vector2 = texture.get_size()
-	if texture_size.x <= 0.0 or texture_size.y <= 0.0:
-		return
-	var points := PackedVector2Array([
-		target_rect.position,
-		Vector2(target_rect.end.x, target_rect.position.y),
-		target_rect.end,
-		Vector2(target_rect.position.x, target_rect.end.y),
-	])
-	var uv_min := Vector2(source_rect.position.x / texture_size.x, source_rect.position.y / texture_size.y)
-	var uv_max := Vector2(source_rect.end.x / texture_size.x, source_rect.end.y / texture_size.y)
-	var uvs := PackedVector2Array([
-		Vector2(uv_max.x, uv_min.y),
-		Vector2(uv_min.x, uv_min.y),
-		Vector2(uv_min.x, uv_max.y),
-		Vector2(uv_max.x, uv_max.y),
-	])
-	var colors := PackedColorArray([modulate, modulate, modulate, modulate])
-	canvas.draw_polygon(points, colors, uvs, texture)
-
-
 func get_asset_status() -> Dictionary:
 	prewarm_assets()
+	var counts := {}
+	for key in PREWARM_TEXTURE_KEYS:
+		counts[str(key)] = _frame_count(str(key)) if _get_texture(str(key)) != null else 0
 	return {
 		"walk": _get_texture("walk_right") != null and _get_texture("walk_left") != null,
 		"walk_right": _get_texture("walk_right") != null,
 		"walk_left": _get_texture("walk_left") != null,
+		"idle": _get_texture("idle") != null,
 		"tearfall_cast": _get_texture("tearfall_cast") != null,
 		"curse_chest_throw": _get_texture("curse_chest_throw") != null,
 		"attack": _get_texture("attack") != null,
@@ -756,14 +592,39 @@ func get_asset_status() -> Dictionary:
 		"dash_right": _get_texture("dash_right") != null,
 		"dash_left": _get_texture("dash_left") != null,
 		"turn": _get_texture("turn") != null,
+		"stun": _get_texture("stun") != null,
 		"victory": _get_texture("victory") != null,
-		"defeat": _get_texture("defeat") != null,
-		"walk_frame_count": _get_frame_source("walk_right").size(),
-		"tearfall_cast_frame_count": _get_frame_source("tearfall_cast").size(),
-		"curse_chest_throw_frame_count": _get_frame_source("curse_chest_throw").size(),
+		"defeat": _get_texture("defeat") != null and _get_texture("defeat_slump") != null,
+		"walk_frame_count": int(counts.get("walk_right", 0)),
+		"tearfall_cast_frame_count": int(counts.get("tearfall_cast", 0)),
+		"curse_chest_throw_frame_count": int(counts.get("curse_chest_throw", 0)),
+		"motion_frame_counts": counts,
 		"viper_airborne_lod_supported": true,
 		"shared_render_quality_lod_supported": true,
 	}
+
+
+func get_debug_selected_texture_paths(_context: Dictionary = {}) -> Dictionary:
+	prewarm_assets()
+	var paths := {}
+	for key in PREWARM_TEXTURE_KEYS:
+		var texture: Texture2D = _get_texture(str(key))
+		paths[str(key)] = str(texture.resource_path) if texture != null else ""
+	return paths
+
+
+func get_debug_frame_geometry() -> Dictionary:
+	prewarm_assets()
+	var geometry := {
+		"cell_draw_size": Vector2(CELL_DRAW_SIZE, CELL_DRAW_SIZE),
+		"source_ground_anchor": SOURCE_GROUND_ANCHOR,
+		"foot_below_center": FOOT_BELOW_CENTER,
+	}
+	for key in PREWARM_TEXTURE_KEYS:
+		var pose_key := str(key)
+		geometry["%s_source_rect" % pose_key] = _get_cell_rect(_get_texture(pose_key), pose_key, 0)
+		geometry["%s_texture_size" % pose_key] = _get_texture(pose_key).get_size() if _get_texture(pose_key) != null else Vector2.ZERO
+	return geometry
 
 
 func _get_actor_quality_scale(context: Dictionary) -> float:
@@ -794,26 +655,7 @@ func _as_vector2(value: Variant, fallback: Vector2) -> Vector2:
 	return fallback
 
 
-func _as_rect2(value: Variant, fallback: Rect2) -> Rect2:
-	if value is Rect2:
-		return value
-	return fallback
-
-
 func _as_array(value: Variant) -> Array:
 	if value is Array:
 		return value
 	return []
-
-
-func _as_dictionary(value: Variant) -> Dictionary:
-	if value is Dictionary:
-		return value
-	return {}
-
-
-func _metadata_vector2(value: Variant, fallback: Vector2) -> Vector2:
-	var values: Array = _as_array(value)
-	if values.size() < 2:
-		return fallback
-	return Vector2(max(1.0, float(values[0])), max(1.0, float(values[1])))
