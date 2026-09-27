@@ -13,6 +13,8 @@ const Stage5HongryunPlayfieldRenderer := preload("res://scripts/stages/stage5/st
 const Stage5HongryunBossActorRenderer := preload("res://scripts/stages/stage5/stage5_hongryun_boss_actor_renderer.gd")
 const Stage5HongryunActorRenderer := preload("res://scripts/stages/stage5/stage5_hongryun_actor_renderer.gd")
 const Stage5HongryunBossSkillHudRenderer := preload("res://scripts/stages/stage5/stage5_hongryun_boss_skill_hud_renderer.gd")
+const BattleBossSpritePaths := preload("res://scripts/resources/battle_boss_sprite_paths.gd")
+const ScoreboardState := preload("res://scripts/hud/scoreboard_state.gd")
 
 var _failures: Array[String] = []
 
@@ -160,18 +162,21 @@ func _verify_renderer_asset_status() -> void:
 	_expect(bool(boss_status.get("stage5_hongryun_dragon_head", false)), "boss actor should load dragon head sheet")
 	_expect(bool(boss_status.get("stage5_hongryun_idle", false)), "boss actor should load the frontal idle sheet")
 	_expect(bool(boss_status.get("stage5_hongryun_dash_left", false)), "boss actor should load the native left dash sheet")
-	_expect(int(boss_status.get("turn_frame_count", 0)) == 8, "boss actor should play the 4x2 lively turn twirl")
+	_expect(bool(boss_status.get("stage5_hongryun_stun", false)), "boss actor should load the dizzy stun loop")
+	_expect(bool(boss_status.get("stage5_hongryun_victory", false)), "boss actor should load the flame-burst victory and its laugh loop")
+	_expect(bool(boss_status.get("stage5_hongryun_defeat", false)), "boss actor should load the point-loss fizzle, the match-end slump and the sulk loop")
+	_expect(int(boss_status.get("turn_frame_count", 0)) == 16, "boss actor should play the 16-cell high-frame turn twirl")
 	_expect(bool(boss_status.get("turn_pose_visible", false)), "boss actor should show the regenerated turn twirl")
 	var boss_geometry: Dictionary = boss.get_debug_frame_geometry()
 	var walk_source_rect: Rect2 = boss_geometry.get("walk_source_rect", Rect2())
 	var hit_source_rect: Rect2 = boss_geometry.get("hit_source_rect", Rect2())
 	var walk_draw_size: Vector2 = boss_geometry.get("walk_draw_size", Vector2.ZERO)
 	var hit_draw_size: Vector2 = boss_geometry.get("hit_draw_size", Vector2.ZERO)
-	_expect(walk_source_rect.size == Vector2(512.0, 512.0), "boss actor should slice one complete frontal walk cell")
-	_expect(hit_source_rect.size == Vector2(512.0, 512.0), "boss actor should slice one complete grounded ball-contact cell")
+	_expect(walk_source_rect.size == Vector2(320.0, 320.0), "boss actor should slice one complete 320px frontal walk cell")
+	_expect(hit_source_rect.size == Vector2(320.0, 320.0), "boss actor should slice one complete 320px ball-contact cell")
 	_expect(walk_draw_size == Vector2(140.0, 140.0), "boss actor should keep the square frontal walk cell undistorted")
 	_expect(walk_draw_size.y <= 140.0, "boss actor should keep Hongryun walk draw size below oversized preview height")
-	for pose_key in ["idle", "hit", "attack", "dash_right", "dash_left", "turn"]:
+	for pose_key in ["idle", "hit", "attack", "dash_right", "dash_left", "turn", "stun", "victory", "victory_loop", "defeat", "defeat_slump", "defeat_loop"]:
 		var pose_draw_size: Vector2 = boss_geometry.get("%s_draw_size" % pose_key, Vector2.ZERO)
 		var pose_source_rect: Rect2 = boss_geometry.get("%s_source_rect" % pose_key, Rect2())
 		_expect(pose_draw_size == walk_draw_size, "%s should share the walk body scale without a sprite size jump" % pose_key)
@@ -180,9 +185,14 @@ func _verify_renderer_asset_status() -> void:
 	_expect(str(boss._select_pose({"stage5_hongryun_boss_throwing": true, "stage5_hongryun_boss_throw_progress": 0.5}).get("key", "")) == "attack", "fireball cast should keep the separate airborne attack pose")
 	_expect(str(boss._select_pose({"boss_hit_active": true, "stage5_hongryun_boss_throwing": true}).get("key", "")) == "attack", "fireball cast should take priority over a simultaneous contact flag")
 	_expect(str(boss._select_pose({}).get("key", "")) == "idle", "a stationary boss should breathe in the idle loop instead of freezing on a walk frame")
-	var left_dash: Dictionary = boss._select_pose({"boss_dash_active": true, "boss_dash_direction": -1, "boss_dash_progress": 0.9, "boss_dash_frame": 3})
-	_expect(str(left_dash.get("key", "")) == "dash_left" and int(left_dash.get("frame", -1)) == 7, "left dash should use its native sheet and reach the settle cell from dash progress")
+	var left_dash: Dictionary = boss._select_pose({"boss_dash_active": true, "boss_dash_direction": -1, "boss_dash_progress": 0.999, "boss_dash_frame": 3})
+	_expect(str(left_dash.get("key", "")) == "dash_left" and int(left_dash.get("frame", -1)) == 15, "left dash should use its native sheet and reach the settle cell from dash progress")
+	var mid_dash: Dictionary = boss._select_pose({"boss_dash_active": true, "boss_dash_direction": 1, "boss_dash_progress": 0.5, "boss_dash_frame": 2})
+	_expect(str(mid_dash.get("key", "")) == "dash_right" and int(mid_dash.get("frame", -1)) == 8, "dash progress should walk through all 16 cells, not the 4-step dash frame")
+	_verify_stage5_boss_high_frame_grids(boss)
+	_verify_stage5_boss_high_frame_clocks()
 	_verify_stage5_boss_turn_twirl()
+	_verify_stage5_boss_stun_and_result_poses()
 
 	var actor := Stage5HongryunActorRenderer.new()
 	actor.prewarm_assets()
@@ -234,6 +244,125 @@ func _verify_stage5_boss_turn_twirl() -> void:
 		interrupted._update_motion_state(step, 276.0 - float(index) * 8.0, {"boss_dash_active": true})
 	interrupted._update_motion_state(step, 256.0, {})
 	_expect(str(interrupted._select_pose({}).get("key", "")) == "walk", "a dash should cancel a twirl instead of resuming it afterwards")
+
+
+func _verify_stage5_boss_stun_and_result_poses() -> void:
+	var step := 1.0 / 60.0
+	var boss := Stage5HongryunBossActorRenderer.new()
+	boss.prewarm_assets()
+	var stun := {"active_item_boss_stun_active": true}
+	_expect(str(boss._select_pose(stun).get("key", "")) == "stun", "a stunned boss should play the dizzy stun loop")
+	_expect(str(boss._select_pose({"boss_electric_stun_active": true}).get("key", "")) == "stun", "an electric stun should play the dizzy loop under its tremble")
+	var busy_stun := {"active_item_boss_stun_active": true, "boss_dash_active": true, "stage5_hongryun_boss_throwing": true, "boss_hit_active": true}
+	_expect(str(boss._select_pose(busy_stun).get("key", "")) == "stun", "stun should win over dash, fireball cast and ball contact")
+	for _tick in range(20):
+		boss._update_motion_state(step * 2.0, 300.0, stun)
+	var sway := int(boss._select_pose(stun).get("frame", -1))
+	_expect(sway == 15, "the stun loop should sway on its own 1.05 s cycle over 25 cells, got cell %d" % sway)
+	boss._update_motion_state(step, 300.0, {})
+	boss._update_motion_state(step, 300.0, stun)
+	_expect(int(boss._select_pose(stun).get("frame", -1)) == 0, "a new stun should restart the sway from its first cell")
+
+	var burst: Dictionary = boss._select_pose({"boss_victory_active": true, "boss_result_elapsed": 0.95})
+	_expect(str(burst.get("key", "")) == "victory" and int(burst.get("frame", -1)) == 19, "a won point should play the 30-cell flame burst over the 1.44 s result")
+	var gloat: Dictionary = boss._select_pose({"boss_victory_active": true, "boss_result_elapsed": 1.74})
+	_expect(str(gloat.get("key", "")) == "victory_loop" and int(gloat.get("frame", -1)) == 7, "after the burst she should keep gloating on the laugh loop")
+	_expect(
+		Stage5HongryunBossActorRenderer.MATCH_DEFEAT_SLUMP_DELAY_SEC > ScoreboardState.SCOREBOARD_TOTAL_DURATION,
+		"a lost point's scoreboard must end before the sit-down slump can start"
+	)
+	var point_loss: Dictionary = boss._select_pose({"boss_defeat_active": true, "boss_result_elapsed": ScoreboardState.SCOREBOARD_TOTAL_DURATION})
+	_expect(str(point_loss.get("key", "")) == "defeat" and int(point_loss.get("frame", -1)) == 21, "a lost point should end on the standing fizzle, never the sit-down")
+	var slump_start := Stage5HongryunBossActorRenderer.MATCH_DEFEAT_SLUMP_DELAY_SEC
+	var slump: Dictionary = boss._select_pose({"boss_defeat_active": true, "boss_result_elapsed": slump_start + 0.40})
+	_expect(str(slump.get("key", "")) == "defeat_slump" and int(slump.get("frame", -1)) == 7, "the match-end loot phase should reach the sit-down slump")
+	var sulk: Dictionary = boss._select_pose({"boss_defeat_active": true, "boss_result_elapsed": slump_start + 1.44 + 0.8})
+	_expect(str(sulk.get("key", "")) == "defeat_loop" and int(sulk.get("frame", -1)) == 9, "after the slump she should sulk on the loop")
+	var all_flags := {"boss_defeat_active": true, "boss_victory_active": true, "active_item_boss_stun_active": true, "boss_result_elapsed": 0.2}
+	_expect(str(boss._select_pose(all_flags).get("key", "")) == "defeat", "defeat should win over victory and stun")
+	_expect(str(boss._select_pose({"boss_victory_active": true, "active_item_boss_stun_active": true, "boss_result_elapsed": 0.2}).get("key", "")) == "victory", "victory should win over stun")
+
+	# Without a published result clock the renderer's own clock drives the
+	# reaction and restarts when the result changes.
+	var clocked := Stage5HongryunBossActorRenderer.new()
+	clocked.prewarm_assets()
+	var point_won := {"boss_victory_active": true}
+	for _tick in range(30):
+		clocked._update_motion_state(step * 2.0, 300.0, point_won)
+	var clocked_pose: Dictionary = clocked._select_pose(point_won)
+	_expect(str(clocked_pose.get("key", "")) == "victory" and int(clocked_pose.get("frame", -1)) == 20, "the renderer clock should drive the burst when no result clock is published")
+	clocked._update_motion_state(step, 300.0, {"boss_defeat_active": true})
+	var restarted: Dictionary = clocked._select_pose({"boss_defeat_active": true})
+	_expect(str(restarted.get("key", "")) == "defeat" and int(restarted.get("frame", -1)) == 0, "a new result should restart the renderer clock")
+
+	var dazed := Stage5HongryunBossActorRenderer.new()
+	dazed.prewarm_assets()
+	dazed._update_motion_state(step, 300.0, {})
+	dazed._update_motion_state(step, 304.0, {})
+	for index in range(8):
+		dazed._update_motion_state(step, 300.0 - float(index) * 4.0, stun)
+	dazed._update_motion_state(step, 268.0, {})
+	_expect(str(dazed._select_pose({}).get("key", "")) == "walk", "a reversal while stunned should re-face silently instead of leaving a late twirl")
+
+
+func _verify_stage5_boss_high_frame_grids(boss: Object) -> void:
+	# Declared grids must match the imported atlases, and every motion must keep
+	# more cells than the old 8-cell sheets.
+	var grids: Dictionary = Stage5HongryunBossActorRenderer.MOTION_GRIDS
+	for pose_key in Stage5HongryunBossActorRenderer.POSE_KEYS:
+		var grid: Vector3i = grids.get(pose_key, Vector3i.ZERO)
+		var texture: Texture2D = boss._get_pose_texture(str(pose_key))
+		_expect(texture != null, "%s high-frame sheet should load" % pose_key)
+		if texture == null:
+			continue
+		_expect(texture.get_size() == Vector2(grid.x, grid.y) * 320.0, "%s atlas should be its declared %dx%d grid of 320px cells, got %s" % [pose_key, grid.x, grid.y, texture.get_size()])
+		_expect(grid.z > 8 and grid.z <= grid.x * grid.y, "%s should declare more than 8 cells inside its grid, got %s" % [pose_key, grid])
+		var last_rect: Rect2 = boss._get_cell_rect(texture, str(pose_key), grid.z - 1)
+		_expect(last_rect.end.x <= texture.get_size().x and last_rect.end.y <= texture.get_size().y, "%s last cell should stay inside the atlas" % pose_key)
+
+
+func _verify_stage5_boss_high_frame_clocks() -> void:
+	var step := 1.0 / 60.0
+	# Walk: its own clock while moving, 24 cells per 0.8 s stride cycle.
+	var walker := Stage5HongryunBossActorRenderer.new()
+	walker.prewarm_assets()
+	walker._update_motion_state(step, 300.0, {})
+	for index in range(25):
+		walker._update_motion_state(step, 304.0 + float(index) * 4.0, {})
+	var stride: Dictionary = walker._select_pose({})
+	_expect(str(stride.get("key", "")) == "walk" and int(stride.get("frame", -1)) == 12, "walk should advance 24 cells per 0.8 s stride, got %s" % stride)
+	for index in range(12):
+		walker._update_motion_state(step, 404.0, {})
+	for index in range(2):
+		walker._update_motion_state(step, 408.0 + float(index) * 4.0, {})
+	var restarted_walk: Dictionary = walker._select_pose({})
+	_expect(str(restarted_walk.get("key", "")) == "walk" and int(restarted_walk.get("frame", -1)) <= 1, "a new walk should restart the stride from its first cells, got %s" % restarted_walk)
+	# Idle: 23 cells per 1.12 s breath.
+	var breather := Stage5HongryunBossActorRenderer.new()
+	breather.prewarm_assets()
+	for index in range(30):
+		breather._update_motion_state(step, 300.0, {})
+	var breath: Dictionary = breather._select_pose({})
+	_expect(str(breath.get("key", "")) == "idle" and int(breath.get("frame", -1)) == 10, "idle should breathe through 23 cells per 1.12 s, got %s" % breath)
+	# Ball contact: a published progress wins; otherwise the shared 8 steps
+	# (which may start mid-way) plus this renderer's clock inside each step.
+	var striker := Stage5HongryunBossActorRenderer.new()
+	striker.prewarm_assets()
+	_expect(int(striker._select_pose({"boss_hit_active": true, "boss_hit_progress": 0.5, "boss_hit_frame": 1}).get("frame", -1)) == 8, "a published hit progress should pick the contact cell directly")
+	var anticipated := {"boss_hit_active": true, "boss_hit_frame": 4}
+	striker._update_motion_state(step, 300.0, anticipated)
+	_expect(int(striker._select_pose(anticipated).get("frame", -1)) == 8, "an anticipated strike starting at step 4 should open on its matching cell")
+	for index in range(3):
+		striker._update_motion_state(step, 300.0, anticipated)
+	_expect(int(striker._select_pose(anticipated).get("frame", -1)) == 9, "cells should keep moving inside a 0.075 s contact step")
+	var next_step := {"boss_hit_active": true, "boss_hit_frame": 5}
+	striker._update_motion_state(step, 300.0, next_step)
+	_expect(int(striker._select_pose(next_step).get("frame", -1)) == 10, "a new contact step should restart the in-step clock")
+
+
+func _grid_suffix(pose_key: String) -> String:
+	var grid: Vector3i = Stage5HongryunBossActorRenderer.MOTION_GRIDS.get(pose_key, Vector3i.ZERO)
+	return "%dx%d" % [grid.x, grid.y]
 
 
 func _verify_stage5_center_border_collision_edge_asset() -> void:
@@ -330,12 +459,19 @@ func _verify_stage5_boss_texture_prewarm() -> void:
 		"boss_attack_sheet": stale_attack,
 		"boss_dash_sheet": stale_dash,
 	})
-	_expect(str(selected_paths.get("walk", "")) == "res://assets/sprites/stage5/stage5_hongryun_boss_walk_lively_v2_4x2.png", "boss actor should ignore stale shared walk texture context")
-	_expect(str(selected_paths.get("hit", "")) == "res://assets/sprites/stage5/stage5_hongryun_boss_hit_lively_v2_4x2.png", "boss actor should ignore stale shared hit texture context")
-	_expect(str(selected_paths.get("attack", "")) == "res://assets/sprites/stage5/stage5_hongryun_boss_attack_lively_v2_4x2.png", "boss actor should ignore stale shared attack texture context")
-	_expect(str(selected_paths.get("dash", "")) == "res://assets/sprites/stage5/stage5_hongryun_boss_dash_right_lively_v2_4x2.png", "boss actor should ignore stale shared dash texture context")
-	_expect(str(selected_paths.get("dash_left", "")) == "res://assets/sprites/stage5/stage5_hongryun_boss_dash_left_lively_v2_4x2.png", "boss actor should keep its own left dash sheet")
-	_expect(str(selected_paths.get("idle", "")) == "res://assets/sprites/stage5/stage5_hongryun_boss_idle_lively_v2_4x2.png", "boss actor should keep its own idle sheet")
+	_expect(str(selected_paths.get("walk", "")) == "res://assets/sprites/stage5/stage5_hongryun_boss_walk_lively_v3_4x6.png", "boss actor should ignore stale shared walk texture context")
+	_expect(str(selected_paths.get("hit", "")) == "res://assets/sprites/stage5/stage5_hongryun_boss_hit_lively_v3_3x6.png", "boss actor should ignore stale shared hit texture context")
+	_expect(str(selected_paths.get("attack", "")) == "res://assets/sprites/stage5/stage5_hongryun_boss_attack_lively_v3_4x6.png", "boss actor should ignore stale shared attack texture context")
+	_expect(str(selected_paths.get("dash", "")) == "res://assets/sprites/stage5/stage5_hongryun_boss_dash_right_lively_v3_4x4.png", "boss actor should ignore stale shared dash texture context")
+	_expect(str(selected_paths.get("dash_left", "")) == "res://assets/sprites/stage5/stage5_hongryun_boss_dash_left_lively_v3_4x4.png", "boss actor should keep its own left dash sheet")
+	_expect(str(selected_paths.get("idle", "")) == "res://assets/sprites/stage5/stage5_hongryun_boss_idle_lively_v3_4x6.png", "boss actor should keep its own idle sheet")
+	for pose_key in ["stun", "victory", "victory_loop", "defeat", "defeat_slump", "defeat_loop"]:
+		var expected_path := "res://assets/sprites/stage5/stage5_hongryun_boss_%s_lively_v3_%s.png" % [pose_key, _grid_suffix(pose_key)]
+		_expect(str(selected_paths.get(pose_key, "")) == expected_path, "boss actor should keep its own %s sheet" % pose_key)
+	_expect(
+		BattleBossSpritePaths.STAGE5_HONGRYUN_BOSS_VICTORY_PATH == "res://assets/sprites/stage5/stage5_hongryun_boss_victory_portal_lively_v3_4x2.png",
+		"the defeat-continue silhouette should loop the lively victory laugh at the portal size"
+	)
 
 	var transition_resources := BattleResources.new()
 	transition_resources.prewarm_boss_textures({"current_stage": 1})
@@ -353,11 +489,11 @@ func _verify_stage5_boss_texture_prewarm() -> void:
 		await process_frame
 	_expect(done, "Stage 5 transition prewarm should complete; pending=%s" % transition_resources.get_transition_texture_prewarm_debug_label())
 	var stage5_cache: Dictionary = transition_resources.get_resource_cache()
-	_expect(_texture_path(stage5_cache.get("boss_sprite_sheet", null)) == "res://assets/sprites/stage5/stage5_hongryun_boss_walk_lively_v2_4x2.png", "Stage 5 transition prewarm should replace stale walk sheet")
-	_expect(_texture_path(stage5_cache.get("boss_hit_sprite_sheet", null)) == "res://assets/sprites/stage5/stage5_hongryun_boss_hit_lively_v2_4x2.png", "Stage 5 transition prewarm should replace stale hit sheet")
-	_expect(_texture_path(stage5_cache.get("boss_attack_sheet", null)) == "res://assets/sprites/stage5/stage5_hongryun_boss_attack_lively_v2_4x2.png", "Stage 5 transition prewarm should replace stale attack sheet")
-	_expect(_texture_path(stage5_cache.get("boss_dash_sheet", null)) == "res://assets/sprites/stage5/stage5_hongryun_boss_dash_right_lively_v2_4x2.png", "Stage 5 transition prewarm should replace stale dash sheet")
-	_expect(_texture_path(stage5_cache.get("boss_turn_sheet", null)) == "res://assets/sprites/stage5/stage5_hongryun_boss_turn_lively_v2_4x2.png", "Stage 5 transition prewarm should load turn sheet")
+	_expect(_texture_path(stage5_cache.get("boss_sprite_sheet", null)) == "res://assets/sprites/stage5/stage5_hongryun_boss_walk_lively_v3_4x6.png", "Stage 5 transition prewarm should replace stale walk sheet")
+	_expect(_texture_path(stage5_cache.get("boss_hit_sprite_sheet", null)) == "res://assets/sprites/stage5/stage5_hongryun_boss_hit_lively_v3_3x6.png", "Stage 5 transition prewarm should replace stale hit sheet")
+	_expect(_texture_path(stage5_cache.get("boss_attack_sheet", null)) == "res://assets/sprites/stage5/stage5_hongryun_boss_attack_lively_v3_4x6.png", "Stage 5 transition prewarm should replace stale attack sheet")
+	_expect(_texture_path(stage5_cache.get("boss_dash_sheet", null)) == "res://assets/sprites/stage5/stage5_hongryun_boss_dash_right_lively_v3_4x4.png", "Stage 5 transition prewarm should replace stale dash sheet")
+	_expect(_texture_path(stage5_cache.get("boss_turn_sheet", null)) == "res://assets/sprites/stage5/stage5_hongryun_boss_turn_lively_v3_4x4.png", "Stage 5 transition prewarm should load turn sheet")
 	transition_resources.reset_transition_texture_prewarm()
 
 

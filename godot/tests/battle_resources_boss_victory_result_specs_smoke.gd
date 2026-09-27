@@ -8,7 +8,7 @@ const EXPECTED_BOSS_VICTORY_PATHS := {
 	2: "res://assets/sprites/stage2/stage2_boss_victory_hop_autosprite_v1_64f.png",
 	3: "res://assets/sprites/stage3/menhera_boss_victory.png",
 	4: "res://assets/sprites/stage4/stage4_ponk_boss_victory.png",
-	5: "res://assets/sprites/stage5/stage5_hongryun_boss_victory.png",
+	5: "res://assets/sprites/stage5/stage5_hongryun_boss_victory_portal_lively_v3_4x2.png",
 	6: "res://assets/sprites/bosses/stage6_tetriser/stage6_tetriser_boss_victory_4x2.png",
 }
 

@@ -8,42 +8,88 @@ const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.g
 const ElectricStunVisual := preload("res://scripts/status/boss_electric_stun_visual.gd")
 const HitFlashVisual := preload("res://scripts/status/boss_hit_flash_visual.gd")
 const ElectrocutionFieldHost := preload("res://scripts/effects/boss_electrocution_field_fx_host.gd")
+const ScoreboardState := preload("res://scripts/hud/scoreboard_state.gd")
 
 # Lively frontal Hongryun (AutoSprite, 2026-09-26). Every take starts from the
 # same front-step anchor in the same 512px camera, so her feet sit on
 # SOURCE_GROUND_ANCHOR in every cell of every sheet. Drawing each cell with one
 # scale and that one anchor keeps the body the same size across walk, idle,
 # ball contact, fireball cast, dash and turn (no per-pose size jump).
-const WALK_TEXTURE_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_walk_lively_v2_4x2.png"
-const IDLE_TEXTURE_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_idle_lively_v2_4x2.png"
-const HIT_TEXTURE_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_hit_lively_v2_4x2.png"
-const ATTACK_TEXTURE_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_attack_lively_v2_4x2.png"
-const DASH_RIGHT_TEXTURE_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_dash_right_lively_v2_4x2.png"
-const DASH_LEFT_TEXTURE_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_dash_left_lively_v2_4x2.png"
-const TURN_TEXTURE_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_turn_lively_v2_4x2.png"
+# Stun, victory and defeat (2026-09-27) come from dazed, gloating and sulking
+# key poses of the same character, lowered onto the same feet line by the
+# packing tool, so they share this one scale and anchor too.
+# High-frame (v3, 2026-09-27): each sheet keeps every native frame of its
+# motion (12-30 cells, declared in MOTION_GRIDS) at 320px, and the renderer
+# maps loop time or motion progress to a cell instead of stepping 8 cells.
+const WALK_TEXTURE_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_walk_lively_v3_4x6.png"
+const IDLE_TEXTURE_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_idle_lively_v3_4x6.png"
+const HIT_TEXTURE_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_hit_lively_v3_3x6.png"
+const ATTACK_TEXTURE_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_attack_lively_v3_4x6.png"
+const DASH_RIGHT_TEXTURE_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_dash_right_lively_v3_4x4.png"
+const DASH_LEFT_TEXTURE_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_dash_left_lively_v3_4x4.png"
+const TURN_TEXTURE_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_turn_lively_v3_4x4.png"
+const STUN_TEXTURE_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_stun_lively_v3_5x5.png"
+const VICTORY_TEXTURE_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_victory_lively_v3_5x6.png"
+const VICTORY_LOOP_TEXTURE_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_victory_loop_lively_v3_5x5.png"
+const DEFEAT_TEXTURE_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_defeat_lively_v3_4x6.png"
+const DEFEAT_SLUMP_TEXTURE_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_defeat_slump_lively_v3_4x7.png"
+const DEFEAT_LOOP_TEXTURE_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_defeat_loop_lively_v3_3x6.png"
 const DRAGON_HEAD_TEXTURE_PATH := "res://assets/sprites/hud/stage5_hongryun_dragon_head_sheet_imagegen_v3_16f.png"
-const POSE_KEYS := ["walk", "idle", "hit", "attack", "dash_right", "dash_left", "turn"]
+const POSE_KEYS := [
+	"walk", "idle", "hit", "attack", "dash_right", "dash_left", "turn",
+	"stun", "victory", "victory_loop", "defeat", "defeat_slump", "defeat_loop",
+]
 
-const SHEET_COLS := 4
-const SHEET_ROWS := 2
-const FRAME_COUNT := SHEET_COLS * SHEET_ROWS
-const SOURCE_CELL_SIZE := 512.0
-const SOURCE_GROUND_ANCHOR := Vector2(256.0, 433.0)
-# 512px cell -> 140 canvas px keeps the walking body about 97px tall, the same
+# Declared atlas grids (columns, rows, frames), from
+# docs/art_candidates/hongryun_lively_20260926/hongryun_lively_runtime_manifest_v3.json.
+# Cells run left to right, top to bottom; trailing cells may be empty.
+const MOTION_GRIDS := {
+	"walk": Vector3i(4, 6, 24),
+	"idle": Vector3i(4, 6, 23),
+	"hit": Vector3i(3, 6, 17),
+	"attack": Vector3i(4, 6, 21),
+	"dash_right": Vector3i(4, 4, 16),
+	"dash_left": Vector3i(4, 4, 16),
+	"turn": Vector3i(4, 4, 16),
+	"stun": Vector3i(5, 5, 25),
+	"victory": Vector3i(5, 6, 30),
+	"victory_loop": Vector3i(5, 5, 25),
+	"defeat": Vector3i(4, 6, 22),
+	"defeat_slump": Vector3i(4, 7, 28),
+	"defeat_loop": Vector3i(3, 6, 18),
+}
+# Every cell is the 512px AutoSprite camera scaled to 320px, so the feet of
+# the front-step anchor, (256, 433) in that camera, fit every sheet.
+const SOURCE_CELL_SIZE := 320.0
+const SOURCE_GROUND_ANCHOR := Vector2(160.0, 270.625)
+# One camera cell -> 140 canvas px keeps the walking body about 97px tall, the same
 # read as the previous 110px frontal sheet. The feet sit 5px lower than that
 # sheet so the highest walk-bob frames keep the buns below the top scoreboard.
 const CELL_DRAW_SIZE := 140.0
 const VISUAL_CENTER_Y_OFFSET := 37.0
 const FOOT_BELOW_CENTER := 54.0
-const WALK_FRAME_INTERVAL_SEC := 0.10
-const IDLE_FRAME_INTERVAL_SEC := 0.14
-const HIT_FRAME_INTERVAL_SEC := 0.075
-const ATTACK_FRAME_INTERVAL_SEC := 0.052
-const DASH_FRAME_INTERVAL_SEC := 0.060
-const TURN_FRAME_INTERVAL_SEC := 0.055
-const TURN_DURATION_SEC := TURN_FRAME_INTERVAL_SEC * FRAME_COUNT
+# Loop lengths keep the accepted 8-cell pace; the extra cells fill in motion.
+const WALK_CYCLE_SEC := 0.80
+const IDLE_CYCLE_SEC := 1.12
+# Ball contact follows the shared animation state's 8 steps of 0.075 s.
+const HIT_STEP_COUNT := 8
+const HIT_STEP_SEC := 0.075
+# Used only when a cast or dash publishes no progress.
+const ATTACK_FALLBACK_CYCLE_SEC := 0.416
+const DASH_FALLBACK_CYCLE_SEC := 0.48
+const TURN_DURATION_SEC := 0.44
 const TURN_HOLD_SEC := 0.08
 const TURN_HOP_PX := 4.0
+# One full dizzy sway per loop, at the speed AutoSprite rendered it.
+const STUN_CYCLE_SEC := 1.05
+# The shared result context runs 8 steps of 0.18 s (BOSS_RESULT_FRAME_SPEED)
+# and then holds; each one-shot reaction spans that same time.
+const RESULT_ONCE_SEC := 1.44
+const VICTORY_LOOP_CYCLE_SEC := 1.04
+const DEFEAT_LOOP_CYCLE_SEC := 1.50
+# A lost point's result ends with the scoreboard, so only the match-end loot
+# phase lasts long enough to reach the sit-down slump.
+const MATCH_DEFEAT_SLUMP_DELAY_SEC := ScoreboardState.SCOREBOARD_TOTAL_DURATION + 0.05
 const DRAGON_HEAD_FRAME_COUNT := 16
 const DRAGON_HEAD_FRAME_INTERVAL_SEC := 1.0 / 12.0
 const FALLBACK_DRAW_SIZE := Vector2(110.0, 110.0)
@@ -60,6 +106,12 @@ var attack_texture: Texture2D = null
 var dash_texture: Texture2D = null
 var dash_left_texture: Texture2D = null
 var turn_texture: Texture2D = null
+var stun_texture: Texture2D = null
+var victory_texture: Texture2D = null
+var victory_loop_texture: Texture2D = null
+var defeat_texture: Texture2D = null
+var defeat_slump_texture: Texture2D = null
+var defeat_loop_texture: Texture2D = null
 var dragon_head_texture: Texture2D = null
 var textures_loaded := false
 var _last_center_x := INF
@@ -71,6 +123,12 @@ var _turn_time := 0.0
 var _move_release_time := 0.0
 var _is_moving := false
 var _idle_time := 0.0
+var _walk_time := 0.0
+var _hit_step_seen := -1
+var _hit_step_time := 0.0
+var _stun_time := 0.0
+var _result_key := ""
+var _result_time := 0.0
 var _last_draw_msec := 0
 var time_sec := 0.0
 var status_overlay_renderer: Object = StatusEffectOverlayRenderer.new()
@@ -109,6 +167,12 @@ func reset() -> void:
 	_move_release_time = 0.0
 	_is_moving = false
 	_idle_time = 0.0
+	_walk_time = 0.0
+	_hit_step_seen = -1
+	_hit_step_time = 0.0
+	_stun_time = 0.0
+	_result_key = ""
+	_result_time = 0.0
 	_last_draw_msec = 0
 
 
@@ -168,9 +232,12 @@ func get_asset_status() -> Dictionary:
 		"stage5_hongryun_dash_right": dash_texture != null,
 		"stage5_hongryun_dash_left": dash_left_texture != null,
 		"stage5_hongryun_turn": turn_texture != null,
+		"stage5_hongryun_stun": stun_texture != null,
+		"stage5_hongryun_victory": victory_texture != null and victory_loop_texture != null,
+		"stage5_hongryun_defeat": defeat_texture != null and defeat_slump_texture != null and defeat_loop_texture != null,
 		"stage5_hongryun_dragon_head": dragon_head_texture != null,
-		"frame_count": FRAME_COUNT,
-		"turn_frame_count": FRAME_COUNT,
+		"motion_frame_counts": _motion_frame_counts(),
+		"turn_frame_count": _frame_count("turn"),
 		"turn_pose_visible": true,
 		"dragon_head_frame_count": DRAGON_HEAD_FRAME_COUNT,
 	}
@@ -195,7 +262,7 @@ func get_debug_frame_geometry() -> Dictionary:
 	}
 	for key in POSE_KEYS:
 		var pose_key := str(key)
-		geometry["%s_source_rect" % pose_key] = _get_cell_rect(_get_pose_texture(pose_key), 0)
+		geometry["%s_source_rect" % pose_key] = _get_cell_rect(_get_pose_texture(pose_key), pose_key, 0)
 		geometry["%s_draw_size" % pose_key] = Vector2(CELL_DRAW_SIZE, CELL_DRAW_SIZE)
 	geometry["dash_source_rect"] = geometry.get("dash_right_source_rect", Rect2())
 	geometry["dash_draw_size"] = geometry.get("dash_right_draw_size", Vector2.ZERO)
@@ -209,56 +276,115 @@ func _ensure_textures() -> void:
 
 
 func _select_pose(context: Dictionary) -> Dictionary:
+	if bool(context.get("boss_defeat_active", false)):
+		return _defeat_pose(_result_elapsed(context))
+	if bool(context.get("boss_victory_active", false)):
+		return _victory_pose(_result_elapsed(context))
+	if _is_stunned(context):
+		return {"key": "stun", "frame": _loop_cell("stun", _stun_time, STUN_CYCLE_SEC)}
 	if bool(context.get("boss_dash_active", false)):
 		var direction := int(context.get("boss_dash_direction", 0))
 		if direction == 0:
 			direction = _facing
-		return {
-			"key": "dash_left" if direction < 0 else "dash_right",
-			"frame": _dash_frame(context),
-		}
+		var dash_key := "dash_left" if direction < 0 else "dash_right"
+		return {"key": dash_key, "frame": _dash_frame(dash_key, context)}
 	if bool(context.get("stage5_hongryun_boss_throwing", false)):
 		var progress := float(context.get("stage5_hongryun_boss_throw_progress", -1.0))
-		var frame := int(floor(clampf(progress, 0.0, 0.999) * float(FRAME_COUNT))) if progress >= 0.0 else _time_frame(ATTACK_FRAME_INTERVAL_SEC)
-		return {
-			"key": "attack",
-			"frame": clampi(frame, 0, FRAME_COUNT - 1),
-		}
+		var cast_frame := _once_cell("attack", progress) if progress >= 0.0 else _loop_cell("attack", time_sec, ATTACK_FALLBACK_CYCLE_SEC)
+		return {"key": "attack", "frame": cast_frame}
 	if bool(context.get("boss_hit_active", false)):
-		return {
-			"key": "hit",
-			"frame": int(context.get("boss_hit_frame", _time_frame(HIT_FRAME_INTERVAL_SEC))) % FRAME_COUNT,
-		}
+		return {"key": "hit", "frame": _once_cell("hit", _hit_progress(context))}
 	if _turn_active:
-		return {
-			"key": "turn",
-			"frame": clampi(int(floor(_turn_time / TURN_FRAME_INTERVAL_SEC)), 0, FRAME_COUNT - 1),
-		}
+		return {"key": "turn", "frame": _once_cell("turn", _turn_time / TURN_DURATION_SEC)}
 	if _is_moving:
-		return {
-			"key": "walk",
-			"frame": int(context.get("boss_sprite_frame", _time_frame(WALK_FRAME_INTERVAL_SEC))) % FRAME_COUNT,
-		}
-	return {
-		"key": "idle",
-		"frame": int(floor(_idle_time / IDLE_FRAME_INTERVAL_SEC)) % FRAME_COUNT,
-	}
+		return {"key": "walk", "frame": _loop_cell("walk", _walk_time, WALK_CYCLE_SEC)}
+	return {"key": "idle", "frame": _loop_cell("idle", _idle_time, IDLE_CYCLE_SEC)}
 
 
-func _dash_frame(context: Dictionary) -> int:
+# The result state's own clock wins when it is published; otherwise this
+# renderer's clock, restarted whenever a result begins, stands in.
+func _result_elapsed(context: Dictionary) -> float:
+	return maxf(0.0, float(context.get("boss_result_elapsed", _result_time)))
+
+
+# Point won: the flame burst plays once and she keeps gloating on the laugh
+# loop, whose first cell is the burst's final pose.
+func _victory_pose(elapsed: float) -> Dictionary:
+	if elapsed < RESULT_ONCE_SEC:
+		return {"key": "victory", "frame": _once_cell("victory", elapsed / RESULT_ONCE_SEC)}
+	return {"key": "victory_loop", "frame": _loop_cell("victory_loop", elapsed - RESULT_ONCE_SEC, VICTORY_LOOP_CYCLE_SEC)}
+
+
+# Point lost: the palm flame fizzles out and she stays standing. Only the
+# match-end loot phase runs past MATCH_DEFEAT_SLUMP_DELAY_SEC, where she sits
+# down and then sulks on a loop that starts from the slump's final pose.
+func _defeat_pose(elapsed: float) -> Dictionary:
+	if elapsed < MATCH_DEFEAT_SLUMP_DELAY_SEC:
+		return {"key": "defeat", "frame": _once_cell("defeat", elapsed / RESULT_ONCE_SEC)}
+	var slump_elapsed := elapsed - MATCH_DEFEAT_SLUMP_DELAY_SEC
+	if slump_elapsed < RESULT_ONCE_SEC:
+		return {"key": "defeat_slump", "frame": _once_cell("defeat_slump", slump_elapsed / RESULT_ONCE_SEC)}
+	return {"key": "defeat_loop", "frame": _loop_cell("defeat_loop", slump_elapsed - RESULT_ONCE_SEC, DEFEAT_LOOP_CYCLE_SEC)}
+
+
+# Ball contact runs on the shared state's steps, which can start mid-way for an
+# anticipated strike; inside each step this renderer's clock fills the cells.
+func _hit_progress(context: Dictionary) -> float:
+	if context.has("boss_hit_progress"):
+		return float(context.get("boss_hit_progress", 0.0))
+	var steps := maxi(1, int(context.get("boss_hit_frame_count", HIT_STEP_COUNT)))
+	var step_sec := maxf(0.001, float(context.get("boss_hit_frame_speed", HIT_STEP_SEC)))
+	var within := clampf(_hit_step_time / step_sec, 0.0, 0.999)
+	return (float(int(context.get("boss_hit_frame", 0))) + within) / float(steps)
+
+
+func _frame_count(key: String) -> int:
+	var grid: Vector3i = MOTION_GRIDS.get(key, Vector3i(1, 1, 1))
+	return maxi(1, grid.z)
+
+
+func _motion_frame_counts() -> Dictionary:
+	var counts := {}
+	for key in POSE_KEYS:
+		counts[str(key)] = _frame_count(str(key))
+	return counts
+
+
+func _once_cell(key: String, progress: float) -> int:
+	var count := _frame_count(key)
+	return clampi(int(floor(clampf(progress, 0.0, 1.0) * float(count))), 0, count - 1)
+
+
+func _loop_cell(key: String, elapsed: float, cycle_sec: float) -> int:
+	var count := _frame_count(key)
+	return int(floor(maxf(0.0, elapsed) / cycle_sec * float(count))) % count
+
+
+# Every stun source (central status, Ragnarok, shrapnel armor, grenade) raises
+# active_item_boss_stun_active; the other keys keep replay snapshots honest.
+func _is_stunned(context: Dictionary) -> bool:
+	return (
+		bool(context.get("active_item_boss_stun_active", false))
+		or bool(context.get("status_boss_stun_active", false))
+		or bool(context.get("ragnarok_hammer_boss_stun_active", false))
+		or ElectricStunVisual.is_active(context)
+	)
+
+
+func _dash_frame(key: String, context: Dictionary) -> int:
 	# The shared AI publishes a continuous progress; its 4-step boss_dash_frame
-	# would only ever reach the first half of the 8-cell sheet.
+	# would skip most of the sheet.
 	if context.has("boss_dash_progress"):
-		var progress := clampf(float(context.get("boss_dash_progress", 0.0)), 0.0, 0.999)
-		return clampi(int(floor(progress * float(FRAME_COUNT))), 0, FRAME_COUNT - 1)
-	return int(context.get("boss_dash_frame", _time_frame(DASH_FRAME_INTERVAL_SEC))) % FRAME_COUNT
+		return _once_cell(key, float(context.get("boss_dash_progress", 0.0)))
+	return _loop_cell(key, time_sec, DASH_FALLBACK_CYCLE_SEC)
 
 
 func _draw_pose(canvas: CanvasItem, pose: Dictionary, feet: Vector2, modulate: Color) -> bool:
-	var texture := _get_pose_texture(str(pose.get("key", "walk")))
+	var key := str(pose.get("key", "walk"))
+	var texture := _get_pose_texture(key)
 	if texture == null:
 		return false
-	var source_rect := _get_cell_rect(texture, clampi(int(pose.get("frame", 0)), 0, FRAME_COUNT - 1))
+	var source_rect := _get_cell_rect(texture, key, int(pose.get("frame", 0)))
 	if source_rect.size.x <= 0.0 or source_rect.size.y <= 0.0:
 		return false
 	var scale := CELL_DRAW_SIZE / SOURCE_CELL_SIZE
@@ -281,6 +407,18 @@ func _get_pose_texture(key: String) -> Texture2D:
 			return dash_left_texture
 		"turn":
 			return turn_texture
+		"stun":
+			return stun_texture
+		"victory":
+			return victory_texture
+		"victory_loop":
+			return victory_loop_texture
+		"defeat":
+			return defeat_texture
+		"defeat_slump":
+			return defeat_slump_texture
+		"defeat_loop":
+			return defeat_loop_texture
 	return walk_texture
 
 
@@ -298,6 +436,18 @@ func _get_pose_texture_path(key: String) -> String:
 			return DASH_LEFT_TEXTURE_PATH
 		"turn":
 			return TURN_TEXTURE_PATH
+		"stun":
+			return STUN_TEXTURE_PATH
+		"victory":
+			return VICTORY_TEXTURE_PATH
+		"victory_loop":
+			return VICTORY_LOOP_TEXTURE_PATH
+		"defeat":
+			return DEFEAT_TEXTURE_PATH
+		"defeat_slump":
+			return DEFEAT_SLUMP_TEXTURE_PATH
+		"defeat_loop":
+			return DEFEAT_LOOP_TEXTURE_PATH
 	return WALK_TEXTURE_PATH
 
 
@@ -315,21 +465,34 @@ func _set_pose_texture(key: String, texture: Texture2D) -> void:
 			dash_left_texture = texture
 		"turn":
 			turn_texture = texture
+		"stun":
+			stun_texture = texture
+		"victory":
+			victory_texture = texture
+		"victory_loop":
+			victory_loop_texture = texture
+		"defeat":
+			defeat_texture = texture
+		"defeat_slump":
+			defeat_slump_texture = texture
+		"defeat_loop":
+			defeat_loop_texture = texture
 		_:
 			walk_texture = texture
 
 
-func _get_cell_rect(texture: Texture2D, frame: int) -> Rect2:
+func _get_cell_rect(texture: Texture2D, key: String, frame: int) -> Rect2:
 	if texture == null:
 		return Rect2()
 	var texture_size := texture.get_size()
-	if texture_size.x <= 0.0 or texture_size.y <= 0.0:
+	var grid: Vector3i = MOTION_GRIDS.get(key, Vector3i(1, 1, 1))
+	if texture_size.x <= 0.0 or texture_size.y <= 0.0 or grid.x <= 0 or grid.y <= 0:
 		return Rect2()
-	var cell_size := Vector2(texture_size.x / float(SHEET_COLS), texture_size.y / float(SHEET_ROWS))
-	var frame_idx := clampi(frame, 0, FRAME_COUNT - 1)
+	var cell_size := Vector2(texture_size.x / float(grid.x), texture_size.y / float(grid.y))
+	var frame_idx := clampi(frame, 0, maxi(1, grid.z) - 1)
 	@warning_ignore("integer_division")
-	var row := int(frame_idx / SHEET_COLS)
-	return Rect2(Vector2(float(frame_idx % SHEET_COLS) * cell_size.x, float(row) * cell_size.y), cell_size)
+	var row := int(frame_idx / grid.x)
+	return Rect2(Vector2(float(frame_idx % grid.x) * cell_size.x, float(row) * cell_size.y), cell_size)
 
 
 func _texture_path(texture: Texture2D) -> String:
@@ -414,10 +577,25 @@ func _update_motion_state(delta: float, center_x: float, context: Dictionary) ->
 	var dx := center_x - _last_center_x
 	_last_center_x = center_x
 	var moving_now := absf(dx) > MOVING_THRESHOLD or bool(context.get("boss_is_walking", false))
-	# A direction change inside a dash, cast or ball contact is hidden by that
-	# pose, so it re-faces silently instead of queueing a late twirl.
+	var stunned := _is_stunned(context)
+	_stun_time = _stun_time + delta if stunned else 0.0
+	var result_key := ""
+	if bool(context.get("boss_defeat_active", false)):
+		result_key = "defeat"
+	elif bool(context.get("boss_victory_active", false)):
+		result_key = "victory"
+	if result_key != _result_key:
+		_result_key = result_key
+		_result_time = 0.0
+	if result_key != "":
+		_result_time += delta
+	# A direction change inside a stun, result reaction, dash, cast or ball
+	# contact is hidden by that pose, so it re-faces silently instead of
+	# queueing a late twirl.
 	var busy := (
-		bool(context.get("boss_dash_active", false))
+		stunned
+		or result_key != ""
+		or bool(context.get("boss_dash_active", false))
 		or bool(context.get("stage5_hongryun_boss_throwing", false))
 		or bool(context.get("boss_hit_active", false))
 	)
@@ -432,6 +610,13 @@ func _update_motion_state(delta: float, center_x: float, context: Dictionary) ->
 		_move_release_time = maxf(0.0, _move_release_time - delta)
 	_is_moving = moving_now or _move_release_time > 0.0
 	_idle_time = 0.0 if _is_moving else _idle_time + delta
+	_walk_time = _walk_time + delta if _is_moving else 0.0
+	var hit_step := int(context.get("boss_hit_frame", 0)) if bool(context.get("boss_hit_active", false)) else -1
+	if hit_step != _hit_step_seen:
+		_hit_step_seen = hit_step
+		_hit_step_time = 0.0
+	else:
+		_hit_step_time += delta
 	if _turn_active:
 		_turn_time += delta
 		if _turn_time >= TURN_DURATION_SEC:
@@ -478,10 +663,6 @@ func _consume_draw_delta() -> float:
 	_last_draw_msec = now
 	time_sec += delta
 	return delta
-
-
-func _time_frame(interval_sec: float) -> int:
-	return int(floor(time_sec / maxf(0.001, interval_sec)))
 
 
 func _draw_flipped_texture_region(

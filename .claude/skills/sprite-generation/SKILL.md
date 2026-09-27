@@ -2017,7 +2017,19 @@ All sheets share the same standard layout:
 | 4 | Dash | `[name]_boss_dash.png` | Boss in fast slide / dash motion |
 | 5 | Victory | `[name]_boss_victory.png` | Boss won the round / game |
 | 6 | Defeat | `[name]_boss_defeat.png` | Boss lost the round / game |
-| 7 | Stun | `[name]_boss_stun.png` | Boss is stunned / electrocuted |
+| 7 | Stun | `[name]_boss_stun.png` | Boss is stunned / electrocuted (dizzy, hurting, wobbly loop) |
+
+Stun is never dropped from a new boss set or a remake (user rule,
+2026-09-27; the lively Hongryun remake shipped without it and a stunned
+boss only trembled in its normal pose). The sheet must read as cartoon
+dizziness, a wobbly "헬렐레" loop: X-shaped or spinning spiral (swirl) eyes,
+a slack open mouth with a blank soul-leaving stare or the tongue slightly
+out, and an unsteady sway on buckling knees. A merely pained face does not
+read as stunned at game size (user spec, 2026-09-27). Generate a dazed key
+pose from the
+character's anchor pose, then use that pose as both the first and the last
+frame so the loop is seamless. Electric-stun tremble and tint are runtime
+overlays on top of this sheet, not a substitute for it.
 
 ### 17.2. Boss combat (recommended for any boss that hits the ball)
 

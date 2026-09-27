@@ -58,11 +58,13 @@ const STAGE3_MENHERA_BOSS_DEFEAT_PATH := "res://assets/sprites/stage3/menhera_bo
 
 const STAGE4_PONK_BOSS_VICTORY_PATH := "res://assets/sprites/stage4/stage4_ponk_boss_victory.png"
 
-const STAGE5_HONGRYUN_BOSS_SHEET_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_walk_lively_v2_4x2.png"
-const STAGE5_HONGRYUN_BOSS_HIT_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_hit_lively_v2_4x2.png"
-const STAGE5_HONGRYUN_BOSS_ATTACK_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_attack_lively_v2_4x2.png"
-const STAGE5_HONGRYUN_BOSS_DASH_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_dash_right_lively_v2_4x2.png"
-const STAGE5_HONGRYUN_BOSS_TURN_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_turn_lively_v2_4x2.png"
-const STAGE5_HONGRYUN_BOSS_VICTORY_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_victory.png"
+const STAGE5_HONGRYUN_BOSS_SHEET_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_walk_lively_v3_4x6.png"
+const STAGE5_HONGRYUN_BOSS_HIT_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_hit_lively_v3_3x6.png"
+const STAGE5_HONGRYUN_BOSS_ATTACK_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_attack_lively_v3_4x6.png"
+const STAGE5_HONGRYUN_BOSS_DASH_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_dash_right_lively_v3_4x4.png"
+const STAGE5_HONGRYUN_BOSS_TURN_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_turn_lively_v3_4x4.png"
+# The defeat-continue screen loops this sheet as the boss's victory silhouette
+# (the battle laugh loop at the 4x2 / 384px portal handoff size).
+const STAGE5_HONGRYUN_BOSS_VICTORY_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_victory_portal_lively_v3_4x2.png"
 
 const STAGE6_TETRISER_BOSS_VICTORY_PATH := "res://assets/sprites/bosses/stage6_tetriser/stage6_tetriser_boss_victory_4x2.png"
