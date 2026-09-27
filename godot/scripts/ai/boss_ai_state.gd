@@ -369,6 +369,25 @@ func cancel_dash_for_fire_block(stun_seconds: float = BOSS_DASH_STAGE1_STUN_SECO
 	return true
 
 
+func _cancel_dash_for_stationary_cast(audio: Object = null) -> void:
+	var had_dash_state := boss_dash_active or boss_dash_stun_timer_frames > 0.0
+	boss_dash_active = false
+	boss_dash_timer_frames = 0.0
+	boss_dash_duration_frames = 0.0
+	boss_dash_direction = 0
+	boss_dash_target_x = 0.0
+	_stage7_superspeed_was_active = false
+	_clear_boss_dash_stun()
+	if had_dash_state and audio != null and audio.has_method("stop_dash_delay"):
+		audio.stop_dash_delay()
+
+
+func cancel_dash_without_stun(audio: Object = null) -> bool:
+	var had_dash_state := boss_dash_active or boss_dash_stun_timer_frames > 0.0
+	_cancel_dash_for_stationary_cast(audio)
+	return had_dash_state
+
+
 func _end_boss_dash_on_fire_block(context: Dictionary) -> void:
 	var stun_seconds: float = max(0.0, float(context.get("boss_dash_stun_seconds", BOSS_DASH_STAGE1_STUN_SECONDS)))
 	cancel_dash_for_fire_block(stun_seconds, context.get("audio", null))
