@@ -9,6 +9,8 @@ const MukhyeonAssets := preload("res://scripts/stages/stage5/stage5_mukhyeon_ass
 const MukhyeonActor := preload("res://scripts/stages/stage5/stage5_mukhyeon_actor_renderer.gd")
 const DanhongActor := preload("res://scripts/stages/stage5/stage5_danhong_actor_renderer.gd")
 const HongryunActor := preload("res://scripts/stages/stage5/stage5_hongryun_boss_actor_renderer.gd")
+const DaljiHighframe := preload("res://scripts/stages/stage1/stage1_dalji_highframe_renderer.gd")
+const StageBossVariantCatalog := preload("res://scripts/stages/common/stage_boss_variant_catalog.gd")
 
 # Converts the final renderer-facing BattleDrawActorContext dictionary into a
 # flat replay slot. The destination slot is preallocated by the recorder and is
@@ -231,6 +233,9 @@ static func _resolve_boss(context: Dictionary, slot: Dictionary) -> bool:
 		var stage5_variant := str(context.get("stage_boss_variant", ""))
 		if stage5_variant == "" or stage5_variant == "hongryun":
 			return _resolve_hongryun(context, slot)
+	if int(context.get("current_stage", 0)) == 1:
+		if StageBossVariantCatalog.normalize_variant(1, context.get("stage1_boss_variant", "dalji")) == "dalji":
+			return _resolve_dalji(context, slot)
 	var texture: Texture2D = null
 	var frame := 0
 	var frame_count := 1
@@ -434,6 +439,54 @@ static func _resolve_hongryun(context: Dictionary, slot: Dictionary) -> bool:
 		feet - HongryunActor.SOURCE_GROUND_ANCHOR * scale,
 		Vector2(HongryunActor.CELL_DRAW_SIZE, HongryunActor.CELL_DRAW_SIZE)
 	)
+	slot["boss_flip"] = false
+	slot["boss_modulate"] = _get_color(context, "boss_sprite_modulate", Color.WHITE)
+	return texture != null
+
+
+# Dalji's run keys hold her high-frame run sheets (6x6), which the shared
+# 16-frame / 4-column walk contract would cut across cells. Like Hongryun, her
+# run replays on its declared grid with the battle renderer's feet and box;
+# other poses stay silhouettes, as on the shared path.
+static func _resolve_dalji(context: Dictionary, slot: Dictionary) -> bool:
+	var non_walk_pose_active: bool = (
+		bool(context.get("boss_dash_active", false))
+		or bool(context.get("boss_quake_stomp_active", false))
+		or bool(context.get("boss_hit_active", false))
+	)
+	var walking: bool = not non_walk_pose_active and bool(context.get("boss_is_walking", false))
+	var facing_left: bool = int(context.get("boss_facing", 1)) < 0
+	var texture: Texture2D = null
+	if walking:
+		texture = _get_texture(context, "boss_walk_left_sheet" if facing_left else "boss_walk_right_sheet")
+	var grid: Vector3i = DaljiHighframe.MOTION_GRIDS.get("walk_left" if facing_left else "walk_right", Vector3i(1, 1, 1))
+	# boss_sprite_frame runs the shared walk counter; spread it over her whole stride.
+	var shared_count: int = maxi(1, int(context.get("boss_walk_frame_count", 16)))
+	var shared_frame: int = posmod(int(context.get("boss_sprite_frame", 0)), shared_count)
+	var frame: int = int(floor(float(shared_frame) * float(grid.z) / float(shared_count)))
+	var pos := _get_vector2(context, "boss_pos", Vector2.ZERO)
+	var size := _get_vector2(context, "boss_paddle_size", Vector2(100.0, 40.0))
+	var visual_center := Vector2(
+		pos.x + size.x * 0.5,
+		pos.y
+		+ float(context.get("boss_hitbox_height", size.y)) * 0.5
+		+ float(context.get("boss_visual_center_y_offset", 25.0))
+		+ float(context.get("boss_whip_bob_offset", 0.0))
+	)
+	var observed_pose: Variant = slot.get("boss_pose", BOSS_POSE_IDLE_OR_INTERNAL)
+	if texture != null:
+		slot["boss_resolution"] = (
+			BOSS_RESOLUTION_SHEET
+			if observed_pose == BOSS_POSE_WALK
+			else BOSS_RESOLUTION_SHEET_POSE_MISMATCH
+		)
+	elif walking:
+		slot["boss_resolution"] = BOSS_RESOLUTION_SILHOUETTE_MISSING_TEXTURE
+	else:
+		slot["boss_resolution"] = BOSS_RESOLUTION_SILHOUETTE_UNSUPPORTED_POSE
+	slot["boss_texture"] = texture
+	slot["boss_src"] = _cell_region(texture, frame, grid.z, grid.x, grid.y, 0.0, 0.0) if texture != null else Rect2()
+	slot["boss_dest"] = DaljiHighframe.cell_target_rect(DaljiHighframe.feet_from_visual_center(visual_center))
 	slot["boss_flip"] = false
 	slot["boss_modulate"] = _get_color(context, "boss_sprite_modulate", Color.WHITE)
 	return texture != null

@@ -2,6 +2,7 @@ extends RefCounted
 
 const Stage1ContextReader := preload("res://scripts/stages/stage1/stage1_context_reader.gd")
 const ViperAirborneLod := preload("res://scripts/core/viper_airborne_lod.gd")
+const Stage1DaljiHighframeRenderer := preload("res://scripts/stages/stage1/stage1_dalji_highframe_renderer.gd")
 
 const TOP_SIZE := 50.0
 const TOP_CENTER := TOP_SIZE * 0.5
@@ -19,47 +20,6 @@ const WOOD_COLOR := Color(0.627, 0.322, 0.176, 1.0)
 const AXIS_COLOR := Color(0.235, 0.118, 0.059, 1.0)
 const DEFAULT_BOSS_VISUAL_CENTER_Y_OFFSET := 25.0
 const DEFAULT_BOSS_DRAW_SIZE := Vector2(96.0, 112.0)
-const PAENGI_TOP_WHIP_SOURCE_CELL_SIZE := 512.0
-# Per-frame switch-tip (whip-cord origin) for the v2 32-frame paengi sheet, in
-# 512 px source-cell coords. Measured by motion phase: windup (0-4) switch raised
-# up-left, downswing/strike (5-7) down-right, post-strike (8) down-left, ready
-# (9-22) switch held across the chest with the tip on her right, recovery (23-31)
-# switch lowered forward down-right. Manual estimates (~+/-20px) — fine-tune in
-# live QA if the procedural cord drifts off Dalji's drawn switch.
-const PAENGI_STICK_TIP_SOURCE_POINTS := [
-	Vector2(90.0, 60.0),
-	Vector2(105.0, 62.0),
-	Vector2(120.0, 68.0),
-	Vector2(140.0, 75.0),
-	Vector2(135.0, 62.0),
-	Vector2(345.0, 275.0),
-	Vector2(360.0, 310.0),
-	Vector2(380.0, 345.0),
-	Vector2(150.0, 270.0),
-	Vector2(320.0, 245.0),
-	Vector2(326.0, 245.0),
-	Vector2(326.0, 245.0),
-	Vector2(326.0, 245.0),
-	Vector2(326.0, 245.0),
-	Vector2(326.0, 245.0),
-	Vector2(326.0, 245.0),
-	Vector2(326.0, 245.0),
-	Vector2(326.0, 245.0),
-	Vector2(326.0, 245.0),
-	Vector2(326.0, 245.0),
-	Vector2(326.0, 245.0),
-	Vector2(326.0, 245.0),
-	Vector2(326.0, 245.0),
-	Vector2(345.0, 255.0),
-	Vector2(345.0, 320.0),
-	Vector2(350.0, 345.0),
-	Vector2(350.0, 348.0),
-	Vector2(350.0, 348.0),
-	Vector2(350.0, 348.0),
-	Vector2(350.0, 348.0),
-	Vector2(350.0, 348.0),
-	Vector2(365.0, 348.0),
-]
 const NORMAL_PATTERN_COLORS := [
 	Color(0.392, 0.784, 0.784, 1.0),
 	Color(0.863, 0.392, 0.392, 1.0),
@@ -111,17 +71,9 @@ func _draw_whip_line(canvas: CanvasItem, context: Dictionary, top: Dictionary, s
 
 func _get_whip_start(context: Dictionary, shake_offset: Vector2) -> Vector2:
 	if bool(context.get("boss_paengi_top_whip_active", false)):
-		var frame: int = clamp(
-			int(context.get("boss_paengi_top_whip_frame", 0)),
-			0,
-			PAENGI_STICK_TIP_SOURCE_POINTS.size() - 1
-		)
-		var source_point: Vector2 = PAENGI_STICK_TIP_SOURCE_POINTS[frame]
-		var visual_rect: Rect2 = _get_boss_visual_rect(context, shake_offset)
-		return visual_rect.position + Vector2(
-			source_point.x / PAENGI_TOP_WHIP_SOURCE_CELL_SIZE * visual_rect.size.x,
-			source_point.y / PAENGI_TOP_WHIP_SOURCE_CELL_SIZE * visual_rect.size.y
-		)
+		# The high-frame renderer owns the per-cell switch tip, so the cord leaves
+		# the switch drawn in the same paengi cell at the same scale and feet.
+		return Stage1DaljiHighframeRenderer.paengi_stick_tip(context, _get_boss_visual_rect(context, shake_offset).get_center())
 
 	var boss_pos: Vector2 = Stage1ContextReader.as_vector2(context.get("boss_pos", Vector2.ZERO), Vector2.ZERO)
 	var boss_size: Vector2 = Stage1ContextReader.as_vector2(context.get("boss_paddle_size", Vector2(100.0, 40.0)), Vector2(100.0, 40.0))

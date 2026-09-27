@@ -6,29 +6,19 @@ const PaddleHologramGlitchRenderer := preload("res://scripts/effects/paddle_holo
 const ElectricStunVisual := preload("res://scripts/status/boss_electric_stun_visual.gd")
 const HitFlashVisual := preload("res://scripts/status/boss_hit_flash_visual.gd")
 const ElectrocutionFieldHost := preload("res://scripts/effects/boss_electrocution_field_fx_host.gd")
+const Stage1DaljiHighframeRenderer := preload("res://scripts/stages/stage1/stage1_dalji_highframe_renderer.gd")
 
-# Stage 1 Dalji boss render contract:
-# - Walk: separate left/right run sheets, 1376x1536, 4x4 grid, cell 344x384, 16 frames each.
-# - Idle: 1536x1024, 4x2 grid, cell 384x512, 8-frame breathing loop.
-# - Ball-contact hit: attack sheet, 1536x1024, 4x2 grid, cell 384x512, 8-frame loop.
-# - Paengi top-whip: 4096x2048, 8x4 grid, cell 512x512, 32-frame one-shot.
-# - Victory / defeat: result sheets, 1536x1024, 4x2 grid, cell 384x512, play once.
-# Drawing canvas matches Python's BOSS_IMG_STAGE1 (96 x 112) so the chibi body
-# locks to ~89gp across every state — see CLAUDE.md "Cross-boss size standard"
-# and "Current Stage 1 Dalji walk facing policy".
+# Stage 1 Dalji draws every battle pose from the high-frame renderer
+# (stage1_dalji_highframe_renderer.gd, HF-D 2026-09-28): declared grids,
+# loop time / motion progress, one scale and one feet anchor under the
+# 96 x 112 visual centre. Gaksital and Pododaejang keep their own
+# sheet-local grids and the shared context counters.
 const DEFAULT_BOSS_VISUAL_CENTER_Y_OFFSET := 25.0
 const DEFAULT_BOSS_DRAW_SIZE := Vector2(96.0, 112.0)
 const WALK_CELL_WIDTH := 344.0
 const WALK_CELL_HEIGHT := 384.0
-const STATIC_CELL_WIDTH := 384.0
-const STATIC_CELL_HEIGHT := 512.0
 const STATIC_FRAME_COUNT := 8
 const STATIC_GRID_COLS := 4
-const PAENGI_TOP_WHIP_CELL_SIZE := 512.0
-const PAENGI_TOP_WHIP_FRAME_COUNT := 32
-const PAENGI_TOP_WHIP_GRID_COLS := 8
-const WALK_FRAME_COUNT := 16
-const WALK_GRID_COLS := 4
 const GAKSITAL_STATIC_CELL_SIZE := 256.0
 const GAKSITAL_STATIC_FRAME_COUNT := 8
 const GAKSITAL_STATIC_GRID_COLS := 3
@@ -61,6 +51,15 @@ var _unit_ellipse_points_cache: Dictionary = {}
 var _unit_star_points := PackedVector2Array()
 var _question_size_cache: Dictionary = {}
 var boss_health_bar_renderer: Object = BossHealthBarRenderer.new()
+var dalji_highframe_renderer: Object = Stage1DaljiHighframeRenderer.new()
+
+
+func prewarm_assets() -> void:
+	dalji_highframe_renderer.prewarm_assets()
+
+
+func prewarm_assets_step() -> bool:
+	return bool(dalji_highframe_renderer.prewarm_assets_step())
 
 
 func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> void:
@@ -91,6 +90,7 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 	) + shake_offset
 	ElectrocutionFieldHost.drive_from_context(canvas, electro_center, context)
 
+	var stun_star_center := Vector2.INF
 	var sheet_selection: Dictionary = _select_sheet(context)
 	var sheet: Variant = sheet_selection.get("texture", null)
 	if sheet is Texture2D:
@@ -108,15 +108,27 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 			boss_draw_size.y
 		)
 		boss_visual_rect.position += emp_offset
+		var region: Rect2
+		# The body is drawn into sprite_rect. Dalji's high-frame cells hang from a
+		# feet anchor, and boss_visual_rect follows those feet so the shadow and
+		# the status overlays stay on the drawn body.
+		var sprite_rect: Rect2 = boss_visual_rect
+		if sheet_selection.has("source_rect"):
+			region = sheet_selection["source_rect"]
+			var feet: Vector2 = Stage1DaljiHighframeRenderer.feet_from_visual_center(boss_visual_rect.get_center())
+			sprite_rect = Stage1DaljiHighframeRenderer.cell_target_rect(feet + Vector2(0.0, float(sheet_selection.get("hop", 0.0))))
+			boss_visual_rect = Stage1DaljiHighframeRenderer.body_rect(feet)
+			stun_star_center = Stage1DaljiHighframeRenderer.stun_star_center(feet)
+		else:
+			region = _get_cell_region(
+				int(sheet_selection.get("frame", 0)),
+				float(sheet_selection.get("cell_width", WALK_CELL_WIDTH)),
+				float(sheet_selection.get("cell_height", WALK_CELL_HEIGHT)),
+				int(sheet_selection.get("grid_cols", STATIC_GRID_COLS)),
+				int(sheet_selection.get("frame_count", STATIC_FRAME_COUNT))
+			)
 		if not bool(context.get("boss_soul_snapshot", false)):
 			_draw_ground_shadow(canvas, boss_visual_rect)
-		var region: Rect2 = _get_cell_region(
-			int(sheet_selection.get("frame", 0)),
-			float(sheet_selection.get("cell_width", WALK_CELL_WIDTH)),
-			float(sheet_selection.get("cell_height", WALK_CELL_HEIGHT)),
-			int(sheet_selection.get("grid_cols", STATIC_GRID_COLS)),
-			int(sheet_selection.get("frame_count", STATIC_FRAME_COUNT))
-		)
 		var flip_h: bool = bool(sheet_selection.get("flip_h", false))
 		var flash_token: Variant = HitFlashVisual.begin_body_flash(canvas, context)
 		if bool(context.get("boss_whip_deactivation_active", false)):
@@ -124,16 +136,16 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 				canvas,
 				sheet,
 				region,
-				boss_visual_rect.get_center(),
-				boss_draw_size,
+				sprite_rect.get_center(),
+				sprite_rect.size,
 				float(context.get("boss_whip_deactivation_angle_degrees", 0.0))
 			)
 		elif paddle_hologram_active:
-			_draw_boss_with_hologram_passes(canvas, sheet, region, boss_visual_rect, emp_modulate, flip_h, paddle_hologram_plan)
+			_draw_boss_with_hologram_passes(canvas, sheet, region, sprite_rect, emp_modulate, flip_h, paddle_hologram_plan)
 		elif flip_h:
-			_draw_flipped_texture_region(canvas, sheet, region, boss_visual_rect, emp_modulate)
+			_draw_flipped_texture_region(canvas, sheet, region, sprite_rect, emp_modulate)
 		else:
-			canvas.draw_texture_rect_region(sheet, boss_visual_rect, region, emp_modulate, false, true)
+			canvas.draw_texture_rect_region(sheet, sprite_rect, region, emp_modulate, false, true)
 		HitFlashVisual.end_body_flash(canvas, flash_token)
 		_draw_boss_emp_status_overlay(canvas, boss_visual_rect, context)
 		if paddle_hologram_active:
@@ -153,7 +165,7 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 	if bool(context.get("boss_soul_snapshot", false)):
 		return
 	if bool(context.get("active_item_boss_stun_active", false)) and not bool(context.get("active_item_boss_stun_stars_suppressed", false)):
-		_draw_boss_stun_stars(canvas, boss_pos, boss_paddle_size, shake_offset)
+		_draw_boss_stun_stars(canvas, boss_pos, boss_paddle_size, shake_offset, stun_star_center)
 	if bool(context.get("active_item_boss_confusion_active", false)):
 		_draw_boss_confusion_questions(canvas, boss_pos, boss_paddle_size, boss_hitbox_height, shake_offset)
 	if bool(context.get("active_item_boss_soap_active", false)):
@@ -437,144 +449,16 @@ func _get_pododaejang_arrest_rope_frame(context: Dictionary) -> int:
 
 
 func _select_dalji_sheet(context: Dictionary) -> Dictionary:
-	# Priority: defeat > victory > stun > dash > paengi top-whip > Dalji whip skill > ball-contact attack > walk > idle.
-	# `boss_*_sheet` keys come from battle_resources / battle_draw_actor_context.
-	if bool(context.get("boss_defeat_active", false)):
-		var defeat_sheet: Variant = context.get("boss_defeat_sheet", null)
-		if defeat_sheet is Texture2D:
-			return {
-				"texture": defeat_sheet,
-				"frame": int(context.get("boss_result_frame", 0)),
-				"cell_width": STATIC_CELL_WIDTH,
-				"cell_height": STATIC_CELL_HEIGHT,
-				"grid_cols": STATIC_GRID_COLS,
-				"frame_count": STATIC_FRAME_COUNT,
-			}
-
-	if bool(context.get("boss_victory_active", false)):
-		var victory_sheet: Variant = context.get("boss_victory_sheet", null)
-		if victory_sheet is Texture2D:
-			return {
-				"texture": victory_sheet,
-				"frame": int(context.get("boss_result_frame", 0)),
-				"cell_width": STATIC_CELL_WIDTH,
-				"cell_height": STATIC_CELL_HEIGHT,
-				"grid_cols": STATIC_GRID_COLS,
-				"frame_count": STATIC_FRAME_COUNT,
-			}
-
-	if bool(context.get("boss_whip_post_stun_active", false)):
-		var stun_sheet: Variant = context.get("boss_stun_sheet", null)
-		if stun_sheet is Texture2D:
-			return {
-				"texture": stun_sheet,
-				"frame": int(context.get("boss_whip_post_stun_frame", 0)),
-				"cell_width": STATIC_CELL_WIDTH,
-				"cell_height": STATIC_CELL_HEIGHT,
-				"grid_cols": STATIC_GRID_COLS,
-				"frame_count": STATIC_FRAME_COUNT,
-			}
-
-	if bool(context.get("active_item_boss_stun_active", false)):
-		var item_stun_sheet: Variant = context.get("boss_stun_sheet", null)
-		if item_stun_sheet is Texture2D:
-			return {
-				"texture": item_stun_sheet,
-				"frame": int(context.get("active_item_boss_stun_frame", 0)),
-				"cell_width": STATIC_CELL_WIDTH,
-				"cell_height": STATIC_CELL_HEIGHT,
-				"grid_cols": STATIC_GRID_COLS,
-				"frame_count": STATIC_FRAME_COUNT,
-			}
-
-	if bool(context.get("boss_dash_active", false)):
-		var dash_sheet: Variant = context.get("boss_dash_sheet", null)
-		if dash_sheet is Texture2D:
-			return {
-				"texture": dash_sheet,
-				"frame": int(context.get("boss_dash_frame", 0)),
-				"cell_width": STATIC_CELL_WIDTH,
-				"cell_height": STATIC_CELL_HEIGHT,
-				"grid_cols": STATIC_GRID_COLS,
-				"frame_count": STATIC_FRAME_COUNT,
-				"flip_h": int(context.get("boss_dash_direction", 1)) < 0,
-			}
-
-	if bool(context.get("boss_paengi_top_whip_active", false)):
-		var paengi_sheet: Variant = context.get("boss_paengi_top_whip_sheet", null)
-		if paengi_sheet is Texture2D:
-			return {
-				"texture": paengi_sheet,
-				"frame": int(context.get("boss_paengi_top_whip_frame", 0)),
-				"cell_width": PAENGI_TOP_WHIP_CELL_SIZE,
-				"cell_height": PAENGI_TOP_WHIP_CELL_SIZE,
-				"grid_cols": PAENGI_TOP_WHIP_GRID_COLS,
-				"frame_count": PAENGI_TOP_WHIP_FRAME_COUNT,
-			}
-
-	if bool(context.get("boss_whip_active", false)):
-		var whip_sheet: Variant = context.get("boss_whip_sheet", null)
-		if whip_sheet is Texture2D:
-			return {
-				"texture": whip_sheet,
-				"frame": int(context.get("boss_whip_frame", 0)),
-				"cell_width": STATIC_CELL_WIDTH,
-				"cell_height": STATIC_CELL_HEIGHT,
-				"grid_cols": STATIC_GRID_COLS,
-				"frame_count": STATIC_FRAME_COUNT,
-			}
-
-	if bool(context.get("boss_hit_active", false)):
-		var hit_sheet: Variant = context.get("boss_attack_sheet", null)
-		if not (hit_sheet is Texture2D):
-			hit_sheet = context.get("boss_hit_sprite_sheet", null)
-		if hit_sheet is Texture2D:
-			return {
-				"texture": hit_sheet,
-				"frame": int(context.get("boss_hit_frame", 0)),
-				"cell_width": STATIC_CELL_WIDTH,
-				"cell_height": STATIC_CELL_HEIGHT,
-				"grid_cols": STATIC_GRID_COLS,
-				"frame_count": STATIC_FRAME_COUNT,
-			}
-
-	if bool(context.get("boss_is_walking", false)):
-		var facing: int = int(context.get("boss_facing", 1))
-		var walk_sheet: Variant = context.get("boss_walk_left_sheet", null) if facing < 0 else context.get("boss_walk_right_sheet", null)
-		if walk_sheet is Texture2D:
-			return {
-				"texture": walk_sheet,
-				"frame": int(context.get("boss_sprite_frame", 0)),
-				"cell_width": WALK_CELL_WIDTH,
-				"cell_height": WALK_CELL_HEIGHT,
-				"grid_cols": int(context.get("boss_walk_grid_cols", WALK_GRID_COLS)),
-				"frame_count": int(context.get("boss_walk_frame_count", WALK_FRAME_COUNT)),
-			}
-
-	var idle_sheet: Variant = context.get("boss_idle_sheet", null)
-	if idle_sheet is Texture2D:
-		return {
-			"texture": idle_sheet,
-			"frame": int(context.get("boss_idle_frame", 0)),
-			"cell_width": STATIC_CELL_WIDTH,
-			"cell_height": STATIC_CELL_HEIGHT,
-			"grid_cols": STATIC_GRID_COLS,
-			"frame_count": STATIC_FRAME_COUNT,
-		}
-
-	# Final fallback: legacy single boss_sprite_sheet (right-walk anchor).
-	var legacy_sheet: Variant = context.get("boss_sprite_sheet", null)
-	if legacy_sheet is Texture2D:
-		return {
-			"texture": legacy_sheet,
-			"frame": int(context.get("boss_sprite_frame", 0)),
-			"cell_width": WALK_CELL_WIDTH,
-			"cell_height": WALK_CELL_HEIGHT,
-			"grid_cols": int(context.get("boss_walk_grid_cols", WALK_GRID_COLS)),
-			"frame_count": int(context.get("boss_walk_frame_count", WALK_FRAME_COUNT)),
-		}
-
-	return {"texture": null}
+	# The high-frame renderer picks the pose (defeat > victory > stun >
+	# post-whip stun > dash > paengi top-whip > sangmo whip > ball contact >
+	# turn > walk > idle) and its cell from loop time or motion progress. A
+	# sheet that is not resident yet draws the fallback paddle; draw never loads.
+	var boss_pos: Vector2 = _as_vector2(context.get("boss_pos", Vector2.ZERO), Vector2.ZERO)
+	var boss_paddle_size: Vector2 = _as_vector2(context.get("boss_paddle_size", Vector2(110.0, 18.0)), Vector2(110.0, 18.0))
+	var selection: Dictionary = dalji_highframe_renderer.select(context, boss_pos.x + boss_paddle_size.x * 0.5)
+	if selection.is_empty():
+		return {"texture": null}
+	return selection
 
 
 func _is_gaksital_variant(context: Dictionary) -> bool:
@@ -646,12 +530,17 @@ func _draw_boss_stun_stars(
 	canvas: CanvasItem,
 	boss_pos: Vector2,
 	boss_paddle_size: Vector2,
-	shake_offset: Vector2
+	shake_offset: Vector2,
+	star_center_override: Vector2 = Vector2.INF
 ) -> void:
 	var current_msec: int = Time.get_ticks_msec()
 	var rotation_angle: float = fmod(float(current_msec) * 0.36, 360.0)
 	var boss_center_x: float = boss_pos.x + boss_paddle_size.x * 0.5 + shake_offset.x
 	var star_center_y: float = boss_pos.y - 15.0 + shake_offset.y
+	# Dalji's high-frame body hangs lower than the paddle; orbit her drawn head.
+	if star_center_override.is_finite():
+		boss_center_x = star_center_override.x
+		star_center_y = star_center_override.y
 	var orbit_radius: float = 20.0
 	for i in range(3):
 		var angle: float = deg_to_rad(rotation_angle + float(i) * 120.0)

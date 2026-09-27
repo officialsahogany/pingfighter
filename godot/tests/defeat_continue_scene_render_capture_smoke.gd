@@ -24,7 +24,7 @@ class FakeResources:
 
 	func _init() -> void:
 		var real_boss := ProjectResourceLoader.load_imported_texture(
-			"res://assets/sprites/stage1/dalji/dalji_boss_victory.png",
+			"res://assets/sprites/stage1/dalji/dalji_boss_victory_portal_hf_v1_4x2.png",
 			"Missing Dalji victory capture texture at %s",
 			"Failed to load Dalji victory capture texture at %s"
 		)

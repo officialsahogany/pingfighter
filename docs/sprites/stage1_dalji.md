@@ -13,16 +13,61 @@ directly under `godot/assets/sprites/stage1/dalji/`. Python source assets
 under `assets/` are frozen PingFighter reference / parity inputs, not the
 current runtime target.
 
-| State | Legacy Python reference asset | Active Godot runtime asset | Layout |
+### Battle sheets (HF-D high-frame, active since 2026-09-28)
+
+Painted-chibi Dalji (Gate A option 2, user decision 2026-09-27: keep the
+painted look, raise contrast slightly for the game scale, lower the feet so
+the head clears the top mini scoreboard). Every battle pose is packed by
+`godot/tools/prepare_stage1_dalji_highframe_sprites.py` from native AutoSprite
+frames of one character (`cmuk3zwd70001banits6zvvmj`, anchor pose
+`cmuk3zwe70003banixz62qyk5`): 512 px camera, 320 px runtime cells, the anchor
+pose's feet at (160, 261.25) in every cell, contrast and saturation x1.10,
+render holds dropped, detached dust / confetti blobs removed, at least 2000
+colours per cell. Grids are declared in `stage1_dalji_highframe_renderer.gd`
+`MOTION_GRIDS`, in the file names and in
+`docs/art_candidates/dalji_highframe_20260927/dalji_highframe_runtime_manifest_v1.json`.
+Every sheet imports VRAM-compressed (BPTC, no mipmaps) and is read through
+`ProjectResourceLoader.load_imported_texture` / `_imported_texture_spec`
+(a raw-PNG `ImageTexture` would be about 4x the VRAM).
+
+| Pose | Runtime asset (`godot/assets/sprites/stage1/dalji/`) | Grid (cols x rows, cells) | Native frames kept (24 fps take) |
 |---|---|---|---|
-| Walk left | `assets/dalji_boss_walk_left.png` | `godot/assets/sprites/stage1/dalji/dalji_boss_run_left_16f_fullkeypose_autosprite_v15.png` | 1376x1536, 4x4, cell 344x384, 16 frames |
-| Walk right | `assets/dalji_boss_walk_right.png` | `godot/assets/sprites/stage1/dalji/dalji_boss_run_right_16f_fullkeypose_autosprite_v15.png` | 1376x1536, 4x4, cell 344x384, 16 frames |
-| Idle | `assets/dalji_boss_idle.png` | `godot/assets/sprites/stage1/dalji/dalji_boss_idle.png` | 1536x1024, 4x2, cell 384x512 |
-| Attack / ball contact | `assets/dalji_boss_attack.png` | `godot/assets/sprites/stage1/dalji/dalji_boss_attack.png` | 1536x1024, 4x2, cell 384x512 |
-| Dash | `assets/dalji_boss_dash.png` | `godot/assets/sprites/stage1/dalji/dalji_boss_dash.png` | 1536x1024, 4x2, cell 384x512 |
-| Turn | `assets/dalji_boss_turn.png` | `godot/assets/sprites/stage1/dalji/dalji_boss_turn.png` | 1536x1024, 4x2, cell 384x512 |
-| Victory | `assets/dalji_boss_victory.png` | `godot/assets/sprites/stage1/dalji/dalji_boss_victory.png` | 1536x1024, 4x2, cell 384x512 |
-| Defeat | `assets/dalji_boss_defeat.png` | `godot/assets/sprites/stage1/dalji/dalji_boss_defeat.png` | 1536x1024, 4x2, cell 384x512 |
+| Run right | `dalji_boss_walk_right_hf_v1_6x6.png` | 6x6, 36 | 0, 3-37 |
+| Run left | `dalji_boss_walk_left_hf_v1_6x6.png` | 6x6, 36 | per-cell mirror of the right run |
+| Idle | `dalji_boss_idle_hf_v1_3x4.png` | 3x4, 12 | 0-24, holds dropped |
+| Ball contact | `dalji_boss_hit_hf_v1_4x3.png` | 4x3, 9 | 30-40, holds dropped (non-square on purpose) |
+| Dash right | `dalji_boss_dash_right_hf_v1_3x6.png` | 3x6, 18 | 3-37 step 2 |
+| Dash left | `dalji_boss_dash_left_hf_v1_4x6.png` | 4x6, 21 | 14-54 step 2 |
+| Turn | `dalji_boss_turn_hf_v1_4x6.png` | 4x6, 23 | 7, 8-50 step 2 |
+| Stun | `dalji_boss_stun_hf_v1_5x5.png` | 5x5, 25 | 0, 3-26 (X eyes, dizzy sway) |
+| Sangmo whip | `dalji_boss_whip_hf_v1_4x5.png` | 4x5, 19 | 6-42 step 2 |
+| Paengi top-whip | `dalji_boss_paengi_hf_v1_4x6.png` | 4x6, 23 | 16-27, 29-47 step 2, 53 |
+| Point won, reaction | `dalji_boss_victory_hf_v1_4x6.png` | 4x6, 24 | 13-34, 36, 40 |
+| Point won, loop | `dalji_boss_victory_loop_hf_v1_4x6.png` | 4x6, 23 | 0-44 step 2 |
+| Point lost, reaction | `dalji_boss_defeat_hf_v1_4x7.png` | 4x7, 26 | 0-30, holds dropped |
+| Match lost, slump | `dalji_boss_defeat_slump_hf_v1_4x4.png` | 4x4, 16 | 31-44, 46, 49 |
+| Match lost, sulk loop | `dalji_boss_defeat_loop_hf_v1_3x6.png` | 3x6, 17 | 0-48 step 3 |
+| Continue-screen silhouette | `dalji_boss_victory_portal_hf_v1_4x2.png` | 4x2, cells 288x384 | 8 cells of the point-won loop |
+
+The 16 sheets hold 35.8 M texels, 34.1 MiB as BPTC. The previous 10 battle
+sheets held 23.6 M texels, 90.1 MiB as lossless RGBA8.
+
+### Legacy battle sheets and result-screen assets
+
+The battle rows below are the sheets before HF-D. They stay on disk for
+rollback and comparison but are no longer loaded. The result-screen rows are
+unchanged and still active where they say so.
+
+| State | Legacy Python reference asset | Godot asset | Layout |
+|---|---|---|---|
+| Walk left (pre-HF-D, not loaded) | `assets/dalji_boss_walk_left.png` | `godot/assets/sprites/stage1/dalji/dalji_boss_run_left_16f_fullkeypose_autosprite_v15.png` | 1376x1536, 4x4, cell 344x384, 16 frames |
+| Walk right (pre-HF-D, not loaded) | `assets/dalji_boss_walk_right.png` | `godot/assets/sprites/stage1/dalji/dalji_boss_run_right_16f_fullkeypose_autosprite_v15.png` | 1376x1536, 4x4, cell 344x384, 16 frames |
+| Idle (pre-HF-D, not loaded) | `assets/dalji_boss_idle.png` | `godot/assets/sprites/stage1/dalji/dalji_boss_idle.png` | 1536x1024, 4x2, cell 384x512 |
+| Attack / ball contact (pre-HF-D, not loaded) | `assets/dalji_boss_attack.png` | `godot/assets/sprites/stage1/dalji/dalji_boss_attack.png` | 1536x1024, 4x2, cell 384x512 |
+| Dash (pre-HF-D, not loaded) | `assets/dalji_boss_dash.png` | `godot/assets/sprites/stage1/dalji/dalji_boss_dash.png` | 1536x1024, 4x2, cell 384x512 |
+| Turn (pre-HF-D, not loaded) | `assets/dalji_boss_turn.png` | `godot/assets/sprites/stage1/dalji/dalji_boss_turn.png` | 1536x1024, 4x2, cell 384x512 |
+| Victory (pre-HF-D, not loaded) | `assets/dalji_boss_victory.png` | `godot/assets/sprites/stage1/dalji/dalji_boss_victory.png` | 1536x1024, 4x2, cell 384x512 |
+| Defeat (pre-HF-D, not loaded) | `assets/dalji_boss_defeat.png` | `godot/assets/sprites/stage1/dalji/dalji_boss_defeat.png` | 1536x1024, 4x2, cell 384x512 |
 | Result-screen defeat cutscene loop legacy runtime | n/a | `godot/assets/sprites/stage1/dalji/dalji_result_defeat_cutscene_loop_64f_autosprite_v1_512.png` | 4096x4096, 8x8, cell 512x512, 64 frames |
 | Result-screen defeat cutscene loop legacy master | n/a | `godot/assets/sprites/stage1/dalji/dalji_result_defeat_cutscene_loop_64f_autosprite_v1.png` | 8192x8192, 8x8, cell 1024x1024, 64 frames |
 | Result-screen defeat cutscene Live2D hires | n/a | `godot/assets/sprites/stage1/dalji/dalji_result_defeat_cutscene_live2d_hires_64f_autosprite_v2.png` | 8192x8192, 8x8, cell 1024x1024, 64 frames, 32 px safe margin |
@@ -42,21 +87,24 @@ current runtime target.
 | Result-screen click dont-touch high voice v2 | n/a | `godot/assets/sounds/voice/dalji_result_click_dont_touch_high_v2.wav` | 0.93 sec mono 44.1 kHz PCM WAV, legacy high-tone game/anime-style Korean SAPI source "건들지마..." with pitch-up / tremolo / light echo / fade processing |
 | Result-screen click tang + dont-touch voice v3 | n/a | `godot/assets/sounds/voice/dalji_result_click_tang_dont_touch_high_v3.wav` | 1.30 sec mono 44.1 kHz PCM WAV, legacy one-shot `탕!` trim from `gunshot.wav` followed by the high-tone `건들지마...` voice |
 | Result-screen click supplied defeat voice | n/a | `godot/voice/dalzidefeat.mp3` | 1.07 sec mono 44.1 kHz MP3, active user-supplied Dalji click voice |
-| Stun | `assets/dalji_boss_stun.png` | `godot/assets/sprites/stage1/dalji/dalji_boss_stun.png` | 1536x1024, 4x2, cell 384x512 |
-| Whip yaw skill | `assets/dalji_boss_whip.png` | `godot/assets/sprites/stage1/dalji/dalji_boss_whip.png` | 1536x1024, 4x2, cell 384x512 |
-| Paengi top-whip strike | `assets/dalji_boss_paengi.png` | `godot/assets/sprites/stage1/dalji/dalji_boss_paengi.png` | 1536x1024, 4x2, cell 384x512 |
-| Paengi top-whip strike v1 (legacy) | reference-only Python source unchanged | `godot/assets/sprites/stage1/dalji/dalji_boss_paengi_top_whip_32f_autosprite_v1.png` | 4096x2048, 8x4, cell 512x512, 32 frames |
-| Paengi top-whip strike v2 (active) | reference-only Python source unchanged | `godot/assets/sprites/stage1/dalji/dalji_boss_paengi_top_whip_32f_autosprite_v2.png` | 4096x2048, 8x4, cell 512x512, 32 frames, AutoSprite turbo regen, early crack at frame ~8 |
+| Stun (pre-HF-D, not loaded) | `assets/dalji_boss_stun.png` | `godot/assets/sprites/stage1/dalji/dalji_boss_stun.png` | 1536x1024, 4x2, cell 384x512 |
+| Whip yaw skill (pre-HF-D, not loaded) | `assets/dalji_boss_whip.png` | `godot/assets/sprites/stage1/dalji/dalji_boss_whip.png` | 1536x1024, 4x2, cell 384x512 |
+| Paengi top-whip strike (pre-HF-D, not loaded) | `assets/dalji_boss_paengi.png` | `godot/assets/sprites/stage1/dalji/dalji_boss_paengi.png` | 1536x1024, 4x2, cell 384x512 |
+| Paengi top-whip strike v1 (pre-HF-D, not loaded) | reference-only Python source unchanged | `godot/assets/sprites/stage1/dalji/dalji_boss_paengi_top_whip_32f_autosprite_v1.png` | 4096x2048, 8x4, cell 512x512, 32 frames |
+| Paengi top-whip strike v2 (pre-HF-D, not loaded) | reference-only Python source unchanged | `godot/assets/sprites/stage1/dalji/dalji_boss_paengi_top_whip_32f_autosprite_v2.png` | 4096x2048, 8x4, cell 512x512, 32 frames, AutoSprite turbo regen, early crack at frame ~8 |
 
 ## Runtime Identity
 
 - Stage 1 boss display name: `달지` / Dalji. `풍악보이` is a legacy name and
   should not be used for new Godot labels or comments.
-- Dalji's walk is the current per-boss exception to the default
-  front-biased walk policy: she uses separate left/right off-frontal walk
-  sheets and must not be runtime-mirrored.
-- The walk pair is the identity anchor for future regeneration. Turn and
-  skill sheets are runtime auxiliaries, not canonical identity anchors.
+- Dalji's run is the current per-boss exception to the default
+  front-biased walk policy: she runs sideways. The right run is authored and
+  the left run is its baked per-cell mirror; never flip the atlas at runtime.
+- The Gate A painted anchor pose (AutoSprite character
+  `cmuk3zwd70001banits6zvvmj`, pose `cmuk3zwe70003banixz62qyk5`, board
+  `docs/art_candidates/dalji_highframe_20260927/dalji_gate_a_style_board_v1.png`)
+  is the identity anchor for future regeneration. Every battle take starts
+  from a key pose made from that anchor in the same camera.
 
 ## Legacy Python Runtime Mapping
 
@@ -91,76 +139,88 @@ Current keys:
 
 | Godot key | Dalji asset | Meaning |
 |---|---|---|
-| `boss_walk_left_sheet` | `dalji_boss_run_left_16f_fullkeypose_autosprite_v15.png` | movement-left full-keypose knee-lift bounce run |
-| `boss_walk_right_sheet` | `dalji_boss_run_right_16f_fullkeypose_autosprite_v15.png` | movement-right full-keypose knee-lift bounce run |
-| `boss_idle_sheet` | `dalji_boss_idle.png` | stationary idle loop |
-| `boss_attack_sheet` | `dalji_boss_attack.png` | ball-contact attack |
-| `boss_dash_sheet` | `dalji_boss_dash.png` | emergency boss dash |
-| `boss_victory_sheet` | `dalji_boss_victory.png` | boss win result animation |
-| `boss_defeat_sheet` | `dalji_boss_defeat.png` | boss loss result animation |
-| `boss_stun_sheet` | `dalji_boss_stun.png` | future real stun/electrocution |
-| `boss_whip_sheet` | `dalji_boss_whip.png` | renderer-ready whip yaw auxiliary |
-| `boss_paengi_top_whip_sheet` | `dalji_boss_paengi_top_whip_32f_autosprite_v2.png` | AutoSprite 32-frame spinning-top cast (v2 regen, front-facing single crack); v1 kept as legacy rollback |
-| `boss_sprite_sheet` | `dalji_boss_run_right_16f_fullkeypose_autosprite_v15.png` | legacy `boss_has_sprite` compatibility |
-| `boss_hit_sprite_sheet` | `dalji_boss_attack.png` | legacy compatibility for ball-contact attack |
+| `boss_walk_left_sheet` | `dalji_boss_walk_left_hf_v1_6x6.png` | left run (baked mirror) |
+| `boss_walk_right_sheet` | `dalji_boss_walk_right_hf_v1_6x6.png` | right run |
+| `boss_idle_sheet` | `dalji_boss_idle_hf_v1_3x4.png` | stationary idle loop |
+| `boss_attack_sheet` | `dalji_boss_hit_hf_v1_4x3.png` | ball contact |
+| `boss_dash_sheet` | `dalji_boss_dash_right_hf_v1_3x6.png` | emergency dash to the right |
+| `boss_dalji_dash_left_sheet` | `dalji_boss_dash_left_hf_v1_4x6.png` | emergency dash to the left (own take, no flip) |
+| `boss_turn_sheet` | `dalji_boss_turn_hf_v1_4x6.png` | direction-change twirl |
+| `boss_stun_sheet` | `dalji_boss_stun_hf_v1_5x5.png` | every real stun and the post-whip daze |
+| `boss_whip_sheet` | `dalji_boss_whip_hf_v1_4x5.png` | sangmo whip cast |
+| `boss_paengi_top_whip_sheet` | `dalji_boss_paengi_hf_v1_4x6.png` | spinning-top whip cast |
+| `boss_dalji_victory_reaction_sheet` | `dalji_boss_victory_hf_v1_4x6.png` | point won, cheer |
+| `boss_dalji_victory_loop_sheet` | `dalji_boss_victory_loop_hf_v1_4x6.png` | point won, keeps celebrating |
+| `boss_dalji_defeat_reaction_sheet` | `dalji_boss_defeat_hf_v1_4x7.png` | point lost, pout and stamp |
+| `boss_dalji_defeat_slump_sheet` | `dalji_boss_defeat_slump_hf_v1_4x4.png` | match lost, plops down |
+| `boss_dalji_defeat_loop_sheet` | `dalji_boss_defeat_loop_hf_v1_3x6.png` | match lost, sulks |
+| `boss_victory_sheet` | `dalji_boss_victory_portal_hf_v1_4x2.png` | continue-screen silhouette (4x2 portal slicing) |
+| `boss_defeat_sheet` | `dalji_boss_defeat_hf_v1_4x7.png` | result cache alias of the point-lost reaction |
+| `boss_sprite_sheet` | `dalji_boss_walk_right_hf_v1_6x6.png` | legacy `boss_has_sprite` compatibility |
+| `boss_hit_sprite_sheet` | `dalji_boss_hit_hf_v1_4x3.png` | legacy compatibility for ball contact |
 
 Important: in Godot, `boss_hit_sprite_sheet` means "boss hit the ball,"
-not "boss got hit." It must remain mapped to `dalji_boss_attack.png`.
-Real stun must use `boss_stun_sheet` or another explicit stun key.
+not "boss got hit." It must stay mapped to the contact sheet, never stun.
+The contact sheet must stay non-square: `boss_attack_sheet` drives the shared
+contact clock, and a square atlas of 512 px or more switches it to
+16 x 0.045 s. The `boss_dalji_*` keys are cleared with the other boss keys,
+so a Gaksital or Pododaejang entry never keeps Dalji sheets.
+
+The high-frame renderer (`stage1_dalji_highframe_renderer.gd`) reads its
+sheets from the `ProjectResourceLoader` cache by path; the Dalji battle specs
+make them resident at stage entry and draw never loads. The victory
+highlight replay slices the run keys through its own Dalji branch
+(`victory_highlight_actor_resolver.gd` `_resolve_dalji`), because the shared
+walk contract (16 cells, 4 columns) would cut the 6x6 run.
 
 Current Godot renderer priority:
 
 ```text
-defeat > victory > stun contexts > dash > paengi top-whip context > whip context > ball-contact attack > walk_left/walk_right > idle
+defeat > victory > stun (central status, Ragnarok, electric, item) > post-whip daze > dash > paengi top-whip > sangmo whip > ball contact > turn > run > idle
 ```
 
-Current Godot animation timing:
+Current Godot animation timing (HF-D):
 
-- Dalji left/right movement uses 16-frame AutoSprite MCP runtime sheets
-  (`4` columns, `344x384` cells, `0.050s` per frame). The current pair was
-  regenerated from the pre-AutoSprite original walk frame as a full-keypose
-  loop: all 16 frames are distinct AutoSprite source frames instead of an
-  8-frame repeat. The motion keeps the compact side-run rhythm while giving
-  clearer contact, high-knee, airborne-hop, and landing-prep beats. Final
-  runtime sizing trims, scales, aligns, and adds a small baked vertical bob.
-  The left PNG is a deterministic baked mirror of the accepted right-source
-  frames, so left movement faces left consistently without runtime mirroring.
-- Current AutoSprite provenance: character `cmosppixk00388czerl48g9uq`;
-  shipped right-source job `wf_ce472a3d-2f91-458e-87e6-33f686998dc1`, sheet
-  `cmosrz9s80057w35afdce07ro`, video `cmosrx26l004uw35aw2r2xxzt`.
-- `boss_actor_animation_state.gd` predicts upward ball approaches and
-  starts Dalji's attack before contact using the same conservative
-  16/12/8/4-frame start-window model as the Python runtime.
-- F5 (frame index 4) is the intended contact apex.
-- The real paddle-bounce event still triggers the attack as a fallback
-  when prediction misses, but it must not restart an already anticipated
-  attack from F1.
+- One geometry for every pose: each 320 px cell draws at 150x150 canvas px
+  with the anchor feet 70 px below the legacy 96x112 visual centre (boss
+  centre plus `boss_visual_center_y_offset` and the post-whip bob). The
+  shadow, EMP / hologram overlays and the stun stars follow a 96x112 body
+  rect placed on those feet.
+- Loops run on the renderer's own clock at the speed AutoSprite rendered
+  them: run 36 cells per 38/24 s, idle 12 per 27/24 s, stun 25 per 27/24 s.
+  The shared counters (`boss_sprite_frame`, `boss_idle_frame`, ...) belong to
+  every boss and only seed fallbacks.
+- One-shots pick a cell from progress: ball contact from the shared 8 steps
+  of 0.075 s plus the renderer clock inside each step (an anticipated strike
+  may start mid-way), dash from `boss_dash_progress`, paengi from
+  `stage1_spinning_top_whip_timer` (else the shared 32-step frame), sangmo
+  whip from `boss_whip_deactivation_angle_degrees` (one full turn per sheet
+  loop), post-whip daze from its 8 published steps plus the renderer clock.
+- A held reversal (0.08 s) plays the 0.44 s twirl with a 4 px hop; a
+  reversal hidden by a stun, result, dash, skill or ball contact re-faces
+  silently.
+- `boss_actor_animation_state.gd` still predicts upward ball approaches and
+  starts the contact before the ball arrives with the Python 16/12/8/4-frame
+  start windows; the real paddle bounce is the fallback and must not restart
+  an anticipated contact.
 - `boss_ai_state.gd` owns the Stage 1 emergency dash lifecycle: one token,
   Python-style close-ball trigger tests, 40 px/frame dash speed, 316.8 px
   max distance, 40-55 sec base recharge, and 0.60 sec post-dash recovery.
-- The Godot spinning-top cast exposes `boss_paengi_top_whip_active` and a
-  32-frame `boss_paengi_top_whip_frame` from
-  `stage1_dalji_spinning_top_skill_state.gd`. The skill was reworked to a
-  staggered per-top hit sequence: Dalji plays one `PER_HIT_WHIP_FRAMES` (36)
-  whip cycle per top (2 normal / 4 enraged), and the sprite frame maps per
-  cycle as `frame = int((1 - hit_whip_timer / PER_HIT_WHIP_FRAMES) * 32)`.
-  Each cycle's struck top launches forward at `STRIKE_FRAME_RATIO` (0.25 =
-  sprite frame ~8, the v2 sheet's early crack). The renderer maps this to
-  `boss_paengi_top_whip_sheet` with an 8x4, 512 px cell grid.
-- `stage1_dalji_spinning_top_renderer.gd` anchors its procedural whip line to
-  the v2 paengi sheet's per-frame stick-tip coordinate
-  (`PAENGI_STICK_TIP_SOURCE_POINTS`, re-measured for v2) instead of the boss
-  hitbox center, so the launching top cord exits from Dalji's drawn switch.
-  The v2 anchors are manual phase-based estimates (~+/-20px) — fine-tune in
-  live QA if the cord origin drifts.
+- The spinning-top cast plays one `PER_HIT_WHIP_FRAMES` (36) whip cycle per
+  top (2 normal / 4 enraged). `stage1_dalji_spinning_top_renderer.gd`
+  anchors the procedural cord at `Stage1DaljiHighframeRenderer.paengi_stick_tip`,
+  the switch tip of the drawn paengi cell (`PAENGI_STICK_TIP_POINTS`, read
+  by phase, about +/-10 px), through the same feet and scale.
 
-Victory and defeat are rendered during every round-score scoreboard window:
-player scoring triggers Dalji defeat, and boss scoring triggers Dalji victory,
-including tied-score transitions where score comparison alone cannot identify
-the scoring side. The sheets use Python's 0.18s-per-frame,
-play-once-and-hold timing. Turn, paengi, and broader game-flow result screens
-are still tracked as separate runtime slices. Whip drawing is renderer-ready;
-skill activation and ball/AI behavior are tracked as a separate runtime slice.
+Results start in every round-score scoreboard window: player scoring triggers
+Dalji's defeat reaction and boss scoring her victory, including tied-score
+transitions where the score alone cannot name the scoring side. A won point
+plays the cheer once (1.44 s) and keeps celebrating on
+the loop, whose first cell is the cheer's last pose. A lost point pouts and
+stamps but stays standing for the whole scoreboard. Only the longer
+match-end victory loot phase runs past the scoreboard (1.80 s), where Dalji
+plops down (1.44 s) and then sulks on a loop. The defeat continue screen
+slices `boss_victory_sheet` as its 4x2 portal.
 
 The result-screen defeat cutscene loop is a separate larger presentation
 asset for the future victory/reward/settlement scene. It must not replace the
@@ -276,6 +336,14 @@ Before claiming Dalji sprite work is done:
 - Confirm anticipated attack and exact-contact fallback do not double-fire
   or restart the sheet from F1 at contact.
 - Headless-load the repo-local live Godot project at `godot/project.godot`.
+- Run `stage1_dalji_highframe_sprite_smoke.gd` (grids, imported residency,
+  specs, priority, clocks, results, turn, geometry, cord anchor, variant
+  isolation, no load in draw), `stage1_dalji_result_sprite_smoke.gd` and the
+  Dalji leg of `victory_highlight_replay_smoke.gd`.
+- Regenerating a pose goes through
+  `godot/tools/prepare_stage1_dalji_highframe_sprites.py` and its manifest;
+  update `MOTION_GRIDS`, the file-name grid and the paengi switch tips
+  together.
 - For Godot, run a resource smoke that loads:
   `boss_walk_left_sheet`, `boss_walk_right_sheet`, `boss_idle_sheet`,
   `boss_attack_sheet`, `boss_dash_sheet`, `boss_victory_sheet`,

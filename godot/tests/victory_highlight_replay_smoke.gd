@@ -13,6 +13,7 @@ const ScoreboardState := preload("res://scripts/hud/scoreboard_state.gd")
 const TowerAscentFeatureFlags := preload("res://scripts/tower_ascent/tower_ascent_feature_flags.gd")
 const VictoryHighlightActorResolver := preload("res://scripts/core/victory_highlight_actor_resolver.gd")
 const HongryunActor := preload("res://scripts/stages/stage5/stage5_hongryun_boss_actor_renderer.gd")
+const DaljiHighframe := preload("res://scripts/stages/stage1/stage1_dalji_highframe_renderer.gd")
 const VictoryHighlightPlaybackState := preload("res://scripts/core/victory_highlight_playback_state.gd")
 const VictoryHighlightRecorder := preload("res://scripts/core/victory_highlight_recorder.gd")
 const VictoryHighlightRenderer := preload("res://scripts/core/victory_highlight_renderer.gd")
@@ -230,6 +231,7 @@ func _run() -> void:
 	_test_localization_lockstep()
 	_test_fail_closed_actor_contracts()
 	_test_hongryun_declared_walk_grid()
+	_test_dalji_declared_walk_grid()
 	_test_uniform_content_transform()
 	var fixture := _make_actor_fixture()
 	var actor_context: Dictionary = fixture["actor_context"]
@@ -887,9 +889,73 @@ func _test_hongryun_declared_walk_grid() -> void:
 	sheet = null
 
 
+# 달지 고프레임 달리기(6x6, 36칸)도 공용 걷기 계약(16칸·4열)으로 자르면 칸이 어긋난다(HF-D 2026-09-28).
+# 승리 하이라이트는 달지 렌더러가 선언한 좌우 격자와 전투와 같은 발 앵커·상자로 그려야 한다.
+func _test_dalji_declared_walk_grid() -> void:
+	var grid: Vector3i = DaljiHighframe.MOTION_GRIDS["walk_right"]
+	_expect(grid == Vector3i(6, 6, 36), "fixture assumes the Dalji high-frame 6x6 run grid, got %s" % str(grid))
+	_expect(DaljiHighframe.MOTION_GRIDS["walk_left"] == grid, "the left run is the per-cell mirror on the same grid")
+	var right_sheet := _make_test_texture(Vector2i(grid.x * 16, grid.y * 16), Color(0.9, 0.2, 0.1, 1.0))
+	var left_sheet := _make_test_texture(Vector2i(grid.x * 16, grid.y * 16), Color(0.1, 0.2, 0.9, 1.0))
+	var slot: Dictionary = {}
+	var walk := _resolver_actor_context()
+	walk["stage1_boss_variant"] = "dalji"
+	walk["boss_is_walking"] = true
+	walk["boss_facing"] = 1
+	walk["boss_walk_right_sheet"] = right_sheet
+	walk["boss_walk_left_sheet"] = left_sheet
+	walk["boss_walk_frame_count"] = 16
+	walk["boss_walk_grid_cols"] = 4
+	walk["boss_sprite_frame"] = 10
+	VictoryHighlightActorResolver.resolve_into(walk, slot)
+	_expect(slot.get("boss_texture", null) == right_sheet, "Dalji running right must replay her right run sheet")
+	# Shared counter 10 of 16 -> cell 22 of 36 -> column 4, row 3 of the 6x6 grid.
+	_expect((slot.get("boss_src", Rect2()) as Rect2) == Rect2(64.0, 48.0, 16.0, 16.0), "Dalji run must slice her declared 6x6 grid, got %s" % str(slot.get("boss_src", Rect2())))
+	var expected_dest := DaljiHighframe.cell_target_rect(DaljiHighframe.feet_from_visual_center(Vector2(380.0, 20.0 + 20.0 + 25.0)))
+	_expect((slot.get("boss_dest", Rect2()) as Rect2).is_equal_approx(expected_dest), "Dalji replay must use her battle box and feet anchor, got %s" % str(slot.get("boss_dest", Rect2())))
+	_expect(str(slot.get("boss_resolution", "")) == "sheet", "Dalji run replay must report an exact sheet resolution")
+	walk["boss_sprite_frame"] = 15
+	VictoryHighlightActorResolver.resolve_into(walk, slot)
+	_expect((slot.get("boss_src", Rect2()) as Rect2) == Rect2(48.0, 80.0, 16.0, 16.0), "the last shared step must reach the last row of her stride")
+	walk["boss_facing"] = -1
+	VictoryHighlightActorResolver.resolve_into(walk, slot)
+	_expect(slot.get("boss_texture", null) == left_sheet, "Dalji running left must replay her own left run sheet, not a flip")
+	_expect(not bool(slot.get("boss_flip", true)), "the baked left run must not be flipped again")
+	# The post-whip bob moves her like the battle renderer does.
+	walk["boss_whip_bob_offset"] = 4.0
+	VictoryHighlightActorResolver.resolve_into(walk, slot)
+	_expect(is_equal_approx((slot.get("boss_dest", Rect2()) as Rect2).position.y, expected_dest.position.y + 4.0), "the replay box must follow the post-whip bob")
+	walk.erase("boss_whip_bob_offset")
+	# A missing variant id is the default Stage 1 boss, Dalji.
+	walk.erase("stage1_boss_variant")
+	walk["boss_facing"] = 1
+	walk["boss_sprite_frame"] = 0
+	VictoryHighlightActorResolver.resolve_into(walk, slot)
+	_expect((slot.get("boss_src", Rect2()) as Rect2) == Rect2(0.0, 0.0, 16.0, 16.0), "an unset Stage 1 variant must still take the Dalji grid")
+	# Non-walk poses stay silhouettes, as on the shared path.
+	walk["boss_dash_active"] = true
+	VictoryHighlightActorResolver.resolve_into(walk, slot)
+	_expect(slot.get("boss_texture", null) == null, "Dalji dash must fail closed to a silhouette")
+	_expect(str(slot.get("boss_resolution", "")) == "silhouette_unsupported_pose", "Dalji dash must report an unsupported-pose silhouette")
+	_expect((slot.get("boss_dest", Rect2()) as Rect2).size == Vector2(DaljiHighframe.CELL_DRAW_SIZE, DaljiHighframe.CELL_DRAW_SIZE), "the silhouette keeps her battle box")
+	# The Stage 1 variants keep the shared 16-frame / 4-column contract.
+	var gaksital := walk.duplicate()
+	gaksital["boss_dash_active"] = false
+	gaksital["stage1_boss_variant"] = "gaksital"
+	gaksital["boss_sprite_frame"] = 5
+	VictoryHighlightActorResolver.resolve_into(gaksital, slot)
+	_expect(slot.get("boss_texture", null) == right_sheet, "Gaksital keeps the shared walk path")
+	_expect((slot.get("boss_src", Rect2()) as Rect2) == Rect2(24.0, 24.0, 24.0, 24.0), "Gaksital must keep the shared 4x4 walk slicing, got %s" % str(slot.get("boss_src", Rect2())))
+	right_sheet = null
+	left_sheet = null
+
+
+# Stage 1 Dalji has her own high-frame replay branch; the shared-contract legs use a
+# Stage 1 variant that stays on the shared path.
 func _resolver_actor_context() -> Dictionary:
 	return {
 		"current_stage": 1,
+		"stage1_boss_variant": "gaksital",
 		"player_pos": Vector2(300.0, 690.0),
 		"player_paddle_size": Vector2(155.0, 50.0),
 		"player_paddle_scale": 1.0,

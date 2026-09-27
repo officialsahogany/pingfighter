@@ -6,6 +6,9 @@ const BattleUpdateEffectsContext := preload("res://scripts/core/battle_update_ef
 const Stage1BossActorRenderer := preload("res://scripts/stages/stage1/stage1_boss_actor_renderer.gd")
 const Stage1DaljiSpinningTopRenderer := preload("res://scripts/stages/stage1/stage1_dalji_spinning_top_renderer.gd")
 const Stage1PlayerSpriteRenderer := preload("res://scripts/stages/stage1/stage1_player_sprite_renderer.gd")
+const DaljiHighframe := preload("res://scripts/stages/stage1/stage1_dalji_highframe_renderer.gd")
+const BattleBossSpritePaths := preload("res://scripts/resources/battle_boss_sprite_paths.gd")
+const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 
 const SMASHER_REAR_IDLE_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_idle_autosprite_v1_4x2_160_clean.png"
 const SMASHER_REAR_MOVE_LEFT_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_walk_left_lean_p2p_v2_4x2_160.png"
@@ -123,9 +126,9 @@ func _init() -> void:
 	})
 	_expect(_has_texture(textures, "boss_victory_sheet"), "Dalji victory sheet should load")
 	_expect(_has_texture(textures, "boss_defeat_sheet"), "Dalji defeat sheet should load")
-	_expect(_has_texture(textures, "boss_walk_left_sheet"), "Dalji 16-frame left walk sheet should load")
-	_expect(_has_texture(textures, "boss_walk_right_sheet"), "Dalji 16-frame right walk sheet should load")
-	_expect(_has_texture(textures, "boss_paengi_top_whip_sheet"), "Dalji 32-frame paengi top-whip sheet should load")
+	_expect(_has_texture(textures, "boss_walk_left_sheet"), "Dalji high-frame left run sheet should load")
+	_expect(_has_texture(textures, "boss_walk_right_sheet"), "Dalji high-frame right run sheet should load")
+	_expect(_has_texture(textures, "boss_paengi_top_whip_sheet"), "Dalji high-frame paengi top-whip sheet should load")
 	_expect(_has_texture(textures, "player_victory_sheet"), "Smasher round-victory sheet should load")
 	_expect(_has_texture(textures, "player_defeat_sheet"), "Smasher round-defeat sheet should load")
 	_expect(_has_texture(textures, "player_idle_back_sheet"), "Smasher idle-back sheet should load")
@@ -135,11 +138,14 @@ func _init() -> void:
 	_expect(_has_texture(textures, "player_dash_right_texture"), "Smasher right cloud dash sheet should load")
 	_expect(_has_texture(textures, "player_attack_left_sheet"), "Smasher left-contact shield attack sheet should load")
 	_expect(_has_texture(textures, "player_attack_right_sheet"), "Smasher right-contact racket attack sheet should load")
-	_expect(_texture_size(textures, "boss_victory_sheet") == Vector2(1536.0, 1024.0), "Dalji victory sheet should keep the 4x2 static-sheet size")
-	_expect(_texture_size(textures, "boss_defeat_sheet") == Vector2(1536.0, 1024.0), "Dalji defeat sheet should keep the 4x2 static-sheet size")
-	_expect(_texture_size(textures, "boss_walk_left_sheet") == Vector2(1376.0, 1536.0), "Dalji left run should use the 4x4 16-frame runtime-sheet size")
-	_expect(_texture_size(textures, "boss_walk_right_sheet") == Vector2(1376.0, 1536.0), "Dalji right run should use the 4x4 16-frame runtime-sheet size")
-	_expect(_texture_size(textures, "boss_paengi_top_whip_sheet") == Vector2(4096.0, 2048.0), "Dalji paengi top-whip sheet should use the 8x4 32-frame runtime-sheet size")
+	# HF-D (2026-09-28): the continue-screen portal keeps the Stage 1 4x2 slicing
+	# (288x384 cells); battle poses are high-frame sheets of 320 px cells.
+	_expect(_texture_size(textures, "boss_victory_sheet") == Vector2(1152.0, 768.0), "Dalji continue portal should keep the 4x2 / 288x384 portal size")
+	_expect(_texture_path(textures, "boss_victory_sheet") == BattleBossSpritePaths.DALJI_BOSS_VICTORY_PATH, "the continue portal should read the Dalji portal sheet")
+	_expect(_texture_size(textures, "boss_defeat_sheet") == _grid_size("defeat"), "Dalji defeat sheet should be the high-frame 4x7 point-loss reaction")
+	_expect(_texture_size(textures, "boss_walk_left_sheet") == _grid_size("walk_left"), "Dalji left run should be the high-frame 6x6 sheet")
+	_expect(_texture_size(textures, "boss_walk_right_sheet") == _grid_size("walk_right"), "Dalji right run should be the high-frame 6x6 sheet")
+	_expect(_texture_size(textures, "boss_paengi_top_whip_sheet") == _grid_size("paengi"), "Dalji paengi top-whip should be the high-frame 4x6 sheet")
 	_expect(_texture_size(textures, "player_victory_sheet") == Vector2(1120.0, 1120.0), "Smasher victory sheet should keep the hanmiryang 7-column 49-frame result-sheet size")
 	_expect(_texture_size(textures, "player_defeat_sheet") == Vector2(640.0, 640.0), "Smasher defeat sheet should keep the 4x4 result-sheet size")
 	_expect(_texture_size(textures, "player_idle_back_sheet") == Vector2(640.0, 320.0), "Smasher idle should use the hanmiryang 4x2 8-frame runtime-sheet size")
@@ -187,8 +193,10 @@ func _init() -> void:
 	_expect(abs(float(update_context.get("player_idle_animation_speed", 0.0)) - 0.15) < 0.0001, "Smasher idle-back should keep the 0.15s runtime cadence")
 	_expect(int(update_context.get("player_hit_frame_count", 0)) == 16, "Smasher attack sheets should animate over 16 frames")
 	_expect(bool(update_context.get("player_hit_linear_frames", false)), "Smasher attack sheets should use authored linear frames")
-	_expect(int(update_context.get("boss_sprite_frame_count", 0)) == 16, "Dalji run should animate over 16 frames")
-	_expect(abs(float(update_context.get("boss_sprite_animation_speed", 0.0)) - 0.050) < 0.0001, "Dalji run should keep the old loop duration with 16 frames")
+	# The shared walk counter keeps its 16-step contract; Dalji draws her run from
+	# her own renderer clock and 6x6 grid.
+	_expect(int(update_context.get("boss_sprite_frame_count", 0)) == 16, "the shared boss walk counter should keep 16 steps")
+	_expect(abs(float(update_context.get("boss_sprite_animation_speed", 0.0)) - 0.050) < 0.0001, "the shared boss walk counter should keep its 0.050s cadence")
 
 	var context_builder: Object = BattleDrawActorContext.new()
 	var player_sprite_renderer: Object = Stage1PlayerSpriteRenderer.new()
@@ -249,8 +257,8 @@ func _init() -> void:
 	_expect(int(defeat_context.get("player_idle_grid_rows", -1)) == 2, "Smasher idle draw context should expose the 2-row grid")
 	_expect(int(defeat_context.get("player_directional_walk_frame_count", -1)) == 8, "Smasher directional walk draw context should expose 8 frames")
 	_expect(int(defeat_context.get("player_directional_walk_grid_cols", -1)) == 4, "Smasher directional walk draw context should expose the 4-column grid")
-	_expect(int(defeat_context.get("boss_walk_frame_count", -1)) == 16, "Dalji run draw context should expose 16 frames")
-	_expect(int(defeat_context.get("boss_walk_grid_cols", -1)) == 4, "Dalji run draw context should expose the 4-column grid")
+	_expect(int(defeat_context.get("boss_walk_frame_count", -1)) == 16, "the shared walk contract in the draw context should stay 16 frames")
+	_expect(int(defeat_context.get("boss_walk_grid_cols", -1)) == 4, "the shared walk contract in the draw context should stay 4 columns")
 
 	var deferred_result_textures: Dictionary = textures.duplicate()
 	deferred_result_textures.erase("boss_defeat_sheet")
@@ -283,32 +291,31 @@ func _init() -> void:
 
 	var renderer: Object = Stage1BossActorRenderer.new()
 	var selected_defeat: Dictionary = renderer._select_sheet(defeat_context)
-	_expect(selected_defeat.get("texture", null) == textures.get("boss_defeat_sheet", null), "renderer should pick defeat before normal states")
-	_expect(float(selected_defeat.get("cell_width", 0.0)) == 384.0, "defeat should use static Dalji cell width")
+	_expect(str(selected_defeat.get("key", "")) == "defeat", "renderer should pick defeat before normal states")
+	_expect(selected_defeat.get("texture", null) == textures.get("boss_defeat_sheet", null), "the Dalji defeat reaction should draw the resident defeat sheet")
+	_expect((selected_defeat.get("source_rect", Rect2()) as Rect2).size == Vector2(320.0, 320.0), "defeat should slice a 320 px high-frame cell")
 
 	var priority_context: Dictionary = victory_context.duplicate(true)
 	priority_context["boss_defeat_active"] = true
 	var selected_priority: Dictionary = renderer._select_sheet(priority_context)
-	_expect(selected_priority.get("texture", null) == textures.get("boss_defeat_sheet", null), "defeat should outrank victory if both flags exist")
+	_expect(str(selected_priority.get("key", "")) == "defeat", "defeat should outrank victory if both flags exist")
+	var victory_only: Dictionary = renderer._select_sheet(victory_context)
+	_expect(str(victory_only.get("key", "")) == "victory", "a won point should play the victory reaction")
+	_expect(victory_only.get("texture", null) == ProjectResourceLoader.get_cached_texture(BattleBossSpritePaths.DALJI_BOSS_VICTORY_REACTION_PATH), "the victory reaction should draw the resident reaction sheet, not the continue portal")
 
 	var walk_context: Dictionary = defeat_context.duplicate(true)
 	walk_context["boss_defeat_active"] = false
 	walk_context["boss_victory_active"] = false
 	walk_context["boss_is_walking"] = true
-	walk_context["boss_facing"] = -1
+	walk_context["boss_facing"] = 1
 	walk_context["boss_sprite_frame"] = 15
 	var selected_walk: Dictionary = renderer._select_sheet(walk_context)
-	_expect(selected_walk.get("texture", null) == textures.get("boss_walk_left_sheet", null), "renderer should pick Dalji left walk while moving left")
-	_expect(int(selected_walk.get("frame_count", 0)) == 16, "Dalji run renderer selection should keep all 16 frames")
-	_expect(int(selected_walk.get("grid_cols", 0)) == 4, "Dalji run renderer selection should use the 4-column grid")
-	var final_walk_region: Rect2 = renderer._get_cell_region(
-		15,
-		float(selected_walk.get("cell_width", 0.0)),
-		float(selected_walk.get("cell_height", 0.0)),
-		int(selected_walk.get("grid_cols", 0)),
-		int(selected_walk.get("frame_count", 0))
-	)
-	_expect(final_walk_region == Rect2(1032.0, 1152.0, 344.0, 384.0), "Dalji frame 15 should slice from the last 4x4 cell")
+	_expect(str(selected_walk.get("key", "")) == "walk_right", "renderer should pick the Dalji right run while moving right")
+	_expect(selected_walk.get("texture", null) == textures.get("boss_walk_right_sheet", null), "the right run should draw the resident right run sheet")
+	var dalji: Object = renderer.get("dalji_highframe_renderer")
+	var walk_texture: Texture2D = textures.get("boss_walk_right_sheet", null)
+	var final_walk_region: Rect2 = dalji._get_cell_rect(walk_texture, "walk_right", 35)
+	_expect(final_walk_region == Rect2(1600.0, 1600.0, 320.0, 320.0), "Dalji run cell 35 should slice from the last 6x6 cell")
 
 	var paengi_context: Dictionary = defeat_context.duplicate(true)
 	paengi_context["boss_defeat_active"] = false
@@ -316,17 +323,9 @@ func _init() -> void:
 	paengi_context["boss_paengi_top_whip_active"] = true
 	paengi_context["boss_paengi_top_whip_frame"] = 31
 	var selected_paengi: Dictionary = renderer._select_sheet(paengi_context)
-	_expect(selected_paengi.get("texture", null) == textures.get("boss_paengi_top_whip_sheet", null), "renderer should pick Dalji 32-frame paengi sheet during spinning-top cast")
-	_expect(int(selected_paengi.get("frame_count", 0)) == 32, "Dalji paengi renderer selection should expose all 32 frames")
-	_expect(int(selected_paengi.get("grid_cols", 0)) == 8, "Dalji paengi renderer selection should use the 8-column grid")
-	var final_paengi_region: Rect2 = renderer._get_cell_region(
-		31,
-		float(selected_paengi.get("cell_width", 0.0)),
-		float(selected_paengi.get("cell_height", 0.0)),
-		int(selected_paengi.get("grid_cols", 0)),
-		int(selected_paengi.get("frame_count", 0))
-	)
-	_expect(final_paengi_region == Rect2(3584.0, 1536.0, 512.0, 512.0), "Dalji paengi frame 31 should slice from the last 8x4 cell")
+	_expect(selected_paengi.get("texture", null) == textures.get("boss_paengi_top_whip_sheet", null), "renderer should pick the Dalji paengi sheet during the spinning-top cast")
+	_expect(str(selected_paengi.get("key", "")) == "paengi" and int(selected_paengi.get("frame", -1)) == 22, "the last of the 32 shared steps should reach the last of the 23 paengi cells")
+	_expect((selected_paengi.get("source_rect", Rect2()) as Rect2) == Rect2(640.0, 1600.0, 320.0, 320.0), "Dalji paengi cell 22 should slice from the last used 4x6 cell")
 
 	var spinning_top_renderer: Object = Stage1DaljiSpinningTopRenderer.new()
 	var paengi_anchor_context: Dictionary = paengi_context.duplicate(true)
@@ -335,22 +334,20 @@ func _init() -> void:
 	paengi_anchor_context["boss_hitbox_height"] = 18.0
 	paengi_anchor_context["boss_sprite_draw_size"] = Vector2(96.0, 112.0)
 	paengi_anchor_context["boss_visual_center_y_offset"] = 25.0
-	# v2 paengi sheet: frame 0 = windup (switch raised up-left), frame 26 =
-	# recovery (switch lowered forward down-right). The whip line must anchor to
-	# the per-frame stick tip through the visual rect, not the boss hitbox center.
+	# High-frame paengi: step 0 = cell 0 (switch held across the body to the right),
+	# step 26 = cell 18 (switch raised up-left while the cord settles). The cord must
+	# leave the drawn switch tip through the feet anchor, not the boss hitbox centre.
 	paengi_anchor_context["boss_paengi_top_whip_frame"] = 0
 	var tip0: Vector2 = spinning_top_renderer._get_whip_start(paengi_anchor_context, Vector2.ZERO)
 	paengi_anchor_context["boss_paengi_top_whip_frame"] = 26
 	var tip26: Vector2 = spinning_top_renderer._get_whip_start(paengi_anchor_context, Vector2.ZERO)
 	var boss_center_start := Vector2(255.0, 109.0)
-	# PAENGI_STICK_TIP_SOURCE_POINTS[26] = (350, 348) in 512 px source-cell coords.
-	var expected_tip26 := Vector2(
-		207.0 + 350.0 / 512.0 * 96.0,
-		78.0 + 348.0 / 512.0 * 112.0
-	)
-	_expect(tip0.distance_to(tip26) > 30.0, "paengi whip line stick tip should be frame-specific (windup vs recovery differ)")
+	# Visual centre (255, 134) -> feet 70 px lower; PAENGI_STICK_TIP_POINTS[18] =
+	# (93, 130) in 320 px cell coords, anchor (160, 261.25), 150 / 320 scale.
+	var expected_tip26 := Vector2(255.0, 204.0) + (Vector2(93.0, 130.0) - Vector2(160.0, 261.25)) * (150.0 / 320.0)
+	_expect(tip0.distance_to(tip26) > 30.0, "paengi whip line stick tip should be cell-specific (held vs raised differ)")
 	_expect(tip26.distance_to(boss_center_start) > 40.0, "paengi whip line should not collapse to the boss hitbox center")
-	_expect(tip26.distance_to(expected_tip26) < 0.01, "paengi whip line should map the frame-specific stick tip through the visual rect")
+	_expect(tip26.distance_to(expected_tip26) < 0.01, "paengi whip line should map the cell-specific stick tip through the feet anchor, got %s" % str(tip26))
 
 	if _failed:
 		# A failed _expect already pushed the error and requested quit(1);
@@ -371,6 +368,18 @@ func _texture_size(textures: Dictionary, key: String) -> Vector2:
 	if texture is Texture2D:
 		return texture.get_size()
 	return Vector2.ZERO
+
+
+func _texture_path(textures: Dictionary, key: String) -> String:
+	var texture: Variant = textures.get(key, null)
+	if texture is Texture2D:
+		return str((texture as Texture2D).resource_path)
+	return ""
+
+
+func _grid_size(pose_key: String) -> Vector2:
+	var grid: Vector3i = DaljiHighframe.MOTION_GRIDS.get(pose_key, Vector3i.ZERO)
+	return Vector2(float(grid.x), float(grid.y)) * DaljiHighframe.SOURCE_CELL_SIZE
 
 
 var _failed := false

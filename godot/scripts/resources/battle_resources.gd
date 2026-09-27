@@ -219,6 +219,12 @@ const DALJI_BOSS_DEFEAT_PATH := BattleBossSpritePaths.DALJI_BOSS_DEFEAT_PATH
 const DALJI_BOSS_STUN_PATH := BattleBossSpritePaths.DALJI_BOSS_STUN_PATH
 const DALJI_BOSS_WHIP_PATH := BattleBossSpritePaths.DALJI_BOSS_WHIP_PATH
 const DALJI_BOSS_PAENGI_TOP_WHIP_PATH := BattleBossSpritePaths.DALJI_BOSS_PAENGI_TOP_WHIP_PATH
+const DALJI_BOSS_DASH_LEFT_PATH := BattleBossSpritePaths.DALJI_BOSS_DASH_LEFT_PATH
+const DALJI_BOSS_TURN_PATH := BattleBossSpritePaths.DALJI_BOSS_TURN_PATH
+const DALJI_BOSS_VICTORY_REACTION_PATH := BattleBossSpritePaths.DALJI_BOSS_VICTORY_REACTION_PATH
+const DALJI_BOSS_VICTORY_LOOP_PATH := BattleBossSpritePaths.DALJI_BOSS_VICTORY_LOOP_PATH
+const DALJI_BOSS_DEFEAT_SLUMP_PATH := BattleBossSpritePaths.DALJI_BOSS_DEFEAT_SLUMP_PATH
+const DALJI_BOSS_DEFEAT_LOOP_PATH := BattleBossSpritePaths.DALJI_BOSS_DEFEAT_LOOP_PATH
 const GAKSITAL_BOSS_WALK_LEFT_PATH := BattleBossSpritePaths.GAKSITAL_BOSS_WALK_LEFT_PATH
 const GAKSITAL_BOSS_WALK_RIGHT_PATH := BattleBossSpritePaths.GAKSITAL_BOSS_WALK_RIGHT_PATH
 const GAKSITAL_BOSS_IDLE_PATH := BattleBossSpritePaths.GAKSITAL_BOSS_IDLE_PATH
@@ -686,8 +692,8 @@ func _get_result_texture_specs(character_type: String, current_stage: int, resul
 			boss_victory_specs.append(SanjeokCombatArt.texture_spec("victory"))
 			boss_defeat_specs.append(SanjeokCombatArt.texture_spec("defeat"))
 		elif stage1_boss_variant == "dalji":
-			boss_victory_specs.append(_texture_spec(["boss_victory_sheet"], DALJI_BOSS_VICTORY_PATH))
-			boss_defeat_specs.append(_texture_spec(["boss_defeat_sheet"], DALJI_BOSS_DEFEAT_PATH))
+			boss_victory_specs.append(_imported_texture_spec(["boss_victory_sheet"], DALJI_BOSS_VICTORY_PATH))
+			boss_defeat_specs.append(_imported_texture_spec(["boss_defeat_sheet"], DALJI_BOSS_DEFEAT_PATH))
 	elif current_stage == 2:
 		boss_victory_specs.append(_texture_spec(["boss_victory_sheet"], STAGE2_BOSS_VICTORY_PATH))
 		boss_defeat_specs.append(_texture_spec(["boss_defeat_sheet"], STAGE2_BOSS_DEFEAT_PATH))
@@ -1297,6 +1303,12 @@ func _clear_boss_textures() -> void:
 		"boss_turn_sheet",
 		"boss_victory_sheet",
 		"boss_defeat_sheet",
+		"boss_dalji_dash_left_sheet",
+		"boss_dalji_victory_reaction_sheet",
+		"boss_dalji_victory_loop_sheet",
+		"boss_dalji_defeat_reaction_sheet",
+		"boss_dalji_defeat_slump_sheet",
+		"boss_dalji_defeat_loop_sheet",
 		"boss_texture",
 	]:
 		_resource_cache.erase(key)
@@ -1361,20 +1373,31 @@ func _get_stage1_boss_texture_specs(include_result_sheets: bool, stage1_boss_var
 	return _get_stage1_dalji_boss_texture_specs(include_result_sheets)
 
 
+# Dalji's high-frame renderer reads every battle sheet from the shared loader
+# cache by path; these specs make them resident at stage entry. Imported BPTC
+# first: the cache is shared, the first reader wins, and a raw PNG decode would
+# leave uncompressed sheets (about 4x the VRAM) for both.
 func _get_stage1_dalji_boss_texture_specs(include_result_sheets: bool) -> Array:
 	var specs := [
-		_texture_spec(["boss_walk_left_sheet"], DALJI_BOSS_WALK_LEFT_PATH),
-		_texture_spec(["boss_walk_right_sheet", "boss_sprite_sheet"], DALJI_BOSS_WALK_RIGHT_PATH),
-		_texture_spec(["boss_idle_sheet"], DALJI_BOSS_IDLE_PATH),
-		_texture_spec(["boss_attack_sheet", "boss_hit_sprite_sheet"], DALJI_BOSS_ATTACK_PATH),
-		_texture_spec(["boss_dash_sheet"], DALJI_BOSS_DASH_PATH),
-		_texture_spec(["boss_stun_sheet"], DALJI_BOSS_STUN_PATH),
-		_texture_spec(["boss_whip_sheet"], DALJI_BOSS_WHIP_PATH),
-		_texture_spec(["boss_paengi_top_whip_sheet"], DALJI_BOSS_PAENGI_TOP_WHIP_PATH),
+		_imported_texture_spec(["boss_walk_left_sheet"], DALJI_BOSS_WALK_LEFT_PATH),
+		_imported_texture_spec(["boss_walk_right_sheet", "boss_sprite_sheet"], DALJI_BOSS_WALK_RIGHT_PATH),
+		_imported_texture_spec(["boss_idle_sheet"], DALJI_BOSS_IDLE_PATH),
+		_imported_texture_spec(["boss_attack_sheet", "boss_hit_sprite_sheet"], DALJI_BOSS_ATTACK_PATH),
+		_imported_texture_spec(["boss_dash_sheet"], DALJI_BOSS_DASH_PATH),
+		_imported_texture_spec(["boss_dalji_dash_left_sheet"], DALJI_BOSS_DASH_LEFT_PATH),
+		_imported_texture_spec(["boss_turn_sheet"], DALJI_BOSS_TURN_PATH),
+		_imported_texture_spec(["boss_stun_sheet"], DALJI_BOSS_STUN_PATH),
+		_imported_texture_spec(["boss_whip_sheet"], DALJI_BOSS_WHIP_PATH),
+		_imported_texture_spec(["boss_paengi_top_whip_sheet"], DALJI_BOSS_PAENGI_TOP_WHIP_PATH),
+		_imported_texture_spec(["boss_dalji_victory_reaction_sheet"], DALJI_BOSS_VICTORY_REACTION_PATH),
+		_imported_texture_spec(["boss_dalji_victory_loop_sheet"], DALJI_BOSS_VICTORY_LOOP_PATH),
+		_imported_texture_spec(["boss_dalji_defeat_reaction_sheet"], DALJI_BOSS_DEFEAT_PATH),
+		_imported_texture_spec(["boss_dalji_defeat_slump_sheet"], DALJI_BOSS_DEFEAT_SLUMP_PATH),
+		_imported_texture_spec(["boss_dalji_defeat_loop_sheet"], DALJI_BOSS_DEFEAT_LOOP_PATH),
 	]
 	if include_result_sheets:
-		specs.append(_texture_spec(["boss_victory_sheet"], DALJI_BOSS_VICTORY_PATH))
-		specs.append(_texture_spec(["boss_defeat_sheet"], DALJI_BOSS_DEFEAT_PATH))
+		specs.append(_imported_texture_spec(["boss_victory_sheet"], DALJI_BOSS_VICTORY_PATH))
+		specs.append(_imported_texture_spec(["boss_defeat_sheet"], DALJI_BOSS_DEFEAT_PATH))
 	return specs
 
 

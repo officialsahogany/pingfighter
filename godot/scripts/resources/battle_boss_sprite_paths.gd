@@ -1,17 +1,29 @@
 extends RefCounted
 
-# Stage 1 boss = Dalji. Walk uses two separate baked 16-frame AutoSprite run
-# sheets with full keyposes, lifted knees, and a light bounce. No runtime mirror.
-const DALJI_BOSS_WALK_LEFT_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_run_left_16f_fullkeypose_autosprite_v15.png"
-const DALJI_BOSS_WALK_RIGHT_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_run_right_16f_fullkeypose_autosprite_v15.png"
-const DALJI_BOSS_IDLE_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_idle.png"
-const DALJI_BOSS_ATTACK_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_attack.png"
-const DALJI_BOSS_DASH_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_dash.png"
-const DALJI_BOSS_VICTORY_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_victory.png"
-const DALJI_BOSS_DEFEAT_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_defeat.png"
-const DALJI_BOSS_STUN_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_stun.png"
-const DALJI_BOSS_WHIP_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_whip.png"
-const DALJI_BOSS_PAENGI_TOP_WHIP_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_paengi_top_whip_32f_autosprite_v2.png"
+# Stage 1 boss = Dalji, painted-chibi high-frame sheets (HF-D, 2026-09-28).
+# Grids (columns x rows, frames) are declared in stage1_dalji_highframe_renderer
+# MOTION_GRIDS and the file names; 320 px cells, one camera and feet anchor.
+# The run pair is a right run plus its per-cell mirror, never a runtime flip.
+# The victory highlight replay slices the run keys through its Dalji branch.
+const DALJI_BOSS_WALK_LEFT_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_walk_left_hf_v1_6x6.png"
+const DALJI_BOSS_WALK_RIGHT_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_walk_right_hf_v1_6x6.png"
+const DALJI_BOSS_IDLE_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_idle_hf_v1_3x4.png"
+# Ball contact. It feeds boss_attack_sheet, so it stays non-square: a square
+# atlas would switch the shared contact clock to 16 x 0.045 s.
+const DALJI_BOSS_ATTACK_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_hit_hf_v1_4x3.png"
+const DALJI_BOSS_DASH_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_dash_right_hf_v1_3x6.png"
+const DALJI_BOSS_DASH_LEFT_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_dash_left_hf_v1_4x6.png"
+const DALJI_BOSS_TURN_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_turn_hf_v1_4x6.png"
+# Continue-screen silhouette: Stage 1 slices boss_victory_sheet as a 4x2 grid.
+const DALJI_BOSS_VICTORY_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_victory_portal_hf_v1_4x2.png"
+const DALJI_BOSS_VICTORY_REACTION_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_victory_hf_v1_4x6.png"
+const DALJI_BOSS_VICTORY_LOOP_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_victory_loop_hf_v1_4x6.png"
+const DALJI_BOSS_DEFEAT_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_defeat_hf_v1_4x7.png"
+const DALJI_BOSS_DEFEAT_SLUMP_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_defeat_slump_hf_v1_4x4.png"
+const DALJI_BOSS_DEFEAT_LOOP_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_defeat_loop_hf_v1_3x6.png"
+const DALJI_BOSS_STUN_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_stun_hf_v1_5x5.png"
+const DALJI_BOSS_WHIP_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_whip_hf_v1_4x5.png"
+const DALJI_BOSS_PAENGI_TOP_WHIP_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_paengi_hf_v1_4x6.png"
 
 # Stage 1 boss variant = Gaksital. Walk left is a baked cell-wise mirror of
 # the front-biased right sidestep; do not runtime-flip the whole atlas.
