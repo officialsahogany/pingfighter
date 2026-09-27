@@ -46,9 +46,11 @@ const Queue := preload("res://scripts/resources/boot_script_request_queue.gd")
 #   game_ui_feedback_audio step 0 확정 경로에 실리는 게임플레이 콘텐츠 증가분이라
 #   실측 227 로 맞춘다(사용자 제공 WAV, GRT-036 인테이크 정규화).
 # RS-10: 검기파 보스 적중 SFX +1 (cf9c53410의 노드/불씨 2종 유지): 227 -> 228.
-const MAX_CONFIRM_SCRIPTS := 358
+# 2026-09-27 사용자 결정(G1 E 항목): 새 초식·자산 증가분을 반영해 확정 스크립트 364, 전환 텍스처 71 로 상한 갱신.
+# G1 실측(0d68414e0) 364/228/71/4. 성능 개선 기록이 아니며, 첫 진입이 끊기면 예열을 줄이는 쪽으로 다시 본다.
+const MAX_CONFIRM_SCRIPTS := 364
 const MAX_CONFIRM_AUDIO := 228
-const MAX_TRANSITION_TEXTURES := 61
+const MAX_TRANSITION_TEXTURES := 71
 const MAX_SYNTHETIC_FRAMES := 4
 const REVERSE_ENV := "LOADING_I_BUDGET_REVERSE"
 

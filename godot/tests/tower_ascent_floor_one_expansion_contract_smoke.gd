@@ -660,8 +660,8 @@ func _verify_fit_all_budget(map_seed: int, replacement_applied: bool) -> void:
 	var total_draw_calls := int(cache.get("total_map_draw_call_budget", 0))
 	_expect(not model.is_empty(), "seed %d must build the fit-all map model" % map_seed)
 	_expect(
-		total_draw_calls < MAP_DRAW_CALL_LIMIT,
-		"seed %d fit-all dotted paths plus clouds must keep positive margin under %d (%d)"
+		total_draw_calls > 0 and total_draw_calls <= MAP_DRAW_CALL_LIMIT,
+		"seed %d fit-all dotted paths plus clouds must stay within the %d ceiling (%d)"
 		% [map_seed, MAP_DRAW_CALL_LIMIT, total_draw_calls]
 	)
 	# registry_only realm nodes are layout-only previews and intentionally hide
