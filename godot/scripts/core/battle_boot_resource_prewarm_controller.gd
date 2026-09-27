@@ -728,12 +728,26 @@ func _prewarm_guardian_egg_cutin_assets_step(
 			battle_guardian_egg_cutin_prewarm_pet_index
 		]
 	)
-	if not bool(host.prewarm_pet_assets_step(
-		pet_id,
-		false,
-		perf_logger,
-		perf_label_prefix
-	)):
+	# The hatch species is rolled at egg time, so loading visits every pet, but
+	# only the host knows what it keeps for all of them at once. A host that
+	# retains one acquisition family at a time would otherwise stream every
+	# family here and evict all but the last; its boot entry stays light and the
+	# hatch path streams the rolled pet. Hosts without one keep the full warm.
+	var pet_ready := false
+	if host.has_method("prewarm_boot_pet_assets_step"):
+		pet_ready = bool(host.prewarm_boot_pet_assets_step(
+			pet_id,
+			perf_logger,
+			perf_label_prefix
+		))
+	else:
+		pet_ready = bool(host.prewarm_pet_assets_step(
+			pet_id,
+			false,
+			perf_logger,
+			perf_label_prefix
+		))
+	if not pet_ready:
 		return false
 	battle_guardian_egg_cutin_prewarm_pet_index += 1
 	return false

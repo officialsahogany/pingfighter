@@ -324,6 +324,17 @@ func prewarm_pet_assets_step(
 	return true
 
 
+# Loading-screen entry for the all-pet boot pass (the hatch species is rolled
+# at egg time). Warm only what stays cached for every pet at once: these sheets
+# live in the shared texture cache, so that is the full per-pet warm.
+func prewarm_boot_pet_assets_step(
+	pet_id: String,
+	perf_logger: Object = null,
+	perf_label_prefix: String = ""
+) -> bool:
+	return prewarm_pet_assets_step(pet_id, false, perf_logger, perf_label_prefix)
+
+
 func request_boot_pet_asset_group(pet_ids: Array[String]) -> void:
 	if _boot_pet_asset_paths.is_empty():
 		for pet_id in pet_ids:
