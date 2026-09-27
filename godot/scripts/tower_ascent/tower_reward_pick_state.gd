@@ -47,6 +47,12 @@ const UPGRADE_COST_STEP := 1
 const UPGRADE_SUCCESS_DURATION_SEC := 3.3
 const UPGRADE_SUCCESS_IGNITION_END_SEC := 0.50
 const UPGRADE_SUCCESS_WREATH_END_SEC := 1.45
+# The held card's first rising stat lands (rises in and flares) at the upgrade
+# renderer's DELTA_REVEAL_START + DELTA_REVEAL; each next line lands one stagger
+# later. A delta ping rings on each landing, a step higher per line.
+const UPGRADE_SUCCESS_DELTA_PING_START_SEC := 2.12
+const UPGRADE_SUCCESS_DELTA_PING_STEP_SEC := 0.12
+const UPGRADE_SUCCESS_DELTA_PING_MAX := 4
 const MODE_BOARD := "board"
 const MODE_UPGRADE := "upgrade"
 const MODE_MUGONG_REPLACE := "mugong_replace"
@@ -106,6 +112,8 @@ var _upgrade_success_source_level := 0
 var _upgrade_success_before_card: Dictionary = {}
 var _upgrade_success_after_card: Dictionary = {}
 var _upgrade_success_muhon_waiver_text := ""
+var _upgrade_success_delta_ping_count := 0
+var _upgrade_success_delta_pings_rung := 0
 var _replacement_slot_index := -1
 var _replacement_choice: Dictionary = {}
 var _replacement_candidates: Array[Dictionary] = []
@@ -921,7 +929,7 @@ func _try_purchase_upgrade(view_size: Vector2 = VIEW_SIZE) -> void:
 		if bool(result.get("muhon_waived", false))
 		else TowerRewardPickLocalization.text("upgrade_confirm")
 	)
-	_start_upgrade_success_presentation(
+	var presentation_started := _start_upgrade_success_presentation(
 		success_target_rect,
 		source_level,
 		target_level,
@@ -931,6 +939,10 @@ func _try_purchase_upgrade(view_size: Vector2 = VIEW_SIZE) -> void:
 		if bool(result.get("muhon_waived", false))
 		else ""
 	)
+	# The forge cue is the purchase sound; a committed upgrade whose presentation
+	# could not start still answers the click.
+	if not presentation_started:
+		UiButtonAudioFeedback.play_registry(_registry, "play_ui_card_select")
 
 
 func _find_upgrade_card_for_level(cards: Array, base_level: int) -> Dictionary:
@@ -964,14 +976,14 @@ func _start_upgrade_success_presentation(
 	before_card: Dictionary,
 	after_card: Dictionary,
 	muhon_waiver_text: String = ""
-) -> void:
+) -> bool:
 	if (
 		not target_rect.has_area()
 		or _upgrade_success_active
 		or before_card.is_empty()
 		or after_card.is_empty()
 	):
-		return
+		return false
 	_upgrade_success_active = true
 	_upgrade_success_elapsed = 0.0
 	_upgrade_success_serial += 1
@@ -981,8 +993,17 @@ func _start_upgrade_success_presentation(
 	_upgrade_success_before_card = before_card.duplicate(true)
 	_upgrade_success_after_card = after_card.duplicate(true)
 	_upgrade_success_muhon_waiver_text = muhon_waiver_text
+	_upgrade_success_delta_ping_count = _count_upgrade_success_delta_pings(
+		before_card,
+		after_card,
+		source_level,
+		target_level
+	)
+	_upgrade_success_delta_pings_rung = 0
 	_upgrade_hover_action = ""
 	_upgrade_pressed_action = ""
+	UiButtonAudioFeedback.play_registry(_registry, "play_tower_reward_upgrade_forge")
+	return true
 
 
 func _update_upgrade_success_presentation(delta: float) -> void:
@@ -992,11 +1013,57 @@ func _update_upgrade_success_presentation(delta: float) -> void:
 		UPGRADE_SUCCESS_DURATION_SEC,
 		_upgrade_success_elapsed + maxf(0.0, delta)
 	)
+	_ring_due_upgrade_delta_pings()
 	if _upgrade_success_elapsed >= UPGRADE_SUCCESS_DURATION_SEC:
-		_finish_upgrade_success_presentation()
+		_finish_upgrade_success_presentation(false)
 
 
-func _finish_upgrade_success_presentation() -> void:
+# One ping per stat line whose number rose, counted from the rows the held card
+# draws. The lines only rise in (and so only land) when the rank line climbs.
+func _count_upgrade_success_delta_pings(
+	before_card: Dictionary,
+	after_card: Dictionary,
+	source_level: int,
+	target_level: int
+) -> int:
+	if (
+		int(before_card.get("display_level", source_level))
+		== int(after_card.get("display_level", target_level))
+	):
+		return 0
+	if (
+		_card_renderer == null
+		or not _card_renderer.has_method("count_tower_reward_upgrade_card_deltas")
+	):
+		return 0
+	return clampi(
+		int(_card_renderer.call("count_tower_reward_upgrade_card_deltas", after_card)),
+		0,
+		UPGRADE_SUCCESS_DELTA_PING_MAX
+	)
+
+
+func _ring_due_upgrade_delta_pings() -> void:
+	while (
+		_upgrade_success_delta_pings_rung < _upgrade_success_delta_ping_count
+		and _upgrade_success_elapsed >= (
+			UPGRADE_SUCCESS_DELTA_PING_START_SEC
+			+ UPGRADE_SUCCESS_DELTA_PING_STEP_SEC * float(_upgrade_success_delta_pings_rung)
+		)
+	):
+		_upgrade_success_delta_pings_rung += 1
+		var audio: Object = UiButtonAudioFeedback.registry_audio(_registry)
+		if audio != null and audio.has_method("play_tower_reward_upgrade_delta_ping"):
+			audio.call("play_tower_reward_upgrade_delta_ping", _upgrade_success_delta_pings_rung)
+
+
+# A key skip or a reset cuts the forge cue short with a fade; the natural end at
+# UPGRADE_SUCCESS_DURATION_SEC has already rung out, so it leaves the cue alone.
+func _finish_upgrade_success_presentation(interrupted: bool = true) -> void:
+	if interrupted and _upgrade_success_active:
+		UiButtonAudioFeedback.play_registry(_registry, "stop_tower_reward_upgrade_forge")
+	_upgrade_success_delta_ping_count = 0
+	_upgrade_success_delta_pings_rung = 0
 	_upgrade_success_active = false
 	_upgrade_success_elapsed = 0.0
 	_upgrade_success_target_rect = Rect2()
@@ -1117,8 +1184,7 @@ func _grant_upgrade_choice(choice: Dictionary, target_level: int) -> bool:
 		_registry
 	))
 	_runtime_state.set("current_choice_context", previous_context)
-	if accepted:
-		UiButtonAudioFeedback.play_registry(_registry, "play_ui_card_select")
+	# The upgrade's purchase sound is the forge cue its presentation starts with.
 	return accepted
 
 

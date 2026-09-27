@@ -12,6 +12,11 @@ const AUDIO_PATHS := [
 	"res://assets/sounds/ember_panel_burn_out.wav",
 	"res://assets/sounds/tower_route_node_hit.wav",
 	"res://assets/sounds/tower_route_ember_pickup.wav",
+	"res://assets/sounds/tower_reward_upgrade_forge.wav",
+	"res://assets/sounds/tower_reward_upgrade_delta_ping_1.wav",
+	"res://assets/sounds/tower_reward_upgrade_delta_ping_2.wav",
+	"res://assets/sounds/tower_reward_upgrade_delta_ping_3.wav",
+	"res://assets/sounds/tower_reward_upgrade_delta_ping_4.wav",
 ]
 
 var _failures: Array[String] = []

@@ -1498,6 +1498,10 @@ func build_tower_reward_upgrade_stat_rows(
 	return _reward_upgrades.build_tower_reward_upgrade_stat_rows(previous_text, current_text)
 
 
+func count_tower_reward_upgrade_card_deltas(card_model: Dictionary) -> int:
+	return _reward_upgrades.count_tower_reward_upgrade_card_deltas(card_model)
+
+
 func build_tower_reward_upgrade_card_content_layout(
 	card_model: Dictionary,
 	card_rect: Rect2

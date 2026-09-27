@@ -1304,11 +1304,9 @@ func _tower_reward_delta_number(delta: float) -> String:
 	return ("%.2f" % delta).trim_suffix("0").trim_suffix(".")
 
 
-func _pack_tower_reward_upgrade_card_rows(
-	card_model: Dictionary,
-	max_width: float,
-	font_size: int
-) -> Array[Dictionary]:
+# The stat rows a card lists before wrapping. Drawing and the upgrade sound both
+# read this one source, so a card rings exactly one delta ping per delta it shows.
+func _tower_reward_upgrade_card_source_rows(card_model: Dictionary) -> Array:
 	var source_rows: Array = _get_array(card_model.get("stat_rows", []))
 	if source_rows.is_empty():
 		var choice: Dictionary = _get_dict(card_model.get("choice", card_model))
@@ -1325,6 +1323,23 @@ func _pack_tower_reward_upgrade_card_rows(
 		else:
 			for segment: String in _tower_reward_upgrade_stat_segments(description):
 				source_rows.append({"text": segment, "delta": ""})
+	return source_rows
+
+
+func count_tower_reward_upgrade_card_deltas(card_model: Dictionary) -> int:
+	var count := 0
+	for source_value: Variant in _tower_reward_upgrade_card_source_rows(card_model):
+		if not str(_get_dict(source_value).get("delta", "")).strip_edges().is_empty():
+			count += 1
+	return count
+
+
+func _pack_tower_reward_upgrade_card_rows(
+	card_model: Dictionary,
+	max_width: float,
+	font_size: int
+) -> Array[Dictionary]:
+	var source_rows := _tower_reward_upgrade_card_source_rows(card_model)
 	var packed: Array[Dictionary] = []
 	for source_value: Variant in source_rows:
 		var source: Dictionary = _get_dict(source_value)

@@ -302,11 +302,13 @@ func _verify_reward_commit() -> void:
 	var runtime := ChoiceFixture.new()
 	reward._registry = registry
 	reward._runtime_state = runtime
+	# An upgrade's purchase sound is the forge cue its presentation starts with
+	# (tower_reward_upgrade_forge_audio_smoke), so the grant itself stays silent.
 	_expect(reward._grant_upgrade_choice({"id": "common_bulk_up"}, 2), "reward upgrade grant")
-	_expect(audio.count("card") == 1, "reward upgrade commit card once")
+	_expect(audio.count("card") == 0, "reward upgrade grant leaves the purchase sound to the forge cue")
 	runtime.accepted = false
 	reward._grant_upgrade_choice({"id": "common_bulk_up"}, 2)
-	_expect(audio.count("card") == 1, "rejected reward must be silent")
+	_expect(audio.count("card") == 0, "rejected reward must be silent")
 
 	# The reward card click path is _purchase, not _grant_choice. Each reward
 	# kind returns from a different branch, so the cue has to sit on the shared

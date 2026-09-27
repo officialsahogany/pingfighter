@@ -227,6 +227,9 @@ class NoImportRendererProxy:
 			modal_model
 		)
 
+	func count_tower_reward_upgrade_card_deltas(card_model: Dictionary) -> int:
+		return renderer.count_tower_reward_upgrade_card_deltas(card_model)
+
 	func draw_tower_reward_pick(
 		canvas: CanvasItem,
 		view_model: Dictionary,

@@ -4026,6 +4026,25 @@ func play_ui_card_select() -> void:
 	game_ui_feedback_audio.play_cue("ui_card_select")
 
 
+func play_tower_reward_upgrade_forge() -> void:
+	game_ui_feedback_audio.play_cue(GameUiFeedbackAudio.TOWER_REWARD_UPGRADE_FORGE_CUE)
+
+
+func stop_tower_reward_upgrade_forge() -> void:
+	game_ui_feedback_audio.fade_out_cue(
+		GameUiFeedbackAudio.TOWER_REWARD_UPGRADE_FORGE_CUE,
+		GameUiFeedbackAudio.TOWER_REWARD_UPGRADE_FORGE_FADE_OUT_SEC
+	)
+
+
+# ordinal is 1-based: the first rising stat line rings the lowest note.
+func play_tower_reward_upgrade_delta_ping(ordinal: int) -> void:
+	var cues: Array = GameUiFeedbackAudio.TOWER_REWARD_UPGRADE_DELTA_PING_CUES
+	if ordinal < 1 or ordinal > cues.size():
+		return
+	game_ui_feedback_audio.play_cue(str(cues[ordinal - 1]))
+
+
 func play_ember_burn_out() -> void:
 	game_ui_feedback_audio.play_cue("ember_panel_burn_out")
 

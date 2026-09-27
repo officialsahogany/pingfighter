@@ -16,8 +16,26 @@ const UI_PERK_SELECT_GAIN_DB := 0.0
 const CHARACTER_INFO_TOGGLE_GAIN_DB := 0.0
 
 const SOUND_WORK1_IDS := ["ui_overtime_notice", "tower_spring_palm_touch", "tower_spring_chosik_learn", "ui_card_select", "ui_button_hover", "ui_button_click"]
-const CUE_IDS := ["ui_move", "ui_confirm", "ui_back", "ui_perk_select", "character_info_toggle", "ui_overtime_notice", "tower_spring_palm_touch", "tower_spring_chosik_learn", "ui_card_select", "ui_button_hover", "ui_button_click", "tower_floor_reveal", "ember_panel_burn_out", "tower_route_node_hit", "tower_route_ember_pickup"]
+# 무공 강화 성공 연출(3.3 s: 점화·도화선·불길·1.45 s 섬광·낙관)에 박자를 맞춘 합성 큐 한 개와,
+# 강화된 카드의 수치 증가분이 한 줄씩 떠오를 때마다 한 음씩 오르는 띵 4개(G6·A6·C7·D7).
+# tools/synth_upgrade_forge_sfx_20260927.py A안(2026-09-27 사용자 선택)과 바이트 동일.
+const TOWER_REWARD_UPGRADE_FORGE_CUE := "tower_reward_upgrade_forge"
+const TOWER_REWARD_UPGRADE_DELTA_PING_CUES := [
+	"tower_reward_upgrade_delta_ping_1",
+	"tower_reward_upgrade_delta_ping_2",
+	"tower_reward_upgrade_delta_ping_3",
+	"tower_reward_upgrade_delta_ping_4",
+]
+# A skipped presentation fades the forge cue out instead of cutting it (a hard stop clicks).
+const TOWER_REWARD_UPGRADE_FORGE_FADE_OUT_SEC := 0.12
+const FADE_OUT_FLOOR_DB := -60.0
+const CUE_IDS := ["ui_move", "ui_confirm", "ui_back", "ui_perk_select", "character_info_toggle", "ui_overtime_notice", "tower_spring_palm_touch", "tower_spring_chosik_learn", "ui_card_select", "ui_button_hover", "ui_button_click", "tower_floor_reveal", "ember_panel_burn_out", "tower_route_node_hit", "tower_route_ember_pickup", "tower_reward_upgrade_forge", "tower_reward_upgrade_delta_ping_1", "tower_reward_upgrade_delta_ping_2", "tower_reward_upgrade_delta_ping_3", "tower_reward_upgrade_delta_ping_4"]
 const CUE_SPECS := {
+	"tower_reward_upgrade_forge": {"player_name": "TowerRewardUpgradeForgeSfx", "path": "res://assets/sounds/tower_reward_upgrade_forge.wav", "gain_db": 0.0},
+	"tower_reward_upgrade_delta_ping_1": {"player_name": "TowerRewardUpgradeDeltaPing1Sfx", "path": "res://assets/sounds/tower_reward_upgrade_delta_ping_1.wav", "gain_db": -6.0},
+	"tower_reward_upgrade_delta_ping_2": {"player_name": "TowerRewardUpgradeDeltaPing2Sfx", "path": "res://assets/sounds/tower_reward_upgrade_delta_ping_2.wav", "gain_db": -6.0},
+	"tower_reward_upgrade_delta_ping_3": {"player_name": "TowerRewardUpgradeDeltaPing3Sfx", "path": "res://assets/sounds/tower_reward_upgrade_delta_ping_3.wav", "gain_db": -6.0},
+	"tower_reward_upgrade_delta_ping_4": {"player_name": "TowerRewardUpgradeDeltaPing4Sfx", "path": "res://assets/sounds/tower_reward_upgrade_delta_ping_4.wav", "gain_db": -6.0},
 	# 라운드 종료 전광판에서 진 쪽 불씨가 타들어 가는 순간의 단발(사용자 제공 FireballPassByWhoosh_SFXB_2.wav,
 	# 2026-09-12 교체; 44.1k/16bit 로 정리해 편입, 최초 firequit.wav 는 폐기).
 	"ember_panel_burn_out": {"player_name": "EmberPanelBurnOutSfx", "path": "res://assets/sounds/ember_panel_burn_out.wav", "gain_db": -5.0},
@@ -44,6 +62,9 @@ const CUE_SPECS := {
 
 var _players: Dictionary = {}
 var _presentation_rng := RandomNumberGenerator.new()
+# cue_id -> Tween fading that cue out, and the volume it returns to afterwards.
+var _fade_tweens: Dictionary = {}
+var _fade_restore_db: Dictionary = {}
 
 
 func _init() -> void:
@@ -73,6 +94,7 @@ func play_cue(cue_id: String) -> void:
 	var player := get_player(cue_id)
 	if player == null or not is_instance_valid(player) or player.stream == null:
 		return
+	_cancel_fade(cue_id, player)
 	player.pitch_scale = _presentation_rng.randf_range(0.97, 1.03) if cue_id in ["ui_button_hover", "ui_button_click", "ui_card_select"] else 1.0
 	player.play()
 	if OS.get_environment("SOUND_WORK1_AUDIO_TRACE") == "1":
@@ -82,7 +104,52 @@ func play_cue(cue_id: String) -> void:
 func stop_cue(cue_id: String) -> void:
 	var player := get_player(cue_id)
 	if player != null and is_instance_valid(player):
+		_cancel_fade(cue_id, player)
 		player.stop()
+
+
+# Ends a playing cue over `seconds` instead of stopping it dead. Playing the cue
+# again cancels the fade and restores its volume.
+func fade_out_cue(cue_id: String, seconds: float) -> void:
+	var player := get_player(cue_id)
+	if player == null or not is_instance_valid(player):
+		return
+	_cancel_fade(cue_id, player)
+	if not player.playing:
+		return
+	if seconds <= 0.0 or not player.is_inside_tree():
+		player.stop()
+		return
+	_fade_restore_db[cue_id] = player.volume_db
+	var tween := player.create_tween()
+	tween.tween_property(player, "volume_db", player.volume_db + FADE_OUT_FLOOR_DB, seconds)
+	tween.tween_callback(_finish_fade.bind(cue_id))
+	_fade_tweens[cue_id] = tween
+
+
+func is_cue_fading(cue_id: String) -> bool:
+	var tween := _fade_tweens.get(cue_id, null) as Tween
+	return tween != null and tween.is_valid() and tween.is_running()
+
+
+func _finish_fade(cue_id: String) -> void:
+	_fade_tweens.erase(cue_id)
+	var player := get_player(cue_id)
+	if player != null and is_instance_valid(player):
+		player.stop()
+		player.volume_db = float(_fade_restore_db.get(cue_id, player.volume_db))
+	_fade_restore_db.erase(cue_id)
+
+
+func _cancel_fade(cue_id: String, player: AudioStreamPlayer) -> void:
+	if not _fade_tweens.has(cue_id):
+		return
+	var tween := _fade_tweens.get(cue_id, null) as Tween
+	_fade_tweens.erase(cue_id)
+	if tween != null and tween.is_valid():
+		tween.kill()
+	player.volume_db = float(_fade_restore_db.get(cue_id, player.volume_db))
+	_fade_restore_db.erase(cue_id)
 
 
 func get_cue_ids() -> Array[String]:

@@ -1008,6 +1008,25 @@ Current implementation target: Godot **환격전**.
 - 씰: `tests/tower_route_ball_contact_audio_smoke.gd`(GRT-036 컨테이너, 실 GameAudio,
   생산 ROUTE_AIM 노드 접촉 1회, 불씨 접촉 1회, 발화 지점 단일).
 
+### 무공 강화 연출 효과음 (2026-09-27)
+
+- `audio/game_ui_feedback_audio.gd`: `tower_reward_upgrade_forge`(3.3 s 합성 큐, gain 0dB)와
+  `tower_reward_upgrade_delta_ping_1..4`(G6·A6·C7·D7, gain -6dB) 큐 사양, step 0 프리웜 경로.
+  `fade_out_cue` 는 트윈으로 끝낸 뒤 원래 볼륨을 되돌리고, 페이드 중 다시 재생하면 취소한다.
+  부트 확정 오디오 예산 228 -> 233.
+- `audio/game_audio.gd`: `play_/stop_tower_reward_upgrade_forge`(정지 = 0.12 s 페이드),
+  `play_tower_reward_upgrade_delta_ping(ordinal)` 파사드(범위 밖 서수는 무음).
+- 발화는 `tower_ascent/tower_reward_pick_state.gd`: `_start_upgrade_success_presentation` 이 연출 시작과
+  함께 합성 큐를 낸다(구매 소리를 겸하므로 `_grant_upgrade_choice` 의 카드 선택음은 뺐고, 연출이 못 뜬
+  커밋만 카드 선택음). 연출 틱은 강화된 카드의 증가분 줄마다 2.12 + 0.12i 초에 띵을 낸다(최대 4,
+  성급이 그대로면 0). 키 건너뛰기·리셋은 페이드로 정지하고 자연 종료는 큐를 두고 끝난다.
+- `hud/runtime_perk_reward_upgrade_renderer.gd`: 카드 행 원천 `_tower_reward_upgrade_card_source_rows`
+  하나를 그리기와 `count_tower_reward_upgrade_card_deltas` 가 함께 읽는다(띵 수 = 그려지는 증가분 수).
+- 소리 원본: `tools/synth_upgrade_forge_sfx_20260927.py --ship`(시드 고정, 바이트 동일 재현).
+- 씰: `tests/tower_reward_upgrade_forge_audio_smoke.gd`(GRT-036 컨테이너, 연출 상수 락스텝, 실 GameAudio·
+  페이드, 생산 구매 1회·카드 선택음 0, 띵 = 렌더러 delta_emphasis_count, 여러 줄·상한·가드,
+  건너뛰기·클릭·리셋, 생산 호출 경로의 실 플레이어).
+
 ### 사운드작업3 수호령 소환·귀환 큐 (2026-09-12)
 
 - `audio/lingpet_combat_audio.gd`: `guardian_summon`(guardian_summon_cast.wav)·
