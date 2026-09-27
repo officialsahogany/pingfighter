@@ -272,6 +272,10 @@ func _trigger_player_hit_anim(hit_pos: float, context: Dictionary, deps: Diction
 	var animation_state = deps.get("animation_state", null)
 	if animation_state == null:
 		return
+	# A Thor Shield block is a guard, not a paddle swing: 벼리's raised-shield
+	# pose keeps the body (original umbrella pose outranks the hit animations).
+	if bool(context.get("blacksmith_thor_shield_hit", false)):
+		return
 	# Pass the resolved intensity through the facade so player_actor_animation_state
 	# can scale `hit_timer`, `shield_raise_timer`, and `left_raise_timer` together
 	# (Python parity: drive holds the swing 1.5x longer, power-smash 2.0x).

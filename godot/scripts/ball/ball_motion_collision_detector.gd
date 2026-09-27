@@ -197,18 +197,10 @@ func _resolve_player_collision_result(base_rect: Rect2, ball_rect: Rect2, contex
 	var wave_hit := _resolve_afterimage_collision(ball_rect, context, hitbox_padding, true)
 	if not wave_hit.is_empty():
 		return wave_hit
-	var base_hit_rect: Rect2 = _resolve_player_collision_rect(base_rect, ball_rect, context)
-	if bool(context.get("player_guard_available", true)) and base_hit_rect.intersects(ball_rect):
-		return {
-			"hit": true,
-			"rect": base_hit_rect,
-			"paddle_w": max(1.0, base_hit_rect.size.x - hitbox_padding * 2.0),
-		}
-	# 건곤환문 잔상은 실제 패들보다 뒤에서 검사한다. 둘이 겹치면 본체가 항상
-	# 접촉을 소유하며, 잔상은 별도 초식을 발동하지 않는 1회용 일반 반사다.
-	var afterimage_hit := _resolve_afterimage_collision(ball_rect, context, hitbox_padding)
-	if not afterimage_hit.is_empty():
-		return afterimage_hit
+	# Original parity (pingfighter.py umbrella_guard_active): while 벼리's Thor
+	# Shield guard is up — deploying, open, or folding — the player's collision
+	# rect IS the shield. The paddle body is not a second hitbox, so a ball that
+	# slips past the shield reaches the floor instead of bouncing off the body.
 	if bool(context.get("blacksmith_thor_shield_active", false)):
 		var shield_rect: Rect2 = _as_rect2(context.get("blacksmith_thor_shield_rect", Rect2()), Rect2())
 		if shield_rect.size.x > 0.0 and shield_rect.size.y > 0.0 and shield_rect.intersects(ball_rect):
@@ -219,6 +211,19 @@ func _resolve_player_collision_result(base_rect: Rect2, ball_rect: Rect2, contex
 				"blacksmith_thor_shield_hit": true,
 				"blacksmith_thor_shield_gauge_gain": float(context.get("blacksmith_umbrella_gauge_gain", 60.0)),
 			}
+	else:
+		var base_hit_rect: Rect2 = _resolve_player_collision_rect(base_rect, ball_rect, context)
+		if bool(context.get("player_guard_available", true)) and base_hit_rect.intersects(ball_rect):
+			return {
+				"hit": true,
+				"rect": base_hit_rect,
+				"paddle_w": max(1.0, base_hit_rect.size.x - hitbox_padding * 2.0),
+			}
+	# 건곤환문 잔상은 실제 패들보다 뒤에서 검사한다. 둘이 겹치면 본체가 항상
+	# 접촉을 소유하며, 잔상은 별도 초식을 발동하지 않는 1회용 일반 반사다.
+	var afterimage_hit := _resolve_afterimage_collision(ball_rect, context, hitbox_padding)
+	if not afterimage_hit.is_empty():
+		return afterimage_hit
 	var clone_rects: Array = context.get("viper_dual_glitch_clone_rects", [])
 	for entry_value in clone_rects:
 		var clone_entry: Dictionary = _resolve_dual_glitch_clone_entry(entry_value, hitbox_padding)

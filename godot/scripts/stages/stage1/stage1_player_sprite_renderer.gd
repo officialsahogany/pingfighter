@@ -375,6 +375,34 @@ func draw(
 			)
 			return
 
+	# 벼리 Thor Shield raise / guard / fold. Original parity: while the shield is
+	# up the umbrella pose owns the body ahead of any paddle-hit swing, so a hit
+	# animation still finishing when ↑ is pressed cannot flash the attack sheet
+	# over the rising shield.
+	if bool(context.get("blacksmith_thor_shield_deploy_active", false)):
+		var thor_shield_texture = context.get("blacksmith_thor_shield_deploy_sheet", null)
+		if thor_shield_texture is Texture2D:
+			var thor_shield_texture_typed: Texture2D = thor_shield_texture
+			_draw_texture_with_customization_overlays(
+				canvas,
+				thor_shield_texture_typed,
+				player_visual_rect,
+				_get_blacksmith_thor_shield_deploy_sprite_region(context),
+				context,
+				"thor_shield",
+				int(context.get("blacksmith_thor_shield_deploy_frame", 0)),
+				"back",
+				{
+					"grid_cols": int(context.get("blacksmith_thor_shield_deploy_grid_cols", 4)),
+					"grid_rows": int(context.get("blacksmith_thor_shield_deploy_grid_rows", 4)),
+					"frame_count": int(context.get("blacksmith_thor_shield_deploy_frame_count", 16)),
+					"cell_width": float(context.get("blacksmith_thor_shield_deploy_cell_width", 160.0)),
+					"cell_height": float(context.get("blacksmith_thor_shield_deploy_cell_height", 160.0)),
+				},
+				true
+			)
+			return
+
 	if bool(context.get("player_hit_active", false)) and bool(context.get("player_hit_center", false)) and bool(context.get("has_viper_up_kick_sheet", false)):
 		var up_kick_texture = _get_viper_up_kick_texture(context)
 		if up_kick_texture is Texture2D:
@@ -436,30 +464,6 @@ func draw(
 		if hit_pose_texture is Texture2D:
 			var hit_pose_texture_typed: Texture2D = hit_pose_texture
 			_draw_texture_region(canvas, hit_pose_texture_typed, player_visual_rect, Rect2(Vector2.ZERO, hit_pose_texture_typed.get_size()), context)
-			return
-
-	if bool(context.get("blacksmith_thor_shield_deploy_active", false)):
-		var thor_shield_texture = context.get("blacksmith_thor_shield_deploy_sheet", null)
-		if thor_shield_texture is Texture2D:
-			var thor_shield_texture_typed: Texture2D = thor_shield_texture
-			_draw_texture_with_customization_overlays(
-				canvas,
-				thor_shield_texture_typed,
-				player_visual_rect,
-				_get_blacksmith_thor_shield_deploy_sprite_region(context),
-				context,
-				"thor_shield",
-				int(context.get("blacksmith_thor_shield_deploy_frame", 0)),
-				"back",
-				{
-					"grid_cols": int(context.get("blacksmith_thor_shield_deploy_grid_cols", 4)),
-					"grid_rows": int(context.get("blacksmith_thor_shield_deploy_grid_rows", 4)),
-					"frame_count": int(context.get("blacksmith_thor_shield_deploy_frame_count", 16)),
-					"cell_width": float(context.get("blacksmith_thor_shield_deploy_cell_width", 160.0)),
-					"cell_height": float(context.get("blacksmith_thor_shield_deploy_cell_height", 160.0)),
-				},
-				true
-			)
 			return
 
 	# 활주 후딜 복귀: 후딜 동안은 입력이 막혀 speed 0(= move 비활성)이므로 대기 분기보다

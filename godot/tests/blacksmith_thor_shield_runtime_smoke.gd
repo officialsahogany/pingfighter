@@ -9,6 +9,10 @@ const PlayerMovementState := preload("res://scripts/characters/player_movement_s
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
 const BattleResources := preload("res://scripts/resources/battle_resources.gd")
 const PaddleBouncePlayerPostHitHandler := preload("res://scripts/ball/paddle_bounce_player_post_hit_handler.gd")
+const PaddleBounceEventRouter := preload("res://scripts/ball/paddle_bounce_event_router.gd")
+const ActorAnimationState := preload("res://scripts/characters/actor_animation_state.gd")
+const BattleEffectsUpdateController := preload("res://scripts/effects/battle_effects_update_controller.gd")
+const Stage1PlayerSpriteRenderer := preload("res://scripts/stages/stage1/stage1_player_sprite_renderer.gd")
 
 var _failures: Array[String] = []
 
@@ -53,6 +57,15 @@ func _init() -> void:
 	_verify_shield_root_stops_residual_speed()
 	_verify_repeat_contact_keeps_block_feedback()
 	_verify_folded_hitbox_tracks_tilted_art()
+	_verify_swing_motion_table_matches_original_frames()
+	_verify_swing_sequence_carries_player_through_controller()
+	_verify_swing_level_trigger_and_sequence_gates()
+	_verify_guard_turn_brakes_before_reversing()
+	_verify_guard_collision_replaces_paddle_hitbox()
+	_verify_swing_pose_winds_up_then_sweeps_continuously()
+	_verify_guard_blocks_do_not_start_paddle_swing()
+	_verify_guard_pose_outranks_paddle_hit_sheet()
+	_verify_deploy_pose_profile_rides_painted_shield()
 
 	if _failures.is_empty():
 		print("blacksmith_thor_shield_runtime_smoke: ok")
@@ -619,6 +632,330 @@ func _verify_folded_hitbox_tracks_tilted_art() -> void:
 	_expect(bool(collision_context.get("blacksmith_thor_shield_active", false)), "Opening shield should already publish a collision context")
 	var rect: Rect2 = collision_context.get("blacksmith_thor_shield_rect", Rect2())
 	_expect(rect.size.y > rect.size.x, "Folded-state hitbox must track the tilted art (AABB taller than wide), got %.0fx%.0f" % [rect.size.x, rect.size.y])
+
+
+func _verify_swing_motion_table_matches_original_frames() -> void:
+	# Checkpoints come from replaying the ORIGINAL per-frame loop
+	# (pingfighter.py swing dash / slide block, 60 fps) outside this port:
+	# windup backstep ends at frame 23, the delay at 30, the dash at 42.
+	var checkpoints := [[23, -34.5], [30, 27.45], [42, 142.448]]
+	for checkpoint in checkpoints:
+		var got: float = BlacksmithThorShieldState.get_swing_motion_offset_at(float(checkpoint[0]) / 60.0)
+		_expect(absf(got - float(checkpoint[1])) <= 0.05, "Swing travel after original frame %d should be %.3fpx, got %.3f" % [int(checkpoint[0]), float(checkpoint[1]), got])
+	var total: float = BlacksmithThorShieldState.get_swing_motion_total()
+	_expect(absf(total - 237.542) <= 0.05, "Swing windup+dash+slide should travel the original 237.54px, got %.3f" % total)
+	_expect(is_equal_approx(BlacksmithThorShieldState.get_swing_slide_start_seconds(), 42.0 / 60.0), "Slide should start on original frame 43")
+	_expect(is_equal_approx(BlacksmithThorShieldState.get_swing_recovery_start_seconds(), 63.0 / 60.0), "Post-lag should start on original frame 64")
+	_expect(is_equal_approx(BlacksmithThorShieldState.get_swing_sequence_seconds(), 93.0 / 60.0), "Swing sequence should end after the 30-frame post-lag")
+	# The same total must land at the shipped 72 Hz physics rate.
+	var elapsed := 0.0
+	var accumulated := 0.0
+	while elapsed < 1.3:
+		var next_elapsed: float = elapsed + 1.0 / 72.0
+		accumulated += BlacksmithThorShieldState.get_swing_motion_offset_at(next_elapsed) - BlacksmithThorShieldState.get_swing_motion_offset_at(elapsed)
+		elapsed = next_elapsed
+	_expect(absf(accumulated - total) <= 0.05, "72 Hz ticks must accumulate the original swing travel, got %.3f" % accumulated)
+
+
+func _swing_controller_config() -> Dictionary:
+	return {
+		"paddle_width": 155.0,
+		"paddle_height": 50.0,
+		"play_left": 0.0,
+		"play_right": 760.0,
+		"paddle_speed": 6.0,
+		"paddle_max_speed": 6.0,
+		"paddle_accel": 1.2,
+		"paddle_decel": 0.8,
+		"paddle_turn_decel": 1.5,
+		"special_gauge": 75.0,
+		"player_skill_input_locked": false,
+	}
+
+
+func _controller_input(direction: int, action: bool, up: bool) -> Dictionary:
+	return {
+		"up_just_pressed": up,
+		"action_just_pressed": action,
+		"action_pressed": action,
+		"blacksmith_swing_direction": direction if action else 0,
+		"left_pressed": direction < 0,
+		"right_pressed": direction > 0,
+		"direction": float(direction),
+	}
+
+
+func _deploy_guard_through_controller(controller: Object, reader: InputReaderStub, deps: Dictionary, config: Dictionary, start: Vector2) -> Dictionary:
+	reader.snapshot = _controller_input(0, false, true)
+	var result: Dictionary = controller.update(1.0 / 60.0, 0, start, 0.0, config, deps)
+	reader.snapshot = _controller_input(0, false, false)
+	for frame in range(50):
+		result = controller.update(1.0 / 60.0, frame + 1, result.get("player_pos", start), float(result.get("player_speed", 0.0)), config, deps)
+	return result
+
+
+func _verify_swing_sequence_carries_player_through_controller() -> void:
+	var controller: Object = BlacksmithPlayerController.new()
+	var shield: Object = BlacksmithThorShieldState.new()
+	var reader: InputReaderStub = InputReaderStub.new()
+	var deps := {"input_reader": reader, "blacksmith_thor_shield_state": shield, "movement_state": PlayerMovementState.new()}
+	var config: Dictionary = _swing_controller_config()
+	var start := Vector2(200.0, 700.0)
+	var result: Dictionary = _deploy_guard_through_controller(controller, reader, deps, config, start)
+	_expect(bool(shield.is_guard_ready()), "Swing leg: guard should be fully deployed before the swing")
+	var guard_pos: Vector2 = result.get("player_pos", start)
+	# One frame of the right + attack chord starts the swing, then hands off.
+	reader.snapshot = _controller_input(1, true, false)
+	var delta: float = 1.0 / 72.0
+	result = controller.update(delta, 100, guard_pos, float(result.get("player_speed", 0.0)), config, deps)
+	_expect(bool(shield.is_swing_sequence_active()), "Swing leg: the chord should start the swing sequence")
+	reader.snapshot = _controller_input(0, false, false)
+	var min_offset := 0.0
+	var elapsed := delta
+	var recovery_moved := false
+	while elapsed < 1.6:
+		var in_recovery: bool = bool(shield.is_swing_recovery_locked())
+		# During the post-lag, steering input must not move the paddle.
+		reader.snapshot = _controller_input(-1 if in_recovery else 0, false, false)
+		var before_x: float = (result.get("player_pos", guard_pos) as Vector2).x
+		result = controller.update(delta, 101, result.get("player_pos", guard_pos), float(result.get("player_speed", 0.0)), config, deps)
+		var now_x: float = (result.get("player_pos", guard_pos) as Vector2).x
+		if in_recovery and bool(shield.is_swing_recovery_locked()) and absf(now_x - before_x) > 0.05:
+			recovery_moved = true
+		min_offset = minf(min_offset, now_x - guard_pos.x)
+		elapsed += delta
+	var travel: float = (result.get("player_pos", guard_pos) as Vector2).x - guard_pos.x
+	_expect(min_offset < -30.0 and min_offset > -40.0, "Swing windup should backstep ~34.5px against the swing, got %.1f" % min_offset)
+	_expect(absf(travel - 237.5) <= 8.0, "Swing should carry 벼리 ~237px toward the swing through the real controller, got %.1f" % travel)
+	_expect(not recovery_moved, "Swing post-lag must lock steering (horizontal_input_locked)")
+	_expect(not bool(shield.is_swing_sequence_active()), "Swing sequence should end after its post-lag")
+	# Wall clamp: a swing toward the right wall stops at the field edge.
+	var wall_shield: Object = BlacksmithThorShieldState.new()
+	var wall_deps := {"input_reader": reader, "blacksmith_thor_shield_state": wall_shield, "movement_state": PlayerMovementState.new()}
+	var wall_start := Vector2(560.0, 700.0)
+	var wall_result: Dictionary = _deploy_guard_through_controller(controller, reader, wall_deps, config, wall_start)
+	reader.snapshot = _controller_input(1, true, false)
+	wall_result = controller.update(delta, 200, wall_result.get("player_pos", wall_start), 0.0, config, wall_deps)
+	reader.snapshot = _controller_input(0, false, false)
+	for _frame in range(100):
+		wall_result = controller.update(delta, 201, wall_result.get("player_pos", wall_start), float(wall_result.get("player_speed", 0.0)), config, wall_deps)
+	var wall_x: float = (wall_result.get("player_pos", wall_start) as Vector2).x
+	_expect(wall_x <= 760.0 - 155.0 + 0.01, "Swing travel must clamp at the right field wall, got x=%.1f" % wall_x)
+
+
+func _verify_swing_level_trigger_and_sequence_gates() -> void:
+	var state: Object = BlacksmithThorShieldState.new()
+	var pos := Vector2(302.5, 700.0)
+	state.update_input(0.0, _up_input(), 1000, 75.0, pos, _default_config(), {})
+	state.update_input(0.80, _idle_input(), 1800, 75.0, pos, _default_config(), {})
+	var chord := {"up_just_pressed": false, "action_just_pressed": false, "action_pressed": true, "blacksmith_swing_direction": 1}
+	state.update_input(0.0, chord, 1900, 75.0, pos, _default_config(), {})
+	_expect(bool(state.get_snapshot().get("blacksmith_umbrella_swing_active", false)), "Held attack + direction should start the swing (original space_pressed_raw level trigger)")
+	var chord_with_up := chord.duplicate()
+	chord_with_up["up_just_pressed"] = true
+	state.update_input(0.0, chord_with_up, 1900, 75.0, pos, _default_config(), {})
+	_expect(not bool(state.get_snapshot().get("blacksmith_umbrella_retracting", true)), "↑ during a held swing chord must not fold the shield")
+	state.update_input(0.20, _idle_input(), 2100, 75.0, pos, _default_config(), {})
+	state.update_input(0.0, _up_input(), 2100, 75.0, pos, _default_config(), {})
+	_expect(not bool(state.get_snapshot().get("blacksmith_umbrella_retracting", true)), "↑ during the swing sequence must not fold the shield")
+	state.update_input(1.00, _idle_input(), 3100, 75.0, pos, _default_config(), {})
+	_expect(not bool(state.get_snapshot().get("blacksmith_umbrella_swing_active", true)) and bool(state.is_swing_sequence_active()), "At 1.2s the visual swing is over but the cooldown / post-lag still runs")
+	state.update_input(0.0, chord, 3100, 75.0, pos, _default_config(), {})
+	_expect(not bool(state.get_snapshot().get("blacksmith_umbrella_swing_active", true)), "A held chord must not restart the swing before the post-lag ends")
+	state.update_input(0.36, chord, 3460, 75.0, pos, _default_config(), {})
+	_expect(bool(state.get_snapshot().get("blacksmith_umbrella_swing_active", false)), "A still-held chord should swing again once the 1.55s sequence ends")
+	# Release the chord just before this sequence ends, then press ↑ inside the
+	# 10-frame buffer (refused) and after it (accepted).
+	state.update_input(1.52, _idle_input(), 5000, 75.0, pos, _default_config(), {})
+	state.update_input(0.0, chord, 5000, 75.0, pos, _default_config(), {})
+	state.update_input(0.05, _idle_input(), 5050, 75.0, pos, _default_config(), {})
+	_expect(not bool(state.is_swing_sequence_active()), "Buffer leg: the sequence should have ended")
+	state.update_input(0.0, _up_input(), 5050, 75.0, pos, _default_config(), {})
+	_expect(not bool(state.get_snapshot().get("blacksmith_umbrella_retracting", true)), "↑ inside the 10-frame swing-chord buffer must not fold the shield")
+	state.update_input(0.20, _idle_input(), 5250, 75.0, pos, _default_config(), {})
+	state.update_input(0.0, _up_input(), 5250, 75.0, pos, _default_config(), {})
+	_expect(bool(state.get_snapshot().get("blacksmith_umbrella_retracting", false)), "↑ after the buffer and sequence should fold the shield")
+
+
+func _verify_guard_turn_brakes_before_reversing() -> void:
+	var controller: Object = BlacksmithPlayerController.new()
+	var shield: Object = BlacksmithThorShieldState.new()
+	var reader: InputReaderStub = InputReaderStub.new()
+	var deps := {"input_reader": reader, "blacksmith_thor_shield_state": shield, "movement_state": PlayerMovementState.new()}
+	var config: Dictionary = _swing_controller_config()
+	var result: Dictionary = _deploy_guard_through_controller(controller, reader, deps, config, Vector2(300.0, 700.0))
+	reader.snapshot = _controller_input(1, false, false)
+	for frame in range(90):
+		result = controller.update(1.0 / 60.0, frame, result.get("player_pos", Vector2(300.0, 700.0)), float(result.get("player_speed", 0.0)), config, deps)
+	var guard_speed: float = float(result.get("player_speed", 0.0))
+	_expect(guard_speed > 1.0, "Guard crawl should build rightward speed before the reversal, got %.2f" % guard_speed)
+	var guard_frames := _frames_until_reversed(controller, reader, deps, config, result)
+	# Control: the same reversal with the shield folded turns with the snappy boost.
+	var open_shield: Object = BlacksmithThorShieldState.new()
+	var open_deps := {"input_reader": reader, "blacksmith_thor_shield_state": open_shield, "movement_state": PlayerMovementState.new()}
+	reader.snapshot = _controller_input(1, false, false)
+	var open_result: Dictionary = {"player_pos": Vector2(300.0, 700.0), "player_speed": 0.0}
+	for frame in range(20):
+		open_result = controller.update(1.0 / 60.0, frame, open_result.get("player_pos", Vector2(300.0, 700.0)), float(open_result.get("player_speed", 0.0)), config, open_deps)
+	var open_frames := _frames_until_reversed(controller, reader, open_deps, config, open_result)
+	_expect(guard_frames >= 5, "Reversing under the raised shield should brake for several frames first, got %d" % guard_frames)
+	_expect(open_frames <= 3, "Control: reversing with the shield folded should turn quickly, got %d" % open_frames)
+	_expect(not bool(shield.should_brake_guard_turn(1.0, 1.4)), "Same-direction input is not a guard turn")
+	_expect(bool(shield.should_brake_guard_turn(-1.0, 1.4)), "Reversed input over the speed epsilon is a guard turn")
+	_expect(not bool(shield.should_brake_guard_turn(-1.0, 0.2)), "Near-stopped paddle turns normally under the shield")
+
+
+func _frames_until_reversed(controller: Object, reader: InputReaderStub, deps: Dictionary, config: Dictionary, result: Dictionary) -> int:
+	reader.snapshot = _controller_input(-1, false, false)
+	for frame in range(60):
+		result = controller.update(1.0 / 60.0, frame, result.get("player_pos", Vector2(300.0, 700.0)), float(result.get("player_speed", 0.0)), config, deps)
+		if float(result.get("player_speed", 0.0)) < 0.0:
+			return frame + 1
+	return 60
+
+
+func _verify_guard_collision_replaces_paddle_hitbox() -> void:
+	var state: Object = BlacksmithThorShieldState.new()
+	var pos := Vector2(302.5, 700.0)
+	state.update_input(0.0, _up_input(), 1000, 75.0, pos, _default_config(), {})
+	state.update_input(0.80, _idle_input(), 1800, 75.0, pos, _default_config(), {})
+	var collision_context: Dictionary = state.get_ball_collision_context({"player_pos": pos, "player_paddle_size": Vector2(155.0, 50.0)})
+	var shield_rect: Rect2 = collision_context.get("blacksmith_thor_shield_rect", Rect2())
+	var body_ball := Vector2(380.0, 722.0)
+	var ball_size := 20.0
+	var body_ball_rect := Rect2(body_ball - Vector2.ONE * ball_size * 0.5, Vector2.ONE * ball_size)
+	_expect(not shield_rect.intersects(body_ball_rect), "Fixture: the body ball must sit outside the raised shield rect")
+	var detector: Object = BallMotionCollisionDetector.new()
+	var base_context := {
+		"player_pos": pos,
+		"player_paddle_size": Vector2(155.0, 50.0),
+		"hitbox_padding": 5.0,
+		"player_collision_cooldown": 0.0,
+		"boss_collision_cooldown": 0.0,
+	}
+	var guard_context: Dictionary = base_context.duplicate()
+	guard_context.merge(collision_context, true)
+	var guarded: Dictionary = detector.check_paddles(body_ball, Vector2(0.0, 12.0), ball_size, guard_context)
+	_expect(str(guarded.get("event", "")) != "player_paddle", "With the Thor Shield up the paddle body must not be a second hitbox (original umbrella_guard_active)")
+	var unguarded: Dictionary = detector.check_paddles(body_ball, Vector2(0.0, 12.0), ball_size, base_context)
+	_expect(str(unguarded.get("event", "")) == "player_paddle", "Control: without the shield the same ball hits the paddle body")
+	var shield_hit: Dictionary = detector.check_paddles(shield_rect.get_center(), Vector2(0.0, 12.0), ball_size, guard_context)
+	_expect(bool(shield_hit.get("blacksmith_thor_shield_hit", false)), "With the Thor Shield up the shield rect is the player's hitbox")
+
+
+func _shield_center_x(state: Object) -> float:
+	var metrics: Dictionary = state.call("_get_integrated_thor_shield_overlay_metrics", Vector2.ZERO)
+	var center_value: Variant = metrics.get("shield_center", Vector2.ZERO)
+	return (center_value as Vector2).x if center_value is Vector2 else 0.0
+
+
+func _verify_swing_pose_winds_up_then_sweeps_continuously() -> void:
+	var state: Object = BlacksmithThorShieldState.new()
+	var pos := Vector2(302.5, 700.0)
+	state.update_input(0.0, _up_input(), 1000, 75.0, pos, _default_config(), {})
+	state.update_input(0.80, _idle_input(), 1800, 75.0, pos, _default_config(), {})
+	var guard_x: float = _shield_center_x(state)
+	var chord := {"up_just_pressed": false, "action_just_pressed": true, "action_pressed": true, "blacksmith_swing_direction": 1}
+	state.update_input(0.0, chord, 1900, 75.0, pos, _default_config(), {})
+	state.update_input(0.49, _idle_input(), 2390, 75.0, pos, _default_config(), {})
+	var windup_x: float = _shield_center_x(state)
+	state.update_input(0.02, _idle_input(), 2410, 75.0, pos, _default_config(), {})
+	var seam_x: float = _shield_center_x(state)
+	state.update_input(0.48, _idle_input(), 2890, 75.0, pos, _default_config(), {})
+	var sweep_x: float = _shield_center_x(state)
+	state.update_input(0.02, _idle_input(), 2910, 75.0, pos, _default_config(), {})
+	var relax_x: float = _shield_center_x(state)
+	state.update_input(0.60, _idle_input(), 3510, 75.0, pos, _default_config(), {})
+	var settled_x: float = _shield_center_x(state)
+	_expect(windup_x < guard_x - 10.0, "A right swing should first pull the shield back to the left (windup), got %.1f vs guard %.1f" % [windup_x, guard_x])
+	_expect(absf(seam_x - windup_x) <= 8.0, "The windup -> sweep seam must not jump (%.1f -> %.1f)" % [windup_x, seam_x])
+	_expect(sweep_x > guard_x + 40.0, "The sweep should carry the shield through to the pressed side, got %.1f vs guard %.1f" % [sweep_x, guard_x])
+	_expect(relax_x > guard_x + 25.0, "Right after the swing the shield should still be relaxing, not snapped back (got %.1f)" % relax_x)
+	_expect(absf(settled_x - guard_x) <= 3.0, "The shield should settle back to the guard pose (got %.1f vs %.1f)" % [settled_x, guard_x])
+
+
+func _approach_context() -> Dictionary:
+	return {
+		"player_has_attack_sheet": true,
+		"ball_active": true,
+		"ball_pos": Vector2(380.0, 640.0),
+		"ball_vel": Vector2(0.0, 12.0),
+		"ball_size": 28.6,
+		"ball_impact_boost": 1.0,
+		"player_pos": Vector2(302.5, 700.0),
+		"player_paddle_size": Vector2(155.0, 50.0),
+		"player_collision_cooldown": 0.0,
+		"player_hit_frame_count": 16,
+		"player_hit_impact_frame": 0,
+		"player_hit_anim_duration": 0.36,
+	}
+
+
+func _verify_guard_blocks_do_not_start_paddle_swing() -> void:
+	var guard: Object = BlacksmithThorShieldState.new()
+	guard.update_input(0.0, _up_input(), 1000, 75.0, Vector2(302.5, 700.0), _default_config(), {})
+	guard.update_input(0.80, _idle_input(), 1800, 75.0, Vector2(302.5, 700.0), _default_config(), {})
+	# Effects path: the incoming-ball attack windup must not start under the raised shield.
+	var effects: Object = BattleEffectsUpdateController.new()
+	var guarded_animation: Object = ActorAnimationState.new()
+	effects.call("_update_actor_animation", 1.0 / 60.0, _approach_context(), {"animation_state": guarded_animation, "blacksmith_thor_shield_state": guard}, {})
+	_expect(not bool(guarded_animation.get("player_state").get("hit_active")), "An incoming ball must not start the paddle attack windup while the Thor Shield is up")
+	var folded_animation: Object = ActorAnimationState.new()
+	effects.call("_update_actor_animation", 1.0 / 60.0, _approach_context(), {"animation_state": folded_animation, "blacksmith_thor_shield_state": BlacksmithThorShieldState.new()}, {})
+	_expect(bool(folded_animation.get("player_state").get("hit_active")), "Control: with the shield folded the same approach starts the attack windup")
+	# Ball path: a shield block is a guard, not a paddle swing.
+	var router: Object = PaddleBounceEventRouter.new()
+	var block_animation: Object = ActorAnimationState.new()
+	router.call("_trigger_player_hit_anim", 20.0, {"blacksmith_thor_shield_hit": true, "player_has_hit_sprite": true}, {"animation_state": block_animation})
+	_expect(not bool(block_animation.get("player_state").get("hit_active")), "A Thor Shield block must not play the paddle swing animation")
+	var paddle_animation: Object = ActorAnimationState.new()
+	router.call("_trigger_player_hit_anim", 20.0, {"player_has_hit_sprite": true}, {"animation_state": paddle_animation})
+	_expect(bool(paddle_animation.get("player_state").get("hit_active")), "Control: a normal paddle hit still plays the swing animation")
+
+
+func _verify_guard_pose_outranks_paddle_hit_sheet() -> void:
+	var renderer: Object = Stage1PlayerSpriteRenderer.new()
+	var deploy_sheet: Texture2D = ImageTexture.create_from_image(Image.create(640, 640, false, Image.FORMAT_RGBA8))
+	var attack_sheet: Texture2D = ImageTexture.create_from_image(Image.create(640, 640, false, Image.FORMAT_RGBA8))
+	var context := {
+		"player_hit_active": true,
+		"player_hit_side": 1,
+		"player_attack_right_sheet": attack_sheet,
+		"player_attack_left_sheet": attack_sheet,
+		"blacksmith_thor_shield_deploy_active": true,
+		"blacksmith_thor_shield_deploy_sheet": deploy_sheet,
+		"blacksmith_thor_shield_deploy_frame": 15,
+		"blacksmith_thor_shield_deploy_frame_count": 16,
+		"blacksmith_thor_shield_deploy_grid_cols": 4,
+		"blacksmith_thor_shield_deploy_grid_rows": 4,
+	}
+	var visual_rect := Rect2(316.0, 634.0, 128.0, 128.0)
+	var resolved: Dictionary = renderer.resolve_current_sprite(context, visual_rect, false, Vector2(302.5, 700.0), Vector2(155.0, 50.0), Vector2.ZERO)
+	_expect(resolved.get("texture", null) == deploy_sheet, "While the Thor Shield is up the raise/guard sheet must outrank a still-running paddle-hit sheet")
+	context["blacksmith_thor_shield_deploy_active"] = false
+	resolved = renderer.resolve_current_sprite(context, visual_rect, false, Vector2(302.5, 700.0), Vector2(155.0, 50.0), Vector2.ZERO)
+	_expect(resolved.get("texture", null) == attack_sheet, "Control: with the shield down the paddle-hit sheet still draws")
+
+
+func _verify_deploy_pose_profile_rides_painted_shield() -> void:
+	# Expected points come from the actor renderer's visual-rect formula, not
+	# from the state: sprite top-left = (paddle center - 64, paddle bottom + 12 - 128),
+	# cell px x 128/160. Frame follows round(open_ratio * 15) like the actor context.
+	var state: Object = BlacksmithThorShieldState.new()
+	var pos := Vector2(302.5, 700.0)
+	state.update_input(0.0, _up_input(), 1000, 75.0, pos, _default_config(), {})
+	state.update_input(0.18, _idle_input(), 1180, 75.0, pos, _default_config(), {})
+	var ratio: float = float(state.get_open_ratio())
+	_expect(int(round(ratio * 15.0)) == 4, "Fixture: 0.18s into the raise should show deploy frame 4, got ratio %.3f" % ratio)
+	var raise_metrics: Dictionary = state.call("_get_integrated_thor_shield_overlay_metrics", Vector2.ZERO)
+	var raise_center: Vector2 = raise_metrics.get("shield_center", Vector2.ZERO)
+	var painted_frame4 := Vector2(316.0, 634.0) + Vector2(42.0, 54.0) * 0.8
+	_expect(raise_center.distance_to(painted_frame4) <= 0.5, "Before the plate spreads, the Thor Shield should sit on the painted shield of the visible frame (%s vs %s)" % [str(raise_center), str(painted_frame4)])
+	state.update_input(0.60, _idle_input(), 1780, 75.0, pos, _default_config(), {})
+	var guard_metrics: Dictionary = state.call("_get_integrated_thor_shield_overlay_metrics", Vector2.ZERO)
+	var guard_center: Vector2 = guard_metrics.get("shield_center", Vector2.ZERO)
+	var guard_seat := Vector2(380.0, 708.0) + Vector2(-18.0 + 12.0, -64.0 - 20.0)
+	_expect(guard_center.distance_to(guard_seat) <= 0.5, "Fully spread, the Thor Shield should settle on the guard seat (%s vs %s)" % [str(guard_center), str(guard_seat)])
 
 
 func _expect(condition: bool, message: String) -> void:

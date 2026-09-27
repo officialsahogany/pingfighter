@@ -1,5 +1,7 @@
 extends RefCounted
 
+const BlacksmithSpritePaths := preload("res://scripts/resources/battle_blacksmith_sprite_paths.gd")
+
 const ANIM_SECONDS := 0.70
 const SWING_PREP_SECONDS := 0.50
 const SWING_MAIN_SECONDS := 0.50
@@ -50,6 +52,72 @@ const INTEGRATED_STRETCH_CENTER_OPEN := Vector2(12.0, -20.0)
 # alpha bbox (0,30,512,162) on a 512x192 canvas -> 132/192 = 0.688.
 const INTEGRATED_STRETCH_VISIBLE_HEIGHT_RATIO := 0.688
 const SHIELD_OUTLINE_SEGMENTS := 20
+# Deploy-sheet pose profiles: where the PAINTED shield sits in each deploy
+# frame, in cell pixels. The Thor Shield starts on that painted shield and
+# glides to the guard seat as it spreads, so the unfold reads as 벼리's own
+# shield growing instead of a second shield appearing beside her. A new deploy
+# sheet registers its own measured row under its path; an unregistered sheet
+# falls back to the fixed hand seat. Frames follow the actor context's
+# round(open_ratio * (count - 1)) so the shield sticks to the visible frame.
+# Optional "guard_seat" (cell px) pins where the fully spread plate sits; without
+# it the plate settles on the fixed guard seat the hitbox height was tuned for.
+const DEPLOY_SHEET_POSE_PROFILES := {
+	"res://assets/sprites/characters/blacksmith/blacksmith_thor_shield_overhead_autosprite_v3_hybrid_4x4_160_clean.png": {
+		"cell_size": 160.0,
+		"shield_centers": [
+			Vector2(47.0, 96.0), Vector2(47.0, 96.0), Vector2(46.0, 94.0), Vector2(44.0, 92.0),
+			Vector2(42.0, 54.0), Vector2(43.0, 53.0), Vector2(42.0, 52.0), Vector2(37.0, 57.0),
+			Vector2(38.0, 62.0), Vector2(37.0, 64.0), Vector2(37.0, 63.0), Vector2(39.0, 52.0),
+			Vector2(40.0, 43.0), Vector2(45.0, 42.0), Vector2(55.0, 36.0), Vector2(58.0, 33.0),
+		],
+	},
+}
+# The actor renderer draws 벼리 at BLACKSMITH_PLAYER_DRAW_SIZE (128 px, times
+# the paddle scale) with the sprite bottom 12 px below the paddle bottom.
+const SPRITE_DRAW_SIZE := 128.0
+const SPRITE_BASELINE_DROP := 12.0
+
+# Original parity (pingfighter.py BLACKSMITH_SWING_DASH_* / _SLIDE_* / _COOLDOWN_*):
+# the swing drags 벼리 through a three-beat move measured in 60 fps frames —
+# a windup backstep while the shield is pulled back, a burst dash toward the
+# swing, then a friction slide — followed by the same 0.5s post-lag as a dash.
+const ORIGINAL_FPS := 60.0
+const SWING_DASH_DELAY_FRAMES := 30
+const SWING_DASH_DURATION_FRAMES := 12
+const SWING_DASH_SPEED := 59.0
+const SWING_DASH_WINDUP_SPEED := 3.0
+const SWING_DASH_WINDUP_SHARE := 0.8
+const SWING_DASH_TRANSITION_SPEED_RATIO := 0.3
+const SWING_DASH_DECAY := 5.0
+const SWING_DASH_MIN_SPEED_RATIO := 0.02
+const SWING_SLIDE_START_RATIO := 0.25
+const SWING_SLIDE_FRICTION := 0.85
+const SWING_SLIDE_STOP_SPEED := 0.5
+const SWING_COOLDOWN_FRAMES := 30
+const SWING_RECOVERY_FRAMES := 30
+const SWING_INPUT_BUFFER_SECONDS := 10.0 / 60.0
+# Swing pose relaxes back to the guard pose instead of snapping (original
+# blacksmith_umbrella_swing_recover_* damp per 60 fps frame).
+const SWING_RECOVER_DAMP := 0.72
+# Original guard turn rule: while the shield is up, a reversed input brakes the
+# paddle with the plain deceleration instead of the snappy turn boost; the new
+# direction only accelerates once the old speed has nearly stopped.
+const GUARD_TURN_SPEED_EPSILON := 0.3
+# Swing pose (px at the 155px reference paddle / degrees): windup pull-back and
+# dip against the pressed side, sweep reach and lift toward it.
+const SWING_WINDUP_PULL := 20.0
+const SWING_WINDUP_DIP := 10.0
+const SWING_WINDUP_TILT_DEGREES := 28.0
+const SWING_SWEEP_REACH := 70.0
+const SWING_SWEEP_LIFT := 18.0
+const SWING_SWEEP_TILT_DEGREES := 64.0
+
+# Per-frame swing travel along the swing direction (negative = windup backstep),
+# built once from the original frame rules. Index k is original frame k + 1.
+static var _swing_motion_frames: PackedFloat32Array = PackedFloat32Array()
+static var _swing_motion_cumulative: PackedFloat32Array = PackedFloat32Array()
+static var _swing_slide_start_frame: int = 0
+static var _swing_slide_end_frame: int = 0
 
 var umbrella_open := false
 var umbrella_anim_timer := 0.0
@@ -68,6 +136,81 @@ var _last_hit_msec := -100000
 var _last_player_pos := Vector2(302.5, 700.0)
 var _last_player_size := Vector2(155.0, 50.0)
 var _runtime_perk_modal_pause_started_msec := -1
+# Swing sequence clock (seconds since the swing input, -1 when idle). It keeps
+# running after the visual swing so the dash, slide, cooldown, and post-lag
+# all read one timeline.
+var _swing_sequence_elapsed := -1.0
+var _swing_sequence_direction := 0
+var _swing_motion_step := 0.0
+var _swing_input_buffer := 0.0
+var _swing_recover_pre := 0.0
+var _swing_recover_main := 0.0
+var _swing_visual_direction := 0
+
+
+static func _static_init() -> void:
+	_build_swing_motion_table()
+
+
+static func _build_swing_motion_table() -> void:
+	var frames := PackedFloat32Array()
+	var total_dash_frames: int = SWING_DASH_DELAY_FRAMES + SWING_DASH_DURATION_FRAMES
+	for frame in range(1, total_dash_frames + 1):
+		var timer_after: int = total_dash_frames - frame
+		if timer_after < SWING_DASH_DURATION_FRAMES:
+			var elapsed: float = 1.0 - float(timer_after) / float(SWING_DASH_DURATION_FRAMES)
+			frames.append(SWING_DASH_SPEED * max(SWING_DASH_MIN_SPEED_RATIO, exp(-SWING_DASH_DECAY * elapsed)))
+		else:
+			var delay_progress: float = float(frame) / float(SWING_DASH_DELAY_FRAMES)
+			if delay_progress < SWING_DASH_WINDUP_SHARE:
+				frames.append(-SWING_DASH_WINDUP_SPEED * (1.0 - delay_progress / SWING_DASH_WINDUP_SHARE))
+			else:
+				var transition: float = (delay_progress - SWING_DASH_WINDUP_SHARE) / (1.0 - SWING_DASH_WINDUP_SHARE)
+				frames.append(SWING_DASH_SPEED * SWING_DASH_TRANSITION_SPEED_RATIO * transition)
+	# The frame after the dash ends starts the slide and moves in that same frame.
+	_swing_slide_start_frame = frames.size() + 1
+	var slide_velocity: float = SWING_DASH_SPEED * SWING_SLIDE_START_RATIO
+	while abs(slide_velocity) > SWING_SLIDE_STOP_SPEED:
+		frames.append(slide_velocity)
+		slide_velocity *= SWING_SLIDE_FRICTION
+	_swing_slide_end_frame = frames.size() + 1
+	var cumulative := PackedFloat32Array()
+	cumulative.append(0.0)
+	var running := 0.0
+	for speed in frames:
+		running += speed
+		cumulative.append(running)
+	_swing_motion_frames = frames
+	_swing_motion_cumulative = cumulative
+
+
+static func get_swing_motion_offset_at(elapsed_seconds: float) -> float:
+	# Cumulative swing travel after `elapsed_seconds`, integrating each original
+	# frame's speed linearly across its 1/60 s slot so any physics rate lands on
+	# the original total and timeline.
+	if elapsed_seconds <= 0.0 or _swing_motion_frames.is_empty():
+		return 0.0
+	var frame_position: float = elapsed_seconds * ORIGINAL_FPS
+	var whole: int = int(floor(frame_position))
+	if whole >= _swing_motion_frames.size():
+		return _swing_motion_cumulative[_swing_motion_cumulative.size() - 1]
+	return _swing_motion_cumulative[whole] + (frame_position - float(whole)) * _swing_motion_frames[whole]
+
+
+static func get_swing_motion_total() -> float:
+	return get_swing_motion_offset_at(9999.0)
+
+
+static func get_swing_slide_start_seconds() -> float:
+	return float(_swing_slide_start_frame - 1) / ORIGINAL_FPS
+
+
+static func get_swing_recovery_start_seconds() -> float:
+	return float(_swing_slide_end_frame - 1) / ORIGINAL_FPS
+
+
+static func get_swing_sequence_seconds() -> float:
+	return get_swing_recovery_start_seconds() + float(SWING_RECOVERY_FRAMES) / ORIGINAL_FPS
 
 
 func reset() -> void:
@@ -85,6 +228,7 @@ func reset() -> void:
 	_swing_sound_pending = false
 	_last_hit_msec = -100000
 	_runtime_perk_modal_pause_started_msec = -1
+	_clear_swing_sequence()
 
 
 func force_close_for_character_skill_lock() -> void:
@@ -103,6 +247,17 @@ func force_close_for_character_skill_lock() -> void:
 	_swing_sound_pending = false
 	_last_hit_msec = -100000
 	_runtime_perk_modal_pause_started_msec = -1
+	_clear_swing_sequence()
+
+
+func _clear_swing_sequence() -> void:
+	_swing_sequence_elapsed = -1.0
+	_swing_sequence_direction = 0
+	_swing_motion_step = 0.0
+	_swing_input_buffer = 0.0
+	_swing_recover_pre = 0.0
+	_swing_recover_main = 0.0
+	_swing_visual_direction = 0
 
 
 func reset_round(_deps: Dictionary = {}) -> void:
@@ -148,14 +303,31 @@ func update_input(
 		_tick_timers(delta)
 		return _build_owner_snapshot(special_gauge)
 
+	var swing_direction: int = int(input_snapshot.get("blacksmith_swing_direction", 0))
+	# Original parity: the swing reads the HELD action (space_pressed_raw) with one
+	# exclusive horizontal direction, and a 10-frame buffer keeps a swing chord
+	# from being misread as a fold request (↑) on the beats right after it.
+	var swing_input_now: bool = swing_direction != 0 and (
+		bool(input_snapshot.get("action_pressed", false))
+		or bool(input_snapshot.get("action_just_pressed", false))
+	)
+	if swing_input_now:
+		_swing_input_buffer = SWING_INPUT_BUFFER_SECONDS
 	var skill_edge_started := false
 	if bool(input_snapshot.get("up_just_pressed", false)):
 		if umbrella_open or umbrella_retracting:
 			# Original parity: manual fold input is ignored until the deploy
 			# animation finishes (anim_timer == 0 gate in pingfighter.py).
 			# Accepting it mid-open would snap the fold timer to a mismatched
-			# ratio and visibly teleport the shield pose.
-			if is_guard_ready():
+			# ratio and visibly teleport the shield pose. The fold also waits out
+			# a swing chord, the swing itself, and its cooldown / post-lag
+			# (request_blacksmith_umbrella_close refuses during rolling stun).
+			if (
+				is_guard_ready()
+				and not swing_input_now
+				and _swing_input_buffer <= 0.0
+				and not is_swing_sequence_active()
+			):
 				_start_close(deps)
 		elif umbrella_gauge <= 0:
 			# Original parity: at 0 durability the deploy is refused with a
@@ -169,12 +341,7 @@ func update_input(
 			skill_edge_started = true
 
 	_tick_timers(delta)
-	var swing_direction: int = int(input_snapshot.get("blacksmith_swing_direction", 0))
-	if (
-		is_guard_ready()
-		and swing_direction != 0
-		and bool(input_snapshot.get("action_just_pressed", false))
-	):
+	if is_guard_ready() and swing_input_now and not is_swing_sequence_active():
 		_start_swing(swing_direction, current_msec, deps)
 		skill_edge_started = true
 	var input_result: Dictionary = _build_owner_snapshot(special_gauge)
@@ -389,11 +556,13 @@ func draw(canvas: CanvasItem, shake_offset: Vector2, draw_context: Dictionary = 
 	if pulse > 0.0:
 		var pulse_color := Color(1.0, 0.88, 0.42, 0.32 * pulse)
 		_draw_ellipse_arc(canvas, shield_center, Vector2(shield_width * (0.44 + 0.10 * pulse), shield_height * (0.90 + 0.18 * pulse)), PI, TAU, pulse_color, 3.0)
-	if umbrella_swing_active:
+	# The slash trail belongs to the sweep only; the windup is a silent pull-back.
+	var slash_strength: float = sin(PI * clamp(swing_main_blend, 0.0, 1.0)) if umbrella_swing_active else 0.0
+	if slash_strength > 0.01:
 		var slash_center := shield_center + axis_right * (swing_dir * shield_width * 0.30) - axis_down * (shield_height * 0.22)
 		var slash_radius := Vector2(shield_width * 0.40, shield_height * 0.92)
-		_draw_ellipse_arc(canvas, slash_center, slash_radius, PI * 1.05, PI * 1.95, Color(1.0, 0.88, 0.40, 0.58), 4.0)
-		_draw_ellipse_arc(canvas, slash_center, slash_radius * 0.72, PI * 1.08, PI * 1.92, Color(0.58, 0.86, 1.0, 0.28), 2.0)
+		_draw_ellipse_arc(canvas, slash_center, slash_radius, PI * 1.05, PI * 1.95, Color(1.0, 0.88, 0.40, 0.58 * slash_strength), 4.0)
+		_draw_ellipse_arc(canvas, slash_center, slash_radius * 0.72, PI * 1.08, PI * 1.92, Color(0.58, 0.86, 1.0, 0.28 * slash_strength), 2.0)
 
 
 func get_open_ratio() -> float:
@@ -463,6 +632,28 @@ func _tick_timers(delta: float) -> void:
 			umbrella_swing_active = false
 			umbrella_swing_direction = 0
 			_swing_sound_pending = false
+	if umbrella_swing_active:
+		_swing_recover_pre = _get_swing_pre_blend()
+		_swing_recover_main = _get_swing_main_blend()
+	elif _swing_recover_pre > 0.0 or _swing_recover_main > 0.0:
+		# Ease the shield from the end of the sweep back to the guard pose.
+		var damp: float = pow(SWING_RECOVER_DAMP, delta * ORIGINAL_FPS)
+		_swing_recover_pre = 0.0 if _swing_recover_pre * damp < 0.01 else _swing_recover_pre * damp
+		_swing_recover_main = 0.0 if _swing_recover_main * damp < 0.01 else _swing_recover_main * damp
+	if not umbrella_swing_active and _swing_recover_pre <= 0.0 and _swing_recover_main <= 0.0:
+		_swing_visual_direction = 0
+	if _swing_sequence_elapsed >= 0.0 and delta > 0.0:
+		var previous_elapsed: float = _swing_sequence_elapsed
+		_swing_sequence_elapsed += delta
+		_swing_motion_step += (
+			get_swing_motion_offset_at(_swing_sequence_elapsed)
+			- get_swing_motion_offset_at(previous_elapsed)
+		) * float(_swing_sequence_direction)
+		if _swing_sequence_elapsed >= get_swing_sequence_seconds():
+			_swing_sequence_elapsed = -1.0
+			_swing_sequence_direction = 0
+	if _swing_input_buffer > 0.0:
+		_swing_input_buffer = max(0.0, _swing_input_buffer - delta)
 	if umbrella_damage_flash_timer > 0.0:
 		umbrella_damage_flash_timer = max(0.0, umbrella_damage_flash_timer - delta)
 	if umbrella_hit_pulse_timer > 0.0:
@@ -519,6 +710,44 @@ func _start_swing(direction: int, _current_msec: int, _deps: Dictionary) -> void
 	umbrella_swing_timer = SWING_PREP_SECONDS + SWING_MAIN_SECONDS
 	umbrella_swing_direction = direction
 	_swing_sound_pending = true
+	_swing_visual_direction = direction
+	# One clock drives the windup backstep, the dash, the slide, the cooldown,
+	# and the post-lag, so the body travel stays locked to the shield swing.
+	_swing_sequence_elapsed = 0.0
+	_swing_sequence_direction = 1 if direction > 0 else -1
+	_swing_motion_step = 0.0
+
+
+func is_swing_sequence_active() -> bool:
+	return _swing_sequence_elapsed >= 0.0
+
+
+func is_swing_recovery_locked() -> bool:
+	# Original parity: after the slide the swing leaves the same 0.5s post-lag as
+	# a dash (rolling_stun_timer) — no steering, dashing, swinging, or folding.
+	return (
+		_swing_sequence_elapsed >= get_swing_recovery_start_seconds()
+		and _swing_sequence_elapsed < get_swing_sequence_seconds()
+	)
+
+
+func consume_swing_motion_step() -> float:
+	# Horizontal travel the swing sequence produced since the last read. The
+	# player controller adds it after normal movement and clamps to the field.
+	var step: float = _swing_motion_step
+	_swing_motion_step = 0.0
+	return step
+
+
+func should_brake_guard_turn(input_direction: float, player_speed: float) -> bool:
+	# Reversing while the shield is up brakes with plain deceleration: no
+	# instant turn and no reverse acceleration until the old speed has nearly
+	# stopped (original umbrella_turn_blocked path).
+	if not is_guard_active() or umbrella_anim_timer > 0.0:
+		return false
+	if absf(input_direction) < 0.5 or absf(player_speed) <= GUARD_TURN_SPEED_EPSILON:
+		return false
+	return signf(input_direction) != signf(player_speed)
 
 
 func _play_audio(deps: Dictionary, method: String) -> void:
@@ -643,16 +872,22 @@ func _get_integrated_thor_shield_overlay_metrics(shake_offset: Vector2 = Vector2
 	var spread: float = _ease_out_back(open_amount)
 	var visual_scale: float = max(0.72, _last_player_size.x / VISUAL_REFERENCE_PADDLE_WIDTH)
 	var pivot: Vector2 = _last_player_pos + Vector2(_last_player_size.x * 0.5, 8.0) + shake_offset
-	var swing_pre_blend: float = _get_swing_pre_blend()
-	var swing_main_blend: float = _get_swing_main_blend()
-	var swing_dir: float = -1.0 if umbrella_swing_direction < 0 else 1.0
+	var swing_blends: Vector2 = _get_swing_visual_blends()
+	var swing_pre_blend: float = swing_blends.x
+	var swing_main_blend: float = swing_blends.y
+	var swing_dir: float = _get_swing_visual_sign()
+	# Original swing read: the windup cocks the shield back against the pressed
+	# side (low end toward it), the sweep carries it through to that side. One
+	# continuous curve joins them so the prep -> sweep seam never jumps.
+	var sweep: float = smoothstep(0.0, 1.0, swing_main_blend)
 	var axis_right := Vector2(1.0, 0.0)
 	var axis_down := Vector2(0.0, 1.0)
 	var tilt_angle: float = pow(1.0 - spread, 0.58) * deg_to_rad(VISUAL_CLOSED_TILT_DEGREES)
-	if swing_pre_blend > 0.0 and swing_main_blend <= 0.0:
-		tilt_angle -= swing_pre_blend * deg_to_rad(28.0) * swing_dir
-	if swing_main_blend > 0.0:
-		tilt_angle += (swing_pre_blend * 0.35 + swing_main_blend) * deg_to_rad(64.0) * swing_dir
+	tilt_angle += deg_to_rad(lerp(
+		-SWING_WINDUP_TILT_DEGREES * swing_pre_blend,
+		SWING_SWEEP_TILT_DEGREES,
+		sweep
+	)) * swing_dir
 	if abs(tilt_angle) > 0.0001:
 		var cos_t: float = cos(tilt_angle)
 		var sin_t: float = sin(tilt_angle)
@@ -661,10 +896,23 @@ func _get_integrated_thor_shield_overlay_metrics(shake_offset: Vector2 = Vector2
 
 	var hand_local: Vector2 = INTEGRATED_STRETCH_HAND_CLOSED.lerp(INTEGRATED_STRETCH_HAND_OPEN, lift)
 	var hand_anchor: Vector2 = pivot + hand_local * visual_scale
-	hand_anchor += Vector2(
-		swing_dir * (20.0 * swing_pre_blend + 62.0 * swing_main_blend),
-		-8.0 * swing_pre_blend + 20.0 * swing_main_blend
-	) * visual_scale
+	var deploy_pose: Dictionary = _get_deploy_sheet_pose(progress, shake_offset)
+	if not deploy_pose.is_empty():
+		# Ride the sheet's painted shield while it is lifted, then glide onto the
+		# guard seat as the plate spreads. Without a profile guard_seat this is the
+		# same seat the fixed hand path uses.
+		var guard_seat: Vector2 = pivot + (INTEGRATED_STRETCH_HAND_OPEN + INTEGRATED_STRETCH_CENTER_OPEN) * visual_scale
+		var profile_seat: Variant = deploy_pose.get("guard_seat", null)
+		if profile_seat is Vector2:
+			guard_seat = profile_seat
+		var seat_center: Vector2 = (deploy_pose["painted_center"] as Vector2).lerp(guard_seat, spread)
+		hand_anchor = seat_center - INTEGRATED_STRETCH_CENTER_CLOSED.lerp(INTEGRATED_STRETCH_CENTER_OPEN, spread) * visual_scale
+	var windup_offset := Vector2(
+		-SWING_WINDUP_PULL * swing_pre_blend * swing_dir,
+		SWING_WINDUP_DIP * swing_pre_blend
+	)
+	var sweep_offset := Vector2(SWING_SWEEP_REACH * swing_dir, -SWING_SWEEP_LIFT)
+	hand_anchor += windup_offset.lerp(sweep_offset, sweep) * visual_scale
 	var shield_width: float = lerp(
 		INTEGRATED_STRETCH_FOLDED_WIDTH,
 		INTEGRATED_STRETCH_OPEN_WIDTH,
@@ -968,6 +1216,44 @@ func _get_swing_main_blend() -> float:
 	if not umbrella_swing_active:
 		return 0.0
 	return clamp((get_swing_ratio() - 0.5) / 0.5, 0.0, 1.0)
+
+
+func _get_deploy_sheet_pose(progress: float, shake_offset: Vector2) -> Dictionary:
+	# World positions for the deploy frame the actor renderer is showing:
+	# painted_center (always) and guard_seat (only when the profile pins one).
+	# Empty when the active deploy sheet has no pose profile.
+	var profile: Dictionary = DEPLOY_SHEET_POSE_PROFILES.get(
+		BlacksmithSpritePaths.BLACKSMITH_PLAYER_THOR_SHIELD_DEPLOY_SHEET_PATH,
+		{}
+	)
+	var centers: Array = profile.get("shield_centers", [])
+	if centers.is_empty():
+		return {}
+	var frame: int = clampi(int(round(clampf(progress, 0.0, 1.0) * float(centers.size() - 1))), 0, centers.size() - 1)
+	var draw_size: float = SPRITE_DRAW_SIZE * max(1.0, _last_player_size.x / VISUAL_REFERENCE_PADDLE_WIDTH)
+	var cell_scale: float = draw_size / float(profile.get("cell_size", 160.0))
+	var sprite_top_left := Vector2(
+		_last_player_pos.x + _last_player_size.x * 0.5 - draw_size * 0.5,
+		_last_player_pos.y + _last_player_size.y + SPRITE_BASELINE_DROP - draw_size
+	) + shake_offset
+	var pose := {"painted_center": sprite_top_left + (centers[frame] as Vector2) * cell_scale}
+	var guard_seat_cell: Variant = profile.get("guard_seat", null)
+	if guard_seat_cell is Vector2:
+		pose["guard_seat"] = sprite_top_left + (guard_seat_cell as Vector2) * cell_scale
+	return pose
+
+
+func _get_swing_visual_blends() -> Vector2:
+	# Live swing blends while swinging, then the relaxing recover blends so the
+	# shield eases back to the guard pose instead of snapping.
+	if umbrella_swing_active:
+		return Vector2(_get_swing_pre_blend(), _get_swing_main_blend())
+	return Vector2(_swing_recover_pre, _swing_recover_main)
+
+
+func _get_swing_visual_sign() -> float:
+	var direction: int = umbrella_swing_direction if umbrella_swing_active else _swing_visual_direction
+	return -1.0 if direction < 0 else 1.0
 
 
 func _ease_out_cubic(value: float) -> float:

@@ -43,6 +43,10 @@ func update(
 		next_special_gauge = float(shield_result.get("special_gauge", next_special_gauge))
 		if not bool(motion_config.get("horn_strawberry_transformed", false)):
 			shield_hard_rooted = _apply_speed_multiplier(motion_config, shield_state)
+			_apply_guard_turn_brake(motion_config, shield_state, input_snapshot, player_speed)
+		if shield_state.has_method("is_swing_recovery_locked") and bool(shield_state.is_swing_recovery_locked()):
+			# Swing post-lag: no steering and no dash until it wears off.
+			motion_config["horizontal_input_locked"] = true
 	motion_config["special_gauge"] = next_special_gauge
 	var shared_result: Dictionary = shared_controller.update(
 		delta,
@@ -57,11 +61,45 @@ func update(
 		motion_config,
 		deps
 	)
+	_apply_swing_motion(shared_result, motion_config, shield_state, player_pos)
 	if shared_result.has("special_gauge"):
 		shield_result["special_gauge"] = float(shared_result.get("special_gauge", next_special_gauge))
 	for key in shield_result.keys():
 		shared_result[str(key)] = shield_result[key]
 	return shared_result
+
+
+func _apply_guard_turn_brake(config: Dictionary, shield_state: Object, input_snapshot: Dictionary, player_speed: float) -> void:
+	# Original guard turn: reversing under the raised shield brakes with the
+	# plain deceleration (no instant turn, no reverse push) until the old speed
+	# has nearly stopped. Runs after the guard multiplier so the brake is 25%.
+	if not shield_state.has_method("should_brake_guard_turn"):
+		return
+	var input_direction: float = float(input_snapshot.get(
+		"movement_direction",
+		input_snapshot.get("direction", 0.0)
+	))
+	if not bool(shield_state.should_brake_guard_turn(input_direction, player_speed)):
+		return
+	config["paddle_accel"] = 0.0
+	config["paddle_turn_decel"] = float(config.get("paddle_decel", 0.0))
+
+
+func _apply_swing_motion(result: Dictionary, config: Dictionary, shield_state: Object, fallback_pos: Vector2) -> void:
+	# The swing sequence carries 벼리 (windup backstep, dash, slide) on top of
+	# the normal guard movement, clamped to the same field walls.
+	if shield_state == null or not shield_state.has_method("consume_swing_motion_step"):
+		return
+	var step: float = float(shield_state.consume_swing_motion_step())
+	if absf(step) <= 0.0001:
+		return
+	var pos_value: Variant = result.get("player_pos", fallback_pos)
+	var pos: Vector2 = pos_value if pos_value is Vector2 else fallback_pos
+	var play_left: float = float(config.get("play_left", 0.0))
+	var paddle_width: float = float(config.get("paddle_width", 0.0))
+	var play_right: float = max(play_left, float(config.get("play_right", 760.0)) - paddle_width)
+	pos.x = clampf(pos.x + step, play_left, play_right)
+	result["player_pos"] = pos
 
 
 func _apply_speed_multiplier(config: Dictionary, source: Object) -> bool:

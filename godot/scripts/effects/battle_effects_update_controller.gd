@@ -421,6 +421,14 @@ func _update_actor_animation(
 	var animation_state = deps.get("animation_state", null)
 	if animation_state == null:
 		return
+	# 벼리's raised Thor Shield owns the body pose (original umbrella pose outranks
+	# the paddle-hit swing), so an incoming ball must not start the attack windup.
+	var thor_shield: Object = deps.get("blacksmith_thor_shield_state", null)
+	var thor_shield_guard_pose: bool = (
+		thor_shield != null
+		and thor_shield.has_method("is_guard_active")
+		and bool(thor_shield.is_guard_active())
+	)
 	animation_state.update(delta, {
 		"player_speed": float(context.get("player_speed", 0.0)),
 		"dash_active": dash_snapshot.get("active", false),
@@ -432,7 +440,7 @@ func _update_actor_animation(
 		"player_sprite_frame_count": int(context.get("player_sprite_frame_count", 6)),
 		"player_sprite_animation_speed": float(context.get("player_sprite_animation_speed", 0.10)),
 		"player_walk_distance_per_frame": float(context.get("player_walk_distance_per_frame", 0.0)),
-		"player_has_hit_sprite": bool(context.get("player_has_attack_sheet", false)),
+		"player_has_hit_sprite": bool(context.get("player_has_attack_sheet", false)) and not thor_shield_guard_pose,
 		"player_hit_frame_count": int(context.get("player_hit_frame_count", 4)),
 		"player_hit_impact_frame": int(context.get("player_hit_impact_frame", 0)),
 		"player_hit_linear_frames": bool(context.get("player_hit_linear_frames", false)),
