@@ -105,7 +105,7 @@ const SKILL_DATA := {
 		"cost": 130.0,
 		"color": Color(110.0 / 255.0, 210.0 / 255.0, 1.0),
 		"cooldown": 12.0,
-		"description": "귀면 방패에 기운을 모아 최대 0.36초 후 회전 투척합니다.\n명중 시 공속이 30% 증가하고 즉시 손으로 돌아옵니다.\n낮고 먼 하강 공에는 더 빠르게 반응합니다.",
+		"description": "귀면 방패에 기운을 모아 최대 0.32초 후 회전 투척합니다.\n명중 시 공속이 30% 증가하고 즉시 손으로 돌아옵니다.\n낮고 먼 하강 공에는 더 빠르게 반응합니다.",
 		"how_to_use": "좌클릭 더블클릭 또는 SPACE 더블탭으로 발동",
 		"motion_hint": "귀면 방패를 회전 투척 후 회수",
 		"effect_type": "shield_kiting_arc",
@@ -184,7 +184,7 @@ const SKILL_DATA := {
 		"color": Color(0.64, 0.84, 1.0),
 		"cooldown": 25.0,
 		"description": "1.2초간 한미량이 구름을 휘감으며 회전합니다.\n공에 닿으면 구름을 사방으로 흩뜨리며 보스 방향으로 고속 곡선 반격을 날립니다.\n보스가 가드하면 공이 빙글 휘감겨 내려갔다 다시 솟구칩니다(발동당 1회).\n반격은 공속 상한 60. 발동 중 활주 불가, 이동속도 -15%.",
-		"how_to_use": "A→W→D (오른쪽) 또는 D→W→A (왼쪽) 순서로 0.6초 내 입력",
+		"how_to_use": "A→W→D (오른쪽) 또는 D→W→A (왼쪽), 각 키 사이 0.35초 이내 입력",
 		"motion_hint": "구름을 휘감아 반격하고, 가드당하면 회선하며 재돌격",
 		# 오브 툴팁의 기본 설명 예산은 5줄인데 `_wrap_text` 는 초과분을 조용히
 		# 버린다. 300px 패널 실측 랩 결과 최대 7줄(한국어)이 필요하다 —
@@ -399,7 +399,7 @@ func _localize_skill_data(data: Dictionary, skill_name: String) -> void:
 			data["motion_hint"] = "Golden cleanse clears status effects"
 		"shield_kiting":
 			data["korean"] = "Heaven-Turning Flying Wheel"
-			data["description"] = "Charge and throw Miryang's gwimyeon shield as a spinning flying wheel for up to 0.36s. On hit, ball speed increases 30% and the shield returns immediately."
+			data["description"] = "Charge and throw Miryang's gwimyeon shield as a spinning flying wheel for up to 0.32s. On hit, ball speed increases 30% and the shield returns immediately."
 			data["how_to_use"] = "Double-click left mouse or double-tap SPACE"
 			data["motion_hint"] = "Spin-throw and recall the gwimyeon shield"
 		"drive":
@@ -430,7 +430,7 @@ func _localize_skill_data(data: Dictionary, skill_name: String) -> void:
 		"smasher_wheel":
 			data["korean"] = "Stormcloud Celestial Spin Dance"
 			data["description"] = "For 1.2s, Han Miryang spins wrapped in storm clouds. On ball contact, the clouds scatter as she counters toward the boss with a high-speed curve. If the boss guards it, the ball coils back down and surges up again (once per cast)."
-			data["how_to_use"] = "Input A-W-D or D-W-A within 0.6s"
+			data["how_to_use"] = "Input A-W-D or D-W-A with at most 0.35s between keys"
 			data["motion_hint"] = "Whirl through storm clouds to counter, then coil back up if guarded"
 		"smasher_overdrive":
 			data["korean"] = "Thunderbolt Meteor"

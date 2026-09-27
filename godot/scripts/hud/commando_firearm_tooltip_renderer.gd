@@ -31,6 +31,14 @@ func build_tooltip_state(panel_state: Dictionary, view_size: Vector2, scale_fact
 		ammo_text = str(weapon.get("ammo_text", ammo_text))
 	var cooldown_seconds: float = _get_cooldown_seconds(weapon_id, skill_config_snapshot)
 	var tooltip_size := TOOLTIP_SIZE * resolved_scale
+	var body := [_get_ownership_text(weapon_id, weapon), _get_description(weapon_id, skill_config_snapshot, weapon), _get_reload_text(weapon_id, weapon, slingshot_state), _get_alias_text(weapon_id, title), _get_control_text(weapon_id)]
+	if ThemeDB.fallback_font != null:
+		var body_line_count := 0
+		var small_size := maxi(9, int(round(10.0 * resolved_scale)))
+		for line: String in body:
+			if not line.is_empty():
+				body_line_count += _wrap_text(line, ThemeDB.fallback_font, small_size, tooltip_size.x - 20.0 * resolved_scale, 99).size()
+		tooltip_size.y = maxf(tooltip_size.y, (118.0 + 15.0 * body_line_count) * resolved_scale)
 	var tooltip_rect := _build_tooltip_rect(panel_rect, tooltip_size, view_size, resolved_scale)
 	var can_fire: bool = bool(weapon.get("can_fire", true))
 	var ownership_text: String = _get_ownership_text(weapon_id, weapon)
@@ -48,6 +56,7 @@ func build_tooltip_state(panel_state: Dictionary, view_size: Vector2, scale_fact
 		"reload_text": _get_reload_text(weapon_id, weapon, slingshot_state),
 		"alias_text": _get_alias_text(weapon_id, title),
 		"cooldown_seconds": cooldown_seconds,
+		"cooldown_label": _pick_language_text("기본 쿨타임", "Base cooldown", "基础冷却", "基本クールタイム", "Recarga base", "Recarga base", "Базовая перезарядка") if weapon_id in ["pistol", "commando_pistol"] else LanguageSettings.translate_text("쿨타임"),
 		"cooldown_text": _format_cooldown(cooldown_seconds),
 		"description": _get_description(weapon_id, skill_config_snapshot, weapon),
 		"control_text": _get_control_text(weapon_id),
@@ -89,7 +98,7 @@ func draw(canvas: CanvasItem, tooltip_state: Dictionary) -> void:
 	var ready_color := Color(0.58, 1.0, 0.62) if bool(tooltip_state.get("can_fire", false)) else Color(1.0, 0.45, 0.38)
 	_draw_labeled_line(canvas, font, cursor, LanguageSettings.translate_text("상태"), str(tooltip_state.get("ready_text", "")), normal_size, ready_color)
 	cursor.y += 19.0 * scale_factor
-	_draw_labeled_line(canvas, font, cursor, LanguageSettings.translate_text("쿨타임"), str(tooltip_state.get("cooldown_text", "")), normal_size, Color(0.84, 0.84, 0.86))
+	_draw_labeled_line(canvas, font, cursor, str(tooltip_state.get("cooldown_label", LanguageSettings.translate_text("쿨타임"))), str(tooltip_state.get("cooldown_text", "")), normal_size, Color(0.84, 0.84, 0.86))
 	cursor.y += 21.0 * scale_factor
 
 	var body_lines: Array[String] = [
@@ -103,7 +112,7 @@ func draw(canvas: CanvasItem, tooltip_state: Dictionary) -> void:
 	for line in body_lines:
 		if line.is_empty():
 			continue
-		for wrapped in _wrap_text(line, font, small_size, max_width, 2):
+		for wrapped in _wrap_text(line, font, small_size, max_width, 99):
 			_draw_text(canvas, font, cursor, wrapped, small_size, Color(0.83, 0.86, 0.82))
 			cursor.y += 15.0 * scale_factor
 
@@ -226,13 +235,13 @@ func _get_reload_text(weapon_id: String, weapon: Dictionary, _slingshot_state: D
 			"Пополняется, когда энергия перезарядки заполнена."
 		)
 	return _pick_language_text(
-		"재장전 스킬로 1발씩 보충됩니다.",
-		"Reload skill refills one round at a time.",
-		"装填技能会逐发补充。",
-		"リロードスキルで1発ずつ補充されます。",
-		"La habilidad de recarga rellena una bala a la vez.",
-		"A habilidade de recarga repõe uma bala por vez.",
-		"Навык перезарядки пополняет по одному патрону."
+		"재장약으로 탄약을 최대치까지 한 번에 보충합니다.",
+		"Repowder refills ammo to its maximum in one delivery.",
+		"再装药一次将弹药补至上限。",
+		"再装薬で弾薬を一度に最大まで補充します。",
+		"La recarga de pólvora repone toda la munición en una entrega.",
+		"A recarga de pólvora repõe toda a munição em uma entrega.",
+		"Подсыпка пороха за одну доставку пополняет боезапас до максимума."
 	)
 
 
@@ -333,8 +342,8 @@ func _pick_language_text(korean: String, english: String, chinese: String, japan
 
 
 func _draw_labeled_line(canvas: CanvasItem, font: Font, pos: Vector2, label: String, value: String, font_size: int, value_color: Color) -> void:
-	_draw_text(canvas, font, pos, "%s:" % label, font_size, Color(0.62, 0.66, 0.64))
-	_draw_text(canvas, font, pos + Vector2(54.0, 0.0), value, font_size, value_color)
+	var label_size := _draw_text(canvas, font, pos, "%s:" % label, font_size, Color(0.62, 0.66, 0.64))
+	_draw_text(canvas, font, pos + Vector2(maxf(54.0, label_size.x + 8.0), 0.0), value, font_size, value_color)
 
 
 func _draw_text(canvas: CanvasItem, font: Font, pos: Vector2, text: String, font_size: int, color: Color) -> Vector2:

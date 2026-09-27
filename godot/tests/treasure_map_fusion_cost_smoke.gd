@@ -454,12 +454,12 @@ func _verify_catalog_and_seven_locale_copy() -> void:
 	_expect(str(treasure_map.get("fine_print", "")).contains("0으로 고정"), "Korean detail must explain fixed-zero max rank")
 
 	var localized := {
-		"en": [LanguageSettingsData.PERK_SUMMARY_EN, "1 less", "3 less", "is free"],
-		"zh": [LanguageSettingsData.PERK_SUMMARY_ZH, "减少1点", "减少3点", "免费"],
-		"ja": [LanguageSettingsData.PERK_SUMMARY_JA, "Lv.1で1", "Lv.2で3", "無料"],
-		"es": [LanguageSettingsData.PERK_SUMMARY_ES, "1 alma marcial menos", "3 menos", "gratis"],
-		"pt-BR": [LanguageSettingsData.PERK_SUMMARY_PT_BR, "1 alma marcial a menos", "3 a menos", "grátis"],
-		"ru": [LanguageSettingsData.PERK_SUMMARY_RU, "на 1 боевую душу меньше", "на 3 меньше", "бесплат"],
+		"en": [LanguageSettingsData.PERK_SUMMARY_EN, "1 less", "3 less", "is free", "percentage points per effective level"],
+		"zh": [LanguageSettingsData.PERK_SUMMARY_ZH, "减少1点", "减少3点", "免费", "有效等级每升一级，增幅再加150个百分点"],
+		"ja": [LanguageSettingsData.PERK_SUMMARY_JA, "Lv.1で1", "Lv.2で3", "無料", "有効レベルごとに増加率へ150ポイント"],
+		"es": [LanguageSettingsData.PERK_SUMMARY_ES, "1 alma marcial menos", "3 menos", "gratis", "150 puntos porcentuales a ese aumento por nivel efectivo"],
+		"pt-BR": [LanguageSettingsData.PERK_SUMMARY_PT_BR, "1 alma marcial a menos", "3 a menos", "grátis", "150 pontos percentuais a esse aumento por nível efetivo"],
+		"ru": [LanguageSettingsData.PERK_SUMMARY_RU, "на 1 боевую душу меньше", "на 3 меньше", "бесплат", "каждый эффективный уровень добавляет к этому приросту 150 процентных пунктов"],
 	}
 	for locale_value: Variant in localized.keys():
 		var locale := str(locale_value)
@@ -467,11 +467,15 @@ func _verify_catalog_and_seven_locale_copy() -> void:
 		var summaries: Dictionary = fixture[0]
 		var summary := str(summaries.get("treasure_map", ""))
 		_expect(
-			summary.contains("150%")
+			summary.contains("188%")
+			and summary.contains("435%")
+			and summary.contains("750%")
+			and summary.contains("150")
+			and summary.contains(str(fixture[4]))
 			and summary.contains(str(fixture[1]))
 			and summary.contains(str(fixture[2]))
 			and summary.contains(str(fixture[3])),
-			"%s summary must describe -1, -3, and fixed-free max rank" % locale
+			"%s summary must describe 188/435/750%%, then 150 percentage points per effective level, and -1/-3/fixed-free fusion" % locale
 		)
 		_expect(not summary.contains("—"), "%s summary must not use an em dash" % locale)
 

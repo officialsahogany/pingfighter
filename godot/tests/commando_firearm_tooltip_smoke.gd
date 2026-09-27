@@ -52,7 +52,7 @@ func _verify_permanent_firearm_tooltip_uses_final_cooldown() -> void:
 	_expect(str(tooltip_state.get("ownership_text", "")) == "영구 화기", "permanent firearm tooltip should classify ownership in Korean")
 	_expect(str(tooltip_state.get("cooldown_text", "")) == "1초", "firearm tooltip should use final cooldown after multipliers")
 	_expect(str(tooltip_state.get("alias_text", "")) == "해금 스킬구슬: 바주카포", "firearm tooltip should explain the unlock orb alias")
-	_expect(str(tooltip_state.get("reload_text", "")).contains("재장전"), "permanent firearm tooltip should include reload guidance")
+	_expect(str(tooltip_state.get("reload_text", "")).contains("최대치까지 한 번에"), "permanent firearm tooltip should describe one handover filling maximum ammo")
 
 	var snapshot: Dictionary = skill_config.get_snapshot()
 	var cooldowns: Dictionary = _get_dict(snapshot.get("cooldown_seconds", {}))
@@ -76,7 +76,7 @@ func _verify_permanent_firearm_tooltip_uses_final_cooldown() -> void:
 	_expect(str(pistol_tooltip.get("title", "")) == "베레타", "Commando pistol tooltip should show the Beretta display name")
 	_expect(str(pistol_tooltip.get("ammo_text", "")) == "탄약 12/12", "Beretta tooltip should expose its 12-round ammo")
 	_expect(str(pistol_tooltip.get("cooldown_text", "")) == "0.5초", "Beretta tooltip should show the doubled internal fire rate")
-	_expect(str(pistol_tooltip.get("description", "")).contains("정확도 30%"), "Beretta tooltip should mention the improved accuracy")
+	_expect(str(pistol_tooltip.get("description", "")).contains("탄퍼짐이 30% 적은"), "Beretta tooltip should describe the 30 percent spread reduction")
 	_expect(str(pistol_tooltip.get("reload_text", "")).contains("재장전 스킬"), "Beretta tooltip should explain that ammo is restored by reload skill")
 
 	var outside_state: Dictionary = tooltip.build_hover_state(

@@ -9,6 +9,7 @@ const SkillOrbTooltipEffectPreviewRenderer := preload("res://scripts/hud/skill_o
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const NimbusSkillRuntime := preload("res://scripts/characters/smasher_nimbus_skill_runtime.gd")
 const RuntimePerkProgression := preload("res://scripts/characters/runtime_perk_progression.gd")
+const CopyNumberValues := preload("res://scripts/characters/runtime_perk_copy_number_values.gd")
 const TowerCardAbsorptionTargetResolver := preload(
 	"res://scripts/tower_ascent/tower_card_absorption_target_resolver.gd"
 )
@@ -96,6 +97,7 @@ const CONTROL_ROWS := {
 	"smasher_wheel": [
 		[["key", "A"], ["arrow", "→"], ["key", "W"], ["arrow", "→"], ["key", "D"], ["accent", "우회전 발동"]],
 		[["key", "D"], ["arrow", "→"], ["key", "W"], ["arrow", "→"], ["key", "A"], ["accent", "좌회전 발동"]],
+		[["dim", "각 키 사이 0.35초 이내"]],
 	],
 	# 천뢰격(power_smashing)과 동일한 "방향키 + 버튼 홀드 → 타구 시점 발동" 계약이라
 	# 행 구성/문구를 그대로 미러한다(좌클릭 → 우클릭만 교체). 재사용한 문구는 이미
@@ -116,7 +118,7 @@ const VIPER_CONTROL_ROWS := {
 	"ricochet_slash": [
 		[["key", "A"], ["slash", "/"], ["key", "D"], ["accent", "더블탭 발동"], ["dim", "기력 90 소모"]],
 		[["text", "검기 적중"], ["dim", "보스 기절 0.45초 · 넉백"]],
-		[["text", "발사 반동"], ["dim", "0.4초 경직 · 뒤로 밀림"]],
+		[["text", "발사 반동"], ["dim", "0.3초 경직 · 뒤로 밀림"]],
 	],
 	"wall_leap_raid": [
 		[["mouse_right", ""], ["text", "잠입"], ["dim", "기력 180 소모"]],
@@ -1070,7 +1072,7 @@ func _build_description_with_runtime_bonus(skill_data: Dictionary, hover_context
 	var size_pct := int(round(RuntimePerkProgression.get_value("blade_amp", "range_width_bonus", blade_level) * 100.0))
 	var projectile_speed_pct := int(round(RuntimePerkProgression.get_value("blade_amp", "projectile_speed_bonus", blade_level) * 100.0))
 	var hit_speed_pct := int(round(RuntimePerkProgression.get_value("blade_amp", "hit_speed_bonus", blade_level) * 100.0))
-	var cost_cut := RuntimePerkProgression.get_int_value("blade_amp", "gauge_cost_reduction", blade_level)
+	var cost_cut := int(round(float(skill_data.get("cost", 0.0)) - _get_effective_skill_cost(skill_data, hover_context)))
 	var homing_pct: int = 0
 	if RuntimePerkProgression.get_int_value("blade_amp", "homing_tier", blade_level) > 0:
 		homing_pct = 30 if skill_name == "dark_blade" else 60
@@ -1088,34 +1090,27 @@ func _append_combo_amplifier_runtime_bonus(description: String, hover_context: D
 	if level <= 0:
 		return description
 	var is_drive: bool = skill_name == "drive"
-	var pct_a := int(round(RuntimePerkProgression.get_value(
-		"combo_amplifier_chip",
-		"drive_speed_bonus" if is_drive else "smash_speed_bonus",
-		level
-	) * 100.0))
-	var pct_b := int(round(RuntimePerkProgression.get_value(
-		"combo_amplifier_chip",
-		"drive_curve_bonus" if is_drive else "initial_boost_decay_reduction",
-		level
-	) * 100.0))
+	var values := CopyNumberValues.combo_values(level, hover_context.get("runtime_perk_state", null))
+	var pct_a := float(values.drive_cap_pct if is_drive else values.smash_cap_pct)
+	var pct_b := int(round(float(values.curve_pct if is_drive else values.decay_pct)))
 	return "%s\n%s" % [description, _format_combo_amplifier_line(is_drive, pct_a, pct_b)]
 
 
-func _format_combo_amplifier_line(is_drive: bool, pct_a: int, pct_b: int) -> String:
+func _format_combo_amplifier_line(is_drive: bool, pct_a: float, pct_b: int) -> String:
 	var lang := LanguageSettings.get_language()
 	if lang == LanguageSettings.LANGUAGE_ENGLISH:
-		return ("Thunder-Gathering Inner Art: Thunderclap Strike speed +%d%%, curve +%d%%" if is_drive else "Thunder-Gathering Inner Art: Heavenly Thunder Strike speed +%d%%, boost retention +%d%%") % [pct_a, pct_b]
+		return ("Combo speed bonus cap +%.1f%%, combo curve +%d%%" if is_drive else "Combo speed bonus cap +%.1f%%, boost decay -%d%%") % [pct_a, pct_b]
 	if lang == LanguageSettings.LANGUAGE_CHINESE:
-		return ("蓄雷心法：霹雳击球速 +%d%%，曲线 +%d%%" if is_drive else "蓄雷心法：天雷击球速 +%d%%，增幅维持 +%d%%") % [pct_a, pct_b]
+		return ("连击球速加成上限 +%.1f%%，连击曲线项 +%d%%" if is_drive else "连击球速加成上限 +%.1f%%，初始加速衰减 -%d%%") % [pct_a, pct_b]
 	if lang == LanguageSettings.LANGUAGE_JAPANESE:
-		return ("蓄雷心法：霹靂打の球速 +%d%%、カーブ +%d%%" if is_drive else "蓄雷心法：天雷撃の球速 +%d%%、ブースト維持 +%d%%") % [pct_a, pct_b]
+		return ("コンボ球速加算上限 +%.1f%%、コンボカーブ項 +%d%%" if is_drive else "コンボ球速加算上限 +%.1f%%、初期加速の減衰 -%d%%") % [pct_a, pct_b]
 	if lang == LanguageSettings.LANGUAGE_SPANISH:
-		return ("Arte Interior de Trueno Acumulado: velocidad de Golpe Relámpago +%d%%, curva +%d%%" if is_drive else "Arte Interior de Trueno Acumulado: velocidad de Golpe del Trueno Celestial +%d%%, retención de impulso +%d%%") % [pct_a, pct_b]
+		return ("Tope de velocidad por combo +%.1f%%, curva de combo +%d%%" if is_drive else "Tope de velocidad por combo +%.1f%%, decaimiento del impulso -%d%%") % [pct_a, pct_b]
 	if lang == LanguageSettings.LANGUAGE_PORTUGUESE_BRAZIL:
-		return ("Arte Interior do Trovão Acumulado: velocidade do Golpe Relâmpago +%d%%, curva +%d%%" if is_drive else "Arte Interior do Trovão Acumulado: velocidade do Golpe do Trovão Celestial +%d%%, retenção de impulso +%d%%") % [pct_a, pct_b]
+		return ("Limite do bônus de velocidade por combo +%.1f%%, curva de combo +%d%%" if is_drive else "Limite do bônus de velocidade por combo +%.1f%%, decaimento do impulso -%d%%") % [pct_a, pct_b]
 	if lang == LanguageSettings.LANGUAGE_RUSSIAN:
-		return ("Внутреннее Искусство Накопленной Молнии: скорость Громового удара +%d%%, кривая +%d%%" if is_drive else "Внутреннее Искусство Накопленной Молнии: скорость Удара небесного грома +%d%%, удержание ускорения +%d%%") % [pct_a, pct_b]
-	return ("축뢰심법: 벽력타 공속 +%d%%, 커브 +%d%%" if is_drive else "축뢰심법: 천뢰격 공속 +%d%%, 부스트 유지 +%d%%") % [pct_a, pct_b]
+		return ("Предел прибавки скорости комбо +%.1f%%, кривая комбо +%d%%" if is_drive else "Предел прибавки скорости комбо +%.1f%%, спад ускорения -%d%%") % [pct_a, pct_b]
+	return ("축뢰심법: 콤보 공속 가산 상한 +%.1f%%, 커브 콤보항 +%d%%" if is_drive else "축뢰심법: 콤보 공속 가산 상한 +%.1f%%, 초기부스트 감쇄 -%d%%") % [pct_a, pct_b]
 
 
 func _get_description_max_lines(skill_data: Dictionary, hover_context: Dictionary) -> int:
@@ -1139,10 +1134,8 @@ func _append_viper_kick_runtime_bonus(description: String, hover_context: Dictio
 	var kick_level: int = _get_runtime_skill_level(hover_context, "kick_enhance")
 	if kick_level <= 0:
 		return description
-	# Keep the known authored 8%/12% lanes distinct from the live 0.09/0.04
-	# geometry lanes. S2 records the mismatch without resolving it.
-	var precision_pct := RuntimePerkProgression.get_int_value("kick_enhance", "authored_precision_pct", kick_level)
-	var speed_pct := RuntimePerkProgression.get_int_value("kick_enhance", "authored_speed_pct", kick_level)
+	var precision_pct := int(round(RuntimePerkProgression.get_value("kick_enhance", "runtime_aim_gain", kick_level) * 100.0))
+	var speed_pct := int(round(RuntimePerkProgression.get_value("kick_enhance", "runtime_hit_speed_bonus", kick_level) * 100.0))
 	var lines: Array[String] = [_format_kick_enhance_runtime_line(precision_pct, speed_pct)]
 	if skill_name != "shadow_step":
 		var prep_pct := int(round(RuntimePerkProgression.get_value("kick_enhance", "prep_reduction", kick_level) * 100.0))
@@ -1289,51 +1282,53 @@ func _format_blade_amp_runtime_line(size_pct: int, projectile_speed_pct: int, hi
 
 
 func _format_blade_amp_lv3_line(homing_pct: int, followup_pct: int) -> String:
+	var start_level := RuntimePerkProgression.get_milestone_level("blade_amp", "homing_tier", "homing")
 	if LanguageSettings.get_language() == LanguageSettings.LANGUAGE_ENGLISH:
-		return "Lv3+: homing %d%%, extra blade %d%%" % [homing_pct, followup_pct]
+		return "Lv%d+: homing %d%%, extra blade %d%%" % [start_level, homing_pct, followup_pct]
 	if LanguageSettings.get_language() == LanguageSettings.LANGUAGE_SPANISH:
-		return "Lv3+: guiado %d%%, hoja extra %d%%" % [homing_pct, followup_pct]
+		return "Lv%d+: guiado %d%%, hoja extra %d%%" % [start_level, homing_pct, followup_pct]
 	if LanguageSettings.get_language() == LanguageSettings.LANGUAGE_PORTUGUESE_BRAZIL:
-		return "Lv3+: guiagem %d%%, lâmina extra %d%%" % [homing_pct, followup_pct]
+		return "Lv%d+: guiagem %d%%, lâmina extra %d%%" % [start_level, homing_pct, followup_pct]
 	if LanguageSettings.get_language() == LanguageSettings.LANGUAGE_RUSSIAN:
-		return "Lv3+: наведение %d%%, доп. лезвие %d%%" % [homing_pct, followup_pct]
+		return "Lv%d+: наведение %d%%, доп. лезвие %d%%" % [start_level, homing_pct, followup_pct]
 	if LanguageSettings.get_language() == LanguageSettings.LANGUAGE_CHINESE:
-		return "Lv3+：追踪 %d%%，追加刀波 %d%%" % [homing_pct, followup_pct]
+		return "Lv%d+：追踪 %d%%，追加刀波 %d%%" % [start_level, homing_pct, followup_pct]
 	if LanguageSettings.get_language() == LanguageSettings.LANGUAGE_JAPANESE:
-		return "Lv3+：誘導 %d%%、追加刃波 %d%%" % [homing_pct, followup_pct]
-	return "3성부터: 유도 %d%%, 추가검기 %d%%" % [homing_pct, followup_pct]
+		return "Lv%d+：誘導 %d%%、追加刃波 %d%%" % [start_level, homing_pct, followup_pct]
+	return "%d성부터: 유도 %d%%, 추가검기 %d%%" % [start_level, homing_pct, followup_pct]
 
 
 func _format_kick_enhance_runtime_line(precision_pct: int, speed_pct: int) -> String:
 	if LanguageSettings.get_language() == LanguageSettings.LANGUAGE_ENGLISH:
-		return "Heavenly Kick Inner Art: precision +%d%%, ball speed +%d%%" % [precision_pct, speed_pct]
+		return "Heavenly Kick Inner Art: aim correction %d%%, speed multiplier +%d%%" % [precision_pct, speed_pct]
 	if LanguageSettings.get_language() == LanguageSettings.LANGUAGE_SPANISH:
-		return "Arte Interior de Patada Celestial: precisión +%d%%, velocidad de bola +%d%%" % [precision_pct, speed_pct]
+		return "Arte Interior de Patada Celestial: corrección de puntería %d%%, multiplicador de velocidad +%d%%" % [precision_pct, speed_pct]
 	if LanguageSettings.get_language() == LanguageSettings.LANGUAGE_PORTUGUESE_BRAZIL:
-		return "Arte Interior do Chute Celestial: precisão +%d%%, velocidade da bola +%d%%" % [precision_pct, speed_pct]
+		return "Arte Interior do Chute Celestial: correção de mira %d%%, multiplicador de velocidade +%d%%" % [precision_pct, speed_pct]
 	if LanguageSettings.get_language() == LanguageSettings.LANGUAGE_RUSSIAN:
-		return "Внутреннее Искусство Небесного Удара: точность +%d%%, скорость мяча +%d%%" % [precision_pct, speed_pct]
+		return "Внутреннее Искусство Небесного Удара: коррекция прицела %d%%, множитель скорости +%d%%" % [precision_pct, speed_pct]
 	if LanguageSettings.get_language() == LanguageSettings.LANGUAGE_CHINESE:
-		return "天脚心法：精度 +%d%%，球速 +%d%%" % [precision_pct, speed_pct]
+		return "天脚心法：瞄准修正 %d%%，球速倍率 +%d%%" % [precision_pct, speed_pct]
 	if LanguageSettings.get_language() == LanguageSettings.LANGUAGE_JAPANESE:
-		return "天脚心法：精度 +%d%%、球速 +%d%%" % [precision_pct, speed_pct]
-	return "천각심법: 정밀도 +%d%%, 공속 +%d%%" % [precision_pct, speed_pct]
+		return "天脚心法：照準補正 %d%%、球速倍率 +%d%%" % [precision_pct, speed_pct]
+	return "천각심법: 조준 보정 %d%%, 공속 배율 +%d%%" % [precision_pct, speed_pct]
 
 
 func _format_kick_knockback_runtime_line(knockback_chance_pct: int) -> String:
+	var start_level := RuntimePerkProgression.get_milestone_level("kick_enhance", "furnace_knockback_chance", "starts")
 	if LanguageSettings.get_language() == LanguageSettings.LANGUAGE_ENGLISH:
-		return "Lv3+: furnace knockback ball %d%%, guard knockback 150%%" % knockback_chance_pct
+		return "Lv%d+: furnace knockback ball %d%%, guard knockback 150%%" % [start_level, knockback_chance_pct]
 	if LanguageSettings.get_language() == LanguageSettings.LANGUAGE_SPANISH:
-		return "Lv3+: bola de retroceso de horno %d%%, retroceso de guardia 150%%" % knockback_chance_pct
+		return "Lv%d+: bola de retroceso de horno %d%%, retroceso de guardia 150%%" % [start_level, knockback_chance_pct]
 	if LanguageSettings.get_language() == LanguageSettings.LANGUAGE_PORTUGUESE_BRAZIL:
-		return "Lv3+: bola de empurrão da fornalha %d%%, empurrão de guarda 150%%" % knockback_chance_pct
+		return "Lv%d+: bola de empurrão da fornalha %d%%, empurrão de guarda 150%%" % [start_level, knockback_chance_pct]
 	if LanguageSettings.get_language() == LanguageSettings.LANGUAGE_RUSSIAN:
-		return "Lv3+: мяч отталкивания печи %d%%, отталкивание блока 150%%" % knockback_chance_pct
+		return "Lv%d+: мяч отталкивания печи %d%%, отталкивание блока 150%%" % [start_level, knockback_chance_pct]
 	if LanguageSettings.get_language() == LanguageSettings.LANGUAGE_CHINESE:
-		return "Lv3+：熔炉击退球 %d%%，防御击退 150%%" % knockback_chance_pct
+		return "Lv%d+：熔炉击退球 %d%%，防御击退 150%%" % [start_level, knockback_chance_pct]
 	if LanguageSettings.get_language() == LanguageSettings.LANGUAGE_JAPANESE:
-		return "Lv3+：炉ノックバックボール %d%%、ガードノックバック 150%%" % knockback_chance_pct
-	return "3성부터: 용광로 넉백볼 %d%%, 가드 넉백 150%%" % knockback_chance_pct
+		return "Lv%d+：炉ノックバックボール %d%%、ガードノックバック 150%%" % [start_level, knockback_chance_pct]
+	return "%d성부터: 용광로 넉백볼 %d%%, 가드 넉백 150%%" % [start_level, knockback_chance_pct]
 
 
 func _format_four_poisons_dive_line(prep_pct: int, sleep_pct: int) -> String:
@@ -1450,7 +1445,9 @@ func _get_viper_base_cooldown_seconds(skill_name: String, fallback: float) -> fl
 		"dual_glitch":
 			return 40.0
 		"nerve_strike":
-			return 35.0
+			# ViperSkillScaling composes this skill's reduction against 40s even
+			# though its configured cooldown is 35s. Display the actual result.
+			return 40.0
 	return fallback
 
 

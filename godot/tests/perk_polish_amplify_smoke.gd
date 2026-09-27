@@ -26,7 +26,7 @@ const EXPECTED_POLISH_RENDERABLE_IDS := [
 	"training_mastery",
 	"common_training",
 	"perk_boost_charge",
-	"combo_amplifier_chip", # d86e4c226b: approved Polish amplification of 축뢰심법.
+	"combo_amplifier_chip",
 ]
 
 var _failures: Array[String] = []
@@ -313,19 +313,15 @@ func _verify_polish_delta_display_surfaces() -> void:
 			max_level,
 			state
 		)
+		if perk_id == "combo_amplifier_chip":
+			# Combo copy reports final additive caps; its full progression uses
+			# the production hover layout, verified by copy_number_truth_visual_qa.
+			_expect(max_text != RuntimePerkOverflowDescriptions.generate_stats_text(perk_id, max_level), "combo preview must include the live polish multiplier")
+			_expect(max_text.contains("콤보 공속 가산 상한"), "combo preview names its measured term")
+			continue
 		_expect(max_text.find("(+") >= 0, "every Polish-eligible perk should expose its added value: %s -> %s" % [perk_id, max_text])
 		var full_lines: Array = renderer._wrap_text_px(max_text, 16, 230.0, 99)
 		_expect(full_lines.size() <= 3, "max-invested Polish text must fit the offer card's 3-line budget: %s -> %s" % [perk_id, str(full_lines)])
-
-	# Fractional first-rank values and effective overflow are wider than the
-	# authored maximum. Keep all four combo values visible within the same card.
-	for combo_level in [1, 3, 5, 12]:
-		var combo_text := RuntimePerkOverflowDescriptions.resolve_stats_text_with_polish(
-			"combo_amplifier_chip", catalog.get_perk_data("combo_amplifier_chip").descriptions, combo_level, state)
-		_expect(renderer._wrap_text_px(combo_text, 16, 230.0, 99).size() <= 3, "combo rank %d must fit three visible rows" % combo_level)
-		for lane: String in ["drive_speed_bonus", "smash_speed_bonus", "drive_curve_bonus", "initial_boost_decay_reduction"]:
-			var value := RuntimePerkProgression.get_value("combo_amplifier_chip", lane, combo_level) * 100.0
-			_expect(combo_text.contains(_format_number(value) + "%"), "combo row must retain %s at rank %d" % [lane, combo_level])
 
 	var choice: Dictionary = swiftness.duplicate(true)
 	choice["current_level"] = 1

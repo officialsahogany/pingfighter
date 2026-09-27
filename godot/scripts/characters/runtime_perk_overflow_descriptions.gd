@@ -19,14 +19,13 @@ extends RefCounted
 #   single-sourced through PerkConversionValues.get_value() (which already
 #   extrapolates + bounds overflow), and the viper four_poisons tables mirror
 #   ViperSkillRuntime FOUR_POISONS_* consts (equality-sealed in the smoke).
-# - Korean-only: non-Korean locales rewrite every descriptions[level] to one
-#   summary string (localize_perk_data), so overflow generation stays on the
-#   authored-fallback path there (the collapsed single-panel behavior).
-# - Known runtime-vs-catalog wording gaps (kick_enhance 정밀도/공속 lanes) keep
-#   following the AUTHORED pattern so the overflow line stays consistent with
-#   the authored lines the player already read; reconciling those numbers is a
-#   design decision, not a display fix.
+# - All locales use the same numeric projection. Localized stat labels preserve
+#   those values, including overflow and final clamps.
+# - Kick and combo text follows the production scaling/cap owners. Legacy
+#   authored balance lanes remain untouched; they are no longer display truth.
 
+const CopyNumberValues := preload("res://scripts/characters/runtime_perk_copy_number_values.gd")
+const StatsLocalization := preload("res://scripts/characters/runtime_perk_stats_localization.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const PerkConversionValues := preload("res://scripts/characters/perk_conversion_values.gd")
 const RuntimePerkEffectiveLevels := preload("res://scripts/characters/runtime_perk_effective_levels.gd")
@@ -41,18 +40,18 @@ const LINEAR_PATTERNS := {
 	"dash_module_control": {"prefix": "활주 후딜 ", "per_level": 18, "suffix": "% 감소"},
 	"dash_jump": {"prefix": "활주 거리 ", "per_level": 7, "suffix": "% 증가"},
 	"dash_amplification": {"prefix": "최대 활주 횟수 +", "per_level": 1, "suffix": ""},
-	"dash_spirit": {"prefix": "활주시 ", "lane": "laser_chance", "scale": 100.0, "suffix": "% 확률로 운기장막"},
+	"dash_spirit": {"prefix": "활주시 ", "lane": "laser_chance", "scale": 100.0, "value_max": 100, "suffix": "% 확률로 운기장막"},
 	"item_luck": {"prefix": "아이템 스폰 시간 ", "lane": "spawn_wait_reduction", "scale": 100.0, "suffix": "% 단축"},
-	"item_cooldown_mastery": {"prefix": "액티브 아이템 쿨타임 ", "per_level": 13, "suffix": "% 감소"},
+	"item_cooldown_mastery": {"prefix": "액티브 아이템 쿨타임 ", "per_level": 13, "value_max": 95, "suffix": "% 감소"},
 	"item_gauge_mastery": {"prefix": "액티브 사용시 기력 +", "lane": "gauge_gain", "scale": 1.0, "suffix": ""},
 	"item_caffeine": {"prefix": "타이머형 아이템 지속 ", "lane": "duration_bonus", "scale": 100.0, "suffix": "% 증가"},
 	"item_polish": {"prefix": "모든 일반 성장형 무공의 수치 능력치 ", "lane": "general_amplify", "scale": 100.0, "suffix": "% 증폭"},
-	"item_recycle": {"prefix": "아이템 유지 확률 ", "lane": "retain_chance", "scale": 100.0, "suffix": "%"},
+	"item_recycle": {"prefix": "아이템 유지 확률 ", "lane": "retain_chance", "scale": 100.0, "value_max": 90, "suffix": "%"},
 	"common_swiftness": {"prefix": "이동속도 ", "per_level": 6, "suffix": "% 증가"},
 	"common_bulk_up": {"prefix": "몸집 크기 ", "per_level": 6, "suffix": "% 증가"},
 	"training_mastery": {"prefix": "모든 수련의 능력치 효과 ", "lane": "training_amplify", "scale": 100.0, "suffix": "% 증폭"},
-	"common_training": {"prefix": "모든 초식 쿨타임 ", "per_level": 8, "suffix": "% 감소"},
-	"perk_boost_charge": {"prefix": "확률 +", "lane": "trigger_chance_pct", "scale": 1.0, "suffix": "%, 발동 시 다음 활주 무료 + 재충전 -90%", "value_max": 100.0},
+	"common_training": {"prefix": "모든 초식 쿨타임 ", "per_level": 8, "value_max": 95, "suffix": "% 감소"},
+	"perk_boost_charge": {"prefix": "확률 +", "lane": "trigger_chance_pct", "scale": 1.0, "value_max": 100, "suffix": "%, 발동 시 다음 활주 무료 + 재충전 -90%"},
 	"perk_laurel_shield": {"prefix": "벽사 잎 ", "lane": "leaf_count", "scale": 1.0, "suffix": "개 보호"},
 	"extension_gear": {"prefix": "경신보/청심결/건곤환문 지속시간 +", "lane": "duration_bonus", "scale": 100.0, "suffix": "%"},
 }
@@ -181,10 +180,24 @@ static func _build_legacy_clone_hp_lane() -> Dictionary:
 
 
 # Full stat-line resolution: authored text at defined levels, generated text
-# for Korean overflow levels, highest-defined text as the final fallback
-# (non-Korean locales and unregistered perks). Returns "" only when the
+# for effective levels in all locales, highest-defined text as the final
+# fallback for unregistered perks. Returns "" only when the
 # descriptions dict itself is empty/unusable.
 static func resolve_stats_text(skill_id: String, descriptions: Dictionary, level: int) -> String:
+	# The approved non-Korean gold rows summarize all authored ranks. Preserve
+	# that contract, including overflow, until a per-rank copy change is approved.
+	if _uses_localized_summary(skill_id):
+		var summary: Variant = _description_at(descriptions, level)
+		if summary == null:
+			summary = _highest_defined_description(descriptions, level)
+		return str(summary) if summary != null else ""
+	# Exact authored translations used to pin overflow to the final authored
+	# rank (for example English Lv.7 glide still said 35%). Project the actual
+	# level before considering that fallback in every non-Korean locale.
+	if LanguageSettings.get_language() != LanguageSettings.LANGUAGE_KOREAN:
+		var localized_generated := generate_stats_text(skill_id, level)
+		if not localized_generated.is_empty():
+			return localized_generated
 	var authored: Variant = _description_at(descriptions, level)
 	if authored != null:
 		return str(authored)
@@ -269,9 +282,21 @@ static func _get_owned_polish_target_count(runtime_state: Object) -> int:
 
 
 static func append_polish_delta(stats_text: String, skill_id: String, level: int, runtime_state: Object) -> String:
-	if stats_text == "" or level <= 0 or runtime_state == null:
+	if _uses_localized_summary(skill_id):
 		return stats_text
 	if LanguageSettings.get_language() != LanguageSettings.LANGUAGE_KOREAN:
+		var korean := _generate_korean_stats_text(skill_id, level)
+		if not korean.is_empty():
+			return StatsLocalization.translate_stats(_append_polish_delta_korean(korean, skill_id, level, runtime_state), LanguageSettings.get_language())
+	return _append_polish_delta_korean(stats_text, skill_id, level, runtime_state)
+
+
+static func _uses_localized_summary(skill_id: String) -> bool:
+	return skill_id == "gold_digger" and LanguageSettings.get_language() != LanguageSettings.LANGUAGE_KOREAN
+
+
+static func _append_polish_delta_korean(stats_text: String, skill_id: String, level: int, runtime_state: Object) -> String:
+	if stats_text == "" or level <= 0 or runtime_state == null:
 		return stats_text
 	var clean_id: String = skill_id.strip_edges()
 	if not _is_polish_amplifiable_perk_id(clean_id):
@@ -279,13 +304,13 @@ static func append_polish_delta(stats_text: String, skill_id: String, level: int
 	var multiplier: float = _get_polish_multiplier(runtime_state, clean_id)
 	if multiplier <= 1.0 + 0.0001:
 		return stats_text
+	if clean_id == "combo_amplifier_chip":
+		return _combo_amplifier_chip_text(level, runtime_state)
 	if CONVERTED_TEMPLATES.has(clean_id):
 		return _converted_template_text_with_polish(clean_id, level, runtime_state)
 	var amplify_ratio: float = multiplier - 1.0
 	if clean_id == "dash_acceleration":
 		return _dash_acceleration_text_with_polish(level, amplify_ratio)
-	if clean_id == "combo_amplifier_chip":
-		return _combo_amplifier_chip_text_with_polish(level, multiplier)
 	if not LINEAR_PATTERNS.has(clean_id):
 		return stats_text
 	return _linear_pattern_text_with_polish(clean_id, level, runtime_state)
@@ -353,6 +378,9 @@ static func _linear_pattern_text_with_polish(
 			amplified_value *= 100.0
 	if pattern.has("value_max"):
 		amplified_value = minf(amplified_value, float(pattern["value_max"]))
+	var floor_text := _reduction_floor_text(skill_id, amplified_value)
+	if not floor_text.is_empty():
+		return floor_text
 	var prefix: String = str(pattern["prefix"])
 	var suffix: String = str(pattern["suffix"])
 	var base_text: String = _format_number(base_value)
@@ -380,11 +408,13 @@ static func _format_polish_delta(delta: float, percent_unit: bool) -> String:
 
 # Pattern-generated stat line for any level (the smoke also calls this at
 # authored levels to seal template-vs-catalog equality). Returns "" for
-# unregistered perks and non-Korean locales.
+# unregistered perks.
 static func generate_stats_text(skill_id: String, level: int) -> String:
+	return StatsLocalization.translate_stats(_generate_korean_stats_text(skill_id, level), LanguageSettings.get_language())
+
+
+static func _generate_korean_stats_text(skill_id: String, level: int) -> String:
 	if level <= 0:
-		return ""
-	if LanguageSettings.get_language() != LanguageSettings.LANGUAGE_KOREAN:
 		return ""
 	var clean_id: String = skill_id.strip_edges()
 	if clean_id == "dash_acceleration":
@@ -425,9 +455,25 @@ static func _linear_pattern_text(skill_id: String, level: int) -> String:
 		value = _round_display_int(RuntimePerkProgression.get_value(skill_id, str(pattern["lane"]), level) * float(pattern.get("scale", 1.0)))
 	else:
 		value = int(pattern["per_level"]) * level
-		if pattern.has("value_max"):
-			value = mini(value, int(pattern["value_max"]))
+	if pattern.has("value_max"):
+		value = mini(value, int(pattern["value_max"]))
+	var floor_text := _reduction_floor_text(skill_id, float(value))
+	if not floor_text.is_empty():
+		return floor_text
 	return "%s%d%s" % [str(pattern["prefix"]), value, str(pattern["suffix"])]
+
+
+static func _reduction_floor_text(skill_id: String, reduction_pct: float) -> String:
+	if reduction_pct < 100.0:
+		return ""
+	match skill_id:
+		"dash_lightweight":
+			return "활주 재충전 %.1f초(하한)" % (RuntimePerkEffectiveLevels.MIN_DASH_RECHARGE_FRAMES / 60.0)
+		"dash_module_control":
+			return "활주 후딜 %d프레임(하한)" % int(RuntimePerkEffectiveLevels.MIN_DASH_RECOVERY_FRAMES)
+		"item_luck":
+			return "아이템 스폰 간격 %.3f초(하한)" % (float(RuntimePerkEffectiveLevels.MIN_ITEM_SPAWN_DELAY_MSEC) / 1000.0)
+	return ""
 
 
 static func _converted_template_text(skill_id: String, level: int) -> String:
@@ -471,29 +517,23 @@ static func _treasure_map_text(level: int) -> String:
 
 # drive_curve and the initial-boost decay reduction reach their authored caps
 # at Lv.3; the owner supplies both milestone levels.
-static func _combo_amplifier_chip_text_with_polish(level: int, multiplier: float) -> String:
-	# Runtime applies the same multiplier to all four resolved combo lanes.
-	# Keep every base value and state that common multiplier once on a third row.
-	var values: Array[String] = []
-	for lane: String in ["drive_speed_bonus", "smash_speed_bonus", "drive_curve_bonus", "initial_boost_decay_reduction"]:
-		values.append(_format_number(RuntimePerkProgression.get_value("combo_amplifier_chip", lane, level) * 100.0))
-	return "벽력타%s%%/천뢰격%s%%\n커브 +%s%%/초기감쇄 -%s%%\n공속·커브·감쇄 ×%s (+%s%%)" % [
-		values[0], values[1], values[2], values[3],
-		_format_number(multiplier), _format_number((multiplier - 1.0) * 100.0),
-	]
-
-
-static func _combo_amplifier_chip_text(level: int) -> String:
-	var drive_speed: int = _round_display_int(RuntimePerkProgression.get_value("combo_amplifier_chip", "drive_speed_bonus", level) * 100.0)
-	var curve: int = _round_display_int(RuntimePerkProgression.get_value("combo_amplifier_chip", "drive_curve_bonus", level) * 100.0)
+static func _combo_amplifier_chip_text(level: int, runtime_state: Object = null) -> String:
+	var values := CopyNumberValues.combo_values(level, runtime_state)
+	var drive_speed := float(values.drive_cap_pct)
+	var curve: int = _round_display_int(float(values.curve_pct))
 	var curve_cap_level := RuntimePerkProgression.get_milestone_level("combo_amplifier_chip", "drive_curve_bonus", "cap_reached")
 	var curve_cap: String = "(캡)" if level > curve_cap_level else ""
-	var smash_speed: int = _round_display_int(RuntimePerkProgression.get_value("combo_amplifier_chip", "smash_speed_bonus", level) * 100.0)
-	var decay: int = _round_display_int(RuntimePerkProgression.get_value("combo_amplifier_chip", "initial_boost_decay_reduction", level) * 100.0)
+	var smash_speed := float(values.smash_cap_pct)
+	var decay: int = _round_display_int(float(values.decay_pct))
 	var decay_cap_level := RuntimePerkProgression.get_milestone_level("combo_amplifier_chip", "initial_boost_decay_reduction", "cap_reached")
 	var decay_cap: String = "(캡)" if level >= decay_cap_level else ""
-	return "콤보 효과 증폭: 벽력타 공속+%d%%, 커브+%d%%%s, 천뢰격 공속+%d%%, 초기부스트 감쇄 -%d%%%s" % [
-		drive_speed, curve, curve_cap, smash_speed, decay, decay_cap,
+	# Polish can amplify the held base lanes. Only the final decay clamp is a
+	# cap in that projection; the catalog fine print explains base growth stops.
+	if runtime_state != null:
+		curve_cap = ""
+		decay_cap = "(캡)" if decay >= 100 else ""
+	return "콤보 공속 가산 상한: 벽력타 +%.1f%%, 천뢰격 +%.1f%%, 커브 콤보항 +%d%%%s, 초기부스트 감쇄 -%d%%%s" % [
+		drive_speed, smash_speed, curve, curve_cap, decay, decay_cap,
 	]
 
 
@@ -521,14 +561,12 @@ static func _jetpack_enhance_text(level: int) -> String:
 	return text
 
 
-# Continues the AUTHORED overflow slope (정밀도 8%/lv, 공속 12%/lv) even
-# though the runtime lanes currently use different constants (0.09 / 0.04 in
-# viper_skill_geometry/scaling) — see module header. 준비 cap 90 and the
-# furnace knockback-ball (L-2)*10% cap 100 mirror the runtime.
+# Aim consumes the remaining directional bias; speed multiplies the kick
+# before its minimum/global speed limits. Use those live lanes at every level.
 static func _kick_enhance_text(level: int) -> String:
-	var text: String = "킥 발사 정밀도 +%d%%, 공속 +%d%%, 준비 -%d%%" % [
-		RuntimePerkProgression.get_int_value("kick_enhance", "authored_precision_pct", level),
-		RuntimePerkProgression.get_int_value("kick_enhance", "authored_speed_pct", level),
+	var text: String = "킥 조준 보정 %d%%, 공속 배율 +%d%%, 준비 -%d%%" % [
+		_round_display_int(RuntimePerkProgression.get_value("kick_enhance", "runtime_aim_gain", level) * 100.0),
+		_round_display_int(RuntimePerkProgression.get_value("kick_enhance", "runtime_hit_speed_bonus", level) * 100.0),
 		_round_display_int(RuntimePerkProgression.get_value("kick_enhance", "prep_reduction", level) * 100.0),
 	]
 	var furnace_start := RuntimePerkProgression.get_milestone_level("kick_enhance", "furnace_knockback_chance", "starts")

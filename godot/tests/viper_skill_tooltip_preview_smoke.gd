@@ -79,9 +79,12 @@ func _assert_character_preview_families(
 			continue
 		var skill_data: Dictionary = skill_data_map.get(skill_name_value, {}) as Dictionary
 		var effect_type: String = str(skill_data.get("effect_type", ""))
+		# Nimbus has its own live card mode; the shared static tooltip preview
+		# currently uses the explicit fallback family for nimbus_cloud.
+		var preview_family := "fallback" if effect_type == "nimbus_cloud" else expected_family
 		_expect(
-			renderer._get_effect_preview_family(effect_type) == expected_family,
-			"%s effect %s should use the %s preview family" % [character_label, effect_type, expected_family]
+			renderer._get_effect_preview_family(effect_type) == preview_family,
+			"%s effect %s should use the %s preview family" % [character_label, effect_type, preview_family]
 		)
 
 
@@ -129,7 +132,7 @@ func _test_viper_enhancer_bonus_lines_survive_wrap(renderer: Object, viper_confi
 	var blade_rendered := "\n".join(blade_lines)
 	_expect(blade_rendered.find("curve sharply") >= 0, "Moon Shadow Slash max-invested tooltip should keep the new curve-launch behavior after wrapping")
 	_expect(blade_rendered.find("Sword Aura") >= 0, "Moon Shadow Slash tooltip should keep Sword Aura Inner Art's main bonus line after wrapping")
-	_expect(blade_rendered.find("Lv3+: homing") >= 0, "Moon Shadow Slash tooltip should keep Sword Aura Inner Art's Lv3+ bonus line after wrapping")
+	_expect(blade_rendered.find("Lv2+: homing") >= 0, "Moon Shadow Slash tooltip should keep Sword Aura Inner Art's Lv2+ bonus line after wrapping")
 
 	var kick_data: Dictionary = viper_config.get_skill_data("core_flip")
 	var kick_text: String = renderer._build_description_with_runtime_bonus(kick_data, hover_context)
@@ -142,7 +145,7 @@ func _test_viper_enhancer_bonus_lines_survive_wrap(renderer: Object, viper_confi
 	)
 	var kick_rendered := "\n".join(kick_lines)
 	_expect(kick_rendered.find("Heavenly Kick") >= 0, "Hwarang Kick tooltip should keep Heavenly Kick Inner Art's main bonus line after wrapping")
-	_expect(kick_rendered.find("knockback ball") >= 0, "Hwarang Kick tooltip should keep Heavenly Kick Inner Art's Lv3+ knockback line after wrapping")
+	_expect(kick_rendered.find("knockback ball") >= 0, "Hwarang Kick tooltip should keep Heavenly Kick Inner Art's Lv2+ knockback line after wrapping")
 
 	var dual_data: Dictionary = viper_config.get_skill_data("dual_glitch")
 	var dual_text: String = renderer._build_description_with_runtime_bonus(dual_data, hover_context)

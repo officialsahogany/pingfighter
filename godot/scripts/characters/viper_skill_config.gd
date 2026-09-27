@@ -443,7 +443,7 @@ func _localize_skill_data(data: Dictionary, skill_name: String) -> void:
 			data["motion_hint"] = "Shadow chain kick"
 		"dark_blade":
 			data["korean"] = "Blood-Shadow Slash"
-			data["description"] = "Within 3 seconds after hitting the ball, fire an empowered aerial slash. On hit, it opens the Shadowless Kick window."
+			data["description"] = "Within 1 second after hitting the ball, fire an empowered aerial slash. On hit, it opens the Shadowless Kick window."
 			data["how_to_use"] = "After Whirlwind Kick, Moon Shadow Slash, Shadowless Kick, Chain Shadowless Kick, or Hwarang Sky-Flying Kick hits"
 			data["motion_hint"] = "Fire a dark red empowered slash in the air"
 		"chaos_spear":

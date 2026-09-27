@@ -63,6 +63,7 @@ func _verify_catalog_and_seven_locales() -> void:
 	var fine_print := str(treasure_map.get("fine_print", ""))
 	_expect(detail.contains("승리 보상") and detail.contains("절세무공") and fine_print.contains("750%"), "Korean detail and fine print must explain the current reward-pick effect")
 	_expect(fine_print.contains("1성") and fine_print.contains("2성") and fine_print.contains("0으로 고정"), "Korean fine print must explain every fusion-cost tier")
+	_expect(fine_print.contains("유효 경지가 오르면 더 증가"), "authored 750% must not be called an effective-level cap")
 	_expect(not detail.contains("비전초식") and not detail.contains("보물탐색"), "Korean detail must omit retired secondary lanes")
 
 	var localized_summaries: Array[String] = [
@@ -75,7 +76,7 @@ func _verify_catalog_and_seven_locales() -> void:
 	]
 	_expect(localized_summaries.size() + 1 == 7, "Treasure Map copy must cover Korean plus six localized summaries")
 	for summary in localized_summaries:
-		_expect(not summary.is_empty() and summary.contains("150%"), "every non-Korean Treasure Map summary must retain the 150% per-level value")
+		_expect(summary.contains("188%/435%/750%") and summary.contains("150"), "all six summaries must separate authored ranks from effective-level overflow")
 
 
 func _verify_reward_pick_probability_owner() -> void:

@@ -18,7 +18,7 @@ extends SceneTree
 #     (CharacterInfoOverlayPerkPresenter.acquired_perk_data) and the perk
 #     overlay owned-perk tooltip (RuntimePerkOverlayRenderer._perk_stats_for_level)
 #     both surface the generated Lv.6+ text instead of the stale Lv.5 text.
-#  5. Non-Korean locales keep the collapsed summary fallback (no Korean
+#  5. Non-Korean locales project the actual effective level (no Korean
 #     pattern text leaks into localized UIs).
 
 const RuntimePerkOverflowDescriptions := preload("res://scripts/characters/runtime_perk_overflow_descriptions.gd")
@@ -61,7 +61,7 @@ func _run() -> void:
 	_test_four_poisons_tables_match_runtime()
 	_test_presenter_consumes_overflow_text()
 	_test_overlay_renderer_consumes_overflow_text()
-	_test_non_korean_keeps_summary_fallback()
+	_test_non_korean_uses_actual_overflow()
 	LanguageSettings.set_test_locale_override("")
 	if not _failures.is_empty():
 		ProjectResourceLoader.clear_caches()
@@ -112,6 +112,12 @@ func _test_linear_overflow_values() -> void:
 	# value_max lanes clamp like their runtime consumers.
 	_expect_text("item_recycle", 15, "아이템 유지 확률 90%")
 	_expect_text("perk_boost_charge", 15, "확률 +100%, 발동 시 다음 활주 무료 + 재충전 -90%")
+	_expect_text("dash_spirit", 20, "활주시 100% 확률로 운기장막")
+	_expect_text("common_training", 20, "모든 초식 쿨타임 95% 감소")
+	_expect_text("item_cooldown_mastery", 20, "액티브 아이템 쿨타임 95% 감소")
+	_expect_text("dash_lightweight", 20, "활주 재충전 0.1초(하한)")
+	_expect_text("dash_module_control", 20, "활주 후딜 1프레임(하한)")
+	_expect_text("item_luck", 20, "아이템 스폰 간격 0.001초(하한)")
 
 
 func _test_converted_overflow_single_sourced() -> void:
@@ -136,12 +142,12 @@ func _test_special_overflow_values() -> void:
 	_expect_text("downtown_treasure_map", 5, "승리 보상 픽 절세무공 등장 확률 +1050%, 무공 합일 무혼 비용 없음")
 	_expect_text(
 		"combo_amplifier_chip", 5,
-		"콤보 효과 증폭: 벽력타 공속+630%, 커브+15%(캡), 천뢰격 공속+315%, 초기부스트 감쇄 -50%(캡)"
+		"콤보 공속 가산 상한: 벽력타 +20.2%, 천뢰격 +27.3%, 커브 콤보항 +15%(캡), 초기부스트 감쇄 -50%(캡)"
 	)
 	_expect_text("pistol_enhance", 5, "단총통 정확도 ±1°, 탄속 +50%, 넉백 +150%, 장전 9발")
 	# S3 Lv.4 is legacy Lv.6.
 	_expect_text("jetpack_enhance", 4, "능공허도 최대 게이지 +120%, 체공 중 게이지 획득 +40%")
-	_expect_text("kick_enhance", 5, "킥 발사 정밀도 +56%, 공속 +84%, 준비 -49%, 용광로 넉백볼 50%")
+	_expect_text("kick_enhance", 5, "킥 조준 보정 63%, 공속 배율 +28%, 준비 -49%, 용광로 넉백볼 50%")
 	_expect_text("blade_amp", 4, "참격 사거리/가로폭 +50%(캡), 참격 속도 +60%, 기력 소모 -60, 추가 유도검기")
 	# The gauge lane clamps at 100 (value_max), matching the runtime subtrahend.
 	_expect_text("blade_amp", 10, "참격 사거리/가로폭 +50%(캡), 참격 속도 +120%, 기력 소모 -100, 추가 유도검기")
@@ -219,18 +225,17 @@ func _test_overlay_renderer_consumes_overflow_text() -> void:
 	)
 
 
-func _test_non_korean_keeps_summary_fallback() -> void:
+func _test_non_korean_uses_actual_overflow() -> void:
 	LanguageSettings.set_test_locale_override(LanguageSettings.LANGUAGE_ENGLISH)
 	var generated: String = RuntimePerkOverflowDescriptions.generate_stats_text("dash_jump", 7)
-	_expect(generated == "", "non-Korean locales must not generate Korean pattern text")
+	_expect(generated.contains("49%") and not generated.contains("활주"), "English overflow must show the actual level in English")
 	var catalog: Object = RuntimePerkCatalog.new()
 	var localized: Dictionary = catalog.get_perk_data("dash_jump")
 	var descriptions: Dictionary = localized.get("descriptions", {})
 	var resolved: String = RuntimePerkOverflowDescriptions.resolve_stats_text("dash_jump", descriptions, 7)
-	var summary: String = str(descriptions.get(5, descriptions.get("5", "")))
 	_expect(
-		resolved == summary and resolved != "",
-		"non-Korean overflow must fall back to the localized summary, got: %s" % resolved
+		resolved == generated and not resolved.contains("35%"),
+		"non-Korean overflow must not reuse the Lv.5 number, got: %s" % resolved
 	)
 	LanguageSettings.set_test_locale_override(LanguageSettings.LANGUAGE_KOREAN)
 

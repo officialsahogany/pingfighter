@@ -3,6 +3,8 @@ extends RefCounted
 # Fixed battle-flow copy. IDs, snapshots and gameplay values remain in their owners.
 const LOCALE_INDEX := {"en": 0, "zh": 1, "ja": 2, "es": 3, "pt-BR": 4, "ru": 5}
 const TEXT := {
+	"각 키 사이 0.35초 이내": ["At most 0.35s between keys", "相邻按键间隔不超过0.35秒", "各キーの間隔は0.35秒以内", "Máximo 0.35 s entre teclas", "Máximo de 0.35 s entre teclas", "Не более 0,35 с между клавишами"],
+	"0.3초 경직 · 뒤로 밀림": ["0.3s recoil · pushed back", "后坐僵直0.3秒 · 向后退", "反動硬直0.3秒・後退", "Retroceso: 0.3 s · hacia atrás", "Recuo: 0.3 s · para trás", "Отдача: 0,3 с · толчок назад"],
 	"저장 중..": ["Saving..", "正在保存..", "保存中..", "Guardando..", "Salvando..", "Сохранение.."],
 	"저장 실패": ["Save failed", "保存失败", "保存に失敗しました", "Error al guardar", "Falha ao salvar", "Не удалось сохранить"],
 	"다시 시도": ["Try again", "重试", "再試行", "Reintentar", "Tentar novamente", "Повторить"],

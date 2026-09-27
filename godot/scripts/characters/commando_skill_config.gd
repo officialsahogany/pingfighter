@@ -94,7 +94,7 @@ const SKILL_DATA := {
 		"cost": 0.0,
 		"color": Color(200.0 / 255.0, 180.0 / 255.0, 120.0 / 255.0),
 		"cooldown": 0.0,
-		"description": "준비동작 없이 즉시 격발되며 단총통보다 연사가 2배 빠르고 탄속 20%, 정확도 30%가 향상된 삼안속총을 씁니다.\n탄약 12발은 재장약으로만 보충합니다.",
+		"description": "준비동작 없이 즉시 격발되며 단총통보다 연사가 2배 빠르고 탄속이 20% 빠르고 탄퍼짐이 30% 적은 삼안속총을 씁니다.\n탄약 12발은 재장약으로만 보충합니다.",
 		"how_to_use": "무기 선택 후 좌클릭 또는 SPACE",
 		"motion_hint": "삼안속총 격발",
 		"effect_type": "firearm_pistol",
@@ -105,7 +105,7 @@ const SKILL_DATA := {
 		"cost": 0.0,
 		"color": Color(220.0 / 255.0, 120.0 / 255.0, 70.0 / 255.0),
 		"cooldown": 2.0,
-		"description": "현재 선택 중일 때 발사 후 짧은 구슬 쿨타임이 돕니다.\n재장약으로 탄약을 1발씩 보충합니다.",
+		"description": "현재 선택 중일 때 발사 후 짧은 구슬 쿨타임이 돕니다.\n재장약으로 탄약을 최대치까지 한 번에 보충합니다.",
 		"how_to_use": "무기 선택 후 좌클릭 또는 SPACE",
 		"motion_hint": "벽력완구 발사",
 		"effect_type": "firearm_bazooka",
@@ -127,7 +127,7 @@ const SKILL_DATA := {
 		"cost": 0.0,
 		"color": Color(100.0 / 255.0, 180.0 / 255.0, 100.0 / 255.0),
 		"cooldown": 2.0,
-		"description": "현재 선택 중일 때 발사 후 짧은 구슬 쿨타임이 돕니다.\n재장약으로 탄환을 1발씩 보충합니다.",
+		"description": "현재 선택 중일 때 발사 후 짧은 구슬 쿨타임이 돕니다.\n재장약으로 탄환을 최대치까지 한 번에 보충합니다.",
 		"how_to_use": "무기 선택 후 좌클릭 또는 SPACE",
 		"motion_hint": "투망총통 발사",
 		"effect_type": "firearm_net",
@@ -149,7 +149,7 @@ const SKILL_DATA := {
 		"cost": 0.0,
 		"color": Color(200.0 / 255.0, 80.0 / 255.0, 80.0 / 255.0),
 		"cooldown": 2.5,
-		"description": "현재 선택 중일 때 설치 후 짧은 구슬 쿨타임이 돕니다.\n재장약으로 탄환을 1발씩 보충합니다.",
+		"description": "현재 선택 중일 때 설치 후 짧은 구슬 쿨타임이 돕니다.\n재장약으로 탄환을 최대치까지 한 번에 보충합니다.",
 		"how_to_use": "무기 선택 후 좌클릭 또는 SPACE",
 		"motion_hint": "질려포통 설치",
 		"effect_type": "firearm_trap",
@@ -160,7 +160,7 @@ const SKILL_DATA := {
 		"cost": 0.0,
 		"color": Color(1.0, 100.0 / 255.0, 50.0 / 255.0),
 		"cooldown": 4.0,
-		"description": "현재 선택 중일 때 발진 후 짧은 구슬 쿨타임이 돕니다.\n재장약으로 탄환을 1발씩 보충합니다.",
+		"description": "현재 선택 중일 때 발진 후 짧은 구슬 쿨타임이 돕니다.\n재장약으로 탄환을 최대치까지 한 번에 보충합니다.",
 		"how_to_use": "무기 선택 후 좌클릭 또는 SPACE",
 		"motion_hint": "화조뢰 발진",
 		"effect_type": "firearm_drone",
@@ -441,12 +441,12 @@ func _localize_skill_data(data: Dictionary, skill_name: String) -> void:
 			data["motion_hint"] = "Signal, then a carrier refills the powder"
 		"commando_pistol":
 			data["korean"] = "Triple-Eye Quickfire"
-			data["description"] = "Use a Triple-Eye Quickfire that fires instantly with no ready motion, twice the short hand cannon's fire rate, 20% faster shots, and 30% better accuracy. Its 12 rounds are refilled only by Repowder."
+			data["description"] = "Use a Triple-Eye Quickfire that fires instantly with no ready motion, twice the short hand cannon's fire rate, 20% faster shots, and 30% less shot spread. Its 12 rounds are refilled only by Repowder."
 			data["how_to_use"] = "Select weapon, then left-click or SPACE"
 			data["motion_hint"] = "Fire the Triple-Eye Quickfire"
 		"bazooka":
 			data["korean"] = "Thunderclap Mortar"
-			data["description"] = "When selected, firing triggers a short orb cooldown. Repowder restores one round at a time."
+			data["description"] = "When selected, firing triggers a short orb cooldown. Repowder refills ammo to its maximum in one delivery."
 			data["how_to_use"] = "Select weapon, then left-click or SPACE"
 			data["motion_hint"] = "Fire the Thunderclap Mortar"
 		"ak47":
@@ -456,7 +456,7 @@ func _localize_skill_data(data: Dictionary, skill_name: String) -> void:
 			data["motion_hint"] = "Fire the Repeating Hand Cannon"
 		"net_gun":
 			data["korean"] = "Net-Casting Cannon"
-			data["description"] = "When selected, firing triggers a short orb cooldown. Repowder restores one round at a time."
+			data["description"] = "When selected, firing triggers a short orb cooldown. Repowder refills ammo to its maximum in one delivery."
 			data["how_to_use"] = "Select weapon, then left-click or SPACE"
 			data["motion_hint"] = "Fire the Net-Casting Cannon"
 		"fire_support":
@@ -466,12 +466,12 @@ func _localize_skill_data(data: Dictionary, skill_name: String) -> void:
 			data["motion_hint"] = "Call the Divine Machine arrow cart"
 		"bowling_trap":
 			data["korean"] = "Caltrop Bomb Barrel"
-			data["description"] = "When selected, placing a barrel triggers a short orb cooldown. Repowder restores one round at a time."
+			data["description"] = "When selected, placing a barrel triggers a short orb cooldown. Repowder refills ammo to its maximum in one delivery."
 			data["how_to_use"] = "Select weapon, then left-click or SPACE"
 			data["motion_hint"] = "Place the Caltrop Bomb Barrel"
 		"suicide_drone":
 			data["korean"] = "Firebird Bomb"
-			data["description"] = "When selected, launching a firebird triggers a short orb cooldown. Repowder restores one round at a time."
+			data["description"] = "When selected, launching a firebird triggers a short orb cooldown. Repowder refills ammo to its maximum in one delivery."
 			data["how_to_use"] = "Select weapon, then left-click or SPACE"
 			data["motion_hint"] = "Launch the Firebird Bomb"
 
