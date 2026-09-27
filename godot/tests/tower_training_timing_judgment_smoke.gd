@@ -202,7 +202,10 @@ func _verify_shared_timer_and_idle_ownership_sources() -> void:
 	var presentation_tick := runtime_source.find("update_training_presentations_wall_clock", transition_tick)
 	_expect(transition_tick >= 0 and presentation_tick > transition_tick, "shared modal timer ticks before display-only timing presentation")
 	var between := runtime_source.substr(transition_tick, presentation_tick - transition_tick)
-	_expect(not between.contains("return"), "critical hitstop cannot return early and freeze shared modal timers")
+	# 62230cabe1 deliberately pauses modal presentation behind the TAB overlay.
+	var overlay_guard := "if _is_node_modal_side_overlay_active():\n\t\t\t_request_redraw(owner)\n\t\t\treturn"
+	_expect(between.contains(overlay_guard), "TAB overlay retains its dedicated modal pause")
+	_expect(not between.replace(overlay_guard, "").contains("return"), "critical hitstop cannot add an early return and freeze shared modal timers")
 
 	var modal_source := FileAccess.get_file_as_string(
 		"res://scripts/tower_ascent/tower_ascent_node_modal_state.gd"

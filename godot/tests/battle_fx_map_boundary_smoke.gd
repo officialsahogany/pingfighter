@@ -180,6 +180,12 @@ func _probe(kind: String) -> void:
 	var initial_id := host.get_instance_id()
 	var before := _snapshot(host)
 	_expect(bool(before["visible"]), kind + ": activation must be visible")
+	if kind == "hermes":
+		_expect(DetachedRegistry.has_registered_target(host, nested), "Hermes host must register its nested canvas before the map boundary")
+		var unrelated := Node2D.new()
+		get_root().add_child(unrelated)
+		_expect(DetachedRegistry.tear_down_from_canvas(unrelated, false) == 0 and bool(_snapshot(host)["visible"]), "unrelated canvas cleanup must preserve Hermes presentation")
+		unrelated.free()
 	await _capture(kind + "_before")
 	var started: bool = MatchFlow.new()._try_start_tower_ascent_vertical_slice(registry, Callable(), owner)
 	_expect(started and flow.calls == 1, kind + ": real match-flow boundary must execute once")

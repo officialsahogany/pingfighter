@@ -29,11 +29,11 @@ const ASSET_CONTRACTS := {
 	},
 	"banana_master": {
 		"path": BANANA_MASTER_PATH,
-		"sha256": "D1E618FA77216C9D5D2F5E678410D5E673E5B828B4AB50ED639C90D34EDC9F6F",
+		# 5ce1e4f8e / mugong_hanji_20260919/final_manifest.json approved export.
+		"sha256": "F3E831E6EA6310E793B419E931CE1F7F0A00FBB11C8AA21714CBE1DE2E4378B9",
 		"min_small_alpha": 350,
 		"min_small_bbox": Vector2i(22, 22),
 		"min_yellow": 30,
-		"min_purple": 100,
 	},
 }
 
@@ -228,6 +228,13 @@ func _verify_promoted_assets() -> void:
 				"%s must retain transparent source corners" % asset_id
 			)
 		if asset_id == "banana_master":
+			# The approved hanji replacement has a paper field and a quiet ink arc.
+			# Keep the accepted alpha contract alongside the exact export hash.
+			_expect(image.get_pixel(128, 128).a >= 0.95, "Banana Master hanji center must remain opaque")
+			for edge in range(256):
+				if image.get_pixel(edge, 0).a != 0.0 or image.get_pixel(edge, 255).a != 0.0 or image.get_pixel(0, edge).a != 0.0 or image.get_pixel(255, edge).a != 0.0:
+					_expect(false, "Banana Master hanji outer boundary must remain transparent")
+					break
 			_expect(
 				_count_outer_gold_pixels(image) <= 16,
 				"Banana Master source must not bake the shared gold orb frame"
@@ -254,10 +261,6 @@ func _verify_promoted_assets() -> void:
 			_expect(
 				int(metrics.get("yellow", 0)) >= int(contract.get("min_yellow", 0)),
 				"Banana Master must retain both yellow banana masses at 24px"
-			)
-			_expect(
-				int(metrics.get("purple", 0)) >= int(contract.get("min_purple", 0)),
-				"Banana Master must retain its purple orb field at 24px"
 			)
 
 
@@ -384,7 +387,6 @@ func _small_icon_metrics(image: Image) -> Dictionary:
 	var alpha_count := 0
 	var ivory_count := 0
 	var yellow_count := 0
-	var purple_count := 0
 	var min_point := Vector2i(image.get_width(), image.get_height())
 	var max_point := Vector2i(-1, -1)
 	for y in range(image.get_height()):
@@ -408,8 +410,6 @@ func _small_icon_metrics(image: Image) -> Dictionary:
 				ivory_count += 1
 			if pixel.a > 0.38 and pixel.r > 0.70 and pixel.g > 0.45 and pixel.b < 0.38:
 				yellow_count += 1
-			if pixel.a > 0.38 and pixel.b > 0.40 and pixel.r > pixel.g * 1.20:
-				purple_count += 1
 	var bbox := Vector2i.ZERO
 	if max_point.x >= min_point.x and max_point.y >= min_point.y:
 		bbox = max_point - min_point + Vector2i.ONE
@@ -418,7 +418,6 @@ func _small_icon_metrics(image: Image) -> Dictionary:
 		"bbox": bbox,
 		"ivory": ivory_count,
 		"yellow": yellow_count,
-		"purple": purple_count,
 	}
 
 

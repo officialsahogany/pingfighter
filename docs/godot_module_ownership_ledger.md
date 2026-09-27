@@ -1,5 +1,25 @@
 # Godot Module Ownership Ledger
 
+## Menu shader loading gate (2026-09-26)
+
+- `core/menu_shader_prewarmer`: temporary boot child; owns the title and plate
+  shader offscreen viewport, submitted-draw count, completion and cleanup.
+- `core/boot_flow_scene`: waits for that owner before marking loading complete.
+- `ui/main_menu_title_layer` and `ui/character_select_preview_vfx_host` retain
+  production material construction; the prewarmer uses those same materials.
+- `battle_shader_pso_coverage_seal_smoke`: owner inventory, disabled-draw reverse
+  leg, two submitted draws and pixels from both shader controls; headless GPU skip.
+
+## Stage 5 context geometry (2026-09-26)
+
+- `stages/stage5/stage5_inferno_geometry`: context-only field size, center and
+  clip rectangle. Extracted unchanged from the Node layer host to avoid the
+  retained script graph observed when the playfield renderer called its statics.
+- `stage5_inferno_playfield_clip`: structural layers and material clip; existing
+  static entry points forward to the geometry owner for compatibility.
+- `stage5_hongryun_playfield_renderer`: consumes the independent geometry;
+  charge, trail and burst hosts keep their existing lifecycle ownership.
+
 ## Full-bleed boss lane revert (2026-09-20)
 
 - `core/battle_playfield_width_policy`: full-bleed boss lane offset 0 (lane y25,
@@ -13096,6 +13116,8 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
   `tower_ascent_flow_runtime.gd` owns run lifecycle/input/update/draw
   coordination; `tower_ascent_flow_map_overlay_runtime.gd` owns map-overlay
   open/close, pointer drag/zoom, transition fade, and repeated floor reveal;
+  `tower_node_arrival_cloud_reveal.gd` owns arrival-reveal phase/closing gates,
+  capture-once texture references, and drawing through `draw_for_flow()`;
   `tower_ascent_flow_snapshot_progress.gd` owns full-graph snapshot recovery and
   pending-reward journals; `tower_ascent_flow_ending_progress.gd` owns floor 9
   judgment/choice, settlement, floor 11 gauntlet, floor 12 true ending, and

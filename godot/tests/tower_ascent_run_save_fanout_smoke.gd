@@ -89,10 +89,10 @@ func _verify_color_wire() -> void:
 	_expect(not Codec._safe_value(Color(NAN, 0.0, 0.0, 1.0), 0, [0, 0]), "nonfinite Color rejected")
 
 
-func _seed(kind: String) -> int:
+func _seed(kind: String, owner: Object, registry: Object) -> int:
 	if not _seeds.has(kind):
 		_seeds[kind] = (
-			Arrival.find_initial_question_route_seed("taiji_elder" if kind == "scripted_event" else kind)
+			Arrival.find_initial_question_route_seed("taiji_elder" if kind == "scripted_event" else kind, "", owner, registry)
 			if kind in ["rest", "taiji_elder", "scripted_event"]
 			else Arrival.find_initial_route_seed(kind)
 		)
@@ -112,7 +112,7 @@ func _fresh(kind: String, arrive: bool = true, history_pairs: int = 0) -> Dictio
 		flow.set("_scripted_event_catalog", EventFixture.catalog())
 		flow.set("_scripted_event_node", EventFixture.node())
 	registry.instances["tower_ascent_flow_owner"] = flow
-	var map_seed := _seed(kind)
+	var map_seed := _seed(kind, owner, registry)
 	_expect(flow.begin_vertical_slice(owner, Callable(), {
 		"run_id": "s3-%s-%d" % [kind, _serial], "map_seed": map_seed, "registry": registry,
 		"run_state": {"gold": 100000, "muhon": 100000, "chance_gems": 3},

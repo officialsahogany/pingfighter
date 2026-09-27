@@ -95,10 +95,10 @@ class ContinueScreen:
 
 class RouteServe:
 	extends "res://scripts/tower_ascent/tower_ascent_route_serve_runtime.gd"
-	func begin(owner: Object, registry: Object, wind_model: Variant = {}) -> Dictionary:
+	func begin(owner: Object, registry: Object, wind_model: Variant = {}, stall_target_picker: Callable = Callable()) -> Dictionary:
 		# Use the existing deterministic route-flight fixture, while keeping a
 		# real Node as the save source. Battle physics is outside this seal.
-		var result := super.begin(null, registry, wind_model)
+		var result := super.begin(null, registry, wind_model, stall_target_picker)
 		_owner = owner
 		return result
 

@@ -127,11 +127,11 @@ func _verify_catalog_tab_and_seven_locale_copy() -> void:
 			Color.WHITE
 		)
 		_expect(str(tab_data.get("description", "")) == expected_text, "rank %d TAB tooltip must consume the synchronized catalog description" % rank)
-	_expect(str(perk_data.get("detail", "")) == "공을 막아주는 세 벽사 잎이 주변을 돌며 몸을 보호합니다.", "Korean detail must describe three real leaves")
+	_expect(str(perk_data.get("detail", "")) == "벽사 잎이 몸 주위를 돌며 공을 대신 막아 줍니다.", "Korean detail must retain the approved leaf-protection copy")
 	_expect(not PerkConversionValues.is_polish_amplifiable_option(PERK_ID, "leaf_count"), "개광결 must not amplify the structural leaf-count lane")
 
 	var locale_summaries := {
-		"ko": "공을 막아주는 세 벽사 잎이 주변을 돌며 몸을 보호합니다.",
+		"ko": "벽사 잎이 몸 주위를 돌며 공을 대신 막아 줍니다.",
 		"en": "Three warding leaves orbit you and block the ball.",
 		"zh": "三片辟邪叶环绕护身并挡住球。",
 		"ja": "三枚の魔除けの葉が周囲を巡り、ボールを防ぎます。",

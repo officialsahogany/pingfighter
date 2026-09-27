@@ -510,6 +510,7 @@ func _run_live_escape_sample_in_context(
 	for _frame in range(maximum_frames):
 		_advance_tracking_paddle(context, delta)
 		var previous_velocity := owner.ball_vel
+		var previous_position := owner.ball_pos
 		# Keep the production bounce resolver deterministic and outside its random
 		# curve branch; the seal measures route geometry, not global-RNG luck.
 		seed(_paddle_rng_seed)
@@ -520,7 +521,10 @@ func _run_live_escape_sample_in_context(
 			pickups
 		)
 		elapsed_seconds += delta
-		if owner.ball_interp_reset_requested:
+		# 57d0674380 moved interpolation reset into update(). This geometry
+		# harness calls the motion owner directly; observe its bottom-to-top
+		# teleport so the legal paddle response still starts after a wrap.
+		if previous_velocity.y > 0.0 and previous_position.y > BattleSceneConfig.HEIGHT * 0.5 and owner.ball_pos.y < owner.ball_size:
 			context["wrap_observed"] = true
 			context["escape_action_armed"] = true
 			owner.ball_interp_reset_requested = false

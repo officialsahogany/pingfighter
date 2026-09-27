@@ -97,14 +97,18 @@ func _spans_bands(rect: Rect2, band: float) -> bool:
 	return is_equal_approx(rect.position.y, -band) and is_equal_approx(rect.end.y, HEIGHT + band)
 
 func _verify_stage1() -> void:
-	# 실플레이 14차(2026-09-17): 1층 바닥은 3층처럼 구운 판석 텍스처 한 장(운영 폭 1334 로 구워 1:1). 무드·먹·분위기 그늘
-	# 그레이드는 폐기됐고, 세로 띠는 바닥 가장자리 rows 를 세로로 뒤집어 덮는다(PW-10 D 계약, 음수 높이 rect).
+	# 9b5322dd5: the prewarmed watercolor source scales to the field. Its edge rows
+	# still cover the letterbox bands through the production draw path.
 	var renderer: Object = _adapt("res://scripts/stages/stage1/stage1_playfield_renderer.gd").new()
 	var band := WideFloor.vertical_band_field_px(CONTEXT_1594)
 	_expect(band > 40.0 and band < 43.0, "1594x996 band in field units ≈ 41.85 (%f)" % band)
 	renderer.prewarm_runtime_assets()
 	var floor_tex: Texture2D = renderer.get_floor_texture()
-	_expect(floor_tex != null, "stage1 prewarm bakes the flagstone floor before draw")
+	_expect(floor_tex != null, "stage1 prewarm prepares the authored floor before draw")
+	if floor_tex == null:
+		return
+	_expect(floor_tex == renderer.watercolor_arena.texture, "wide floor selects the accepted watercolor source")
+	var expected_rows := band * floor_tex.get_height() / HEIGHT
 	var canvas := Recorder.new()
 	renderer.draw(canvas, _wide_context(), Vector2.ZERO)
 	var field := 0
@@ -120,11 +124,12 @@ func _verify_stage1() -> void:
 			continue
 		var rect: Rect2 = call.rect
 		var source: Rect2 = call.source
+		_expect(is_equal_approx(source.size.x, floor_tex.get_width()) and is_equal_approx(source.size.y, expected_rows), "letterbox source rows preserve the field-to-source scale")
 		if rect.position.x == 0.0 and rect.size.x == WIDE and is_equal_approx(rect.position.y, -band) and is_equal_approx(rect.size.y, -band) and source.position.y == 0.0:
 			above += 1
 		elif rect.position.x == 0.0 and rect.size.x == WIDE and is_equal_approx(rect.position.y, HEIGHT) and is_equal_approx(rect.size.y, -band) and is_equal_approx(source.end.y, floor_tex.get_size().y):
 			below += 1
-	_expect(field == 1 and floor_tex.get_size() == Vector2(WIDE, HEIGHT), "stage1 floor = one production-width texture drawn 1:1 through the production draw() (%d)" % field)
+	_expect(field == 1, "stage1 draws its authored floor once across the full production field (%d)" % field)
 	_expect(above == 1 and below == 1, "stage1 letterbox bands are the floor's own edge rows flipped (above=%d below=%d)" % [above, below])
 	_expect(full_width_rects == 0, "stage1 wide draw has no full-width grade rect left over the baked floor (%d)" % full_width_rects)
 	# 760 레거시: 레터박스가 있어도(창 세로 여백) draw 호출이 바이트 단위로 같고 필드 밖에 그리지 않는다.

@@ -20,8 +20,9 @@ const VIEW_SIZES: Array[Vector2] = [
 	Vector2(760.0, 750.0),
 	Vector2(420.0, 560.0),
 ]
-const EXPECTED_ICON_HEIGHT_RATIO := 0.46
-const EXPECTED_ICON_CENTER_Y_RATIO := 0.34
+# a3bece0d98 AA2: smaller, centered icons and removal of the polarity label.
+const EXPECTED_ICON_HEIGHT_RATIO := 0.36
+const EXPECTED_ICON_CENTER_Y_RATIO := 0.50
 const LEGACY_ICON_HEIGHT_RATIO := 0.52
 const LEGACY_ICON_CENTER_Y_RATIO := 0.31
 const MIN_MEDALLION_CLEARANCE := 2.0
@@ -294,8 +295,8 @@ func _verify_clean_confirm_production_draw() -> void:
 		)
 		var painted_text_rows: Array = receipt.get("painted_text_rows", []) as Array
 		_expect(
-			painted_text_rows.size() == 4,
-			"two clean scrolls must paint exactly name and polarity text"
+			painted_text_rows.size() == 2,
+			"two clean scrolls must paint exactly the two source names"
 		)
 		for forbidden_text in FORBIDDEN_CONFIRM_TEXTS:
 			_expect(
@@ -316,18 +317,23 @@ func _verify_clean_confirm_production_draw() -> void:
 			var clearance_right := float(card.get("icon_medallion_clearance_right", -INF))
 			var clearance_bottom := float(card.get("icon_medallion_clearance_bottom", -INF))
 			var card_rows: Array = card.get("painted_text_rows", []) as Array
+			# AA2 keeps the 42..88 px authored clamp at the compact viewport.
+			var expected_size := clampf(minf(content_rect.size.x * 0.54,
+				content_rect.size.y * EXPECTED_ICON_HEIGHT_RATIO), 42.0, 88.0)
+			var safe_size := maxf(0.0, (minf(content_rect.size.x, content_rect.size.y) * 0.5 - MIN_MEDALLION_CLEARANCE - 4.0) / 0.57)
+			expected_size = minf(expected_size, safe_size)
 			_expect(
 				bool(card.get("clean_confirm_card", false))
 				and _rect_inside(icon_rect, content_rect)
-				and icon_rect.size.x >= minf(content_rect.size.x, content_rect.size.y) * 0.45,
-				"clean confirm scroll must retain a large centered icon"
+				and icon_rect.size.x >= minf(content_rect.size.x, content_rect.size.y) * 0.36,
+				"clean confirm scroll must retain the approved centered icon size"
 			)
 			_expect(
 				str(card.get("icon_geometry_profile", ""))
 					== "contained_scroll_content"
 				and is_equal_approx(
 					float(card.get("icon_height_ratio", 0.0)),
-					EXPECTED_ICON_HEIGHT_RATIO
+					expected_size / maxf(1.0, content_rect.size.y)
 				)
 				and is_equal_approx(
 					float(card.get("icon_center_y_ratio", 0.0)),
@@ -349,10 +355,10 @@ func _verify_clean_confirm_production_draw() -> void:
 					% str(view_size)
 			)
 			_expect(
-				card_rows.size() == 2
+				card_rows.size() == 1
 				and str(card_rows[0]).begins_with("Source ")
-				and str(card_rows[1]) == PerkFusionLocalization.text("max_level"),
-				"each clean scroll must paint only its name and polarity"
+				and not bool(card.get("polarity_label_drawn", true)),
+				"each clean scroll must paint its name with no polarity label"
 			)
 		_expect(
 			modal_snapshot.get("source_previews", []) == source_previews_before,

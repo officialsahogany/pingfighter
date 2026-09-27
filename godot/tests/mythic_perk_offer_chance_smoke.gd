@@ -4,6 +4,7 @@ const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_f
 const RuntimePerkCatalog := preload("res://scripts/characters/runtime_perk_catalog.gd")
 const RuntimePerkState := preload("res://scripts/characters/runtime_perk_state.gd")
 const SmasherSkillConfig := preload("res://scripts/characters/smasher_skill_config.gd")
+const TowerAscentFeatureFlags := preload("res://scripts/tower_ascent/tower_ascent_feature_flags.gd")
 
 const TARGET_CHOICES := 3
 const SLOT_FILLER_IDS := [
@@ -56,6 +57,11 @@ func _init() -> void:
 
 func _run() -> void:
 	PerkConversionFlags.debug_set_enabled(true)
+	# 512aed0ce8 made Tower the default. These registry-free catalog fixtures
+	# exercise the supported legacy route; retain the production fail-closed leg.
+	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(true)
+	_expect(RuntimePerkCatalog.new().get_choices("smasher", {}, true, TARGET_CHOICES).is_empty(), "Tower offers without an unlock store must fail closed")
+	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(false)
 	_verify_unowned_mythic_builder()
 	_verify_catalog_jackpot_screen_is_retired()
 	_verify_full_slots_suppress_mythic_offer()
@@ -63,6 +69,7 @@ func _run() -> void:
 	_verify_flag_off_suppresses_mythic_offer()
 	_verify_mythic_choice_applies_through_runtime_state()
 	_verify_source_contracts()
+	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
 	PerkConversionFlags.debug_set_enabled(false)
 
 	if _failures.is_empty():

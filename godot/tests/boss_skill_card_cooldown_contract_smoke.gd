@@ -15,7 +15,9 @@ const Stage3BossVariantState := preload("res://scripts/stages/stage3/stage3_boss
 const Stage3TeddyBearState := preload("res://scripts/stages/stage3/stage3_teddy_bear_boss_state.gd")
 const Stage3AliceState := preload("res://scripts/stages/stage3/stage3_alice_boss_state.gd")
 const Stage4MapState := preload("res://scripts/stages/stage4/stage4_map_state.gd")
+const Stage4BossVariantState := preload("res://scripts/stages/stage4/stage4_boss_variant_skill_state.gd")
 const Stage4PillarBackground := preload("res://scripts/stages/stage4/stage4_pillar_background.gd")
+const Stage5BossState := preload("res://scripts/stages/stage5/stage5_boss_state.gd")
 
 const PRODUCER_ROOT := "res://scripts/stages"
 const EVENT_PRODUCER_ROOT := "res://scripts/tower_ascent"
@@ -35,6 +37,7 @@ const VALID_CONTRACTS := [
 	"time",
 	"deferred_time",
 	"event_cycle",
+	"dependent_cycle",
 	"score_latched",
 	"resource_gauge",
 	"placeholder",
@@ -57,6 +60,8 @@ const ON_BOSS_HIT_SKILL_IDS := [
 	"hongryun_inferno",
 	"stage7_clone",
 	"stage7_cloud",
+	"biyeon_gale_strike",
+	"mukhyeon_tempered_hit",
 ]
 
 var _failures: Array[String] = []
@@ -81,6 +86,7 @@ var _contract_counts := {
 	"time": 0,
 	"deferred_time": 0,
 	"event_cycle": 0,
+	"dependent_cycle": 0,
 	"score_latched": 0,
 	"resource_gauge": 0,
 	"placeholder": 0,
@@ -912,6 +918,16 @@ func _verify_every_cast_reloads_and_ticks() -> void:
 				state.update(Stage2BossState.SPEED_DEFENSE_DURATION_SEC, context, {"stage_background": background})
 				cast_skill = _skill_map(path, state, context, background).get(skill_id, {})
 			var reloaded_remaining := float(cast_skill.get("cooldown_remaining", 0.0))
+			if contract == "dependent_cycle":
+				_expect(skill_id == "danhong_samjae_burn" and bool(cast_skill.get("active", false))
+					and not bool(cast_skill.get("ready", true)) and is_zero_approx(reloaded_remaining),
+					"Danhong ritual must start from the expired barrier without an independent timer")
+				var control := _new_state(path)
+				_tick_state(path, control, context, background, 3)
+				var locked: Dictionary = _skill_map(path, control, context, background).get(skill_id, {})
+				_expect(not bool(locked.get("active", true)) and not bool(locked.get("ready", true)),
+					"ordinary time ticks must not start a ritual before its barrier cycle")
+				continue
 			_expect(reloaded_remaining > EPSILON, "%s/%s cast must reload a positive cooldown/resource" % [producer_id, skill_id])
 			if skill_id == "hongryun_inferno":
 				# The resource cannot recharge while Inferno owns the ball. End the
@@ -951,9 +967,21 @@ func _assert_remaining_drop(
 
 
 func _cast_skill(skill_id: String, state: Object, context: Dictionary, background: FakeStage2Background) -> bool:
+	var roster_cast: Variant = _cast_roster_skill(skill_id, state, context)
+	if roster_cast != null:
+		return bool(roster_cast)
 	if skill_id == "sanjeok_club_strike":
 		state.cooldown_remaining_frames = 0.0
-		return state.register_boss_hit(Vector2(0.0, 10.0), context, {}) == Vector2(0.0, 15.0)
+		# 212569888b adds the contact hold before the boosted downswing.
+		return state.register_boss_hit(Vector2(0.0, 10.0), context, {}) == Vector2.ZERO and state.is_holding_ball()
+	if skill_id == "sanjeok_powder_bomb":
+		state.bomb_state.cooldown_remaining_frames = 0.0
+		state.update(1.0, context, {})
+		var windup: float = state.bomb_state.windup_remaining_frames
+		if windup <= 0.0:
+			return false
+		state.update(windup, context, {})
+		return not state.bomb_state.bombs.is_empty() and state.bomb_state.cooldown_remaining_frames > 0.0
 	if skill_id in MONKEY_SKILL_IDS:
 		var controller := BattleEffectsUpdateController.new()
 		var deps := {"tower_monkey_combat_state": state}
@@ -1130,6 +1158,45 @@ func _cast_skill(skill_id: String, state: Object, context: Dictionary, backgroun
 	return false
 
 
+# f9255d5bc7 / 2a5d475cc0 add four independent boss producers. Exercise their
+# real update/contact entry points; only the fixture's initial clocks are set.
+func _cast_roster_skill(skill_id: String, state: Object, context: Dictionary) -> Variant:
+	var auto_fields := {
+		"biyeon_crosswind": ["wind_cooldown", "wind_remaining"],
+		"biyeon_leaf_blades": ["blades_cooldown", "blades_warning"],
+		"ure_drum_counter": ["counter_cooldown", "counter_remaining"],
+		"ure_shock_wave": ["wave_cooldown", "wave_warning"],
+		"ure_triple_thunder": ["thunder_cooldown", "strikes"],
+		"danhong_ash_mark": ["mark_cooldown", "fires"],
+		"danhong_talisman_barrier": ["barrier_cooldown", "barrier_remaining"],
+		"mukhyeon_mirror_gate": ["portal_cooldown", "portal_warning"],
+		"mukhyeon_shard_rain": ["shard_cooldown", "shard_warning"],
+	}
+	if auto_fields.has(skill_id):
+		var fields: Array = auto_fields[skill_id]
+		state.set(fields[0], 0.0)
+		state.update(0.05, context, {})
+		var active: Variant = state.get(fields[1])
+		return (not active.is_empty() if active is Array else float(active) > 0.0)
+	if skill_id == "biyeon_gale_strike":
+		state.update(0.0, context, {})
+		state.slash_cooldown = 0.0
+		return state.register_boss_hit(context, {}) and state.slash_remaining > 0.0
+	if skill_id == "mukhyeon_tempered_hit":
+		state.update(0.0, context, {})
+		state.charge_cooldown = 0.0
+		return state.register_boss_contact(context, {}) > 1.0 and state.charge_flash > 0.0
+	if skill_id == "danhong_samjae_burn":
+		state.barrier_cooldown = 0.0
+		state.update(0.05, context, {})
+		if state.barrier_remaining <= 0.0 or state.talismans.is_empty():
+			return false
+		state.barrier_remaining = 0.01
+		state.update(0.05, context, {})
+		return not state.ritual_queue.is_empty() or not state.fires.is_empty()
+	return null
+
+
 func _expected_trigger_type(skill_id: String) -> String:
 	return (
 		BossSkillTriggerClass.TRIGGER_ON_BOSS_HIT
@@ -1175,8 +1242,10 @@ func _verify_production_update_owner() -> void:
 		var initial: float = Stage3TeddyBearState.COTTON_THROW_INITIAL_COOLDOWN_SEC if variant_id == "teddy_bear" else Stage3AliceState.MIRROR_INITIAL_COOLDOWN_SEC
 		_expect(absf(actual - initial + 0.05) <= EPSILON, "%s production controller must tick exactly once" % variant_id)
 
-	var stage4_path := _producer_path_for_stage(4)
-	var stage4_state := _new_state(stage4_path, false)
+	# Alphabetical discovery can start with Biyeon. This probe names Ponk,
+	# while the complete no-contact audit below uses the live variant router.
+	var stage4_state := Stage4BossVariantState.new()
+	stage4_state.reset()
 	var stage4_map := Stage4MapState.new()
 	var stage4_background := Stage4PillarBackground.new()
 	controller.update(0.05, _base_context(4), {
@@ -1360,7 +1429,8 @@ func _build_no_contact_production_probe(path: String, stage: int) -> Dictionary:
 			state.reset()
 			deps["stage3_boss_skill_state"] = state
 		4:
-			state = _new_state(path, true)
+			state = Stage4BossVariantState.new()
+			state.reset()
 			var map_state := Stage4MapState.new()
 			var stage_background := Stage4PillarBackground.new()
 			deps["stage_background"] = stage_background
@@ -1368,7 +1438,9 @@ func _build_no_contact_production_probe(path: String, stage: int) -> Dictionary:
 			deps["stage4_ponk_skill_state"] = state
 			cleanup_owner = stage_background
 		5:
-			state = _new_state(path, true)
+			state = Stage5BossState.new()
+			state.reset()
+			state.set_variant(str(_context_for_path(path).get("stage_boss_variant", "hongryun")))
 			deps["stage5_hongryun_state"] = state
 		6:
 			state = _new_state(path, true)
@@ -1399,7 +1471,7 @@ func _no_contact_route_label(stage: int, path: String) -> String:
 		3:
 			return "battle_effects_update_controller->stage3_boss_variant_skill_state"
 		4:
-			return "battle_effects_update_controller->stage4_pillar_background->stage4_map_state->stage4_ponk_skill_state"
+			return "battle_effects_update_controller->stage4_pillar_background->stage4_map_state->stage4_boss_variant_skill_state"
 		5:
 			return "battle_effects_update_controller->stage5_hongryun_state"
 		6:
@@ -1493,6 +1565,20 @@ func _context_for_path(path: String) -> Dictionary:
 			context["stage_boss_variant"] = "alice"
 		else:
 			context["stage_boss_variant"] = "yeonmyo"
+	elif stage == 4:
+		if path.ends_with("stage4_biyeon_state.gd"):
+			context["stage_boss_variant"] = "biyeon"
+		elif path.ends_with("stage4_ure_state.gd"):
+			context["stage_boss_variant"] = "ure"
+		else:
+			context["stage_boss_variant"] = "ponk"
+	elif stage == 5:
+		if path.ends_with("stage5_danhong_state.gd"):
+			context["stage_boss_variant"] = "danhong"
+		elif path.ends_with("stage5_mukhyeon_state.gd"):
+			context["stage_boss_variant"] = "mukhyeon"
+		else:
+			context["stage_boss_variant"] = "hongryun"
 	if path == SANJEOK_PRODUCER_PATH:
 		context["stage1_boss_variant"] = "podo"
 		context["event_combat_encounter_id"] = "sanjeok"

@@ -30,6 +30,7 @@ const BattleBootResourcePrewarmController := preload(
 	"res://scripts/core/battle_boot_resource_prewarm_controller.gd"
 )
 const RuntimePerkState := preload("res://scripts/characters/runtime_perk_state.gd")
+const EmberTextureCache := preload("res://scripts/hud/ember_presentation_texture_cache.gd")
 
 const ADD_PIECES: Array[String] = ["sigil_disc", "rune_plate", "halo", "shard", "beam"]
 
@@ -315,7 +316,9 @@ func _verify_real_boot_step_binds_the_ward_host() -> void:
 	var module_getter := func(key: String) -> Object:
 		return state if key == "runtime_perk_state" else null
 	var step_done := false
-	for _step_index: int in range(64):
+	# The shared boot step now prepares the Ember atlas in bounded row bands.
+	# Keep the original allowance for all other owners and count the declared atlas ladder.
+	for _step_index: int in range(64 + EmberTextureCache.expected_prewarm_steps()):
 		if bool(controller.prewarm_runtime_perk_overlay_resources_step(owner, module_getter)):
 			step_done = true
 			break

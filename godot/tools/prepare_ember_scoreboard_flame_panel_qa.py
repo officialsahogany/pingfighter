@@ -34,7 +34,12 @@ def main():
     rev1_cache = git("show", "799b53cf4091221673b37208bdb03d3241f37dba:godot/scripts/hud/ember_presentation_texture_cache.gd")
     (rev2_output / "baseline_ember_cache.gd").write_bytes(rev1_cache)
     scripts["baseline_ember_cache_799b53cf4"] = hashlib.sha256(rev1_cache).hexdigest()
+    baseline_files = set(git("ls-tree", "-r", "--name-only", args.base, "--", "godot/scripts/hud").decode().splitlines())
     for name in ("scoreboard_overlay_renderer", "scoreboard_overlay_score_panel_renderer", "scoreboard_overlay_frame_renderer", "scoreboard_overlay_ember_panel_renderer"):
+        # The default pre-flame comparison predates this optional owner.
+        # Later comparison commits include it and retain its redirected path.
+        if name == "scoreboard_overlay_ember_panel_renderer" and f"godot/scripts/hud/{name}.gd" not in baseline_files:
+            continue
         data = git("show", f"{args.base}:godot/scripts/hud/{name}.gd")
         scripts[name] = hashlib.sha256(data).hexdigest()
         if name == "scoreboard_overlay_renderer":

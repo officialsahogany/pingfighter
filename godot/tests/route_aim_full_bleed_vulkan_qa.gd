@@ -136,7 +136,8 @@ func _run() -> void:
 func _compare_narrow(flow: Object) -> void:
 	# Simultaneous Vulkan renders of the baseline and candidate route painter
 	# consume the exact same production flow, textures, clock and RNG snapshot.
-	var baseline_script: Script = load("res://.godot/pw5/baseline_renderer.gd")
+	# The wrapper materializes this external comparison from its pinned Git blob.
+	var baseline_script: Script = load(ProjectSettings.globalize_path("res://.godot/pw5/baseline_renderer.gd"))
 	_expect(baseline_script != null, "baseline renderer materialized from base Git blob")
 	var viewports: Array[SubViewport] = []
 	var canvases: Array[RouteCanvas] = []

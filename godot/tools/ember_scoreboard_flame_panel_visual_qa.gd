@@ -121,7 +121,8 @@ func _run() -> void:
 		quit(1)
 		return
 	print("EMBER_PANEL_ATLAS size=%dx%d mode_probe=%s" % [atlas.get_width(), atlas.get_height(), "atlas" if Flames.atlas_texture() != null else "procedural"])
-	var old_cache: Script = load("res://.godot/ember_batch6_rev2/baseline_ember_cache.gd")
+	# prepare_ember_scoreboard_flame_panel_qa.py owns these Git comparison files.
+	var old_cache: Script = load(ProjectSettings.globalize_path("res://.godot/ember_batch6_rev2/baseline_ember_cache.gd"))
 	old_cache.prewarm()
 	var old_image: Image = old_cache.get_texture(old_cache.PIECE_FLAME).get_image()
 	var legacy_image := Cache.get_texture(Cache.PIECE_FLAME).get_image()
@@ -148,7 +149,7 @@ func _run() -> void:
 		cell.save_png(output.path_join("panel_frame_%d_4x.png" % frame))
 	var digit := Loader.load_texture(Paths.SCOREBOARD_OVERLAY_HWANGYEOK_DIGITS_TEXTURE_PATH)
 	var current := Overlay.new()
-	var baseline_script: Script = load("res://.godot/ember_batch6/baseline_scoreboard_overlay_renderer.gd")
+	var baseline_script: Script = load(ProjectSettings.globalize_path("res://.godot/ember_batch6/baseline_scoreboard_overlay_renderer.gd"))
 	if baseline_script == null or digit == null or current.frame_renderer.get_scroll_texture() == null:
 		push_error("QA needs baseline script and real scroll/digit textures")
 		quit(1)
@@ -377,7 +378,7 @@ func _run_single_window_rev1(size: Vector2) -> void:
 	Loader.load_imported_texture(Paths.EMBER_PANEL_FLAMES_TEXTURE_PATH)
 	var digit := Loader.load_texture(Paths.SCOREBOARD_OVERLAY_HWANGYEOK_DIGITS_TEXTURE_PATH)
 	var current := Overlay.new()
-	var baseline_script: Script = load("res://.godot/ember_batch6/baseline_scoreboard_overlay_renderer.gd")
+	var baseline_script: Script = load(ProjectSettings.globalize_path("res://.godot/ember_batch6/baseline_scoreboard_overlay_renderer.gd"))
 	baseline_overlay = baseline_script.new()
 	canvas = QaCanvas.new()
 	canvas.overlay = current

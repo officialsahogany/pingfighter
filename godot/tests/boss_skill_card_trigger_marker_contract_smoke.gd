@@ -247,11 +247,33 @@ func _hue_distance(a: float, b: float) -> float:
 func _verify_all_visible_boss_card_renderers() -> void:
 	for path in RENDERER_PATHS:
 		var source := FileAccess.get_file_as_string(path)
-		var body := SourceContractFunctionBody.extract(source, "func _draw_card(")
-		_expect(not body.is_empty(), "%s must keep its production _draw_card owner" % path)
-		_expect(body.count(MARKER_CALL) == 1, "%s must draw the shared trigger marker exactly once" % path)
+		_expect(_has_single_chrome_marker_route(source), "%s must dispatch exactly one marker through its chrome part in both draw modes" % path)
+		_expect(not _has_single_chrome_marker_route(source.replace(MARKER_CALL, MARKER_CALL + "\n\t\t" + MARKER_CALL)), "%s duplicate-marker counterproof must fail" % path)
+		_expect(not _has_single_chrome_marker_route(source.replace("state, 1]", "state, 0]")), "%s missing retained chrome counterproof must fail" % path)
 	var stage8_source := FileAccess.get_file_as_string("res://scripts/stages/stage8/stage8_minotaur_boss_skill_hud_renderer.gd")
 	_expect(stage8_source.contains("build_card_layout(_context: Dictionary)") and stage8_source.contains("return {}"), "Stage 8 placeholder renderer must remain a no-card stub until its card is implemented")
+
+
+func _has_single_chrome_marker_route(source: String) -> bool:
+	var body := SourceContractFunctionBody.extract(source, "func _draw_card(")
+	var parts := SourceContractFunctionBody.extract(source, "func _draw_card_parts(")
+	if body.is_empty() or parts.is_empty() or source.count(MARKER_CALL) != 1:
+		return false
+	var immediate_start := body.find("if not RetainedHud.is_active(canvas):")
+	var immediate_end := body.find("\n\t\treturn", immediate_start)
+	if immediate_start < 0 or immediate_end < immediate_start:
+		return false
+	var immediate := body.substr(immediate_start, immediate_end - immediate_start)
+	var retained := body.substr(immediate_end)
+	if immediate.count("_draw_card_parts(") != 2 or immediate.count("state, 0)") != 1 or immediate.count("state, 1)") != 1:
+		return false
+	if retained.count('Callable(self, "_draw_card_parts")') != 2 or retained.count("state, 0]") != 1 or retained.count("state, 1]") != 1:
+		return false
+	var fill_start := parts.find("\n\tif part == 0:")
+	var chrome_start := parts.find("\n\telse:", fill_start)
+	if fill_start < 0 or chrome_start < fill_start:
+		return false
+	return not parts.substr(0, chrome_start).contains(MARKER_CALL) and parts.substr(chrome_start).count(MARKER_CALL) == 1
 
 
 func _verify_cheongringwi_tooltip_localization() -> void:

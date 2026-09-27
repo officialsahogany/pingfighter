@@ -85,15 +85,19 @@ class FakeOwner:
 
 
 func _init() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
 	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(true)
 	var save_path := "user://tower_ascent_run_settlement_%d.cfg" % Time.get_ticks_usec()
 	_cleanup(save_path)
 	_verify_summary_assembly_contract()
 	_verify_dashboard_model()
 	_verify_guardian()
-	_verify_run_record()
+	await _verify_run_record()
 	_verify_currency_summary_locales()
-	_verify_zero_gem_defeat_routes_to_shared_settlement(save_path)
+	await _verify_zero_gem_defeat_routes_to_shared_settlement(save_path)
 	_cleanup(save_path)
 	_verify_defeat_floor_uses_segment_floor(save_path)
 	_cleanup(save_path)
@@ -256,19 +260,22 @@ func _verify_run_record() -> void:
 		_expect(model.run_record.defeated[0].floor == 1 and model.run_record.defeated[1].floor == 2, "history sorted across streamed graph phases")
 		_expect(model.run_record.defeated[0].tooltip == "1층 - 달지", "tooltip uses ordinary hyphen and current boss name")
 		var snapshot: Dictionary = flow.export_persistable_snapshot()
-		_expect(not snapshot.is_empty(), "record is persistable at settlement boundary")
-		var restored := TowerAscentFlowOwner.new()
-		restored.set_record_store_path_for_tests(path)
-		_expect(restored.restore_snapshot(snapshot, Callable(), FakeOwner.new(), FakeRegistry.new()), "run record full flow restore")
-		_expect(restored.get_settlement_view_model().run_record == flow.get_settlement_view_model().run_record, "restored settlement retains record and defeated history")
-		_expect(restored.get_settlement_view_model().guardian == flow.get_settlement_view_model().guardian, "full flow restore retains guardian independently of live runtime")
+		# 281f71d3b9: settlement ends the run; its display state is serializable,
+		# but it must never become a gameplay resume boundary.
+		_expect(snapshot.is_empty(), "settlement must not publish a persistable run")
+		var rejected := TowerAscentFlowOwner.new()
+		_expect(not rejected.restore_snapshot(snapshot, Callable(), FakeOwner.new(), FakeRegistry.new()), "settlement resume must be rejected")
+		var restored := TowerAscentSettlementState.new()
+		_expect(restored.restore_state(flow.get_settlement_state_snapshot()), "settlement display state restores")
+		_expect(restored.build_view_model().run_record == flow.get_settlement_view_model().run_record, "restored display retains record and defeated history")
+		_expect(restored.build_view_model().guardian == flow.get_settlement_view_model().guardian, "restored display retains guardian independently of live runtime")
 		var raw: Array = flow.get_settlement_state_snapshot().lost_build.defeated
 		for entry: Dictionary in raw:
 			for value: Variant in entry.values():
 				_expect(value is int or value is String, "saved defeated entries contain only strings and ints")
 		for locale: String in LanguageSettings.SUPPORTED_LANGUAGES:
 			LanguageSettings.set_test_locale_override(locale)
-			var localized: Dictionary = restored.get_settlement_view_model()
+			var localized: Dictionary = restored.build_view_model()
 			var name: String = preload("res://scripts/tower_ascent/tower_ascent_settlement_dashboard_model.gd").new()._boss_presentation("dalji", "stale").name
 			_expect(localized.run_record.defeated[0].display_name == name, "restored boss name follows locale " + locale)
 			for key in ["run_record", "new_record", "all_time_best_format", "record_tooltip_format"]:
@@ -287,7 +294,8 @@ func _verify_run_record() -> void:
 	gauntlet_flow.call("_commit_node_resolution", "qa_floor10", "combat_victory", {})
 	gauntlet_flow._gauntlet_state.resolve_victory("king0")
 	gauntlet_flow._gauntlet_state.acknowledge_transition()
-	_expect(bool(gauntlet_flow.begin_run_settlement("defeat", 11, "gauntlet-defeat").accepted), "eleventh floor defeat settlement")
+	var gauntlet_settlement: Dictionary = await gauntlet_flow.begin_run_settlement("defeat", 11, "gauntlet-defeat")
+	_expect(bool(gauntlet_settlement.accepted), "eleventh floor defeat settlement")
 	var partial: Dictionary = gauntlet_flow.get_settlement_view_model().run_record
 	print("RUN_RECORD_GAUNTLET %s" % JSON.stringify(partial))
 	_expect(partial.floor == 11 and partial.defeated.size() == 2, "floor10 plus defeated king only, not current/unfought kings")
@@ -400,15 +408,15 @@ func _verify_zero_gem_defeat_routes_to_shared_settlement(save_path: String) -> v
 	_expect(str(model.get("result_kind", "")) == "defeat", "defeat settlement should use the defeat variant")
 	_expect(not model.has("unlock_currency"), "defeat variant must not invent unlock currency")
 	var snapshot: Dictionary = flow.export_persistable_snapshot()
-	_expect(not snapshot.is_empty(), "open settlement should be a crash-safe snapshot boundary")
-	var restore_owner := FakeOwner.new()
-	var restore_registry := FakeRegistry.new()
-	flow = null
-	var restored := TowerAscentFlowOwner.new()
-	restored.set_record_store_path_for_tests(save_path)
-	_expect(restored.restore_snapshot(snapshot, Callable(self, "_record_exit"), restore_owner, restore_registry), "defeat settlement should restore after a crash")
-	_expect(restored.get_phase_name() == "RUN_SETTLEMENT", "restored settlement should remain open")
-	_expect(restored.get_settlement_view_model() == model, "full flow settlement resume retains dashboard")
+	_expect(snapshot.is_empty(), "open settlement must not become a resume boundary")
+	var rejected := TowerAscentFlowOwner.new()
+	_expect(not rejected.restore_snapshot(snapshot, Callable(), FakeOwner.new(), FakeRegistry.new()), "defeat settlement resume must be rejected")
+	# Exercise confirmation on the live settled run, after its durable entry.
+	var restored := flow
+	while restored._settlement_entry_pending:
+		await process_frame
+	_expect(restored.get_phase_name() == "RUN_SETTLEMENT", "live settlement remains open until confirmation")
+	_expect(restored.get_settlement_view_model() == model, "entry wait retains the dashboard")
 	var right_click := InputEventMouseButton.new()
 	right_click.button_index = MOUSE_BUTTON_RIGHT
 	right_click.pressed = true
@@ -419,7 +427,7 @@ func _verify_zero_gem_defeat_routes_to_shared_settlement(save_path: String) -> v
 	confirm.keycode = KEY_SPACE
 	_expect(restored.handle_input(confirm), "settlement should consume confirm")
 	_expect(_exit_calls == 1 and not restored.is_active(), "settlement should invoke the exit callback once")
-	_expect(restore_registry.runtime.resume_calls == 1 and restore_registry.runtime.arm_calls == 1, "settlement close should restore modal lifecycle once")
+	_expect(registry.runtime.resume_calls == 1 and registry.runtime.arm_calls == 1, "settlement close should restore modal lifecycle once")
 	var enter := InputEventKey.new()
 	enter.pressed = true
 	enter.keycode = KEY_ENTER
@@ -436,7 +444,12 @@ func _verify_zero_gem_defeat_routes_to_shared_settlement(save_path: String) -> v
 	for event: InputEvent in [enter, keypad, outside_click, touch]:
 		var next := TowerAscentFlowOwner.new()
 		next.set_record_store_path_for_tests(save_path)
-		_expect(next.restore_snapshot(snapshot, Callable(self, "_record_exit"), FakeOwner.new(), FakeRegistry.new()), "fresh first-frame confirmation fixture")
+		var next_owner := FakeOwner.new()
+		var next_registry := FakeRegistry.new()
+		_expect(next.prepare_vertical_slice_combat(next_owner, {"map_seed": 4606, "registry": next_registry}), "fresh settlement preparation")
+		_expect(next.begin_vertical_slice(next_owner, Callable(), {"registry": next_registry}), "fresh settlement flow entry")
+		var entered: Dictionary = await next.begin_run_settlement("defeat", 1, "confirm:%d" % event.get_instance_id(), Callable(self, "_record_exit"), next_owner, next_registry)
+		_expect(bool(entered.accepted), "fresh first-visible-frame confirmation fixture")
 		var calls_before := _exit_calls
 		next.handle_input(event)
 		_expect(not next.is_active() and _exit_calls == calls_before + 1, "Enter/keypad/any-left-click/touch confirm from first frame")

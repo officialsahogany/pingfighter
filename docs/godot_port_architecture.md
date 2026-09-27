@@ -1,5 +1,25 @@
 # Godot Port Architecture
 
+## Menu shader loading gate (2026-09-26)
+
+`core/menu_shader_prewarmer` owns the title reveal and character-select plate
+pipelines. Boot creates it after texture preparation, keeps the loading cover
+until both real shader controls have submitted two offscreen draws, and releases
+it with the boot scene. Headless execution reports a GPU skip explicitly.
+`battle_pso_prewarmer.SHADER_PSO_COVERAGE` records this menu owner; battle entry
+does not perform the first menu warmup. The existing coverage smoke also tests
+the disabled-draw gate and both shader outputs in a windowed run.
+
+## Stage 5 context geometry (2026-09-26)
+
+`stages/stage5/stage5_inferno_geometry` owns field size, center and the wide
+screen clip rectangle. The playfield renderer calls this independent module;
+`stage5_inferno_playfield_clip` retains the layer host and forwards its existing
+static geometry API. This removes the renderer's static calls through a Node
+script that retained resources at Godot 4.6.2 shutdown. The formulas, 760-wide
+exception, scale and offsets are unchanged. The wide runtime smoke verifies
+both widths, and the soul-ascension smoke verifies all actor gates and clean exit.
+
 ## PW-9 Stage 4: common field and Ponk geometry
 
 `stage4_playfield_geometry` owns policy defaults, authored x fractions, centered
@@ -6312,6 +6332,9 @@ the canonical persistable snapshot, gameplay RNG, and route history.
 `tower_ascent_flow_runtime.gd` coordinates run lifecycle/input/
 update/draw; `tower_ascent_flow_map_overlay_runtime.gd` owns map-overlay open/
 close, pointer drag/zoom, transition fade, and repeated floor reveal;
+`tower_node_arrival_cloud_reveal.gd` owns arrival-reveal eligibility, the
+one-time capture of prewarmed textures, and drawing with the existing fade
+clock. The runtime coordinator delegates through `draw_for_flow()`.
 `tower_ascent_flow_snapshot_progress.gd` owns full-graph snapshots and
 pending-reward journals, prepared-resume render/BGM readiness and its failure
 state; new-run shared prewarm steps stay on the runtime coordinator.

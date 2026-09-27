@@ -37,6 +37,11 @@ func _init() -> void:
 
 
 func _verify_hologram_disk_active_item_is_fully_removed() -> void:
+	# f6fe329ad7 documents the retired item's migration in a comment. Keep
+	# provenance readable while rejecting executable references and paths.
+	_expect(_without_comment_only_lines("# active_item_hologram_disk_runtime").is_empty(), "migration provenance is not an executable dependency")
+	var retired_preload := 'const Item = preload("%s")' % RETIRED_ACTIVE_ITEM_PATHS[0]
+	_expect(_without_comment_only_lines(retired_preload).contains("hologram_disk"), "an actual retired preload must remain visible to the removal seal")
 	var runtime_files: Array[String] = []
 	_collect_resource_files("res://scripts", ["gd"], runtime_files)
 	_verify_files_exclude_retired_tokens(runtime_files, "production runtime")
@@ -51,11 +56,19 @@ func _verify_hologram_disk_active_item_is_fully_removed() -> void:
 
 func _verify_files_exclude_retired_tokens(paths: Array[String], scope: String) -> void:
 	for path: String in paths:
-		var source: String = FileAccess.get_file_as_string(path)
+		var source := _without_comment_only_lines(FileAccess.get_file_as_string(path))
 		for rule: Dictionary in RETIRED_ACTIVE_ITEM_TOKEN_RULES:
 			var token: String = str(rule.get("token", ""))
 			var offset: int = source.find(token) if bool(rule.get("case_sensitive", false)) else source.findn(token)
 			_expect(offset < 0, "%s must not reference retired active-item token %s: %s" % [scope, token, path])
+
+
+func _without_comment_only_lines(source: String) -> String:
+	var lines := PackedStringArray()
+	for line: String in source.split("\n"):
+		if not line.strip_edges().begins_with("#"):
+			lines.append(line)
+	return "\n".join(lines)
 
 
 func _collect_resource_files(path: String, extensions: Array[String], output: Array[String]) -> void:

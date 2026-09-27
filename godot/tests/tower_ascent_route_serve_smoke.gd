@@ -7,7 +7,7 @@ const PaddleBounceState := preload("res://scripts/ball/paddle_bounce_state.gd")
 const BattleSceneOwnerReader := preload(
 	"res://scripts/core/battle_scene_owner_reader.gd"
 )
-const BattleSceneShell := preload("res://scripts/core/battle_scene_shell.gd")
+const BattleShellFixture := preload("res://tests/support/stage1_playfield_width_fixture.gd")
 const BattleSceneFrameController := preload(
 	"res://scripts/core/battle_scene_frame_controller.gd"
 )
@@ -713,6 +713,10 @@ static func _travel_frames(reference_frames: int) -> int:
 
 
 func _init() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
 	_verify_route_target_uses_map_icon_without_name_text()
 	_verify_route_wind_probability_and_strength_table()
 	_verify_route_wind_indicator_calm_and_directional_states()
@@ -1176,7 +1180,8 @@ func _verify_route_target_uses_map_icon_without_name_text() -> void:
 
 func _verify_live_shell_meta_owner_frame_path() -> void:
 	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(true)
-	var owner: Object = BattleSceneShell.new()
+	var owner: Object = BattleShellFixture.BattleOwner.new()
+	root.add_child(owner)
 	owner.set("current_stage", 4)
 	owner.set("selected_character_type", "smasher")
 	owner.set("player_pos", Vector2(250.0, 700.0))
@@ -1461,6 +1466,10 @@ func _prime_flow_aim_to_target(
 	target_position: Vector2,
 	ball_origin: Vector2
 ) -> void:
+	# 88f801cb8a arms manual input after entry. A near-center target may be
+	# aligned before that timer expires, so settle it before searching angles.
+	input_reader.snapshot["mouse_left_just_pressed"] = false
+	flow.update_selective(TowerAscentTuning.TEMP_ROUTE_AIM_ENTRY_ARM_SECONDS)
 	var desired_angle := rad_to_deg(atan2(
 		target_position.x - ball_origin.x,
 		ball_origin.y - target_position.y
@@ -2451,7 +2460,19 @@ func _verify_production_source_uses_serve_contract_without_aim_input() -> void:
 			non_map_pointer_source.find("InputEventMouseMotion") < 0,
 			"ROUTE_AIM must not regain deterministic mouse-motion aim input"
 		)
-	_expect(route_source.find("RandomNumberGenerator") < 0, "route flow must consume the serve producer's randomness instead of owning another RNG")
+	# e4abdb68ec adds a stall-target draw from the injected gameplay RNG state.
+	# Only that explicit state-in/state-out helper may construct a generator.
+	var stall_start := route_source.find("static func roll_stalled_target(")
+	var stall_end := route_source.find("\nfunc ", stall_start)
+	_expect(stall_start >= 0 and stall_end > stall_start, "stall-target RNG helper must remain a bounded state-in/state-out owner")
+	if stall_start >= 0 and stall_end > stall_start:
+		var other_route_source := route_source.substr(0, stall_start) + route_source.substr(stall_end)
+		_expect(not other_route_source.contains("RandomNumberGenerator"), "per-frame route flow must not construct an independent RNG")
+	var rng_state := {"seed": 140913, "state": 140913}
+	var stalled_roll := TowerAscentRouteServeRuntime.roll_stalled_target(rng_state, ["a", "b"])
+	_expect(stalled_roll == TowerAscentRouteServeRuntime.roll_stalled_target(rng_state, ["a", "b"]), "same injected RNG state must reproduce the stall target")
+	var empty_roll := TowerAscentRouteServeRuntime.roll_stalled_target(rng_state, [])
+	_expect(empty_roll.target_id == "" and empty_roll.gameplay_rng_state == rng_state, "no stall targets must consume no gameplay RNG")
 	_expect(
 		route_source.find("STATUS_BACK_EXIT") < 0
 		and map_progress_source.find("TowerAscentRouteBackExitPolicy") < 0

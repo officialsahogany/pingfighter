@@ -15,6 +15,9 @@ const ProjectResourceLoader := preload(
 const TowerAscentFlowRenderer := preload(
 	"res://scripts/tower_ascent/tower_ascent_flow_renderer.gd"
 )
+const TowerEventPresentationRenderer := preload(
+	"res://scripts/tower_ascent/tower_event_presentation_renderer.gd"
+)
 const TowerAscentNodeModalState := preload(
 	"res://scripts/tower_ascent/tower_ascent_node_modal_state.gd"
 )
@@ -171,8 +174,8 @@ class ProductionNodeModalCanvas:
 		flow_renderer.call("_draw_node_modal", self, model, render_context)
 
 
-class ProductionFlowRendererProbe:
-	extends TowerAscentFlowRenderer
+class ProductionEventRendererProbe:
+	extends TowerEventPresentationRenderer
 
 	var remove_taiji_label_draw_route := false
 	var taiji_label_draw_receipts: Array[Dictionary] = []
@@ -677,7 +680,7 @@ func _verify_taiji_and_fallen_monk_card_parity(
 	var target_rect: Rect2 = taiji_model.get("target_card_rect", Rect2())
 	_expect(
 		str(taiji_model.get("source_card_label", "")) == "나의 무공"
-		and str(taiji_model.get("target_card_label", "")) == "태극노인의 무공",
+		and str(taiji_model.get("target_card_label", "")) == "현노학 대사의 무공",
 		"Taiji production presentation must carry both exact Korean card labels"
 	)
 	_expect(
@@ -701,8 +704,10 @@ func _verify_taiji_and_fallen_monk_card_parity(
 	monk.begin_pointer_press(first_rect.get_center())
 	monk.set_clock_msec_for_tests(1200)
 	monk_model = monk.build_view_model()
-	var flow_renderer := ProductionFlowRendererProbe.new()
-	flow_renderer.remove_taiji_label_draw_route = (
+	var flow_renderer := TowerAscentFlowRenderer.new()
+	var event_renderer := ProductionEventRendererProbe.new(flow_renderer._node_buttons)
+	flow_renderer._event_presentation = event_renderer
+	event_renderer.remove_taiji_label_draw_route = (
 		OS.get_environment("FEEDBACK15_TAIJI_LABEL_REMOVED_ROUTE") == "1"
 	)
 	var draw_canvas := ProductionNodeModalCanvas.new()
@@ -750,7 +755,7 @@ func _verify_taiji_and_fallen_monk_card_parity(
 	receipt_start = renderer.node_draw_receipts.size()
 	var action_id_start := renderer.node_action_ids.size()
 	var button_start := renderer.premium_button_calls.size()
-	var label_receipt_start := flow_renderer.taiji_label_draw_receipts.size()
+	var label_receipt_start := event_renderer.taiji_label_draw_receipts.size()
 	draw_canvas.model = taiji_full_model
 	draw_canvas.queue_redraw()
 	await process_frame
@@ -758,7 +763,7 @@ func _verify_taiji_and_fallen_monk_card_parity(
 	var taiji_receipts := renderer.node_draw_receipts.slice(receipt_start)
 	var taiji_action_ids := renderer.node_action_ids.slice(action_id_start)
 	var taiji_visuals := renderer.node_visual_states.slice(receipt_start)
-	var label_receipts := flow_renderer.taiji_label_draw_receipts.slice(
+	var label_receipts := event_renderer.taiji_label_draw_receipts.slice(
 		label_receipt_start
 	)
 	var source_draw_visual := _find_node_visual(
@@ -785,8 +790,8 @@ func _verify_taiji_and_fallen_monk_card_parity(
 		source_rect
 	)
 	_verify_taiji_label_receipt(
-		_find_taiji_label_receipt(label_receipts, "태극노인의 무공"),
-		"태극노인의 무공",
+		_find_taiji_label_receipt(label_receipts, "현노학 대사의 무공"),
+		"현노학 대사의 무공",
 		target_rect
 	)
 	var taiji_rects: Array[Rect2] = [source_rect, target_rect]
@@ -959,7 +964,7 @@ func _verify_taiji_card_label_locale_coverage() -> void:
 	LanguageSettings.set_test_locale_override(LanguageSettings.LANGUAGE_KOREAN)
 	_expect(
 		TowerAscentNodeModalLocalization.text(label_keys[0]) == "나의 무공"
-		and TowerAscentNodeModalLocalization.text(label_keys[1]) == "태극노인의 무공",
+		and TowerAscentNodeModalLocalization.text(label_keys[1]) == "현노학 대사의 무공",
 		"Korean Taiji card labels must preserve the requested literals"
 	)
 	LanguageSettings.set_test_locale_override("")

@@ -95,6 +95,17 @@ static var _last_top_edge_y := 0.0
 static var _last_bottom_edge_y := 0.0
 
 
+static func draw_for_flow(canvas: CanvasItem, rect: Rect2, flow: Object, transition_state: Object, map_overlay_closing: bool) -> bool:
+	if map_overlay_closing or str(flow.get_phase_name()) != "NODE_MODAL":
+		return false
+	var elapsed := float(transition_state.get_node_arrival_elapsed_sec())
+	if not is_running(elapsed):
+		return false
+	if not transition_state.has_captured_node_arrival_textures():
+		transition_state.capture_node_arrival_textures(resolve_textures(flow))
+	return draw(canvas, rect, elapsed, transition_state.get_node_arrival_textures())
+
+
 static func progress(elapsed_sec: float) -> float:
 	return clampf(elapsed_sec / TOTAL_SEC, 0.0, 1.0)
 

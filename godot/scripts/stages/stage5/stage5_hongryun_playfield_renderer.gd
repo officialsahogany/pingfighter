@@ -1,6 +1,6 @@
 extends RefCounted
 
-const InfernoClip := preload("res://scripts/stages/stage5/stage5_inferno_playfield_clip.gd")
+const InfernoClip := preload("res://scripts/stages/stage5/stage5_inferno_geometry.gd")
 const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")

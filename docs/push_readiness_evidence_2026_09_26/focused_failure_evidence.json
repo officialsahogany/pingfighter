@@ -1,0 +1,2998 @@
+[
+  {
+    "id": 1,
+    "test": "res://tests/stage6_wide_mobile_parity_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: Stage 6 mobile snapshot/RNG parity changed from 03d3ff860",
+      "context": [
+        "ERROR: Stage 6 mobile snapshot/RNG parity changed from 03d3ff860",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _run (res://tests/stage6_wide_mobile_parity_smoke.gd:39)",
+        ""
+      ]
+    },
+    "location": [
+      "res://tests/stage6_wide_mobile_parity_smoke.gd:39"
+    ],
+    "related_commits": [
+      "946679a4f16aee55d53ba7071110c3a41344c65c"
+    ],
+    "resolution": "의도된 Stage 6 황색 팔레트 교체의 해시를 반영. 색상만 되돌린 대조 실행에서 원래 스냅샷과 RNG 일치.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/stage6_wide_mobile_parity_smoke.log",
+      "exit": 1,
+      "seconds": 2.36,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "5eca06895794fa5d0cc371771e238acb57b4e1cb07045944739ec2248f979e2f"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/stage6_wide_mobile_parity_smoke.log",
+      "exit": 0,
+      "seconds": 2.72,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "85d177e6b8409048df35b0fd19295f77b9e6535970c466d4faa48cd161d8c46e"
+    }
+  },
+  {
+    "id": 2,
+    "test": "res://tests/wide_letterbox_band_grade_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: stage1 floor = one production-width texture drawn 1:1 through the production draw() (1)",
+      "context": [
+        "ERROR: stage1 floor = one production-width texture drawn 1:1 through the production draw() (1)",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _init (res://tests/wide_letterbox_band_grade_smoke.gd:82)",
+        ""
+      ]
+    },
+    "location": [
+      "res://tests/wide_letterbox_band_grade_smoke.gd:82"
+    ],
+    "related_commits": [
+      "9b5322dd5c5b5d502b4d9feadfd4cf367632736f"
+    ],
+    "resolution": "넓은 레터박스의 텍스처 영역과 목적지 계약 반영; 760 폭 제외 검증 유지.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/wide_letterbox_band_grade_smoke.log",
+      "exit": 1,
+      "seconds": 3.64,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "cbc9ea4ce4d2a8325ed98c3ab5037a862379a64ba9cd83de0a189bde64aae213"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/wide_letterbox_band_grade_smoke.log",
+      "exit": 0,
+      "seconds": 8.91,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "9b3605a4567d009599e0c49ee76331bf710cac922ae28d6142e913b5e36afb81"
+    }
+  },
+  {
+    "id": 3,
+    "test": "res://tests/boss_card_collider_all_stages_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: monkey forest: moving the displayed rect rebuilds the bumper list (71.0 -> 53.3)",
+      "context": [
+        "ERROR: monkey forest: moving the displayed rect rebuilds the bumper list (71.0 -> 53.3)",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _init (res://tests/boss_card_collider_all_stages_smoke.gd:74)",
+        "ERROR: monkey forest: bumper monkey_banana_slice follows the moved display rect"
+      ]
+    },
+    "location": [
+      "res://tests/boss_card_collider_all_stages_smoke.gd:74"
+    ],
+    "related_commits": [
+      "14e5824ee56985631dbff7850ab3f52c6273919f"
+    ],
+    "resolution": "44/8 여백을 반영해 화면 좌표와 필드 좌표를 구별.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/boss_card_collider_all_stages_smoke.log",
+      "exit": 1,
+      "seconds": 3.73,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "94d6268ef3387de854c6de1164f17c019b891f7079a80654ac0c594bfdc18458"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/boss_card_collider_all_stages_smoke.log",
+      "exit": 0,
+      "seconds": 10.62,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "d9d9a4eaa3b6c69f7e129db65ef20933f6dd1e6f0ce26ba6c306104d4d764a0f"
+    }
+  },
+  {
+    "id": 4,
+    "test": "res://tests/hud_obstacle_ball_bounce_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: 7e no vertical correction before the fifth contact",
+      "context": [
+        "ERROR: 7e no vertical correction before the fifth contact",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _init (res://tests/hud_obstacle_ball_bounce_smoke.gd:69)",
+        "ERROR: 7e no vertical correction before the fifth contact"
+      ]
+    },
+    "location": [
+      "res://tests/hud_obstacle_ball_bounce_smoke.gd:69"
+    ],
+    "related_commits": [
+      "e4abdb68eca8957293bba08003727ed050938d52"
+    ],
+    "resolution": "새 벽 끼임 탈출과 기존 5회 복도 반사를 각각 검증.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/hud_obstacle_ball_bounce_smoke.log",
+      "exit": 1,
+      "seconds": 2.77,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "d26210f2c987aeb5b4908bf62129d25ddcc4385c58fbbb74ab74ee8eefc5e4a7"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/hud_obstacle_ball_bounce_smoke.log",
+      "exit": 0,
+      "seconds": 4.47,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "a3022d6c99e69452dc90d0b8741ae59467f309b3df0245b7204e977ab53ae3a2"
+    }
+  },
+  {
+    "id": 5,
+    "test": "res://tests/skill_orb_spring_launch_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: ball hit from below reflects back down instead of entering the orb ((11.31371, -11.31371))",
+      "context": [
+        "ERROR: ball hit from below reflects back down instead of entering the orb ((11.31371, -11.31371))",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _init (res://tests/skill_orb_spring_launch_smoke.gd:22)",
+        ""
+      ]
+    },
+    "location": [
+      "res://tests/skill_orb_spring_launch_smoke.gd:22"
+    ],
+    "related_commits": [
+      "c5854949d5fbd8e957fab77f81f147e5c2669293"
+    ],
+    "resolution": "오른쪽 끝 오브의 테두리 구름 동작 반영; 일반 오브 하단 역방향 유지.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/skill_orb_spring_launch_smoke.log",
+      "exit": 1,
+      "seconds": 2.59,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "17b377e5360b250ffcb8d54ade5132d17db56cc0ab9b0f6072489e9e386fdadb"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/skill_orb_spring_launch_smoke.log",
+      "exit": 0,
+      "seconds": 3.25,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "61a627a88dfc77870ac0b7128804d4045e514c2f46dc9a6c95cddd273937c6de"
+    }
+  },
+  {
+    "id": 6,
+    "test": "res://tests/boss_card_per_slot_bumper_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: animated displayed rectangle retained",
+      "context": [
+        "ERROR: animated displayed rectangle retained",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] finish (res://tests/support/hud_bumper_test.gd:10)",
+        "       [1] _init (res://tests/boss_card_per_slot_bumper_smoke.gd:68)"
+      ]
+    },
+    "location": [
+      "res://tests/support/hud_bumper_test.gd:10",
+      "res://tests/boss_card_per_slot_bumper_smoke.gd:68"
+    ],
+    "related_commits": [
+      "14e5824ee56985631dbff7850ab3f52c6273919f"
+    ],
+    "resolution": "카드 슬롯 충돌 fixture에 화면/필드 변환 반영.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/boss_card_per_slot_bumper_smoke.log",
+      "exit": 1,
+      "seconds": 4.67,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "4bd6d30a7a909d4cb35ada7f9ab914ea9e81fab2f6585b9153daebae2cfdf9dc"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/boss_card_per_slot_bumper_smoke.log",
+      "exit": 0,
+      "seconds": 4.89,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "ad43b3d7ee33b0af8c1e3c5148a0dff1985d07c68c57c12ab10811a1e012196a"
+    }
+  },
+  {
+    "id": 7,
+    "test": "res://tests/route_aim_bumper_payload_gate_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: no obsolete wall at x760",
+      "context": [
+        "ERROR: no obsolete wall at x760",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _run (res://tests/route_aim_bumper_payload_gate_smoke.gd:69)",
+        ""
+      ]
+    },
+    "location": [
+      "res://tests/route_aim_bumper_payload_gate_smoke.gd:69"
+    ],
+    "related_commits": [
+      "6c878a6a922836a1e9e554ffe3fce8633e60ec36"
+    ],
+    "resolution": "아이템 트레이 뒷벽을 피하는 높이에서 경로 선택 전용 범퍼를 검증.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/route_aim_bumper_payload_gate_smoke.log",
+      "exit": 1,
+      "seconds": 6.94,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "8b6568dd13a72ca2b5f56536f0d633c503da3e89066d02f270e4a5bb480e89d0"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/route_aim_bumper_payload_gate_smoke.log",
+      "exit": 0,
+      "seconds": 18.2,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "6e7c9f12d2ef8d7e3ae685493ee51bade7170a7e124b5593b938bd560e92d79c"
+    }
+  },
+  {
+    "id": 8,
+    "test": "res://tests/character_info_stat_source_attribution_smoke.gd",
+    "class": "A",
+    "first_error": {
+      "message": "ERROR: Master conversion should expose source '異뺤꽦怨?",
+      "context": [
+        "ERROR: Master conversion should expose source '異뺤꽦怨?",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _expect (res://tests/character_info_stat_source_attribution_smoke.gd:163)",
+        "       [1] _expect_ratio (res://tests/character_info_stat_source_attribution_smoke.gd:156)"
+      ]
+    },
+    "location": [
+      "res://tests/character_info_stat_source_attribution_smoke.gd:163",
+      "res://tests/character_info_stat_source_attribution_smoke.gd:156"
+    ],
+    "related_commits": [
+      "c2cc477a6202028a5b06f1a15b62dbc3b5cb3e2f",
+      "4f05acbbe5932100332759181559351d7c584c9a",
+      "f1a28ebe5778d00c1687452777a7526ae8485316"
+    ],
+    "resolution": "Mythic 인수의 잘못된 위치 수정. 폐기된 취금결 기여도, 장비 비율 표시와 현재 보너스도 반영.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/character_info_stat_source_attribution_smoke.log",
+      "exit": 1,
+      "seconds": 5.95,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "5161758a76837b8920d7e7c3f64383df9231b1a203a5d5b32187c2f6f9cf883c"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave2_smokes/character_info_stat_source_attribution_smoke.log",
+      "exit": 0,
+      "seconds": 5.98,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "5fa1e3ab3e1d262337d25339e3b5eaf3fe01c127e384c653d6c7316620142805"
+    }
+  },
+  {
+    "id": 9,
+    "test": "res://tests/feedback17_y_approved_icon_wiring_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: banana_master production PNG must byte-match the approved candidate",
+      "context": [
+        "ERROR: banana_master production PNG must byte-match the approved candidate",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _run (res://tests/feedback17_y_approved_icon_wiring_smoke.gd:198)",
+        "       [1] _verify_production_draw_paths (res://tests/feedback17_y_approved_icon_wiring_smoke.gd:360)"
+      ]
+    },
+    "location": [
+      "res://tests/feedback17_y_approved_icon_wiring_smoke.gd:198",
+      "res://tests/feedback17_y_approved_icon_wiring_smoke.gd:360"
+    ],
+    "related_commits": [
+      "5ce1e4f8eb8ce63b088f9fd906db9abfc0317216"
+    ],
+    "resolution": "승인된 한지 바나나 256px 원본과 매니페스트 해시 반영.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/feedback17_y_approved_icon_wiring_smoke.log",
+      "exit": 1,
+      "seconds": 4.89,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "11e056ae8b3fc09aa7775d7854543080414d6cb0f3ae1a43ab1b2bc6ccbbcc5d"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/feedback17_y_approved_icon_wiring_smoke.log",
+      "exit": 0,
+      "seconds": 5.52,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "f6eb1ecd264a659319c0ddcda8125665b61adbea0898d26748f175ed5593b36e"
+    }
+  },
+  {
+    "id": 10,
+    "test": "res://tests/active_item_hq_icon_collection_smoke.gd",
+    "class": "A",
+    "first_error": {
+      "message": "ERROR: mythic metadata should use the HQ mastery elixir icon",
+      "context": [
+        "ERROR: mythic metadata should use the HQ mastery elixir icon",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _init (res://tests/active_item_hq_icon_collection_smoke.gd:65)",
+        ""
+      ]
+    },
+    "location": [
+      "res://tests/active_item_hq_icon_collection_smoke.gd:65"
+    ],
+    "related_commits": [
+      "c2cc477a6202028a5b06f1a15b62dbc3b5cb3e2f"
+    ],
+    "resolution": "신화 카탈로그의 숙련 비약 경로를 이미 커밋된 공용 HQ 원본에 맞춤.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/active_item_hq_icon_collection_smoke.log",
+      "exit": 1,
+      "seconds": 4.3,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "405fe5e547502999abb642fbf0b8a85370a43df2e4eb5f9fa7b6ecb2d1ec8b58"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/active_item_hq_icon_collection_smoke.log",
+      "exit": 0,
+      "seconds": 10.02,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "9c69bb6b733394cc8280539005f3d3a0e52f3e1a77ba5a886002f42b18d9da57"
+    }
+  },
+  {
+    "id": 11,
+    "test": "res://tests/feedback16_t5_active_item_duration_gauge_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: all item and Chosik rows share wide anchor",
+      "context": [
+        "ERROR: all item and Chosik rows share wide anchor",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _run (res://tests/feedback16_t5_active_item_duration_gauge_smoke.gd:174)",
+        "       [1] _verify_wide_item_and_chosik (res://tests/feedback16_t5_active_item_duration_gauge_smoke.gd:499)"
+      ]
+    },
+    "location": [
+      "res://tests/feedback16_t5_active_item_duration_gauge_smoke.gd:174",
+      "res://tests/feedback16_t5_active_item_duration_gauge_smoke.gd:499"
+    ],
+    "related_commits": [
+      "23a97862652e18223caeb0c39fc7401763e6dfec"
+    ],
+    "resolution": "대시 아틀라스 본체와 장식 간격 12px로 타이머 배치를 검증.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/feedback16_t5_active_item_duration_gauge_smoke.log",
+      "exit": 1,
+      "seconds": 2.73,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "c230d5122ff28696032362cde64c5efdaf349e93cd7b0b85567d57e4e1c7616b"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/feedback16_t5_active_item_duration_gauge_smoke.log",
+      "exit": 0,
+      "seconds": 4.72,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "a1a6fe1eb3e450f7d52e349cb145c289e7e0b5e026354446134a6614db1aaadd"
+    }
+  },
+  {
+    "id": 12,
+    "test": "res://tests/mythic_perk_offer_chance_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: retired jackpot chance must not bypass the ordinary Chosik reservation path (expected 1, got 0)",
+      "context": [
+        "ERROR: retired jackpot chance must not bypass the ordinary Chosik reservation path (expected 1, got 0)",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _run (res://tests/mythic_perk_offer_chance_smoke.gd:74)",
+        "       [1] _init (res://tests/mythic_perk_offer_chance_smoke.gd:54)"
+      ]
+    },
+    "location": [
+      "res://tests/mythic_perk_offer_chance_smoke.gd:74",
+      "res://tests/mythic_perk_offer_chance_smoke.gd:54"
+    ],
+    "related_commits": [
+      "512aed0ce89bbe7b2b19ec073562139510f6b7ad"
+    ],
+    "resolution": "기본 Tower 해금 경로와 명시적 legacy fixture를 구분.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/mythic_perk_offer_chance_smoke.log",
+      "exit": 1,
+      "seconds": 3.28,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "7c1de25851d9377ec3285bbde514eead5e8432536c9e2d2a42c2fc7246373834"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/mythic_perk_offer_chance_smoke.log",
+      "exit": 0,
+      "seconds": 3.98,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "c6ec1de2cb4039e0dd21a91a00b33e6ca769a2464c2208f46aaa5ecd89c01da3"
+    }
+  },
+  {
+    "id": 13,
+    "test": "res://tests/perk_offer_owned_upgrade_priority_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "SCRIPT ERROR: Out of bounds get index '0' (on base: 'Array')",
+      "context": [
+        "SCRIPT ERROR: Out of bounds get index '0' (on base: 'Array')",
+        "   at: _verify_full_slots_reserve_owned_upgrades (res://tests/perk_offer_owned_upgrade_priority_smoke.gd:58)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _verify_full_slots_reserve_owned_upgrades (res://tests/perk_offer_owned_upgrade_priority_smoke.gd:58)",
+        "       [1] _run (res://tests/perk_offer_owned_upgrade_priority_smoke.gd:28)"
+      ]
+    },
+    "location": [
+      "res://tests/perk_offer_owned_upgrade_priority_smoke.gd:58",
+      "res://tests/perk_offer_owned_upgrade_priority_smoke.gd:58",
+      "res://tests/perk_offer_owned_upgrade_priority_smoke.gd:28"
+    ],
+    "related_commits": [
+      "512aed0ce89bbe7b2b19ec073562139510f6b7ad",
+      "f64f9a2efa0213c02d9c3213a87c0df2ea43239d"
+    ],
+    "resolution": "폐기된 신화 보상 lane과 현재 dash/owned/shuffle 선택 순서를 반영.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/perk_offer_owned_upgrade_priority_smoke.log",
+      "exit": 1,
+      "seconds": 2.5,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "4cb9b0bdb8572dec6efa4ae1bf7ee2df5d4d0db037a2942e23d0b298225747f1"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave2_smokes/perk_offer_owned_upgrade_priority_smoke.log",
+      "exit": 0,
+      "seconds": 2.69,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "1a0e807ca43879808aa9019d0c15d202bf362867c816d51216dd196c429500c5"
+    }
+  },
+  {
+    "id": 14,
+    "test": "res://tests/runtime_perk_display_surface_smoke.gd",
+    "class": "A",
+    "first_error": {
+      "message": "ERROR: training dynamic prewarm must retain its separate 4??",
+      "context": [
+        "ERROR: training dynamic prewarm must retain its separate 4??",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _finish (res://tests/runtime_perk_display_surface_smoke.gd:305)",
+        "       [1] _process (res://tests/runtime_perk_display_surface_smoke.gd:131)"
+      ]
+    },
+    "location": [
+      "res://tests/runtime_perk_display_surface_smoke.gd:305",
+      "res://tests/runtime_perk_display_surface_smoke.gd:131"
+    ],
+    "related_commits": [
+      "c2cc477a6202028a5b06f1a15b62dbc3b5cb3e2f"
+    ],
+    "resolution": "예열 문구도 실제 무공 등급 포맷터 사용. 한국어/스페인어와 잘못된 Lv 표기 역방향 검증.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/runtime_perk_display_surface_smoke.log",
+      "exit": 1,
+      "seconds": 3.58,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "68b5d35823e6d94e2d1f8780572003fa0f75688df464addc58f0062b00d9bd00"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/runtime_perk_display_surface_smoke.log",
+      "exit": 0,
+      "seconds": 7.05,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "9403eac012ebf164e8395ba014a802a2e2b4454589f07fbbbecf2a6be9c0c0e6"
+    }
+  },
+  {
+    "id": 15,
+    "test": "res://tests/runtime_perk_progression_equivalence_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: runtime_perk_progression_equivalence_smoke FAIL: catalog must preserve exactly 40 max_level=1 unlock-only entries, got 43: [\"unlock_magnum_grip\", \"unlock_plasma\", \"unlock_recovery_skill\", \"unlock_cleanse\", \"unlock_shield_kiting\", \"unlock_ghost_shot\", \"unlock_warp_gate\", \"unlock_smasher_wheel\", \"unlock_smasher_overdrive\", \"unlock_nimbus_ride\", \"unlock_void_phantom\", \"unlock_ricochet_slash\", \"unlock_wall_leap_raid\", \"unlock_nerve_strike\", \"unlock_dive_strike\", \"unlock_chaos_spear\", \"unlock_dual_glitch\", \"unlock_ignition_aura\", \"double_marshal_kick\", \"core_flip\", \"dark_blade\", \"soldier_unlock_net_gun\", \"soldier_unlock_fire_support\", \"soldier_unlock_bowling_trap\", \"soldier_unlock_suicide_drone\", \"soldier_unlock_bazooka\", \"soldier_unlock_ak47\", \"soldier_pistol_perk\", \"megingjord\", \"transcendent_crown\", \"ragnarok_hammer\", \"hermes_shoes\", \"poseidon_trident\", \"sacred_laurel\", \"heavenly_cape\", \"horn_strawberry_mask\", \"odins_eye\", \"celestial_armor\", \"baal_boots\", \"pandora_legacy\", \"angel_blessing\", \"yangui_hoechun\", \"samra_mansang\"]",
+      "context": [
+        "ERROR: runtime_perk_progression_equivalence_smoke FAIL: catalog must preserve exactly 40 max_level=1 unlock-only entries, got 43: [\"unlock_magnum_grip\", \"unlock_plasma\", \"unlock_recovery_skill\", \"unlock_cleanse\", \"unlock_shield_kiting\", \"unlock_ghost_shot\", \"unlock_warp_gate\", \"unlock_smasher_wheel\", \"unlock_smasher_overdrive\", \"unlock_nimbus_ride\", \"unlock_void_phantom\", \"unlock_ricochet_slash\", \"unlock_wall_leap_raid\", \"unlock_nerve_strike\", \"unlock_dive_strike\", \"unlock_chaos_spear\", \"unlock_dual_glitch\", \"unlock_ignition_aura\", \"double_marshal_kick\", \"core_flip\", \"dark_blade\", \"soldier_unlock_net_gun\", \"soldier_unlock_fire_support\", \"soldier_unlock_bowling_trap\", \"soldier_unlock_suicide_drone\", \"soldier_unlock_bazooka\", \"soldier_unlock_ak47\", \"soldier_pistol_perk\", \"megingjord\", \"transcendent_crown\", \"ragnarok_hammer\", \"hermes_shoes\", \"poseidon_trident\", \"sacred_laurel\", \"heavenly_cape\", \"horn_strawberry_mask\", \"odins_eye\", \"celestial_armor\", \"baal_boots\", \"pandora_legacy\", \"angel_blessing\", \"yangui_hoechun\", \"samra_mansang\"]",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _expect (res://tests/runtime_perk_progression_equivalence_smoke.gd:674)",
+        "       [1] _test_catalog_population_boundaries (res://tests/runtime_perk_progression_equivalence_smoke.gd:414)"
+      ]
+    },
+    "location": [
+      "res://tests/runtime_perk_progression_equivalence_smoke.gd:674",
+      "res://tests/runtime_perk_progression_equivalence_smoke.gd:414"
+    ],
+    "related_commits": [
+      "d86e4c226b6b3720ce46a27a27c2829511c3df3b"
+    ],
+    "resolution": "실제 카탈로그의 추가된 단일 레벨 신화 3종을 등가성 집합에 반영.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/runtime_perk_progression_equivalence_smoke.log",
+      "exit": 1,
+      "seconds": 3.55,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "b1f7125912c6eaa378a3510f3487ba88f00c7d74a7def1f42782c734f7031bda"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/runtime_perk_progression_equivalence_smoke.log",
+      "exit": 0,
+      "seconds": 5.89,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "675941dbbcbb16835f172f6966d1e9be850ea8a364c732671b33384e0701f4f5"
+    }
+  },
+  {
+    "id": 16,
+    "test": "res://tests/perk_polish_amplify_smoke.gd",
+    "class": "A",
+    "first_error": {
+      "message": "ERROR: amplifiable set must not outgrow the ids whose Polish delta fits the offer-card contract",
+      "context": [
+        "ERROR: amplifiable set must not outgrow the ids whose Polish delta fits the offer-card contract",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _expect (res://tests/perk_polish_amplify_smoke.gd:459)",
+        "       [1] _verify_amplifiable_set_contract (res://tests/perk_polish_amplify_smoke.gd:73)"
+      ]
+    },
+    "location": [
+      "res://tests/perk_polish_amplify_smoke.gd:459",
+      "res://tests/perk_polish_amplify_smoke.gd:73"
+    ],
+    "related_commits": [
+      "d86e4c226b6b3720ce46a27a27c2829511c3df3b"
+    ],
+    "resolution": "축뢰심법 4개 수치의 공통 개광결 배율을 표시하고 집기결 100% 상한에서 버려지는 증가분 제거.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/perk_polish_amplify_smoke.log",
+      "exit": 1,
+      "seconds": 5.34,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "c074120314ccb54931977c7afd856c85433393e4e94b3b68aff64db37573a5f6"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/settlement_followup/polish_complete.log",
+      "exit": 0,
+      "seconds": 5.06,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "f686595cc3ed99647f5e7d77e8fc6b983d03c984404180cb9526ba20b5ebf68d"
+    }
+  },
+  {
+    "id": 17,
+    "test": "res://tests/project_resource_loader_import_preference_smoke.gd",
+    "class": "C",
+    "first_error": {
+      "message": "ERROR: PNG asset is missing its committed .import sidecar: res://assets/art_candidates/feedback19_cd/rare_ascension/core_stabilize_icon_sheet_candidate_v1.png",
+      "context": [
+        "ERROR: PNG asset is missing its committed .import sidecar: res://assets/art_candidates/feedback19_cd/rare_ascension/core_stabilize_icon_sheet_candidate_v1.png",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _expect (res://tests/project_resource_loader_import_preference_smoke.gd:258)",
+        "       [1] _verify_asset_png_import_sidecars (res://tests/project_resource_loader_import_preference_smoke.gd:216)"
+      ]
+    },
+    "location": [
+      "res://tests/project_resource_loader_import_preference_smoke.gd:258",
+      "res://tests/project_resource_loader_import_preference_smoke.gd:216"
+    ],
+    "related_commits": [
+      "0078ec6049555c437d13a8969fbae01dca0efa47"
+    ],
+    "resolution": "추적 PNG 27개에 커밋된 .import가 없음. 본 트리 sidecar 상태는 C 목록 참조.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/project_resource_loader_import_preference_smoke.log",
+      "exit": 1,
+      "seconds": 3.95,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "202e90e425a61213409941375c7c857abb415495432e80c861f224c4cdbf6c0e"
+    },
+    "after": null
+  },
+  {
+    "id": 18,
+    "test": "res://tests/character_selection_viper_start_smoke.gd",
+    "class": "A",
+    "first_error": {
+      "message": "WARNING: ObjectDB instances leaked at exit (run with --verbose for details).",
+      "context": [
+        "WARNING: ObjectDB instances leaked at exit (run with --verbose for details).",
+        "   at: cleanup (core/object/object.cpp:2641)",
+        "",
+        "FAILED: res://tests/character_selection_viper_start_smoke.gd",
+        "  res://tests/character_selection_viper_start_smoke.gd leaked ObjectDB instances at exit (expect-zero-object-leaks gate)"
+      ]
+    },
+    "location": [
+      "godot/scripts/ui/character_live_preview.gd:1190",
+      "godot/scripts/ui/character_live_preview.gd:1253"
+    ],
+    "related_commits": [
+      "b25e09c132bcd822edc38cd44dd6cbea90868164",
+      "0bbbbcbb058ec8c277d34f3748887955a93fc9a7"
+    ],
+    "resolution": "미리보기의 취소된 직접 텍스처 요청을 전역 회수 소유자에 넘김. 단일 RefCounted 누수 해결.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/character_selection_viper_start_smoke.log",
+      "exit": 1,
+      "seconds": 35.19,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "619d2f11c1e9e266c09be44c6f2e0ec2fac8248a24d24c2244017b750e9262fd"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_live_preview_fix/character_selection_viper_start_smoke.log",
+      "exit": 0,
+      "seconds": 10.09,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "5b861ea36876ca1f8ec5f91c0920cd946c138d85a2071efacf7a9c3426e68044"
+    }
+  },
+  {
+    "id": 19,
+    "test": "res://tests/battle_boot_resource_prewarm_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: E1 boot pools 4 flights, 4 halos and one tail emitter",
+      "context": [
+        "ERROR: E1 boot pools 4 flights, 4 halos and one tail emitter",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _run (res://tests/battle_boot_resource_prewarm_smoke.gd:896)",
+        "ERROR: selected character prewarm should report per-module cut-in asset timing"
+      ]
+    },
+    "location": [
+      "res://tests/battle_boot_resource_prewarm_smoke.gd:896"
+    ],
+    "related_commits": [
+      "02d987a835d2ea6273ac951673276d63fa1d57a2",
+      "9757a636ed8c7391b8a1e3ee53e1b94e26fc24d6",
+      "d7f427670bc1675125e98586f330ad914485e163",
+      "e31fc8cbd6129307dec66eb6defaf839753f8a59"
+    ],
+    "resolution": "추가된 오브/화폐 예열 단계와 분리된 소켓/보상/해금 크롬 준비를 반영.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/battle_boot_resource_prewarm_smoke.log",
+      "exit": 1,
+      "seconds": 11.84,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "f6953666ad466ac4e150b7aac853498062b4fd028c45bc3e7147504950fc60fe"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_nimbus_contract/battle_boot_resource_prewarm_smoke.log",
+      "exit": 0,
+      "seconds": 10.11,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "3950cb36435a8e41984c4a67c75532788f2ee59b5483087c1c28135a7e01c678"
+    }
+  },
+  {
+    "id": 20,
+    "test": "res://tests/stutter_b_boot_warmup_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: player-control prewarm keys must exactly match builder get_instance keys for smasher; expected=[\"active_item_runtime\", \"battle_feedback_state\", \"boss_ai_state\", \"cheongringwi_vision_chosik_state\", \"dalji_vision_chosik_state\", \"gaksital_vision_chosik_state\", \"game_audio\", \"impact_effects\", \"mythic_item_runtime\", \"orb_hud_state\", \"player_movement_state\", \"round_flow_state\", \"runtime_perk_state\", \"smasher_cleanse_state\", \"smasher_combo_state\", \"smasher_dash_spirit_state\", \"smasher_dash_state\", \"smasher_drive_input_state\", \"smasher_input_reader\", \"smasher_magnum_grip_state\", \"smasher_overdrive_state\", \"smasher_plasma_state\", \"smasher_power_smash_state\", \"smasher_recovery_state\", \"smasher_shield_kiting_state\", \"smasher_skill_config\", \"smasher_skill_state\", \"smasher_void_phantom_state\", \"smasher_warp_gate_state\", \"smasher_wheel_state\", \"stage3_boss_skill_state\", \"status_effect_state\", \"yeonmyo_vision_chosik_state\"] actual=[\"active_item_runtime\", \"battle_feedback_state\", \"boss_ai_state\", \"cheongringwi_vision_chosik_state\", \"dalji_vision_chosik_state\", \"gaksital_vision_chosik_state\", \"game_audio\", \"impact_effects\", \"mythic_item_runtime\", \"orb_hud_state\", \"player_movement_state\", \"round_flow_state\", \"runtime_perk_state\", \"smasher_cleanse_state\", \"smasher_combo_state\", \"smasher_dash_spirit_state\", \"smasher_dash_state\", \"smasher_drive_input_state\", \"smasher_input_reader\", \"smasher_magnum_grip_state\", \"smasher_nimbus_ride_state\", \"smasher_nimbus_skill_runtime\", \"smasher_overdrive_state\", \"smasher_plasma_state\", \"smasher_power_smash_state\", \"smasher_recovery_state\", \"smasher_shield_kiting_state\", \"smasher_skill_config\", \"smasher_skill_state\", \"smasher_void_phantom_state\", \"smasher_warp_gate_state\", \"smasher_wheel_state\", \"stage3_boss_skill_state\", \"status_effect_state\", \"yeonmyo_vision_chosik_state\"]",
+      "context": [
+        "ERROR: player-control prewarm keys must exactly match builder get_instance keys for smasher; expected=[\"active_item_runtime\", \"battle_feedback_state\", \"boss_ai_state\", \"cheongringwi_vision_chosik_state\", \"dalji_vision_chosik_state\", \"gaksital_vision_chosik_state\", \"game_audio\", \"impact_effects\", \"mythic_item_runtime\", \"orb_hud_state\", \"player_movement_state\", \"round_flow_state\", \"runtime_perk_state\", \"smasher_cleanse_state\", \"smasher_combo_state\", \"smasher_dash_spirit_state\", \"smasher_dash_state\", \"smasher_drive_input_state\", \"smasher_input_reader\", \"smasher_magnum_grip_state\", \"smasher_overdrive_state\", \"smasher_plasma_state\", \"smasher_power_smash_state\", \"smasher_recovery_state\", \"smasher_shield_kiting_state\", \"smasher_skill_config\", \"smasher_skill_state\", \"smasher_void_phantom_state\", \"smasher_warp_gate_state\", \"smasher_wheel_state\", \"stage3_boss_skill_state\", \"status_effect_state\", \"yeonmyo_vision_chosik_state\"] actual=[\"active_item_runtime\", \"battle_feedback_state\", \"boss_ai_state\", \"cheongringwi_vision_chosik_state\", \"dalji_vision_chosik_state\", \"gaksital_vision_chosik_state\", \"game_audio\", \"impact_effects\", \"mythic_item_runtime\", \"orb_hud_state\", \"player_movement_state\", \"round_flow_state\", \"runtime_perk_state\", \"smasher_cleanse_state\", \"smasher_combo_state\", \"smasher_dash_spirit_state\", \"smasher_dash_state\", \"smasher_drive_input_state\", \"smasher_input_reader\", \"smasher_magnum_grip_state\", \"smasher_nimbus_ride_state\", \"smasher_nimbus_skill_runtime\", \"smasher_overdrive_state\", \"smasher_plasma_state\", \"smasher_power_smash_state\", \"smasher_recovery_state\", \"smasher_shield_kiting_state\", \"smasher_skill_config\", \"smasher_skill_state\", \"smasher_void_phantom_state\", \"smasher_warp_gate_state\", \"smasher_wheel_state\", \"stage3_boss_skill_state\", \"status_effect_state\", \"yeonmyo_vision_chosik_state\"]",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _run (res://tests/stutter_b_boot_warmup_smoke.gd:189)",
+        "       [1] _verify_rev4_mythic_host_stages (res://tests/stutter_b_boot_warmup_smoke.gd:331)"
+      ]
+    },
+    "location": [
+      "res://tests/stutter_b_boot_warmup_smoke.gd:189",
+      "res://tests/stutter_b_boot_warmup_smoke.gd:331"
+    ],
+    "related_commits": [
+      "cf6275740ea09d7ae0f563b21b4afdc32c7c59e4",
+      "f00dd0674c52ffe01681e8a2a422e59c6a2dfd9c"
+    ],
+    "resolution": "NR-3의 자산 없는 근두운 상태 제외와 선택 캐릭터 레인에서 예열하는 스킬 런타임을 반영. 임시 예열 등록은 되돌렸으며 나머지 키의 정확한 일치와 두 예외의 소유권/제외 조건을 유지.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/stutter_b_boot_warmup_smoke.log",
+      "exit": 1,
+      "seconds": 8.33,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "5ecc2f03a201dd8ad89bb13d3911d3c95778c2dd0c77a79699315512058e0c24"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_nimbus_contract/stutter_b_boot_warmup_smoke.log",
+      "exit": 0,
+      "seconds": 6.8,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "a0c6db8fad3ffdeaa870df4086b468d08bddc1d78759af035ee926c998e5825c"
+    }
+  },
+  {
+    "id": 21,
+    "test": "res://tests/stutter_h_loading_frame_count_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: selected character owns Viper sheets: viper",
+      "context": [
+        "ERROR: selected character owns Viper sheets: viper",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _run (res://tests/stutter_h_loading_frame_count_smoke.gd:61)",
+        "       [1] _verify_actual_transition (res://tests/stutter_h_loading_frame_count_smoke.gd:217)"
+      ]
+    },
+    "location": [
+      "res://tests/stutter_h_loading_frame_count_smoke.gd:61",
+      "res://tests/stutter_h_loading_frame_count_smoke.gd:217"
+    ],
+    "related_commits": [
+      "5def48ad68111c19259428bab233abd31ecfad49",
+      "1e97b235cff6de0cf9f6c5d21708ffb8a591105e"
+    ],
+    "resolution": "기존 Viper 파일명 부분문자열을 현재 canonical sprite-path 소유자로 교체.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/stutter_h_loading_frame_count_smoke.log",
+      "exit": 1,
+      "seconds": 7.83,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "4979b65f544ea077c98105efce739f8553ab73ccf827062237984f96da450656"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_nimbus_contract/stutter_h_loading_frame_count_smoke.log",
+      "exit": 0,
+      "seconds": 7.16,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "7a1818d806709cc9c7349eabfad8b1f3f2be67e7d8bc90f23ae1ae562b6578f6"
+    }
+  },
+  {
+    "id": 22,
+    "test": "res://tests/stutter_h_rev2_transition_smoke.gd",
+    "class": "D",
+    "first_error": {
+      "message": "ERROR: boot adopts menu's compiled script without a duplicate engine request",
+      "context": [
+        "ERROR: boot adopts menu's compiled script without a duplicate engine request",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _finish (res://tests/stutter_h_rev2_transition_smoke.gd:217)",
+        "       [1] _run (res://tests/stutter_h_rev2_transition_smoke.gd:207)"
+      ]
+    },
+    "location": [
+      "res://tests/stutter_h_rev2_transition_smoke.gd:217",
+      "res://tests/stutter_h_rev2_transition_smoke.gd:207"
+    ],
+    "related_commits": [
+      "1a7a4fa24e392e8d90d0f6033f49d12f513207ea"
+    ],
+    "resolution": "고정 revision 단독 실행 GREEN과 묶음/재검증 RED를 모두 보존. 간헐적인 전환 검증 실패.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/stutter_h_rev2_transition_smoke.log",
+      "exit": 0,
+      "seconds": 32.61,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "adc53f26a23f2c5b26245949a25f7fd3b7e049ae85c648a1785c8cf3f1e00fee"
+    },
+    "after": null
+  },
+  {
+    "id": 23,
+    "test": "res://tests/loading_i_budget_tripwire_smoke.gd",
+    "class": "E",
+    "first_error": {
+      "message": "ERROR: confirmed script budget exceeded",
+      "context": [
+        "ERROR: confirmed script budget exceeded",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _run (res://tests/loading_i_budget_tripwire_smoke.gd:127)",
+        "ERROR: transition texture budget exceeded"
+      ]
+    },
+    "location": [
+      "res://tests/loading_i_budget_tripwire_smoke.gd:127"
+    ],
+    "related_commits": [
+      "cf9c534102ef310fd458c764952ea1b29567cd0c"
+    ],
+    "resolution": "명시적으로 승인받는 확정 스크립트/텍스처 상한을 초과. 상한 승인 또는 예열 콘텐츠 축소 결정 필요.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/loading_i_budget_tripwire_smoke.log",
+      "exit": 1,
+      "seconds": 2.47,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "c1ae5a562a54fb821e9ec12069bd8813e9b3d5577e0668384221ea9f70b800dc"
+    },
+    "after": null
+  },
+  {
+    "id": 24,
+    "test": "res://tests/battle_shader_pso_coverage_seal_smoke.gd",
+    "class": "A",
+    "first_error": {
+      "message": "ERROR: every res://shaders/**/*.gdshader file must declare its real prewarm owner (unowned=[\"res://shaders/character_select_plate_stack.gdshader\", \"res://shaders/main_menu_title_reveal.gdshader\"], stale=[])",
+      "context": [
+        "ERROR: every res://shaders/**/*.gdshader file must declare its real prewarm owner (unowned=[\"res://shaders/character_select_plate_stack.gdshader\", \"res://shaders/main_menu_title_reveal.gdshader\"], stale=[])",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _init (res://tests/battle_shader_pso_coverage_seal_smoke.gd:19)",
+        ""
+      ]
+    },
+    "location": [
+      "res://tests/battle_shader_pso_coverage_seal_smoke.gd:19"
+    ],
+    "related_commits": [
+      "1a7a4fa24e392e8d90d0f6033f49d12f513207ea"
+    ],
+    "resolution": "제목/캐릭터 판 셰이더의 실제 메뉴 예열 소유자 추가. 꺼진 뷰포트는 완료 금지; Vulkan 두 프레임/양쪽 픽셀 검증.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/battle_shader_pso_coverage_seal_smoke.log",
+      "exit": 1,
+      "seconds": 2.08,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "c3a54215e62dd863b4862cac3b7667a08b61ca0e837528fc9e247ab0493a0ae1"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/battle_shader_pso_coverage_seal_smoke.log",
+      "exit": 0,
+      "seconds": 2.94,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "3f1b1f28c037f982cfc861c354e370e0c87d7e451c2d6297fd4588373f98271b"
+    }
+  },
+  {
+    "id": 25,
+    "test": "res://tests/boss_skill_card_cooldown_contract_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "SCRIPT ERROR: Invalid access to property or key 'magnetic_cooldown_seconds' on a base object of type 'RefCounted (stage4_biyeon_state.gd)'.",
+      "context": [
+        "SCRIPT ERROR: Invalid access to property or key 'magnetic_cooldown_seconds' on a base object of type 'RefCounted (stage4_biyeon_state.gd)'.",
+        "   at: _verify_production_update_owner (res://tests/boss_skill_card_cooldown_contract_smoke.gd:1187)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _verify_production_update_owner (res://tests/boss_skill_card_cooldown_contract_smoke.gd:1187)",
+        "       [1] _init (res://tests/boss_skill_card_cooldown_contract_smoke.gd:189)"
+      ]
+    },
+    "location": [
+      "res://tests/boss_skill_card_cooldown_contract_smoke.gd:1187",
+      "res://tests/boss_skill_card_cooldown_contract_smoke.gd:1187",
+      "res://tests/boss_skill_card_cooldown_contract_smoke.gd:189"
+    ],
+    "related_commits": [
+      "f9255d5bc7630d564d0ded94c678614241cfba62",
+      "2a5d475cc00591bf37c8d1c30d598bc07a2273f5",
+      "212569888b646d272a0ecb0c2b4e68ebfad53ac3"
+    ],
+    "resolution": "현재 Stage 4/5 producer, 접촉형 기술, 단홍 장막 종속 주기와 산적 잡기/폭탄 발동 경로 검증.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/boss_skill_card_cooldown_contract_smoke.log",
+      "exit": 1,
+      "seconds": 5.62,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "b7074509f035f8a3d5923d6d9987d00af9fce798ec070f60fa91a6ed72414b0e"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave3_smokes/boss_skill_card_cooldown_contract_smoke.log",
+      "exit": 0,
+      "seconds": 8.23,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "ce2e571f8ed4f250c9e95905ba43d42747e4ac6a73ebdeb156ef5f5f81b51698"
+    }
+  },
+  {
+    "id": 26,
+    "test": "res://tests/boss_skill_card_trigger_marker_contract_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: res://scripts/stages/stage1/stage1_dalji_boss_skill_hud_renderer.gd must draw the shared trigger marker exactly once",
+      "context": [
+        "ERROR: res://scripts/stages/stage1/stage1_dalji_boss_skill_hud_renderer.gd must draw the shared trigger marker exactly once",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _init (res://tests/boss_skill_card_trigger_marker_contract_smoke.gd:54)",
+        "ERROR: res://scripts/stages/stage1/stage1_gaksital_boss_skill_hud_renderer.gd must draw the shared trigger marker exactly once"
+      ]
+    },
+    "location": [
+      "res://tests/boss_skill_card_trigger_marker_contract_smoke.gd:54"
+    ],
+    "related_commits": [
+      "dae7703eeeb93dca6691f1e5867e6acfa6da3c31"
+    ],
+    "resolution": "유지형/즉시형 마커 소유자 분리를 반영하고 중복 표시를 금지.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/boss_skill_card_trigger_marker_contract_smoke.log",
+      "exit": 1,
+      "seconds": 2.3,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "4c100107c7dfa87c2e85398e3e045b4da128a1daebe255bd06930c72c848a5cd"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/boss_skill_card_trigger_marker_contract_smoke.log",
+      "exit": 0,
+      "seconds": 4.58,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "111c85cff2a149e45345cab266101ec2842555dba8e0cb83dd4a828878d2c8db"
+    }
+  },
+  {
+    "id": 27,
+    "test": "res://tests/tower_ascent_flow_owner_refactor_smoke.gd",
+    "class": "A",
+    "first_error": {
+      "message": "S8_FLOW_SEAL assertions=194 failures=[\"flow runtime coordinator must stay facade-sized\",\"the sealed shared flow dependency list must remain exact across eager fields, entry prewarm and the event factory\"] runtime_lines=565 cap=550",
+      "context": [
+        "S8_FLOW_SEAL assertions=194 failures=[\"flow runtime coordinator must stay facade-sized\",\"the sealed shared flow dependency list must remain exact across eager fields, entry prewarm and the event factory\"] runtime_lines=565 cap=550",
+        "WARNING: Settlement texture missing at res://assets/sprites/tower/map_icons/boss_biyeon_imagegen_v1.png",
+        "   at: push_warning (core/variant/variant_utility.cpp:1034)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _push_path_warning (res://scripts/resources/project_resource_loader.gd:1297)"
+      ]
+    },
+    "location": [
+      "res://scripts/resources/project_resource_loader.gd:1297"
+    ],
+    "related_commits": [
+      "f75be6f0e6fdd1ce7909a7a9b5803e30ffd6f8bb"
+    ],
+    "resolution": "구름 도착 draw를 기존 구름 소유자로 이동해 facade 예산 복구. 스프링 예열 문맥의 의도된 분리 반영.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/tower_ascent_flow_owner_refactor_smoke.log",
+      "exit": 1,
+      "seconds": 13.84,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "c3dbcfe9cac75c899211cc27cde803ccd52c056521b9bb3c5555698e87595a29"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave2_smokes/tower_ascent_flow_owner_refactor_smoke.log",
+      "exit": 0,
+      "seconds": 10.97,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "6e58962bb30026e10b46c4b08c6502e19843067561c23e649bb5af389ddd15ea"
+    }
+  },
+  {
+    "id": 28,
+    "test": "res://tests/tower_ascent_run_save_fanout_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "S3_CHECKS assertions=53 failures=[\"at least one production point executed\"] points=[] reverse= drop_site= private_root=C:/Users/woduq/AppData/Local/tower_s3_1468_3754889 performance_accepted=false",
+      "context": [
+        "S3_CHECKS assertions=53 failures=[\"at least one production point executed\"] points=[] reverse= drop_site= private_root=C:/Users/woduq/AppData/Local/tower_s3_1468_3754889 performance_accepted=false",
+        "SCRIPT ERROR: Parse Error: The function signature doesn't match the parent. Parent signature is \"begin(Object, Object, Variant = <default>, Callable = <default>) -> Dictionary\".",
+        "   at: GDScript::reload (res://tests/support/tower_ascent_run_save_fanout_fixture.gd:98)",
+        "SCRIPT ERROR: Compile Error: Failed to compile depended scripts.",
+        "   at: GDScript::reload (res://tests/tower_ascent_run_save_fanout_smoke.gd:0)"
+      ]
+    },
+    "location": [
+      "res://tests/support/tower_ascent_run_save_fanout_fixture.gd:98",
+      "res://tests/tower_ascent_run_save_fanout_smoke.gd:0"
+    ],
+    "related_commits": [
+      "e4abdb68eca8957293bba08003727ed050938d52",
+      "cdec3ddd7ad616d20e72f573dc1bffb8d5e57ce4"
+    ],
+    "resolution": "정지 경로 picker의 네 번째 인수 및 수호령 보유 조건을 실제 seed 탐색 문맥에 전달.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/tower_ascent_run_save_fanout_smoke.log",
+      "exit": 1,
+      "seconds": 5.25,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "b8a577fc142790d89a1a18e99b78428d705ce12664548033d19647a965ed9b25"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave3_smokes/tower_ascent_run_save_fanout_smoke.log",
+      "exit": 0,
+      "seconds": 37.56,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "9e391c9e239c17d2f1d0be56c5238b65cbb915dcc22e74628ecc9e4c476b444a"
+    }
+  },
+  {
+    "id": 29,
+    "test": "res://tests/tower_ascent_resume_entry_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "SCRIPT ERROR: Parse Error: The function signature doesn't match the parent. Parent signature is \"begin(Object, Object, Variant = <default>, Callable = <default>) -> Dictionary\".",
+      "context": [
+        "SCRIPT ERROR: Parse Error: The function signature doesn't match the parent. Parent signature is \"begin(Object, Object, Variant = <default>, Callable = <default>) -> Dictionary\".",
+        "   at: GDScript::reload (res://tests/support/tower_ascent_run_save_fanout_fixture.gd:98)",
+        "SCRIPT ERROR: Compile Error: Failed to compile depended scripts.",
+        "   at: GDScript::reload (res://tests/support/tower_ascent_resume_entry_fixture.gd:0)",
+        "ERROR: Failed to load script \"res://tests/support/tower_ascent_resume_entry_fixture.gd\" with error \"Compilation failed\"."
+      ]
+    },
+    "location": [
+      "res://tests/support/tower_ascent_run_save_fanout_fixture.gd:98",
+      "res://tests/support/tower_ascent_resume_entry_fixture.gd:0"
+    ],
+    "related_commits": [
+      "e4abdb68eca8957293bba08003727ed050938d52"
+    ],
+    "resolution": "공유 fanout fixture의 네 번째 picker 인수 시그니처 수정.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/tower_ascent_resume_entry_smoke.log",
+      "exit": 1,
+      "seconds": 18.84,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "7ad593eee56cc2beaa14abba20eb1bf4ab4145b7e6a477070c662d83eafb5426"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/tower_ascent_resume_entry_smoke.log",
+      "exit": 0,
+      "seconds": 83.41,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "6c9ceede3ccb0c4153fcb9a866b396cadea78df79fd32f8e66d2b81a7a788d1b"
+    }
+  },
+  {
+    "id": 30,
+    "test": "res://tests/tower_ascent_run_end_discard_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "SCRIPT ERROR: Parse Error: The function signature doesn't match the parent. Parent signature is \"begin(Object, Object, Variant = <default>, Callable = <default>) -> Dictionary\".",
+      "context": [
+        "SCRIPT ERROR: Parse Error: The function signature doesn't match the parent. Parent signature is \"begin(Object, Object, Variant = <default>, Callable = <default>) -> Dictionary\".",
+        "   at: GDScript::reload (res://tests/support/tower_ascent_run_save_fanout_fixture.gd:98)",
+        "SCRIPT ERROR: Compile Error: Failed to compile depended scripts.",
+        "   at: GDScript::reload (res://tests/support/tower_ascent_run_end_discard_fixture.gd:0)",
+        "ERROR: Failed to load script \"res://tests/support/tower_ascent_run_end_discard_fixture.gd\" with error \"Compilation failed\"."
+      ]
+    },
+    "location": [
+      "res://tests/support/tower_ascent_run_save_fanout_fixture.gd:98",
+      "res://tests/support/tower_ascent_run_end_discard_fixture.gd:0"
+    ],
+    "related_commits": [
+      "e4abdb68eca8957293bba08003727ed050938d52"
+    ],
+    "resolution": "공유 fanout fixture의 네 번째 picker 인수 시그니처 수정.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/tower_ascent_run_end_discard_smoke.log",
+      "exit": 1,
+      "seconds": 26.33,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "523a3ac9ccf2daca434642c9d46b0c10e6ece8cae598f13ec360234efe51c838"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/tower_ascent_run_end_discard_smoke.log",
+      "exit": 0,
+      "seconds": 68.27,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "dfbd4afdb840ee00ec26dd2d72a8e60781f9146abea258a7a42cc434b20da37e"
+    }
+  },
+  {
+    "id": 31,
+    "test": "res://tests/tower_ascent_settlement_no_resume_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "  res://tests/tower_ascent_settlement_no_resume_smoke.gd timed out after 300s",
+      "context": [
+        "  res://tests/tower_ascent_settlement_no_resume_smoke.gd timed out after 300s",
+        ""
+      ]
+    },
+    "location": [
+      "godot/tests/support/tower_ascent_run_save_fanout_fixture.gd:98"
+    ],
+    "related_commits": [
+      "e4abdb68eca8957293bba08003727ed050938d52"
+    ],
+    "resolution": "공유 fanout fixture의 네 번째 picker 인수 시그니처 수정.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/tower_ascent_settlement_no_resume_smoke.log",
+      "exit": 1,
+      "seconds": 300.67,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "6642c132e8327e35af780a2b44d5119580aefc4e295132395f172d0aa44a10e9"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/tower_ascent_settlement_no_resume_smoke.log",
+      "exit": 0,
+      "seconds": 124.69,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "f187c0cc1c8125061e1d96b98f4e15e1ce38b96b2c82d391e4cc98f850efd49d"
+    }
+  },
+  {
+    "id": 32,
+    "test": "res://tests/tower_ascent_resume_entry_polish_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "SCRIPT ERROR: Parse Error: The function signature doesn't match the parent. Parent signature is \"begin(Object, Object, Variant = <default>, Callable = <default>) -> Dictionary\".",
+      "context": [
+        "SCRIPT ERROR: Parse Error: The function signature doesn't match the parent. Parent signature is \"begin(Object, Object, Variant = <default>, Callable = <default>) -> Dictionary\".",
+        "   at: GDScript::reload (res://tests/support/tower_ascent_run_save_fanout_fixture.gd:98)",
+        "SCRIPT ERROR: Compile Error: Failed to compile depended scripts.",
+        "   at: GDScript::reload (res://tests/support/tower_ascent_resume_entry_fixture.gd:0)",
+        "SCRIPT ERROR: Compile Error: Failed to compile depended scripts."
+      ]
+    },
+    "location": [
+      "res://tests/support/tower_ascent_run_save_fanout_fixture.gd:98",
+      "res://tests/support/tower_ascent_resume_entry_fixture.gd:0"
+    ],
+    "related_commits": [
+      "e4abdb68eca8957293bba08003727ed050938d52"
+    ],
+    "resolution": "공유 fanout fixture의 네 번째 picker 인수 시그니처 수정.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/tower_ascent_resume_entry_polish_smoke.log",
+      "exit": 1,
+      "seconds": 23.66,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "9685bcda976091dd213906f593543c78caf22eea680166fe629396738dccebc7"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/tower_ascent_resume_entry_polish_smoke.log",
+      "exit": 0,
+      "seconds": 27.72,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "dd29a8614905f4d33eabdb1a51fff30035f6aa1bea7e0e342b59d76d42a290ad"
+    }
+  },
+  {
+    "id": 33,
+    "test": "res://tests/tower_ascent_run_stats_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "RUN_STATS checks=49 failures=[\"persistable snapshot is admitted\",\"flow snapshot counter restore\",\"restored flow counters identical\",\"settlement restoration keeps collection closed\"]",
+      "context": [
+        "RUN_STATS checks=49 failures=[\"persistable snapshot is admitted\",\"flow snapshot counter restore\",\"restored flow counters identical\",\"settlement restoration keeps collection closed\"]",
+        "WARNING: Settlement texture missing at res://assets/sprites/tower/map_icons/boss_biyeon_imagegen_v1.png",
+        "   at: push_warning (core/variant/variant_utility.cpp:1034)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _push_path_warning (res://scripts/resources/project_resource_loader.gd:1297)"
+      ]
+    },
+    "location": [
+      "res://scripts/resources/project_resource_loader.gd:1297"
+    ],
+    "related_commits": [
+      "281f71d3b939b9b7a4e4b1afc8b51326c3e2eeff"
+    ],
+    "resolution": "전투 결과 이후 저장 금지와 실제 MAP_TRANSITION 안정 경계를 검증.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/tower_ascent_run_stats_smoke.log",
+      "exit": 1,
+      "seconds": 8.91,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "9ab8141dd03d337ed172573980b7e20f43d40150c01898bd1f2abf764dce6166"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave2_smokes/tower_ascent_run_stats_smoke.log",
+      "exit": 0,
+      "seconds": 16.14,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "4ec4ed979dd744c9d151bd07cba08b8f4c993cceda18ddc6005d68524f91a9f3"
+    }
+  },
+  {
+    "id": 34,
+    "test": "res://tests/tower_ascent_settlement_renderer_smoke.gd",
+    "class": "C",
+    "first_error": {
+      "message": "SETTLEMENT_RENDERER checks=4809 failures=[\"boss map texture ready at boot: biyeon\",\"boss map texture ready at boot: ure\",\"boss map texture ready at boot: danhong\",\"boss map texture ready at boot: mukhyeon\",\"all fourteen shipped boss icons prewarmed\",\"guardian mouse click keeps existing confirmation\"]",
+      "context": [
+        "SETTLEMENT_RENDERER checks=4809 failures=[\"boss map texture ready at boot: biyeon\",\"boss map texture ready at boot: ure\",\"boss map texture ready at boot: danhong\",\"boss map texture ready at boot: mukhyeon\",\"all fourteen shipped boss icons prewarmed\",\"guardian mouse click keeps existing confirmation\"]",
+        "WARNING: Settlement texture missing at res://assets/sprites/tower/map_icons/boss_biyeon_imagegen_v1.png",
+        "   at: push_warning (core/variant/variant_utility.cpp:1034)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _push_path_warning (res://scripts/resources/project_resource_loader.gd:1297)"
+      ]
+    },
+    "location": [
+      "res://scripts/resources/project_resource_loader.gd:1297"
+    ],
+    "related_commits": [
+      "2a5d475cc00591bf37c8d1c30d598bc07a2273f5",
+      "f9255d5bc7630d564d0ded94c678614241cfba62"
+    ],
+    "resolution": "새 보스 지도 아이콘 4개 누락. null owner 확정 fixture는 정상 owner/거부 대조로 수정.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/tower_ascent_settlement_renderer_smoke.log",
+      "exit": 1,
+      "seconds": 9.75,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "8862acbd5889c8a3c418c7219a17ab2093409fec49c3dcc9816d0820e62a1f67"
+    },
+    "after": null
+  },
+  {
+    "id": 35,
+    "test": "res://tests/frame_cost_p1_context_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "frame_cost_p1_context_smoke: FAILED failures=[\"next-frame real request\", \"next-frame real request\", \"next-frame real request\"] performance_measured=false",
+      "context": [
+        "frame_cost_p1_context_smoke: FAILED failures=[\"next-frame real request\", \"next-frame real request\", \"next-frame real request\"] performance_measured=false",
+        "WARNING: Settlement texture missing at res://assets/sprites/tower/map_icons/boss_biyeon_imagegen_v1.png",
+        "   at: push_warning (core/variant/variant_utility.cpp:1034)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _push_path_warning (res://scripts/resources/project_resource_loader.gd:1297)"
+      ]
+    },
+    "location": [
+      "res://scripts/resources/project_resource_loader.gd:1297"
+    ],
+    "related_commits": [
+      "0fc0dfcc64bd4ee3e6a35408b59bea7f227c1257",
+      "07b4d950e46846312430e94c4354702de0ca433e"
+    ],
+    "resolution": "기존 12초 마감 안에서 비동기 문맥 준비를 poll.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/frame_cost_p1_context_smoke.log",
+      "exit": 1,
+      "seconds": 24.41,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "361d82be0397daaededfed1cffdd2af967e6c4cb19af25e7730081ee09291ccc"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/frame_cost_p1_context_smoke.log",
+      "exit": 0,
+      "seconds": 22.5,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "f896c343b64ff4831dde263e415bf5603af3549a974ff6ac1bdfbe5b8e85b10c"
+    }
+  },
+  {
+    "id": 36,
+    "test": "res://tests/active_item_effect_controller_reset_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: production runtime must not reference retired active-item token hologram_disk: res://scripts/characters/smasher_void_phantom_state.gd",
+      "context": [
+        "ERROR: production runtime must not reference retired active-item token hologram_disk: res://scripts/characters/smasher_void_phantom_state.gd",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _init (res://tests/active_item_effect_controller_reset_smoke.gd:35)",
+        ""
+      ]
+    },
+    "location": [
+      "res://tests/active_item_effect_controller_reset_smoke.gd:35"
+    ],
+    "related_commits": [
+      "f6fe329ad7da2c39d46e3dbd6c53c6011f63ffad"
+    ],
+    "resolution": "폐기된 홀로그램의 주석을 활성 자원 참조로 세던 검사 수정.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/active_item_effect_controller_reset_smoke.log",
+      "exit": 1,
+      "seconds": 13.02,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "6441236c60d27aa186483ee16fb349636fed8de1a1b138aea139b719991d8f10"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/active_item_effect_controller_reset_smoke.log",
+      "exit": 0,
+      "seconds": 6.78,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "963efb2f6141c0537af25e48cc320d5ce289e8e95233d2ece29de5f0ea8e3445"
+    }
+  },
+  {
+    "id": 37,
+    "test": "res://tests/tower_floor_entry_title_production_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: node-modal ESC must return through production input",
+      "context": [
+        "ERROR: node-modal ESC must return through production input",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _finish (res://tests/tower_floor_entry_title_production_smoke.gd:400)",
+        "ERROR: node-modal ESC must return through production input"
+      ]
+    },
+    "location": [
+      "res://tests/tower_floor_entry_title_production_smoke.gd:400"
+    ],
+    "related_commits": [
+      "69bacd6f3583bdb6b3efba31441bb14d998a5069"
+    ],
+    "resolution": "ready fixture가 새로운 boot-frame preparation 완료 조건을 충족하도록 수정.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/tower_floor_entry_title_production_smoke.log",
+      "exit": 1,
+      "seconds": 21.73,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "ba6cea701d5db7b5c88d7423a7b727a753da0c2422f7852ad077edaed34edc62"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave2_smokes/tower_floor_entry_title_production_smoke.log",
+      "exit": 0,
+      "seconds": 26.55,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "31c693680c3de822e55f0b9e0142a876b02a0b4e95d57330f6d5958e43f2353f"
+    }
+  },
+  {
+    "id": 38,
+    "test": "res://tests/feedback23_r1_static_cache_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: 91f719e5e graph parity 0",
+      "context": [
+        "ERROR: 91f719e5e graph parity 0",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _run (res://tests/feedback23_r1_static_cache_smoke.gd:57)",
+        "ERROR: mutable consumer cannot poison blueprint"
+      ]
+    },
+    "location": [
+      "res://tests/feedback23_r1_static_cache_smoke.gd:57"
+    ],
+    "related_commits": [
+      "f9255d5bc7630d564d0ded94c678614241cfba62",
+      "2a5d475cc00591bf37c8d1c30d598bc07a2273f5",
+      "5a5e7a39e52fc823d325a1433d2814b84417f9ca",
+      "3788b89d0d4d2eee7464fb32c9ade6c1cdaa14fb"
+    ],
+    "resolution": "현재 roster/표기로 갱신된 6개 hash를 legacy 연산 알고리즘 대조로 확인.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/feedback23_r1_static_cache_smoke.log",
+      "exit": 1,
+      "seconds": 9.59,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "4a38572b937f5eb0ad1788e0f736a2a354a92ca216d42cbf9928cb0b866e93ff"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave2_smokes/feedback23_r1_static_cache_smoke.log",
+      "exit": 0,
+      "seconds": 9.3,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "7a64b1c1994a372c495bc0a9289ca2798b68fa428205452820dcec67cc67e0f2"
+    }
+  },
+  {
+    "id": 39,
+    "test": "res://tests/tower_noncombat_node_background_retention_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: rest return phase probe must complete its work",
+      "context": [
+        "ERROR: rest return phase probe must complete its work",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _init (res://tests/tower_noncombat_node_background_retention_smoke.gd:147)",
+        "ERROR: rest work end must enter ROUTE_AIM"
+      ]
+    },
+    "location": [
+      "res://tests/tower_noncombat_node_background_retention_smoke.gd:147"
+    ],
+    "related_commits": [
+      "f3b14e67ef1f71407a9b41da53692096f9d0a9c4",
+      "dd9526705dc534c3d6a76308f79788e3aa513cfb",
+      "3a369fbea0010e27a491677c46e3c89a441e797a",
+      "471b4040b57dd148f7d2270ba05523c4f1929116"
+    ],
+    "resolution": "대화/결과 확인 입력과 여러 줄로 바뀐 실제 draw 호출 소유자 검사 반영.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/tower_noncombat_node_background_retention_smoke.log",
+      "exit": 1,
+      "seconds": 9.05,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "df9e7c1ae867840827751792403f3ffd6a7798ea6f9099e523d761e388c5ca73"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave2_smokes/tower_noncombat_node_background_retention_smoke.log",
+      "exit": 0,
+      "seconds": 12.25,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "78905d9161ecf890903f51b058c85ad4f0035f2675bfcc37577f9b94641e5524"
+    }
+  },
+  {
+    "id": 40,
+    "test": "res://tests/mugong_card_copy_style_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: item_recycle fine_print must match the approved table",
+      "context": [
+        "ERROR: item_recycle fine_print must match the approved table",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _run (res://tests/mugong_card_copy_style_smoke.gd:89)",
+        "ERROR: blade_amp must match the approved new body verbatim"
+      ]
+    },
+    "location": [
+      "res://tests/mugong_card_copy_style_smoke.gd:89"
+    ],
+    "related_commits": [
+      "02173f4a1e2866e833be93456028087eb1d39528",
+      "c7f756a369052c78f5ed162632bc7071c2bd0213"
+    ],
+    "resolution": "승인된 무공 문구 fixture 반영.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/mugong_card_copy_style_smoke.log",
+      "exit": 1,
+      "seconds": 6.27,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "5af1cd283f44bdc014df06c5b3fc56cc207f356b49fc1bf247bf03089572de11"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/mugong_card_copy_style_smoke.log",
+      "exit": 0,
+      "seconds": 6.59,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "dbde5bd8ab137141b3ae287671e3175a38191a6c7db48d4fcc6a3cd0363aac8c"
+    }
+  },
+  {
+    "id": 41,
+    "test": "res://tests/tower_noncombat_node_background_contract_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: training must retain its approved source geometry",
+      "context": [
+        "ERROR: training must retain its approved source geometry",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _init (res://tests/tower_noncombat_node_background_contract_smoke.gd:52)",
+        "ERROR: a MAP_TRANSITION snapshot restore must rebuild the selected-node cache"
+      ]
+    },
+    "location": [
+      "res://tests/tower_noncombat_node_background_contract_smoke.gd:52"
+    ],
+    "related_commits": [
+      "1e6c6435f9c34557705fc4cb05d563fb10352bb6"
+    ],
+    "resolution": "공개 restore에서 저장 없는 실제 restore 소유자로 이어지는 호출을 검증.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/tower_noncombat_node_background_contract_smoke.log",
+      "exit": 1,
+      "seconds": 6.8,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "ffb6f1ba0c1e7908862f12106725be84909b822f0796274419661811306f90a2"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave2_smokes/tower_noncombat_node_background_contract_smoke.log",
+      "exit": 0,
+      "seconds": 6.66,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "839235fffb613a92df8b38a141a31798c1ba0c12cc88f800efe50360e286c1df"
+    }
+  },
+  {
+    "id": 42,
+    "test": "res://tests/stage7_akamu_golden_clone_starpoint_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: round cleanup should clear a drop-only runtime owner",
+      "context": [
+        "ERROR: round cleanup should clear a drop-only runtime owner",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _run (res://tests/stage7_akamu_golden_clone_starpoint_smoke.gd:109)",
+        ""
+      ]
+    },
+    "location": [
+      "res://tests/stage7_akamu_golden_clone_starpoint_smoke.gd:109"
+    ],
+    "related_commits": [
+      "fb3669c3a0ceffcd58c117a0525ef765ac03e41c"
+    ],
+    "resolution": "분신 쿨다운과 해당 분신만 제거하는 현재 주기 반영.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/stage7_akamu_golden_clone_starpoint_smoke.log",
+      "exit": 1,
+      "seconds": 2.39,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "da803faa9aca5b5bcf756439f3ec7223df9d5468b4fc38cdcff3fc815b8074ac"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/stage7_akamu_golden_clone_starpoint_smoke.log",
+      "exit": 0,
+      "seconds": 2.48,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "0087097f73cb0427186d07b969e0bcb2c9bd3bd5247eacbc081e4e054eecc774"
+    }
+  },
+  {
+    "id": 43,
+    "test": "res://tests/training_card_accumulated_copy_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: ko hover copy must localize and sign the accumulated value: 珥?2?? ?꾩쟻 -12% 媛먯냼",
+      "context": [
+        "ERROR: ko hover copy must localize and sign the accumulated value: 珥?2?? ?꾩쟻 -12% 媛먯냼",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _init (res://tests/training_card_accumulated_copy_smoke.gd:46)",
+        "ERROR: Korean card body must keep only the per-level effect: ?쒖＜ ?ъ땐???쒓컙 6% 媛먯냼"
+      ]
+    },
+    "location": [
+      "res://tests/training_card_accumulated_copy_smoke.gd:46"
+    ],
+    "related_commits": [
+      "bb0ec015057f5e3d1a021c16e760558dd84f0f60"
+    ],
+    "resolution": "승인된 수련 +50% 결과를 7개 언어 누적 문구에 반영.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/training_card_accumulated_copy_smoke.log",
+      "exit": 1,
+      "seconds": 4.34,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "7f2580d35d42cc8a7d6f2b11258c19db08af0806010d5e81cff9360656defd0e"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/training_card_accumulated_copy_smoke.log",
+      "exit": 0,
+      "seconds": 4.45,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "4a2e9bf5c6f1cb924a662fd2eca7eb0538e907dd9ab18d70ee8a00203d1c436b"
+    }
+  },
+  {
+    "id": 44,
+    "test": "res://tests/tower_training_timing_judgment_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: critical hitstop cannot return early and freeze shared modal timers",
+      "context": [
+        "ERROR: critical hitstop cannot return early and freeze shared modal timers",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _run (res://tests/tower_training_timing_judgment_smoke.gd:57)",
+        ""
+      ]
+    },
+    "location": [
+      "res://tests/tower_training_timing_judgment_smoke.gd:57"
+    ],
+    "related_commits": [
+      "62230cabe140f445b5743917dae69ead6efe4d2f"
+    ],
+    "resolution": "TAB 정보 패널의 의도된 입력 예외 반영.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/tower_training_timing_judgment_smoke.log",
+      "exit": 1,
+      "seconds": 5.38,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "7cb6115c993fd7d826fe791315259e9c583eb7d1d5172363ca19b32825040f35"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/tower_training_timing_judgment_smoke.log",
+      "exit": 0,
+      "seconds": 5.39,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "75b9b9244322b11cc00d8b506587d16261b241a0f9322b6728e15eff3082811d"
+    }
+  },
+  {
+    "id": 45,
+    "test": "res://tests/tower_ascent_vertical_slice_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: restore must not replay first title or route aiming: title",
+      "context": [
+        "ERROR: restore must not replay first title or route aiming: title",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _init (res://tests/tower_ascent_vertical_slice_smoke.gd:448)",
+        "ERROR: restore must enter first combat exactly once: title"
+      ]
+    },
+    "location": [
+      "res://tests/tower_ascent_vertical_slice_smoke.gd:448"
+    ],
+    "related_commits": [
+      "23dbaac5d8b00ea11a9b3a5aa9367d435ac95a64"
+    ],
+    "resolution": "최초 resume의 지도/제목 재개와 보상 누적량 5/2 검증.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/tower_ascent_vertical_slice_smoke.log",
+      "exit": 1,
+      "seconds": 8.84,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "6f41199c2d37bd2ef0717653a1c280cdbdcbe892fdd38bf50e987ff4152d6a22"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave3_smokes/tower_ascent_vertical_slice_smoke.log",
+      "exit": 0,
+      "seconds": 15.3,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "86f77b89ff0c137ff211007aef9dee36c19d69eaf17556ab01e56b0389fd320b"
+    }
+  },
+  {
+    "id": 46,
+    "test": "res://tests/tower_ascent_route_serve_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: Condition \"!is_inside_tree()\" is true. Returning: Rect2()",
+      "context": [
+        "ERROR: Condition \"!is_inside_tree()\" is true. Returning: Rect2()",
+        "   at: get_viewport_rect (scene/main/canvas_item.cpp:1127)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] build (res://scripts/hud/battle_hud_obstacle_context.gd:49)",
+        "       [1] apply (res://scripts/hud/hud_rope_context.gd:41)"
+      ]
+    },
+    "location": [
+      "res://scripts/hud/battle_hud_obstacle_context.gd:49",
+      "res://scripts/hud/hud_rope_context.gd:41"
+    ],
+    "related_commits": [
+      "88f801cb8a43b7e0084aa8d325f9d7618e6dc3a8",
+      "e4abdb68eca8957293bba08003727ed050938d52"
+    ],
+    "resolution": "실제 BattleSceneShell fixture를 tree 안에서 검증하고 발사 입력 arm 시간을 준수.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/tower_ascent_route_serve_smoke.log",
+      "exit": 1,
+      "seconds": 8.8,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "77f118a5806b3e220d2c35e5a4565ba66638355e88c02f61bf23447b167fb9fa"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/wave4_diagnostics/tower_ascent_route_serve_smoke.log",
+      "exit": 0,
+      "seconds": 8.06,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "f8c6678b0308d049ae42d7e9ab3825b49c64a3644745cafcdb7535471c410b45"
+    }
+  },
+  {
+    "id": 47,
+    "test": "res://tests/tower_ascent_route_wrap_escape_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: reachable sweep must traverse the production bottom-wrap path",
+      "context": [
+        "ERROR: reachable sweep must traverse the production bottom-wrap path",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _run (res://tests/tower_ascent_route_wrap_escape_smoke.gd:273)",
+        "ERROR: route wrap escape invariant failed: target_hit=6549 miss=108 mutation=none"
+      ]
+    },
+    "location": [
+      "res://tests/tower_ascent_route_wrap_escape_smoke.gd:273"
+    ],
+    "related_commits": [
+      "57d0674380c09056ecea58eaa4cb5293ab11dfe6"
+    ],
+    "resolution": "보간 reset이 update로 옮겨진 뒤의 직접 motion fixture를 좌표 기반 wrap 관찰로 수정. 30초 상한 유지.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/tower_ascent_route_wrap_escape_smoke.log",
+      "exit": 1,
+      "seconds": 73.05,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "b65ba57a88f2c049d1d4ce5b1bde2bdb06e517bf4c8a28637db767896014f84b"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/wave4_diagnostics/tower_ascent_route_wrap_escape_smoke.log",
+      "exit": 0,
+      "seconds": 47.06,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "fb938eeb39808eb99ad4597d14a52a28320e5f45ccc829f3afca6dff4cac3ee7"
+    }
+  },
+  {
+    "id": 48,
+    "test": "res://tests/character_info_lingpet_duration_bar_smoke.gd",
+    "class": "A",
+    "first_error": {
+      "message": "ERROR: summoned TAB fixture should expose the available active slot and both passive slots",
+      "context": [
+        "ERROR: summoned TAB fixture should expose the available active slot and both passive slots",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _finish (res://tests/character_info_lingpet_duration_bar_smoke.gd:405)",
+        "WARNING: ObjectDB instances leaked at exit (run with --verbose for details)."
+      ]
+    },
+    "location": [
+      "res://tests/character_info_lingpet_duration_bar_smoke.gd:405"
+    ],
+    "related_commits": [
+      "c2cc477a6202028a5b06f1a15b62dbc3b5cb3e2f"
+    ],
+    "resolution": "지속 시간 fixture의 빠진 수호령 4종 추가; 제외되는 두 번째 슬롯 역방향 유지.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/character_info_lingpet_duration_bar_smoke.log",
+      "exit": 1,
+      "seconds": 4.59,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "23ac163b396a85c1c9a9423bad880b379e52c11f60b0d0c684a2c6a5b17dcea5"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/character_info_lingpet_duration_bar_smoke.log",
+      "exit": 0,
+      "seconds": 7.03,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "b3277c9088863d11cef1f9ccd17e06dbf2572c6635f101bad367d44bdc122593"
+    }
+  },
+  {
+    "id": 49,
+    "test": "res://tests/tower_ascent_floor_one_expansion_contract_smoke.gd",
+    "class": "E",
+    "first_error": {
+      "message": "ERROR: seed 371275 fit-all dotted paths plus clouds must keep positive margin under 1536 (1536)",
+      "context": [
+        "ERROR: seed 371275 fit-all dotted paths plus clouds must keep positive margin under 1536 (1536)",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _init (res://tests/tower_ascent_floor_one_expansion_contract_smoke.gd:150)",
+        "ERROR: seed 410870 fit-all dotted paths plus clouds must keep positive margin under 1536 (1536)"
+      ]
+    },
+    "location": [
+      "res://tests/tower_ascent_floor_one_expansion_contract_smoke.gd:150"
+    ],
+    "related_commits": [
+      "2a5d475cc00591bf37c8d1c30d598bc07a2273f5"
+    ],
+    "resolution": "10개 seed가 1536/1536으로 양의 여유 조건 위반. 지도 점 수 축소 또는 여유 0 승인 결정 필요.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/tower_ascent_floor_one_expansion_contract_smoke.log",
+      "exit": 1,
+      "seconds": 64.02,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "116a00313750f360122e7f80835210cd96e1a83ed4c6b7a747a0f187a8ec17b3"
+    },
+    "after": null
+  },
+  {
+    "id": 50,
+    "test": "res://tests/tower_reward_pick_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: Treasure Map Lv.1 reward state must debit exactly 2",
+      "context": [
+        "ERROR: Treasure Map Lv.1 reward state must debit exactly 2",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _run (res://tests/tower_reward_pick_smoke.gd:697)",
+        "       [1] _verify_reward_hover_draw_wiring_behavior (res://tests/tower_reward_pick_smoke.gd:2659)"
+      ]
+    },
+    "location": [
+      "res://tests/tower_reward_pick_smoke.gd:697",
+      "res://tests/tower_reward_pick_smoke.gd:2659"
+    ],
+    "related_commits": [
+      "c2cc477a6202028a5b06f1a15b62dbc3b5cb3e2f"
+    ],
+    "resolution": "실제 경제 소유자처럼 fusion 할인액을 다시 견적낸 뒤 결제하는 fixture로 수정.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/tower_reward_pick_smoke.log",
+      "exit": 1,
+      "seconds": 14.14,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "fb0ff300dceed4b7e1139e48f3091fb39d28655e0405594eb6ee520bee30a56c"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave2_smokes/tower_reward_pick_smoke.log",
+      "exit": 0,
+      "seconds": 10.38,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "a59c77a11bf07474411d28367fe3076d188d347bf136cb02f5b5639cd09995a4"
+    }
+  },
+  {
+    "id": 51,
+    "test": "res://tests/stutter_f_boot_split_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: Real Tower assets must complete in multiple bounded loading calls",
+      "context": [
+        "ERROR: Real Tower assets must complete in multiple bounded loading calls",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _run (res://tests/stutter_f_boot_split_smoke.gd:108)",
+        "ERROR: Tower loading readiness must include the landed Ember texture owner"
+      ]
+    },
+    "location": [
+      "res://tests/stutter_f_boot_split_smoke.gd:108"
+    ],
+    "related_commits": [
+      "2abe6084293e4d85be9e30c54826808da5b189dc"
+    ],
+    "resolution": "불씨 및 결산 준비 소유자의 선언된 작업 수를 합산; scheduler 완료 조건 유지.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/stutter_f_boot_split_smoke.log",
+      "exit": 1,
+      "seconds": 8.94,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "abae7634bfaacfed6bacbcf02c11105268bebfc7e1914f9019f12f00f7fec7a9"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave2_smokes/stutter_f_boot_split_smoke.log",
+      "exit": 0,
+      "seconds": 7.52,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "10fcb05bbd9b0184f750595ada0c6ed7c836e3206322d04a1e1db368c4e05aef"
+    }
+  },
+  {
+    "id": 52,
+    "test": "res://tests/feedback19_cd2_rare_ascension_icon_wiring_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: core_stabilize production sheet should be the exact approved candidate",
+      "context": [
+        "ERROR: core_stabilize production sheet should be the exact approved candidate",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _finish (res://tests/feedback19_cd2_rare_ascension_icon_wiring_smoke.gd:280)",
+        "       [1] _run (res://tests/feedback19_cd2_rare_ascension_icon_wiring_smoke.gd:118)"
+      ]
+    },
+    "location": [
+      "res://tests/feedback19_cd2_rare_ascension_icon_wiring_smoke.gd:280",
+      "res://tests/feedback19_cd2_rare_ascension_icon_wiring_smoke.gd:118"
+    ],
+    "related_commits": [
+      "5ce1e4f8eb8ce63b088f9fd906db9abfc0317216",
+      "2a1b016577888d38c58b06d5584cf74afb4f11fa"
+    ],
+    "resolution": "승인 매니페스트의 아이콘 6종과 공유 ChoiceCard icon 호출 소유자 반영.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/feedback19_cd2_rare_ascension_icon_wiring_smoke.log",
+      "exit": 1,
+      "seconds": 3.62,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "c8045c84934f386beb196d05efce04218da9e912e5eda38bd67157b4cec12334"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/feedback19_cd2_rare_ascension_icon_wiring_smoke.log",
+      "exit": 0,
+      "seconds": 3.62,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "2a52b0f7a3a54abd8ecdb257dbde79a45528a5da249110eb84ef08d420e4c2f4"
+    }
+  },
+  {
+    "id": 53,
+    "test": "res://tests/feedback15_n5_guardian_duration_icon_fill_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: 15 percent toggle state must publish the actual full duration-pool ratio",
+      "context": [
+        "ERROR: 15 percent toggle state must publish the actual full duration-pool ratio",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _init (res://tests/feedback15_n5_guardian_duration_icon_fill_smoke.gd:166)",
+        "ERROR: 15 percent toggle state must preserve the separate 30 percent Ctrl cooldown ratio"
+      ]
+    },
+    "location": [
+      "res://tests/feedback15_n5_guardian_duration_icon_fill_smoke.gd:166"
+    ],
+    "related_commits": [
+      "bb0ec015057f5e3d1a021c16e760558dd84f0f60"
+    ],
+    "resolution": "15% 재충전의 현재 +50% 수련 결과 반영.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/feedback15_n5_guardian_duration_icon_fill_smoke.log",
+      "exit": 1,
+      "seconds": 5.19,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "74dd4838b8fb318dbefda240eac34827f0538b2bc4edb0349c6a7e9f18e7841a"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/feedback15_n5_guardian_duration_icon_fill_smoke.log",
+      "exit": 0,
+      "seconds": 4.98,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "ae4c42c470941f38af6ee53e945d8b4aa76f74adb329985c7a3c2b76694d19a3"
+    }
+  },
+  {
+    "id": 54,
+    "test": "res://tests/feedback12_r6_laurel_leaf_projection_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: Korean detail must describe three real leaves",
+      "context": [
+        "ERROR: Korean detail must describe three real leaves",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _run (res://tests/feedback12_r6_laurel_leaf_projection_smoke.gd:104)",
+        "ERROR: ko detail must describe three real leaves"
+      ]
+    },
+    "location": [
+      "res://tests/feedback12_r6_laurel_leaf_projection_smoke.gd:104"
+    ],
+    "related_commits": [
+      "fd89ea1da5ff2f90123c6ca373b0ee20ad3b0307"
+    ],
+    "resolution": "승인된 한국어 등급/월계 표기 반영.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/feedback12_r6_laurel_leaf_projection_smoke.log",
+      "exit": 1,
+      "seconds": 2.8,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "b6f706ff8532703243e2c15af11f3fe47664ca4905470e7ac1fcf613ccd6febd"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/feedback12_r6_laurel_leaf_projection_smoke.log",
+      "exit": 0,
+      "seconds": 2.58,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "ec1ee6af57d7f584f22baa3d8f00d6741432557e10b9fca5b1511af63a0fed86"
+    }
+  },
+  {
+    "id": 55,
+    "test": "res://tests/feedback13_v4_upgrade_success_flame_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: ignition must snapshot the pre-commit rank and preserve its effective-level values",
+      "context": [
+        "ERROR: ignition must snapshot the pre-commit rank and preserve its effective-level values",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _run (res://tests/feedback13_v4_upgrade_success_flame_smoke.gd:64)",
+        "ERROR: cut three must replace the centered current snapshot with the upgraded card by the end"
+      ]
+    },
+    "location": [
+      "res://tests/feedback13_v4_upgrade_success_flame_smoke.gd:64"
+    ],
+    "related_commits": [
+      "06ed27aa8f96b1fe6fe81f42f52af37d197dd212"
+    ],
+    "resolution": "raw 등급 2→3을 실제 업그레이드 기준으로 검증.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/feedback13_v4_upgrade_success_flame_smoke.log",
+      "exit": 1,
+      "seconds": 7.77,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "4de593572555132f1d6b5d8997a4fb6a85d26d13f09c7fda697319cc38ea3834"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/feedback13_v4_upgrade_success_flame_smoke.log",
+      "exit": 0,
+      "seconds": 7.2,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "ede493c7e5350ffd4517a216d3b61bca0e5bbc2b6b3bbfda5c0f6e8742d8ae2a"
+    }
+  },
+  {
+    "id": 56,
+    "test": "res://tests/feedback14_upgrade_card_ui_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: Korean Taiji card labels must preserve the requested literals",
+      "context": [
+        "ERROR: Korean Taiji card labels must preserve the requested literals",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _run (res://tests/feedback14_upgrade_card_ui_smoke.gd:253)",
+        "ERROR: Taiji production presentation must carry both exact Korean card labels"
+      ]
+    },
+    "location": [
+      "res://tests/feedback14_upgrade_card_ui_smoke.gd:253"
+    ],
+    "related_commits": [
+      "3788b89d0d4d2eee7464fb32c9ade6c1cdaa14fb"
+    ],
+    "resolution": "현재 현노학 EventPresentation 소유자의 실제 값으로 확인.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/feedback14_upgrade_card_ui_smoke.log",
+      "exit": 1,
+      "seconds": 10.44,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "25990f0dfa2ef4bacd25ff2056424759a34c111acf129536eabcae3f140181eb"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/feedback14_upgrade_card_ui_smoke.log",
+      "exit": 0,
+      "seconds": 9.39,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "6faadf7a2c3e63dfd6ae9927e68e1f6ab36d52df65ff025f882223831f4c7bea"
+    }
+  },
+  {
+    "id": 57,
+    "test": "res://tests/tower_reward_pick_upgrade_rework_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: comparison cards must pair effective-rank labels with matching values and reserve deltas for the future card",
+      "context": [
+        "ERROR: comparison cards must pair effective-rank labels with matching values and reserve deltas for the future card",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _run (res://tests/tower_reward_pick_upgrade_rework_smoke.gd:246)",
+        "ERROR: all-level mode must derive all five ranks, highlight base rank two, and use the canonical three-column grid"
+      ]
+    },
+    "location": [
+      "res://tests/tower_reward_pick_upgrade_rework_smoke.gd:246"
+    ],
+    "related_commits": [
+      "06ed27aa8f96b1fe6fe81f42f52af37d197dd212",
+      "63ed132332cd93d4d3222014bcdd41b1c42d3103"
+    ],
+    "resolution": "실제 raw 업그레이드와 각성 흡수 지속 시간을 반영.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/tower_reward_pick_upgrade_rework_smoke.log",
+      "exit": 1,
+      "seconds": 11.06,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "a7ee77ce78f0ff4df33cbf0f36a2c1baf5735acf2ad4674da874022c14878e74"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/tower_reward_pick_upgrade_rework_smoke.log",
+      "exit": 0,
+      "seconds": 9.75,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "ef5f148849b3f4fd2253495d08356b8da419a67b3234f7989d1cc10e9fc54bba"
+    }
+  },
+  {
+    "id": 58,
+    "test": "res://tests/training_card_stat_preview_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: physique_paddle_size card must carry the tuned amount",
+      "context": [
+        "ERROR: physique_paddle_size card must carry the tuned amount",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _init (res://tests/training_card_stat_preview_smoke.gd:51)",
+        "ERROR: physique_paddle_size card must display the tuned amount"
+      ]
+    },
+    "location": [
+      "res://tests/training_card_stat_preview_smoke.gd:51"
+    ],
+    "related_commits": [
+      "bb0ec015057f5e3d1a021c16e760558dd84f0f60"
+    ],
+    "resolution": "승인된 +50% 수련의 패들/회복/초식/재충전 예측치 반영.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/training_card_stat_preview_smoke.log",
+      "exit": 1,
+      "seconds": 5.88,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "72b93c9cd270334e461cf37249e2621de5d37fd5e351a58935fd45812fab93d3"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/training_card_stat_preview_smoke.log",
+      "exit": 0,
+      "seconds": 5.84,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "a6fd7b873e796738a4664111dcf31354a11a72cf89e3765cb3dac7c5a4a447a1"
+    }
+  },
+  {
+    "id": 59,
+    "test": "res://tests/tower_event_combat_lifecycle_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: ember full event owner restores stable snapshot",
+      "context": [
+        "ERROR: ember full event owner restores stable snapshot",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _initialize (res://tests/tower_event_combat_lifecycle_smoke.gd:97)",
+        "ERROR: ember stable boundary preserves all economy fields except legacy gem migration"
+      ]
+    },
+    "location": [
+      "res://tests/tower_event_combat_lifecycle_smoke.gd:97"
+    ],
+    "related_commits": [
+      "281f71d3b939b9b7a4e4b1afc8b51326c3e2eeff"
+    ],
+    "resolution": "결산 이후 empty snapshot 거부를 검증.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/tower_event_combat_lifecycle_smoke.log",
+      "exit": 1,
+      "seconds": 9.41,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "c26642ff6282254e1949bf27b4d20be29f8879d52c7c2561d8727bfe843c387c"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/tower_event_combat_lifecycle_smoke.log",
+      "exit": 0,
+      "seconds": 9.19,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "7d0222c9db5b5fe56895ba0cc9c075d1497e54f6d7bda982dbe37682fe644a8c"
+    }
+  },
+  {
+    "id": 60,
+    "test": "res://tests/tower_ascent_rest_node_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: a click outside the shared RPG dialogue input rect must not reveal or advance the monologue",
+      "context": [
+        "ERROR: a click outside the shared RPG dialogue input rect must not reveal or advance the monologue",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)",
+        "ERROR: mid-type restore must retain the exact visible prefix and typing phase"
+      ]
+    },
+    "location": [
+      "res://tests/tower_ascent_rest_node_smoke.gd:106"
+    ],
+    "related_commits": [
+      "9f7943cc9c38aab7408f822c4a95d4ffe28e5609"
+    ],
+    "resolution": "배경 클릭 확인 동작과 진짜 화면 밖 거부 지점으로 fixture 수정.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/tower_ascent_rest_node_smoke.log",
+      "exit": 1,
+      "seconds": 12.17,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "0093c1209530e574eaeab662f82d91f20f94ae39200434496087f00b1f1b3432"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/tower_ascent_rest_node_smoke.log",
+      "exit": 0,
+      "seconds": 10.56,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "c0274513c0d188fda283cf251d293ace6fc22974a0e12ace2ba3ea7fa5f0e9e6"
+    }
+  },
+  {
+    "id": 61,
+    "test": "res://tests/tower_feedback13_question_node_integration_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: production arrival must prewarm approved Taiji C01 geometry",
+      "context": [
+        "ERROR: production arrival must prewarm approved Taiji C01 geometry",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _initialize (res://tests/tower_feedback13_question_node_integration_smoke.gd:29)",
+        ""
+      ]
+    },
+    "location": [
+      "res://tests/tower_feedback13_question_node_integration_smoke.gd:29"
+    ],
+    "related_commits": [
+      "3788b89d0d4d2eee7464fb32c9ade6c1cdaa14fb"
+    ],
+    "resolution": "승인된 현노학 portrait의 1672x941 크기 반영.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/tower_feedback13_question_node_integration_smoke.log",
+      "exit": 1,
+      "seconds": 12.19,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "051052f06c15ea205912abc3238a291a36319b1caff5e8f491f582a71df273cb"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/tower_feedback13_question_node_integration_smoke.log",
+      "exit": 0,
+      "seconds": 10.92,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "b74918e5d74c539f4ba636dea32e62c2e900cd405aebc5396d796bfb89e4fb1b"
+    }
+  },
+  {
+    "id": 62,
+    "test": "res://tests/tower_ascent_guardian_spring_node_smoke.gd",
+    "class": "D",
+    "first_error": {
+      "message": "ERROR: disabled enhance must show required amount and exact shortfall",
+      "context": [
+        "ERROR: disabled enhance must show required amount and exact shortfall",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _finish_test_after_resource_release (res://tests/tower_ascent_guardian_spring_node_smoke.gd:291)",
+        "ERROR: auto-route leg must publish the exact prayer receipt before leaving"
+      ]
+    },
+    "location": [
+      "res://tests/tower_ascent_guardian_spring_node_smoke.gd:291"
+    ],
+    "related_commits": [
+      "c2cc477a6202028a5b06f1a15b62dbc3b5cb3e2f"
+    ],
+    "resolution": "동일 revision 단독 실행 및 verbose 재실행 GREEN. 최초 묶음 RED 보존.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/tower_ascent_guardian_spring_node_smoke.log",
+      "exit": 0,
+      "seconds": 12.03,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "6008ff95b297cfb0e4c54fdadb142f0ca64ddcb40e912253c48ce7a71c77b265"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/tower_ascent_guardian_spring_node_smoke.log",
+      "exit": 0,
+      "seconds": 11.17,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "d42ccbb7a3192ea99baa56928fd063322b0a290ca505f358e91279de034ea755"
+    }
+  },
+  {
+    "id": 63,
+    "test": "res://tests/tower_guardian_spring_stage2_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: EB rev1 move-speed training must expose its production 3 percent amount",
+      "context": [
+        "ERROR: EB rev1 move-speed training must expose its production 3 percent amount",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _init (res://tests/tower_guardian_spring_stage2_smoke.gd:105)",
+        ""
+      ]
+    },
+    "location": [
+      "res://tests/tower_guardian_spring_stage2_smoke.gd:105"
+    ],
+    "related_commits": [
+      "bb0ec015057f5e3d1a021c16e760558dd84f0f60"
+    ],
+    "resolution": "기도 3%p와 수련 이동 보너스 4.5의 현재 계산값 반영.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/tower_guardian_spring_stage2_smoke.log",
+      "exit": 1,
+      "seconds": 5.33,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "a01eb1a73a4279887e81aefe8c017b8a37084d228d10a7ba659bb6a9196e5144"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/tower_guardian_spring_stage2_smoke.log",
+      "exit": 0,
+      "seconds": 6.03,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "d200b8dc5ef817c9337ce87d07232a95bb5240461bea87179b44b91ad49e4364"
+    }
+  },
+  {
+    "id": 64,
+    "test": "res://tests/fb25_e3_boss_soul_ascension_smoke.gd",
+    "class": "A",
+    "first_error": {
+      "message": "ERROR: 12 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.",
+      "context": [
+        "ERROR: 12 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.",
+        "ERROR: 2 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.",
+        "WARNING: ObjectDB instances leaked at exit (run with --verbose for details).",
+        "   at: cleanup (core/object/object.cpp:2641)",
+        "ERROR: 180 resources still in use at exit (run with --verbose for details)."
+      ]
+    },
+    "location": [
+      "godot/scripts/stages/stage5/stage5_hongryun_playfield_renderer.gd:3"
+    ],
+    "related_commits": [
+      "57d0674380c09056ecea58eaa4cb5293ab11dfe6"
+    ],
+    "resolution": "홍련 렌더러가 쓰는 정적 좌표 계산을 Node 효과 소유자에서 독립시켜 shutdown resource graph 누수 해결.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/fb25_e3_boss_soul_ascension_smoke.log",
+      "exit": 1,
+      "seconds": 8.56,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "79296175afb5d11c492de05395232a77dbf3993598e2ba60b713fdf8c016bef4"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave9_smokes/fb25_e3_boss_soul_ascension_smoke.log",
+      "exit": 0,
+      "seconds": 6.88,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "fe3f0ed2f44da1939ed4a13f182ebad5d7e256e6341a766a738627c7b11143ca"
+    }
+  },
+  {
+    "id": 65,
+    "test": "res://tests/treasure_map_perk_port_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: Korean detail must explain the current reward-pick effect",
+      "context": [
+        "ERROR: Korean detail must explain the current reward-pick effect",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _init (res://tests/treasure_map_perk_port_smoke.gd:41)",
+        "ERROR: Korean detail must explain every fusion-cost tier"
+      ]
+    },
+    "location": [
+      "res://tests/treasure_map_perk_port_smoke.gd:41"
+    ],
+    "related_commits": [
+      "fd89ea1da5ff2f90123c6ca373b0ee20ad3b0307"
+    ],
+    "resolution": "등급별 750%/1성/2성/0 고정 설명의 fine_print 소유자 반영.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/treasure_map_perk_port_smoke.log",
+      "exit": 1,
+      "seconds": 3.33,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "de4b0a549e00f44af9e5a6b78504e6cbc8a58bf5a42808dc4996609f16469ef0"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/treasure_map_perk_port_smoke.log",
+      "exit": 0,
+      "seconds": 3.52,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "e9d23da1fa54f4034e109715681f1f48c676af5325aa085287d015b90ad2c53f"
+    }
+  },
+  {
+    "id": 66,
+    "test": "res://tests/battle_fx_scope_contract_smoke.gd",
+    "class": "C",
+    "first_error": {
+      "message": "ERROR: Attempt to open script 'res://tests/battle_fx_scope_contract_smoke.gd' resulted in error 'File not found'.",
+      "context": [
+        "ERROR: Attempt to open script 'res://tests/battle_fx_scope_contract_smoke.gd' resulted in error 'File not found'.",
+        "   at: load_source_code (modules/gdscript/gdscript.cpp:1127)",
+        "ERROR: Failed loading resource: res://tests/battle_fx_scope_contract_smoke.gd.",
+        "   at: _load (core/io/resource_loader.cpp:343)",
+        "ERROR: Can't load script: res://tests/battle_fx_scope_contract_smoke.gd"
+      ]
+    },
+    "location": [
+      ".github/workflows/godot-ci.yml:509"
+    ],
+    "related_commits": [
+      "2f02f5414baf32a1a9458d5fa43bc821d782d6ff",
+      "db7080ba70e54d49f964563b428937c2d2e185b4"
+    ],
+    "resolution": "CI/pre-push에 등록되었으나 HEAD에 없는 테스트. 전이 WIP 폐포 기록.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/battle_fx_scope_contract_smoke.log",
+      "exit": 1,
+      "seconds": 1.02,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "886668001c5b7efe5f771ebfe2de625315cb19f28edba6cfde28c6fd0f5a1215"
+    },
+    "after": null
+  },
+  {
+    "id": 67,
+    "test": "res://tests/battle_fx_map_boundary_smoke.gd",
+    "class": "C",
+    "first_error": {
+      "message": "ERROR: hermes: map must retire field FX",
+      "context": [
+        "ERROR: hermes: map must retire field FX",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _run (res://tests/battle_fx_map_boundary_smoke.gd:122)",
+        "       [1] _extended_probe (res://tests/battle_fx_map_boundary_smoke.gd:530)"
+      ]
+    },
+    "location": [
+      "res://tests/battle_fx_map_boundary_smoke.gd:122",
+      "res://tests/battle_fx_map_boundary_smoke.gd:530"
+    ],
+    "related_commits": [
+      "db7080ba70e54d49f964563b428937c2d2e185b4"
+    ],
+    "resolution": "비 젖음 renderer/host와 전환 정리 구현이 본 트리에만 있음. 별도의 Hermes 등록 누락 A는 수정·단독 검증.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/battle_fx_map_boundary_smoke.log",
+      "exit": 1,
+      "seconds": 45.22,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "2c66a305d1c4530acaef2ea58507c2b64f547beee08f352d94d61e39356c26e9"
+    },
+    "after": null
+  },
+  {
+    "id": 68,
+    "test": "res://tests/ember_round_presentation_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: the map layer must be called from the fullscreen map model",
+      "context": [
+        "ERROR: the map layer must be called from the fullscreen map model",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _finish (res://tests/ember_round_presentation_smoke.gd:324)",
+        "       [1] _process (res://tests/ember_round_presentation_smoke.gd:311)"
+      ]
+    },
+    "location": [
+      "res://tests/ember_round_presentation_smoke.gd:324",
+      "res://tests/ember_round_presentation_smoke.gd:311"
+    ],
+    "related_commits": [
+      "3788b89d0d4d2eee7464fb32c9ade6c1cdaa14fb"
+    ],
+    "resolution": "지도 HUD의 실제 MapPresentation draw 소유자를 검사.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/ember_round_presentation_smoke.log",
+      "exit": 1,
+      "seconds": 13.03,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "f691b82ae2b98532070b97b5b63fc6f003339d50028b374bf01af4dc7cabc642"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/ember_round_presentation_smoke.log",
+      "exit": 0,
+      "seconds": 8.2,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "853083098649af72e19b7f75bee59ddb44485a109e7d9574cc8116ba53f29781"
+    }
+  },
+  {
+    "id": 69,
+    "test": "res://tests/stage1_boss_card_reencounter_prewarm_smoke.gd",
+    "class": "A",
+    "first_error": {
+      "message": "ERROR: opening gaksi prewarm must not eagerly create dalji renderer",
+      "context": [
+        "ERROR: opening gaksi prewarm must not eagerly create dalji renderer",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _run (res://tests/stage1_boss_card_reencounter_prewarm_smoke.gd:280)",
+        "       [1] _verify_reencounter_permutation (res://tests/stage1_boss_card_reencounter_prewarm_smoke.gd:469)"
+      ]
+    },
+    "location": [
+      "res://tests/stage1_boss_card_reencounter_prewarm_smoke.gd:280",
+      "res://tests/stage1_boss_card_reencounter_prewarm_smoke.gd:469"
+    ],
+    "related_commits": [
+      "80bdc7bbc7ba407d8f929537ebcf3202e64d7af5",
+      "3b4ae29a495efa13e65f174aec028e3d0c829b84"
+    ],
+    "resolution": "공통 예열에 잘못 포함된 달지 제거; 선택된 보스만 준비하는 경로와 세 보스 대조 유지.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/stage1_boss_card_reencounter_prewarm_smoke.log",
+      "exit": 1,
+      "seconds": 7.05,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "4c8df25ed76cd42424fe385af343e6c2d09ae34b415bd79759eecfcc5c8e630e"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/stage1_boss_card_reencounter_prewarm_smoke.log",
+      "exit": 0,
+      "seconds": 6.75,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "3971fd365ad4c22d4df49f00a1a281298968b7efcb5cfb4bd9b427ea2d396f25"
+    }
+  },
+  {
+    "id": 70,
+    "test": "res://tests/battle_playfield_effects_drawer_character_gate_smoke.gd",
+    "class": "A",
+    "first_error": {
+      "message": "ERROR: inactive-stage transient sweep must visit exactly stages 2..7 (got [1, 2, 3, 4, 5, 6, 7])",
+      "context": [
+        "ERROR: inactive-stage transient sweep must visit exactly stages 2..7 (got [1, 2, 3, 4, 5, 6, 7])",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _init (res://tests/battle_playfield_effects_drawer_character_gate_smoke.gd:175)",
+        "ERROR: inactive-stage transient sweep should visit stage 1 exactly 0 time(s)"
+      ]
+    },
+    "location": [
+      "res://tests/battle_playfield_effects_drawer_character_gate_smoke.gd:175"
+    ],
+    "related_commits": [
+      "c2cc477a6202028a5b06f1a15b62dbc3b5cb3e2f"
+    ],
+    "resolution": "등록되지 않은 Stage 8을 비활성 정리 loop에서 제거해 Stage 1 fallback을 잘못 정리하지 않도록 수정.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/battle_playfield_effects_drawer_character_gate_smoke.log",
+      "exit": 1,
+      "seconds": 3.27,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "11ed1709777da443b22146e867d2a68e1712135be383ebbd0e62263a3c73243b"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/battle_playfield_effects_drawer_character_gate_smoke.log",
+      "exit": 0,
+      "seconds": 3.14,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "6c380e322e6f4aa9784ad7c76f58719c4420f326499597252d28b4bb06fcd094"
+    }
+  },
+  {
+    "id": 71,
+    "test": "res://tests/perk_slot_limit_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: Korean detail must state the RAW-only (directly invested levels) rule",
+      "context": [
+        "ERROR: Korean detail must state the RAW-only (directly invested levels) rule",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _run (res://tests/perk_slot_limit_smoke.gd:246)",
+        ""
+      ]
+    },
+    "location": [
+      "res://tests/perk_slot_limit_smoke.gd:246"
+    ],
+    "related_commits": [
+      "fd89ea1da5ff2f90123c6ca373b0ee20ad3b0307"
+    ],
+    "resolution": "raw 등급 안내의 fine_print 소유자와 유효 보너스 제외 검증.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/perk_slot_limit_smoke.log",
+      "exit": 1,
+      "seconds": 7.48,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "aa989d12e82a5469d7fbe323d206167d380bfa8d8e16943f4dbb1ef90d842518"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/perk_slot_limit_smoke.log",
+      "exit": 0,
+      "seconds": 7.8,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "5e6b92327fbe34bec72d0a4750980a2af0086d817062238a754fcbe851b29358"
+    }
+  },
+  {
+    "id": 72,
+    "test": "res://tests/perk_fusion_triumph_kindle_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: disk autosave must restore through the production snapshot owner",
+      "context": [
+        "ERROR: disk autosave must restore through the production snapshot owner",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _run (res://tests/perk_fusion_triumph_kindle_smoke.gd:43)",
+        "ERROR: stable restore must preserve exactly one roll history"
+      ]
+    },
+    "location": [
+      "res://tests/perk_fusion_triumph_kindle_smoke.gd:43"
+    ],
+    "related_commits": [
+      "5ce1e4f8eb8ce63b088f9fd906db9abfc0317216"
+    ],
+    "resolution": "승인 한지 원본 hash 반영; 안정 save 복원에 실제 owner/registry 및 거부 대조 사용.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/perk_fusion_triumph_kindle_smoke.log",
+      "exit": 1,
+      "seconds": 11.84,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "b7fec4e2b31a0f26bbacd9506b430b1ff73c6eaf0f70a4ce8162694e770afe9f"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/perk_fusion_triumph_kindle_smoke.log",
+      "exit": 0,
+      "seconds": 9.0,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "7bb52e1c00ffed2a6f95a0c1bcb065016abce63e57df36ec72753869b64db127"
+    }
+  },
+  {
+    "id": 73,
+    "test": "res://tests/perk_fusion_spellbreaker_ward_fx_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: the real boot step should finish its ward bake ladder",
+      "context": [
+        "ERROR: the real boot step should finish its ward bake ladder",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _run (res://tests/perk_fusion_spellbreaker_ward_fx_smoke.gd:96)",
+        "       [1] _verify_reverse_leg_reds_without_resources (res://tests/perk_fusion_spellbreaker_ward_fx_smoke.gd:435)"
+      ]
+    },
+    "location": [
+      "res://tests/perk_fusion_spellbreaker_ward_fx_smoke.gd:96",
+      "res://tests/perk_fusion_spellbreaker_ward_fx_smoke.gd:435"
+    ],
+    "related_commits": [
+      "2abe6084293e4d85be9e30c54826808da5b189dc"
+    ],
+    "resolution": "선언된 Ember 예열 작업을 기존 allowance에 더해 완료까지 구동.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/perk_fusion_spellbreaker_ward_fx_smoke.log",
+      "exit": 1,
+      "seconds": 5.8,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "578fe1dbf373b6770fc7225ea3c00751f51c17bacc7667fdf47b440d6eb2ef53"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/perk_fusion_spellbreaker_ward_fx_smoke.log",
+      "exit": 0,
+      "seconds": 6.17,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "560c399b5b8f0a95b87ec732e74a9ac4e0cfacdbdf4378e2419fbe61338fa2ba"
+    }
+  },
+  {
+    "id": 74,
+    "test": "res://tests/perk_fusion_display_consumer_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: real status panel draw must consume the 4-arg snapshot fold builder",
+      "context": [
+        "ERROR: real status panel draw must consume the 4-arg snapshot fold builder",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _init (res://tests/perk_fusion_display_consumer_smoke.gd:157)",
+        "ERROR: the battle boot loading step must stage fusion pair icons for restored saves"
+      ]
+    },
+    "location": [
+      "res://tests/perk_fusion_display_consumer_smoke.gd:157"
+    ],
+    "related_commits": [
+      "2a1b016577888d38c58b06d5584cf74afb4f11fa",
+      "06ed27aa8f96b1fe6fe81f42f52af37d197dd212",
+      "80af9c6de7dc4b7bc5c55f4b294640a939e1ac75"
+    ],
+    "resolution": "Overlay→status→interaction model→snapshot과 분리된 boot 예열 소유자 검증.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/perk_fusion_display_consumer_smoke.log",
+      "exit": 1,
+      "seconds": 5.73,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "38ae690ababefe2b5f4eadd933622f77bc87c80f7b225e56c1dcaa42739ec2af"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/perk_fusion_display_consumer_smoke.log",
+      "exit": 0,
+      "seconds": 5.55,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "2d511697902334ee17f8fbe9a3a8fb2b4b1e3f4921cfd0e6052836b782db51be"
+    }
+  },
+  {
+    "id": 75,
+    "test": "res://tests/perk_fusion_confirm_readability_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: two clean scrolls must paint exactly name and polarity text",
+      "context": [
+        "ERROR: two clean scrolls must paint exactly name and polarity text",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _run (res://tests/perk_fusion_confirm_readability_smoke.gd:215)",
+        "       [1] _verify_clean_confirm_production_draw (res://tests/perk_fusion_confirm_readability_smoke.gd:372)"
+      ]
+    },
+    "location": [
+      "res://tests/perk_fusion_confirm_readability_smoke.gd:215",
+      "res://tests/perk_fusion_confirm_readability_smoke.gd:372"
+    ],
+    "related_commits": [
+      "a3bece0d986be766a79be5afc7961a6bfd44c5ec"
+    ],
+    "resolution": "승인 AA2 아이콘 비율·중앙 배치와 42px 최소 크기 clamp 반영; 모든 영역 포함과 부정 경로 유지.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/perk_fusion_confirm_readability_smoke.log",
+      "exit": 1,
+      "seconds": 5.72,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "ab74394b518f9c5102e60435eaa03c77c4da409605d8294f5e9e52507e2d316d"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave2_smokes/perk_fusion_confirm_readability_smoke.log",
+      "exit": 0,
+      "seconds": 6.25,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "57fa0c0fe7608a221f15b6133dad54deba353478dfd641e3c8628b2e4d7ccb33"
+    }
+  },
+  {
+    "id": 76,
+    "test": "res://tests/mystic_dice_overlay_renderer_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: runtime overlay should retain a procedural yut-bundle fallback",
+      "context": [
+        "ERROR: runtime overlay should retain a procedural yut-bundle fallback",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _init (res://tests/mystic_dice_overlay_renderer_smoke.gd:29)",
+        ""
+      ]
+    },
+    "location": [
+      "res://tests/mystic_dice_overlay_renderer_smoke.gd:29"
+    ],
+    "related_commits": [
+      "2a1b016577888d38c58b06d5584cf74afb4f11fa"
+    ],
+    "resolution": "공유 ChoiceCard의 윷 아이콘 fallback 소유자 검증.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/mystic_dice_overlay_renderer_smoke.log",
+      "exit": 1,
+      "seconds": 2.3,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "953def98f5c5f68415a4cb08bf27fcfb406c5692280d105f2561fa97986169f8"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/mystic_dice_overlay_renderer_smoke.log",
+      "exit": 0,
+      "seconds": 2.31,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "359ec2281f58f3fddd34b8ae90bfe83bebc66c546e750bd01b3c6b485a4c7b7c"
+    }
+  },
+  {
+    "id": 77,
+    "test": "res://tests/plaza_hwangyeok_building_r1_production_smoke.gd",
+    "class": "E",
+    "first_error": {
+      "message": "ERROR: Texture2D cache completion alone must not report production plaza spawn readiness",
+      "context": [
+        "ERROR: Texture2D cache completion alone must not report production plaza spawn readiness",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _run (res://tests/plaza_hwangyeok_building_r1_production_smoke.gd:39)",
+        "       [1] _verify_production_owner_prewarm_route (res://tests/plaza_hwangyeok_building_r1_production_smoke.gd:121)"
+      ]
+    },
+    "location": [
+      "res://tests/plaza_hwangyeok_building_r1_production_smoke.gd:39",
+      "res://tests/plaza_hwangyeok_building_r1_production_smoke.gd:121"
+    ],
+    "related_commits": [
+      "b85847e4eca2c5db77bd4c33a992d4a5434a2b60"
+    ],
+    "resolution": "R3-D 클릭 후 덮개 아래 준비가 R1 ready 계약을 대체. R1 호환 복구 또는 테스트 교체/등록 변경 결정 필요.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/plaza_hwangyeok_building_r1_production_smoke.log",
+      "exit": 1,
+      "seconds": 7.2,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "6a4a2975bfe7ff4ed3b6771a2acb7affe916f63946811fe6fa275bb762881b0c"
+    },
+    "after": null
+  },
+  {
+    "id": 78,
+    "test": "res://tests/lingpet_egg_runtime_smoke.gd",
+    "class": "B",
+    "first_error": {
+      "message": "ERROR: character-info panel should reveal the hatched lingpet after hatching",
+      "context": [
+        "ERROR: character-info panel should reveal the hatched lingpet after hatching",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _init (res://tests/lingpet_egg_runtime_smoke.gd:661)",
+        "ERROR: BALL_OWNER loser should arm once slot 0 no longer holds the class"
+      ]
+    },
+    "location": [
+      "res://tests/lingpet_egg_runtime_smoke.gd:661"
+    ],
+    "related_commits": [
+      "f69acbb243df7383863497993c9c9ad3f4c57e15"
+    ],
+    "resolution": "공유 GuardianStarPresentation의 이름 표기와 실제 두 번째 슬롯 해금 fixture 사용.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/lingpet_egg_runtime_smoke.log",
+      "exit": 1,
+      "seconds": 22.38,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "354fbb4d8f48964da25413f08711002dfedf02fc4570ff4d4bf72cb4e13d52a8"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_wave1_smokes/lingpet_egg_runtime_smoke.log",
+      "exit": 0,
+      "seconds": 21.55,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "18287fbf0544b86ff47c85f62d99d38c1c0228316cff2425268d4a4f67b7f622"
+    }
+  },
+  {
+    "id": 79,
+    "test": "res://tests/smasher_void_phantom_smoke.gd",
+    "class": "C",
+    "first_error": {
+      "message": "SCRIPT ERROR: Parse Error: Cannot find member \"VOID_PHANTOM_REVEAL_DASH_MAX_DISTANCE\" in base \"res://scripts/ai/boss_ai_state.gd\".",
+      "context": [
+        "SCRIPT ERROR: Parse Error: Cannot find member \"VOID_PHANTOM_REVEAL_DASH_MAX_DISTANCE\" in base \"res://scripts/ai/boss_ai_state.gd\".",
+        "   at: GDScript::reload (res://tests/smasher_void_phantom_smoke.gd:1551)",
+        "SCRIPT ERROR: Parse Error: Cannot find member \"VOID_PHANTOM_REVEAL_DASH_MAX_DISTANCE\" in base \"res://scripts/ai/boss_ai_state.gd\".",
+        "   at: GDScript::reload (res://tests/smasher_void_phantom_smoke.gd:1606)",
+        "SCRIPT ERROR: Parse Error: Cannot find member \"VOID_PHANTOM_REVEAL_DASH_MAX_DISTANCE\" in base \"res://scripts/ai/boss_ai_state.gd\"."
+      ]
+    },
+    "location": [
+      "res://tests/smasher_void_phantom_smoke.gd:1551",
+      "res://tests/smasher_void_phantom_smoke.gd:1606"
+    ],
+    "related_commits": [
+      "4e2202cdecef9f4798aae63b4b791643947ff076"
+    ],
+    "resolution": "시험이 요구하는 VOID_PHANTOM_REVEAL_DASH_MAX_DISTANCE와 소비 AI 구현이 main WIP에만 있음.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/smasher_void_phantom_smoke.log",
+      "exit": 1,
+      "seconds": 1.25,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "67bf24afeaecdc1b77fd3408c8895600237ffa61401c2abc6cadb391dcb8ebe3"
+    },
+    "after": null
+  },
+  {
+    "id": 80,
+    "test": "res://tests/mika_hanmiryang_max_idle_runtime_smoke.gd",
+    "class": "C",
+    "first_error": {
+      "message": "ERROR: Attempt to open script 'res://tests/mika_hanmiryang_max_idle_runtime_smoke.gd' resulted in error 'File not found'.",
+      "context": [
+        "ERROR: Attempt to open script 'res://tests/mika_hanmiryang_max_idle_runtime_smoke.gd' resulted in error 'File not found'.",
+        "   at: load_source_code (modules/gdscript/gdscript.cpp:1127)",
+        "ERROR: Failed loading resource: res://tests/mika_hanmiryang_max_idle_runtime_smoke.gd.",
+        "   at: _load (core/io/resource_loader.cpp:343)",
+        "ERROR: Can't load script: res://tests/mika_hanmiryang_max_idle_runtime_smoke.gd"
+      ]
+    },
+    "location": [
+      ".github/workflows/godot-ci.yml:713"
+    ],
+    "related_commits": [
+      "8d25e5fe4bf80593c0c908df4107cb64179b4f9f"
+    ],
+    "resolution": "등록된 Max idle 테스트가 HEAD에 없음. 전이 WIP 폐포 기록.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/mika_hanmiryang_max_idle_runtime_smoke.log",
+      "exit": 1,
+      "seconds": 0.95,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "3e0db095ac96f04deddc9ca84eb014a66b577057c9d839957a87a2ac243fba79"
+    },
+    "after": null
+  },
+  {
+    "id": 81,
+    "test": "res://tests/mika_hanmiryang_fullmotion_runtime_smoke.gd",
+    "class": "C",
+    "first_error": {
+      "message": "ERROR: Attempt to open script 'res://tests/mika_hanmiryang_fullmotion_runtime_smoke.gd' resulted in error 'File not found'.",
+      "context": [
+        "ERROR: Attempt to open script 'res://tests/mika_hanmiryang_fullmotion_runtime_smoke.gd' resulted in error 'File not found'.",
+        "   at: load_source_code (modules/gdscript/gdscript.cpp:1127)",
+        "ERROR: Failed loading resource: res://tests/mika_hanmiryang_fullmotion_runtime_smoke.gd.",
+        "   at: _load (core/io/resource_loader.cpp:343)",
+        "ERROR: Can't load script: res://tests/mika_hanmiryang_fullmotion_runtime_smoke.gd"
+      ]
+    },
+    "location": [
+      ".github/workflows/godot-ci.yml:714"
+    ],
+    "related_commits": [
+      "8d25e5fe4bf80593c0c908df4107cb64179b4f9f"
+    ],
+    "resolution": "등록된 fullmotion 테스트가 HEAD에 없음. 전이 WIP 폐포 기록.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/mika_hanmiryang_fullmotion_runtime_smoke.log",
+      "exit": 1,
+      "seconds": 1.0,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "e10278c7dfb45974baa31a81c5050109bca905037a863506138083913f958bb5"
+    },
+    "after": null
+  },
+  {
+    "id": 82,
+    "test": "res://tests/serin_max_idle_runtime_smoke.gd",
+    "class": "C",
+    "first_error": {
+      "message": "ERROR: Attempt to open script 'res://tests/serin_max_idle_runtime_smoke.gd' resulted in error 'File not found'.",
+      "context": [
+        "ERROR: Attempt to open script 'res://tests/serin_max_idle_runtime_smoke.gd' resulted in error 'File not found'.",
+        "   at: load_source_code (modules/gdscript/gdscript.cpp:1127)",
+        "ERROR: Failed loading resource: res://tests/serin_max_idle_runtime_smoke.gd.",
+        "   at: _load (core/io/resource_loader.cpp:343)",
+        "ERROR: Can't load script: res://tests/serin_max_idle_runtime_smoke.gd"
+      ]
+    },
+    "location": [
+      ".github/workflows/godot-ci.yml:715"
+    ],
+    "related_commits": [
+      "8d25e5fe4bf80593c0c908df4107cb64179b4f9f"
+    ],
+    "resolution": "등록된 Serin Max idle 테스트가 HEAD에 없음. 전이 WIP 폐포 기록.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/serin_max_idle_runtime_smoke.log",
+      "exit": 1,
+      "seconds": 0.95,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "65139e7c985d19ea666841c43bb56dcbe1babb4699332604dc3aeedfd7d300ab"
+    },
+    "after": null
+  },
+  {
+    "id": 83,
+    "test": "res://tests/serin_chest_click_runtime_smoke.gd",
+    "class": "C",
+    "first_error": {
+      "message": "ERROR: Attempt to open script 'res://tests/serin_chest_click_runtime_smoke.gd' resulted in error 'File not found'.",
+      "context": [
+        "ERROR: Attempt to open script 'res://tests/serin_chest_click_runtime_smoke.gd' resulted in error 'File not found'.",
+        "   at: load_source_code (modules/gdscript/gdscript.cpp:1127)",
+        "ERROR: Failed loading resource: res://tests/serin_chest_click_runtime_smoke.gd.",
+        "   at: _load (core/io/resource_loader.cpp:343)",
+        "ERROR: Can't load script: res://tests/serin_chest_click_runtime_smoke.gd"
+      ]
+    },
+    "location": [
+      ".github/workflows/godot-ci.yml:717"
+    ],
+    "related_commits": [
+      "8d25e5fe4bf80593c0c908df4107cb64179b4f9f"
+    ],
+    "resolution": "등록된 Serin chest click 테스트가 HEAD에 없음. 전이 WIP 폐포 기록.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/serin_chest_click_runtime_smoke.log",
+      "exit": 1,
+      "seconds": 0.95,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "b9d79a6dcccb9ffdb085f952c4a19dda8f9b744eaa4f7e11655ef0cb0a257439"
+    },
+    "after": null
+  },
+  {
+    "id": 84,
+    "test": "res://tests/feedback23_a_pillar_and_badge_smoke.gd",
+    "class": "E",
+    "first_error": {
+      "message": "ERROR: painted atlas must also remain within the narrow pillar",
+      "context": [
+        "ERROR: painted atlas must also remain within the narrow pillar",
+        "   at: push_error (core/variant/variant_utility.cpp:1024)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _initialize (res://tests/feedback23_a_pillar_and_badge_smoke.gd:44)",
+        ""
+      ]
+    },
+    "location": [
+      "res://tests/feedback23_a_pillar_and_badge_smoke.gd:44"
+    ],
+    "related_commits": [
+      "23a97862652e18223caeb0c39fc7401763e6dfec"
+    ],
+    "resolution": "확대된 대시 아틀라스의 실제 그림이 좁은 pillar 범위를 벗어남. 크기/위치/clip 아트 결정 필요.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/focused_standalone_initial/feedback23_a_pillar_and_badge_smoke.log",
+      "exit": 1,
+      "seconds": 2.16,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "d87852ea833054c56025b333e5272533e29edad5bc020af721f4e7bb0ca233ed"
+    },
+    "after": null
+  }
+]

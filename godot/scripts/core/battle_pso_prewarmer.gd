@@ -139,6 +139,8 @@ const Stage6TetriserCrystalFxHost := preload(
 # battle_shader_pso_coverage_seal_smoke enumerates res://shaders and REDs when
 # a new file is added without an explicit owner here.
 const SHADER_PSO_COVERAGE := {
+	"res://shaders/character_select_plate_stack.gdshader": "boot_flow.menu_shader_prewarmer",
+	"res://shaders/main_menu_title_reveal.gdshader": "boot_flow.menu_shader_prewarmer",
 	"res://shaders/angel_blessing_halo.gdshader": "battle_pso.step21_22",
 	"res://shaders/boss_hit_flash.gdshader": "battle_pso.step34",
 	"res://shaders/character_topdown_rim.gdshader": "battle_pso.step13",

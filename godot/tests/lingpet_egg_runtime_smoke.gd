@@ -17,6 +17,7 @@ const LingpetEggFieldRenderer := preload("res://scripts/lingpet/lingpet_egg_fiel
 const LingpetCompanionMotionState := preload("res://scripts/lingpet/lingpet_companion_motion_state.gd")
 const LingpetGhostBlinkVfx := preload("res://scripts/lingpet/lingpet_ghost_blink_vfx.gd")
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
+const GuardianStars := preload("res://scripts/lingpet/lingpet_guardian_star_presentation.gd")
 const LingpetCollectionState := preload("res://scripts/lingpet/lingpet_collection_state.gd")
 const LingpetCompanionSwitchState := preload("res://scripts/lingpet/lingpet_companion_switch_state.gd")
 const LingpetCompanionDrawContextBuilder := preload("res://scripts/lingpet/lingpet_companion_draw_context_builder.gd")
@@ -2518,7 +2519,9 @@ func _verify_one_ball_hit_hatches_unidentified_egg() -> void:
 	_expect_hatched_skill_channel_matches_owner(owner, runtime_snapshot, hatched_loadout, "active", "hatched active skill roll")
 	_expect_hatched_skill_channel_matches_owner(owner, runtime_snapshot, hatched_loadout, "passive", "hatched passive skill roll")
 	var panel: Dictionary = CharacterInfoOverlayLingpetPresenter.build_panel_snapshot(owner, Callable(CharacterInfoOverlayValueUtils, "safe_owner_get"), CharacterInfoOverlay.LINGPET_HATCH_REQUIRED_HITS)
-	_expect(str(panel.get("title", "")) == LingpetCatalog.get_display_name(hatched_id), "character-info panel should reveal the hatched lingpet after hatching")
+	# f69acbb243 adds the published guardian star rating to the panel name.
+	var star_rating := int(CharacterInfoOverlayValueUtils.safe_owner_get(owner, "lingpet_guardian_star_rating", 1))
+	_expect(str(panel.get("title", "")) == GuardianStars.format_name(LanguageSettings.translate_text(LingpetCatalog.get_display_name(hatched_id)), star_rating), "character-info panel should reveal the hatched lingpet and its star rating")
 	_expect(str(panel.get("subtitle", "")) == LanguageSettings.translate_text("동행 중"), "character-info panel should show the plain 동행 중 companion status after hatching (R3b: permanent affinity title removed)")
 
 
@@ -5973,7 +5976,7 @@ func _verify_second_active_resource_conflict_mediation() -> void:
 	)
 	ball_runtime.update(0.05, ball_owner, registry)
 	_expect(not bool(ball_slot0.windup_active), "cooling BALL_OWNER slot 0 should not immediately reclaim wind-up")
-	_expect(bool(ball_slot1.windup_active), "BALL_OWNER loser should arm once slot 0 no longer holds the class")
+	_expect(bool(ball_slot1.windup_active), "BALL_OWNER loser should arm once slot 0 no longer holds the class: cooldown=%s elapsed=%s companion=%s ball_active=%s" % [ball_slot1.cooldown, ball_slot1.windup_elapsed, ball_runtime._companion_pos, ball_owner.ball_active])
 	_expect_float(float(ball_slot1.cooldown), 0.0, "resumed BALL_OWNER slot 1 should not spend cooldown before its own launch")
 
 	var pos_owner := FakeOwner.new()
@@ -6085,7 +6088,7 @@ func _verify_second_active_resource_conflict_mediation() -> void:
 	)
 	var strike_slot1_windup := float(strike_slot1_surface.get("windup_seconds", LingpetEggRuntime.COMPANION_SKILL_WINDUP_SECONDS))
 	strike_runtime.update(strike_slot1_windup + 0.05, strike_owner, registry)
-	_expect(not bool(strike_slot1.windup_active), "slot 1 headbutt windup should clear after launch")
+	_expect(not bool(strike_slot1.windup_active), "slot 1 headbutt windup should clear after launch: expected_duration=%s elapsed=%s cooldown=%s companion=%s ball_active=%s" % [strike_slot1_windup, strike_slot1.windup_elapsed, strike_slot1.cooldown, strike_runtime._companion_pos, strike_owner.ball_active])
 	_expect(float(strike_slot1.cooldown) > 0.0, "slot 1 headbutt launch should spend slot 1 cooldown")
 	_expect(bool(strike_runtime.is_companion_striking_for_tests()), "slot 1 headbutt launch should consume its strike request")
 	_expect_eq(
@@ -6154,6 +6157,9 @@ func _force_second_active_runtime_profile(runtime: Object, pet_id: String, first
 	runtime._current_profile.active_skill_id = first_skill_id
 	runtime._current_profile.active_skill_level = 1 if first_skill_id != "" else 0
 	runtime._current_profile.set_enhancement_rewards(rewards)
+	# F7's explicit debug unlock survives the next per-run reward projection.
+	# These synthetic cross-pet pairs exercise resource exclusion, not acquisition.
+	runtime._current_profile.debug_second_active_unlocked = true
 
 
 func _prepare_maribo_guard_after_windup(runtime: Object, owner: FakeOwner, registry: Object) -> void:

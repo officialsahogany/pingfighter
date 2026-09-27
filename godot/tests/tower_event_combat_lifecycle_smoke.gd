@@ -167,13 +167,16 @@ func _verify_ember_event_restore() -> void:
 	_expect(loser.get_phase_name() == "RUN_SETTLEMENT" and loser_run.get_chance_gems() == 3 and screen.calls == 0 and _continues == continues_before and _ember_exits == 0, "ember full flow bypasses continue without spending injected gems or exiting early")
 	var best: Dictionary = loser.get_settlement_view_model().best_record
 	_expect(best.boss_id == "event:" + FIXTURE_ID and best.boss_name == "fixture", "defeat_pending settlement keeps event display identity instead of reused podo boss")
-	var settled := _restore_ember_flow(loser.export_persistable_snapshot(), Callable(self, "_ember_exited"))
-	_expect(settled.get_phase_name() == "RUN_SETTLEMENT" and settled.get_run_state_snapshot().ember_current == 0, "ember RUN_SETTLEMENT restores zero life")
-	settled.call("_confirm_run_settlement")
-	settled.call("_confirm_run_settlement")
-	_expect(not settled.is_active() and screen.calls == 0 and _continues == continues_before and _ember_exits == 1, "ember restored settlement confirms run exit exactly once without continue")
+	# 281f71d3b: settlement ends the run at entry and cannot be resumed.
+	_expect(loser.export_persistable_snapshot().is_empty(), "ember settlement must not publish a resume snapshot")
+	var settled := Flow.new()
+	_expect(not settled.restore_snapshot(loser.export_snapshot()), "ember settlement snapshot must be rejected on restore")
+	_expect(loser.get_run_state_snapshot().ember_current == 0, "ember settlement retains zero life")
+	loser.call("_confirm_run_settlement")
+	loser.call("_confirm_run_settlement")
+	_expect(not loser.is_active() and screen.calls == 0 and _continues == continues_before and _ember_exits == 1, "ember settlement confirms run exit exactly once without continue")
 	print("EMBER_EVENT_LIFECYCLE on settlement=1 prompt=0 gems_preserved=3 exit_once=1")
-	print("EMBER_RESTORE RUN_SETTLEMENT full_owner=1 resume=exit fields=all continue=0 floor_once=1")
+	print("EMBER_SETTLEMENT full_owner=1 resume=rejected export=empty exit_once=1 continue=0")
 	for participant: Object in [flow, modal, resumed, loser, settled]:
 		participant.call("_reset_runtime_state")
 	registry.entries.clear()

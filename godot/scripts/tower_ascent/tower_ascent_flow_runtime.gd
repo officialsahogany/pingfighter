@@ -290,20 +290,6 @@ func rearm_route_aim_after_failed_combat_arrival(
 	return true
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 func is_active() -> bool:
 	return _active or _map_overlay_active or _map_overlay_closing
 
@@ -543,21 +529,7 @@ func draw_fullscreen_fade(canvas: CanvasItem, fallback_rect: Rect2 = Rect2()) ->
 # 개폐 페이드와 지도 전환 암전은 종전 검은 막 그대로다. 지도 구름 비트맵이 프리웜돼 있지 않으면
 # false 를 돌려 종전 검은 막 페이드가 그린다.
 func _draw_node_arrival_cloud_reveal(canvas: CanvasItem, rect: Rect2) -> bool:
-	if _map_overlay_closing or get_phase_name() != "NODE_MODAL":
-		return false
-	var elapsed := float(_transition_fade_state.get_node_arrival_elapsed_sec())
-	if not TowerNodeArrivalCloudReveal.is_running(elapsed):
-		return false
-	if not _transition_fade_state.has_captured_node_arrival_textures():
-		_transition_fade_state.capture_node_arrival_textures(
-			TowerNodeArrivalCloudReveal.resolve_textures(self)
-		)
-	return TowerNodeArrivalCloudReveal.draw(
-		canvas,
-		rect,
-		elapsed,
-		_transition_fade_state.get_node_arrival_textures()
-	)
+	return TowerNodeArrivalCloudReveal.draw_for_flow(canvas, rect, self, _transition_fade_state, _map_overlay_closing)
 
 
 func get_header_subtitle() -> String:

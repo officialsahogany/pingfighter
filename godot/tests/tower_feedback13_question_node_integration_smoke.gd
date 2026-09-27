@@ -3,7 +3,7 @@ extends SceneTree
 const TowerFeedback13QuestionNodeQaFixture := preload(
 	"res://tests/tower_feedback13_question_node_qa_fixture.gd"
 )
-const TAIJI_ELDER_APPROVED_GEOMETRY := Vector2i(1696, 954)
+const TAIJI_ELDER_APPROVED_GEOMETRY := Vector2i(1672, 941)
 
 var _failures: Array[String] = []
 
@@ -46,7 +46,7 @@ func _verify_production_input_sequence(fixture: Object, bundle: Dictionary) -> v
 		and background_texture != null
 		and Vector2i(background_texture.get_size()) == TAIJI_ELDER_APPROVED_GEOMETRY
 		and str(background.get("background_path", "")).ends_with(
-			"/taiji_elder_dialogue_scene_imagegen_v1.png"
+			"/hyeon_nohak_v1/hyeon_nohak_background_imagegen_v1.png"
 		),
 		"production arrival must prewarm approved Taiji C01 geometry"
 	)

@@ -4,6 +4,8 @@ extends SceneTree
 
 const SustainedGauge := preload("res://scripts/hud/sustained_timer_gauge_drawer.gd")
 const Stack := preload("res://scripts/hud/horizontal_timer_gauge_stack.gd")
+const Pillar := preload("res://scripts/hud/stage1_pillar_ui_layout.gd")
+const DashBody := preload("res://scripts/hud/pillar_dash_orb_body_renderer.gd")
 const ChosikRenderer := preload("res://scripts/characters/dalji_vision_chosik_renderer.gd")
 const ActiveItemEffectRenderer := preload(
 	"res://scripts/items/active_item_effect_renderer.gd"
@@ -151,9 +153,8 @@ func _run() -> void:
 	_expect(SustainedGauge.get_timer_bar_position(0, 760) == Vector2(594, 722), "legacy timer stays fixed")
 	for row in [0, 2, 4, 6]:
 		var channel := Rect2(SustainedGauge.get_timer_bar_position(row, 1334), Stack.TIMER_BAR_SIZE)
-		var bounds := SustainedGauge.get_duration_gauge_chrome_bounds(channel)
-		_expect(is_equal_approx(channel.position.x, 980.8726806640625), "all item and Chosik rows share wide anchor")
-		_expect(bounds.end.x <= 1243.0 - 90.5 - 12.0 + 0.001, "entire timer chrome clears entire dash atlas by 12")
+		_expect(is_equal_approx(channel.position.x, SustainedGauge.get_timer_bar_position(0, 1334).x), "all item and Chosik rows share wide anchor")
+		_verify_wide_clearance(channel)
 	_verify_png_and_import_contract()
 	_verify_prewarm_cache()
 	_verify_measured_slice_layout_and_two_row_nonoverlap()
@@ -173,6 +174,16 @@ func _run() -> void:
 	for failure in _failures:
 		push_error(failure)
 	quit(1)
+
+
+func _verify_wide_clearance(channel: Rect2) -> void:
+	# 23a9786265 derives the full atlas size from its restored glass aperture.
+	# Measure actual draw rectangles so an authored atlas change cannot stale
+	# a copied radius while the required twelve-unit clearance stays fixed.
+	var center: Vector2 = Pillar.get_field_anchors(1334.0, 750.0, "smasher").player_dash_center
+	var dash_rect: Rect2 = DashBody.new().get_state_atlas_draw_rect(center, Pillar.PILLAR_ORB_RADIUS_BASE)
+	var chrome: Rect2 = SustainedGauge.get_duration_gauge_chrome_bounds(channel)
+	_expect(is_equal_approx(dash_rect.position.x - chrome.end.x, 12.0), "entire timer chrome clears the current dash atlas by exactly 12")
 
 
 func _verify_png_and_import_contract() -> void:
@@ -492,7 +503,7 @@ func _verify_wide_item_and_chosik() -> void:
 		_expect(SustainedGauge.receipts.has(route), "production item / Chosik route reaches shared draw: " + str(route))
 		if SustainedGauge.receipts.has(route):
 			var receipt: Dictionary = SustainedGauge.receipts[route]
-			_expect(is_equal_approx(receipt.channel.position.x, 980.8726806640625), "production route uses wide anchor " + str(route))
+			_verify_wide_clearance(receipt.channel)
 	_expect(harness.timer_stack.get_index("dalji_vision_chain_top") == 4, "Chosik clears two item rows")
 	harness.free()
 	SustainedGauge.receipts.clear()

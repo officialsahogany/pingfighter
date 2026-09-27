@@ -8,6 +8,7 @@ const LoadingCameoCatalog := preload("res://scripts/core/loading_cameo_catalog.g
 const LoadingCameoHost := preload("res://scripts/core/loading_cameo_host.gd")
 const LoadingInkHazeHost := preload("res://scripts/core/loading_ink_haze_host.gd")
 const MainMenuRevealEffect := preload("res://scripts/ui/main_menu_reveal_effect.gd")
+const MenuShaderPrewarmer := preload("res://scripts/core/menu_shader_prewarmer.gd")
 const BattleLoadingTips := preload("res://scripts/core/battle_loading_tips.gd")
 const MainMenuAudioController := preload(
 	"res://scripts/audio/main_menu_audio_controller.gd"
@@ -56,6 +57,7 @@ var loading_cover_elapsed := 0.0
 var menu_change_pending := false
 var menu_reveal_prewarmed := false
 var prewarmed_menu_scene: PackedScene = null
+var menu_shader_prewarmer: MenuShaderPrewarmer
 
 
 func _get(property: StringName) -> Variant:
@@ -99,6 +101,7 @@ func _exit_tree() -> void:
 	character_select_prewarm = null
 	main_menu_audio_controller = null
 	prewarmed_menu_scene = null
+	menu_shader_prewarmer = null
 
 
 func _process(delta: float) -> void:
@@ -110,6 +113,8 @@ func _process(delta: float) -> void:
 		var loading_finished := true
 		if character_select_prewarm != null and character_select_prewarm.has_method("update"):
 			loading_finished = bool(character_select_prewarm.update())
+		if loading_finished:
+			loading_finished = _prewarm_menu_shaders_step()
 		_refresh_loading_snapshot(loading_finished)
 		_update_loading_display(delta, loading_finished)
 		_consider_main_menu_bgm_preload(loading_finished)
@@ -309,6 +314,13 @@ func _go_to_character_select() -> void:
 			get_tree().change_scene_to_packed(loaded_scene)
 		else:
 			get_tree().change_scene_to_file(character_select_scene_path)
+
+
+func _prewarm_menu_shaders_step() -> bool:
+	if menu_shader_prewarmer == null:
+		menu_shader_prewarmer = MenuShaderPrewarmer.new()
+		add_child(menu_shader_prewarmer)
+	return menu_shader_prewarmer.is_complete()
 
 
 func _prewarm_main_menu() -> void:

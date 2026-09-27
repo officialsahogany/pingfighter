@@ -286,21 +286,21 @@ func _verify_shared_status_click_upgrade_and_session_costs() -> void:
 	var expected_current := RuntimePerkOverflowDescriptions.resolve_stats_text(
 		"common_bulk_up",
 		bulk_descriptions,
-		3
+		2
 	)
 	var expected_next := RuntimePerkOverflowDescriptions.resolve_stats_text(
 		"common_bulk_up",
 		bulk_descriptions,
-		4
+		3
 	)
 	_expect(
-		int((comparison_cards[0] as Dictionary).get("display_level", 0)) == 3
+		int((comparison_cards[0] as Dictionary).get("display_level", 0)) == 2
 		and str((comparison_cards[0] as Dictionary).get("description", "")) == expected_current
 		and str((comparison_cards[0] as Dictionary).get("previous_description", "")).is_empty()
-		and int((comparison_cards[1] as Dictionary).get("display_level", 0)) == 4
+		and int((comparison_cards[1] as Dictionary).get("display_level", 0)) == 3
 		and str((comparison_cards[1] as Dictionary).get("description", "")) == expected_next
 		and str((comparison_cards[1] as Dictionary).get("previous_description", "")) == expected_current,
-		"comparison cards must pair effective-rank labels with matching values and reserve deltas for the future card"
+		"comparison cards must pair invested-rank labels with matching values despite the item bonus and reserve deltas for the future card"
 	)
 	_click_upgrade_layout_action(state, modal, "checkbox_rect")
 	modal = _inline_modal(state)
@@ -317,8 +317,8 @@ func _verify_shared_status_click_upgrade_and_session_costs() -> void:
 	_expect(
 		bool(modal.get("show_all_levels", false))
 		and all_level_cards.size() == 5
-		and int((all_level_cards[0] as Dictionary).get("display_level", 0)) == 2
-		and int((all_level_cards[4] as Dictionary).get("display_level", 0)) == 6
+		and int((all_level_cards[0] as Dictionary).get("display_level", 0)) == 1
+		and int((all_level_cards[4] as Dictionary).get("display_level", 0)) == 5
 		and current_level_count == 1
 		and bool((all_level_cards[1] as Dictionary).get("is_current_level", false))
 		and all_level_rects.size() == 5
@@ -473,6 +473,9 @@ func _verify_refresh_generation_and_sticky_vision() -> void:
 		and int(flow.balances.get("muhon", -1)) == 7,
 		"the refreshed generation card must remain purchasable and debit independently"
 	)
+	state.call("_finish")
+	_expect(flow.finalize_vision_ids.is_empty(), "purchase absorption must retain the board before Continue")
+	state.update(TowerRewardPickState.TEMP_REWARD_PICK_ABSORB_DURATION_SEC)
 	state.call("_finish")
 	_expect(
 		flow.finalize_vision_ids == [BOSS_SLOT_ID],

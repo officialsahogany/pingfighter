@@ -231,7 +231,7 @@ func _verify_effective_stat_projection_and_caps() -> void:
 	var training_mastery_multiplier := runtime_state.get_physique_training_multiplier()
 	var prayer_bonus_pct := runtime_state.get_tower_spring_prayer_bonus_pct()
 	# Production composes amplified training and prayer as percentage points:
-	# (3.0 * 1.7 + 6.0) / 100.0 + 1.0 = 1.111.
+	# bb0ec01505: (4.5 * 1.7 + 6.0) / 100.0 + 1.0 = 1.1365.
 	var expected_player_speed_multiplier := (
 		1.0
 		+ (
@@ -240,8 +240,8 @@ func _verify_effective_stat_projection_and_caps() -> void:
 		) / 100.0
 	)
 	_expect(
-		is_equal_approx(training_amount_pct, 3.0),
-		"EB rev1 move-speed training must expose its production 3 percent amount"
+		is_equal_approx(training_amount_pct, 4.5),
+		"move-speed training must expose the approved 4.5 percent amount"
 	)
 	_expect(
 		is_equal_approx(

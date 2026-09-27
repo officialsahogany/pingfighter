@@ -16,7 +16,7 @@ var _failures: Array[String] = []
 func _init() -> void:
 	_unit_launch_contract()
 	_rightmost_orb_no_drop()
-	_underside_keeps_reflection()
+	_underside_uses_current_route()
 	_legacy_760_untouched()
 	for failure in _failures:
 		push_error(failure)
@@ -84,7 +84,7 @@ func _rightmost_orb_no_drop() -> void:
 	_expect(fixture.context.ball_pos.x > contact.x + 40.0, "ball travels toward the field centre")
 
 
-func _underside_keeps_reflection() -> void:
+func _underside_uses_current_route() -> void:
 	var fixture := Fixture.new()
 	var centers: Array = Layout.get_field_anchors(1334.0, 750.0, "smasher").skill_orb_centers
 	var orb: Vector2 = centers[4]
@@ -96,7 +96,32 @@ func _underside_keeps_reflection() -> void:
 		hit = fixture.tick()
 	_expect(hit.get("obstacle_id") == "skill_orb_4", "underside launch reaches the orb")
 	var exit: Vector2 = fixture.dwell.get_exit_velocity()
-	_expect(exit.y > 0.0 and is_equal_approx(exit.length(), 16.0), "ball hit from below reflects back down instead of entering the orb (%s)" % str(exit))
+	# c5854949d5: the rightmost underside follows the rim before exiting upward.
+	_expect(exit.y < 0.0 and exit.x > 0.0 and is_equal_approx(exit.length(), 16.0), "rightmost underside rim roll exits up-right at conserved speed (%s)" % str(exit))
+	_expect(fixture.dwell.get_total_frames() > Dwell.SKILL_ORB_TOTAL_FRAMES, "underside rim roll owns more than the short spring interval")
+	var saw_roll := false
+	for _frame in range(120):
+		fixture.tick()
+		saw_roll = saw_roll or fixture.dwell.get_visual_snapshot().get("phase", "") == Dwell.PHASE_ROLL
+		if not fixture.dwell.is_active():
+			break
+	_expect(saw_roll and not fixture.dwell.is_active(), "rightmost underside completes the production rim roll")
+	_expect(fixture.context.ball_pos.y < orb.y and fixture.context.ball_vel.y < 0.0, "rim roll releases above the orb without tunneling through it")
+	_expect(fixture.context.ball_pos.distance_to(orb) >= radius + 14.3 - 0.1, "rim roll releases outside the expanded collider")
+
+	# The leftmost orb retains the ordinary underside reflection. Keep the two
+	# real end-orb geometries while isolating this contact from the central hub.
+	var ordinary := Fixture.new()
+	ordinary.context.hud_obstacles = ordinary.context.hud_obstacles.filter(func(o: Dictionary) -> bool: return o.id in ["skill_orb_0", "skill_orb_4"])
+	var left_orb: Vector2 = centers[0]
+	var ordinary_hit := ordinary.launch(left_orb + Vector2(0.0, radius + 14.3 + 20.0), Vector2(0.0, -16.0))
+	for _i in range(4):
+		if str(ordinary_hit.get("obstacle_id", "")) == "skill_orb_0":
+			break
+		ordinary_hit = ordinary.tick()
+	_expect(ordinary_hit.get("obstacle_id") == "skill_orb_0", "reverse leg reaches a non-rightmost orb underside")
+	var ordinary_exit: Vector2 = ordinary.dwell.get_exit_velocity()
+	_expect(ordinary_exit.y > 0.0 and is_equal_approx(ordinary_exit.length(), 16.0), "non-rightmost underside keeps physical reflection")
 
 
 func _legacy_760_untouched() -> void:

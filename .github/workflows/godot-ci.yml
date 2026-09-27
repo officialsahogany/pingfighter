@@ -766,6 +766,10 @@ jobs:
           "godot_console=$($consoleExe.FullName)" >> $env:GITHUB_OUTPUT
           & $consoleExe.FullName --version
 
+      - name: Pre-push mode dispatch regression
+        shell: pwsh
+        run: .\godot\tools\tests\verify_pre_push_full_dispatch.ps1
+
       - name: Focused smoke inventory regression
         shell: pwsh
         run: .\godot\tools\tests\verify_focused_smoke_inventory.ps1

@@ -46,7 +46,6 @@ const BASE_PREWARM_MODULE_KEYS := [
 	"battle_feedback_state",
 	"orb_hud_state",
 	"boss_ai_state",
-	"stage1_dalji_boss_skill_hud_renderer",
 	"runtime_perk_state",
 	"mythic_item_runtime",
 	"lingpet_egg_runtime",

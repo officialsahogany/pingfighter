@@ -177,7 +177,9 @@ func _verify_catalog_and_icon() -> void:
 		if value is Dictionary and value.get("triumph_kindle", "") == icon_path: found = true
 	_expect(found, "production static icon map must route TK-1 to the approved asset")
 	var source := Image.load_from_file(ProjectSettings.globalize_path(icon_path))
-	_expect(source != null and source.get_size() == Vector2i(64, 64) and source.get_format() == Image.FORMAT_RGBA8, "approved bitmap must be 64x64 RGBA")
+	# 5ce1e4f8e: accepted hanji icon promotion, final_manifest.json triumph_kindle.
+	_expect(source != null and source.get_size() == Vector2i(256, 256) and source.get_format() == Image.FORMAT_RGBA8, "approved hanji bitmap must be 256x256 RGBA")
+	_expect(FileAccess.get_sha256(icon_path) == "2f57d8195789d4912733f3bd4a709a357e17d15f09c39df6358c9e49129706fd", "triumph kindle must match the accepted hanji manifest")
 
 
 func _verify_stable_save() -> void:
@@ -220,7 +222,9 @@ func _verify_stable_save() -> void:
 		var absolute := ProjectSettings.globalize_path(path + suffix)
 		if FileAccess.file_exists(absolute): DirAccess.remove_absolute(absolute)
 	var restored := Fixture.TowerAscentFlowOwner.new()
-	_expect(bool(loaded.get("found", false)) and restored.restore_snapshot(decoded), "disk autosave must restore through the production snapshot owner")
+	# S0a restore is transactional: a runtime payload needs its rollback ports.
+	_expect(not restored.restore_snapshot(decoded), "runtime-bearing autosave must reject a missing rollback registry")
+	_expect(bool(loaded.get("found", false)) and restored.restore_snapshot(decoded, Callable(), fixture.owner, fixture.registry), "disk autosave must restore through the production snapshot owner")
 	_expect(restored.get_triumph_kindle_history().size() == 1, "stable restore must preserve exactly one roll history")
 	_expect(int(restored.get_run_state_snapshot().get("ember_current", -1)) == expected_ember, "stable restore must preserve the settled Ember balance")
 	_expect(restored.get("_resolution_ids").has(str(receipt.get("resolution_id", ""))), "stable restore must retain the consumed roll ID")

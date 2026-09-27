@@ -108,10 +108,10 @@ func _test_three_cut_production_seal(fixture: Object) -> void:
 		int(success.get("source_level", 0)) == 2
 		and int(success.get("target_level", 0)) == 3
 		and int(ignition_card.get("base_level", 0)) == 2
-		and int(ignition_card.get("display_level", 0)) == 3
+		and int(ignition_card.get("display_level", 0)) == 2
 		and str(ignition_card.get("role", "")) == "current"
 		and bool(ignition_card.get("is_current_level", false)),
-		"ignition must snapshot the pre-commit rank and preserve its effective-level values"
+		"ignition must snapshot the pre-commit invested rank even with an item level bonus"
 	)
 	if comparison_rects.size() == 2:
 		_expect(
@@ -190,7 +190,7 @@ func _test_three_cut_production_seal(fixture: Object) -> void:
 		and int((burst_success.get("display_card", {}) as Dictionary).get(
 			"display_level",
 			0
-		)) == 4,
+		)) == 3,
 		"cut three must replace the centered current snapshot with the upgraded card by the end"
 	)
 	fixture.owner.queue_redraw()

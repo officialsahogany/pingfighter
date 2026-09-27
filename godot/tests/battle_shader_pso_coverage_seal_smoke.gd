@@ -2,15 +2,21 @@ extends SceneTree
 
 const PREWARMER_SOURCE_PATH := "res://scripts/core/battle_pso_prewarmer.gd"
 const BOOT_SOURCE_PATH := "res://scripts/core/battle_boot_resource_prewarm_controller.gd"
+const MenuShaderPrewarmer := preload("res://scripts/core/menu_shader_prewarmer.gd")
 
 var _failures: Array[String] = []
 
 
 func _init() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
 	var source := FileAccess.get_file_as_string(PREWARMER_SOURCE_PATH)
 	_verify_shader_inventory(source)
 	_verify_required_first_battle_draw_families(source)
 	_verify_stage_routing(source)
+	await _verify_menu_shader_warmup()
 	if _failures.is_empty():
 		print("battle_shader_pso_coverage_seal_smoke: ok")
 		quit(0)
@@ -18,6 +24,41 @@ func _init() -> void:
 	for failure in _failures:
 		push_error(failure)
 	quit(1)
+
+
+func _verify_menu_shader_warmup() -> void:
+	var boot_source := FileAccess.get_file_as_string("res://scripts/core/boot_flow_scene.gd")
+	_expect(_function_body(boot_source, "func _process").contains("loading_finished = _prewarm_menu_shaders_step()"), "boot completion must wait for menu shader draws")
+	var owner := MenuShaderPrewarmer.new()
+	root.add_child(owner)
+	if DisplayServer.get_name() == "headless":
+		_expect(owner.is_complete() and bool(owner.get_status().headless_skip) and int(owner.get_status().draw_frames) == 0, "headless route must explicitly report skipped GPU validation")
+		owner.free()
+		print("MENU_SHADER_GPU_SKIPPED_HEADLESS")
+		return
+	_expect(not owner.is_complete(), "material construction alone must not complete GPU warmup")
+	owner.warm_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	for _frame in range(3):
+		await process_frame
+	_expect(not owner.is_complete(), "disabled offscreen drawing must hold the loading gate")
+	owner.warm_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	owner.title_layer.queue_redraw()
+	owner.plate_quad.queue_redraw()
+	var deadline := Time.get_ticks_msec() + 10000
+	while not owner.is_complete() and Time.get_ticks_msec() < deadline:
+		await process_frame
+	_expect(owner.is_complete() and int(owner.get_status().draw_frames) == 2, "both real shader controls must submit two draws before completion")
+	if owner.is_complete():
+		var pixels := owner.warm_viewport.get_texture().get_image()
+		var coverage := [0, 0]
+		for y in range(32):
+			for x in range(64):
+				if pixels.get_pixel(x, y).a > 0.01:
+					coverage[0 if x < 32 else 1] += 1
+		_expect(coverage[0] > 0 and coverage[1] > 0, "both menu shader pipelines must produce visible pixels: %s" % [coverage])
+		print("MENU_SHADER_GPU_RECEIPT %s coverage=%s" % [owner.get_status(), coverage])
+	owner.queue_free()
+	await process_frame
 
 
 func _verify_shader_inventory(source: String) -> void:

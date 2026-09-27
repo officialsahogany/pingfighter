@@ -1,0 +1,692 @@
+{
+  "base": "8d21e065a2c6f6cb765935c559ad20109bb7493e",
+  "source_head": "0d68414e0b13b4f516f920efcadf65e7cc0452b9",
+  "matrix_results": [
+    {
+      "log": "E:\\codex_tmp\\push_readiness_evidence_20260926\\final_fixed_code\\prepush_full.log",
+      "exit": 1,
+      "seconds": 717.91,
+      "utc": "2026-09-26T18:35:31.440501+00:00",
+      "symbol_base": "default",
+      "stage": "prepush full aggregate"
+    },
+    {
+      "stage": "pre-push mode dispatch regression",
+      "index": 0,
+      "exit": 0,
+      "reused_from": "E:\\codex_tmp\\push_readiness_evidence_20260926\\final_fixed_code\\prepush_full.log"
+    },
+    {
+      "stage": "project secret scanner regression",
+      "index": 1,
+      "exit": 0,
+      "reused_from": "E:\\codex_tmp\\push_readiness_evidence_20260926\\final_fixed_code\\prepush_full.log"
+    },
+    {
+      "stage": "redacted project secret scan",
+      "index": 2,
+      "exit": 0,
+      "reused_from": "E:\\codex_tmp\\push_readiness_evidence_20260926\\final_fixed_code\\prepush_full.log"
+    },
+    {
+      "stage": "focused smoke inventory regression",
+      "index": 3,
+      "exit": 0,
+      "reused_from": "E:\\codex_tmp\\push_readiness_evidence_20260926\\final_fixed_code\\prepush_full.log"
+    },
+    {
+      "stage": "committed focused smoke inventory",
+      "index": 4,
+      "exit": 0,
+      "reused_from": "E:\\codex_tmp\\push_readiness_evidence_20260926\\final_fixed_code\\prepush_full.log"
+    },
+    {
+      "stage": "stutter F external IO admission guard",
+      "index": 5,
+      "exit": 0,
+      "reused_from": "E:\\codex_tmp\\push_readiness_evidence_20260926\\final_fixed_code\\prepush_full.log"
+    },
+    {
+      "stage": "committed symbol integrity gate regression",
+      "index": 6,
+      "exit": 0,
+      "reused_from": "E:\\codex_tmp\\push_readiness_evidence_20260926\\final_fixed_code\\prepush_full.log"
+    },
+    {
+      "log": "E:\\codex_tmp\\push_readiness_evidence_20260926\\final_fixed_code\\stage_07.log",
+      "exit": 1,
+      "seconds": 564.47,
+      "utc": "2026-09-26T18:44:56.282334+00:00",
+      "symbol_base": "default",
+      "stage": "committed symbol integrity gate",
+      "index": 7
+    },
+    {
+      "log": "E:\\codex_tmp\\push_readiness_evidence_20260926\\final_fixed_code\\stage_08.log",
+      "exit": 0,
+      "seconds": 120.31,
+      "utc": "2026-09-26T18:46:56.600353+00:00",
+      "symbol_base": "default",
+      "stage": "interactive-play validation guard regression",
+      "index": 8
+    },
+    {
+      "log": "E:\\codex_tmp\\push_readiness_evidence_20260926\\final_fixed_code\\stage_09.log",
+      "exit": 0,
+      "seconds": 80.72,
+      "utc": "2026-09-26T18:48:17.318740+00:00",
+      "symbol_base": "default",
+      "stage": "headless load check",
+      "index": 9
+    },
+    {
+      "log": "E:\\codex_tmp\\push_readiness_evidence_20260926\\final_fixed_code\\stage_10.log",
+      "exit": 0,
+      "seconds": 1.78,
+      "utc": "2026-09-26T18:48:19.100548+00:00",
+      "symbol_base": "default",
+      "stage": "stage7 asset tool regression (python, 13 cases)",
+      "index": 10
+    },
+    {
+      "log": "E:\\codex_tmp\\push_readiness_evidence_20260926\\final_fixed_code\\stage_11.log",
+      "exit": 0,
+      "seconds": 12.19,
+      "utc": "2026-09-26T18:48:31.290276+00:00",
+      "symbol_base": "default",
+      "stage": "frame cost P1 numeric counterproofs",
+      "index": 11
+    },
+    {
+      "log": "E:\\codex_tmp\\push_readiness_evidence_20260926\\final_fixed_code\\stage_12.log",
+      "exit": 1,
+      "seconds": 198.28,
+      "utc": "2026-09-26T18:51:49.573603+00:00",
+      "symbol_base": "default",
+      "stage": "warning scan",
+      "index": 12
+    },
+    {
+      "log": "E:\\codex_tmp\\push_readiness_evidence_20260926\\final_fixed_code\\stage_13.log",
+      "exit": 0,
+      "seconds": 21.73,
+      "utc": "2026-09-26T18:52:11.303290+00:00",
+      "symbol_base": "default",
+      "stage": "smoke runner classifier regression",
+      "index": 13
+    },
+    {
+      "log": "E:\\codex_tmp\\push_readiness_evidence_20260926\\final_fixed_code\\stage_14.log",
+      "exit": 0,
+      "seconds": 0.64,
+      "utc": "2026-09-26T18:52:11.948884+00:00",
+      "symbol_base": "default",
+      "stage": "nightly smoke status regression",
+      "index": 14
+    },
+    {
+      "log": "E:\\codex_tmp\\push_readiness_evidence_20260926\\final_fixed_code\\stage_15.log",
+      "exit": 0,
+      "seconds": 11.17,
+      "utc": "2026-09-26T18:52:23.119434+00:00",
+      "symbol_base": "default",
+      "stage": "storage lifecycle regression",
+      "index": 15
+    },
+    {
+      "log": "E:\\codex_tmp\\push_readiness_evidence_20260926\\final_fixed_code\\stage_16.log",
+      "exit": 0,
+      "seconds": 8.7,
+      "utc": "2026-09-26T18:52:31.823038+00:00",
+      "symbol_base": "default",
+      "stage": "Release export gate regression (no templates required)",
+      "index": 16
+    },
+    {
+      "log": "E:\\codex_tmp\\push_readiness_evidence_20260926\\final_fixed_code\\stage_17.log",
+      "exit": 1,
+      "seconds": 3517.27,
+      "utc": "2026-09-26T19:51:09.089404+00:00",
+      "symbol_base": "default",
+      "stage": "focused smoke (677)",
+      "index": 17
+    }
+  ],
+  "effective_stage_results": [
+    {
+      "index": 0,
+      "stage": "pre-push mode dispatch regression",
+      "exit": 0,
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/post_qa_full/prepush_full.log",
+      "source_head": "0d68414e0b13b4f516f920efcadf65e7cc0452b9"
+    },
+    {
+      "index": 1,
+      "stage": "project secret scanner regression",
+      "exit": 0,
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/post_qa_full/prepush_full.log",
+      "source_head": "0d68414e0b13b4f516f920efcadf65e7cc0452b9"
+    },
+    {
+      "index": 2,
+      "stage": "redacted project secret scan",
+      "exit": 0,
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/post_qa_full/prepush_full.log",
+      "source_head": "0d68414e0b13b4f516f920efcadf65e7cc0452b9"
+    },
+    {
+      "index": 3,
+      "stage": "focused smoke inventory regression",
+      "exit": 0,
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/post_qa_full/prepush_full.log",
+      "source_head": "0d68414e0b13b4f516f920efcadf65e7cc0452b9"
+    },
+    {
+      "index": 4,
+      "stage": "committed focused smoke inventory",
+      "exit": 0,
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/post_qa_full/prepush_full.log",
+      "source_head": "0d68414e0b13b4f516f920efcadf65e7cc0452b9"
+    },
+    {
+      "index": 5,
+      "stage": "stutter F external IO admission guard",
+      "exit": 0,
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/post_qa_full/prepush_full.log",
+      "source_head": "0d68414e0b13b4f516f920efcadf65e7cc0452b9"
+    },
+    {
+      "index": 6,
+      "stage": "committed symbol integrity gate regression",
+      "exit": 0,
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/post_qa_full/prepush_full.log",
+      "source_head": "0d68414e0b13b4f516f920efcadf65e7cc0452b9"
+    },
+    {
+      "index": 7,
+      "stage": "committed symbol integrity gate",
+      "exit": 0,
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/post_qa_full/prepush_full.log",
+      "source_head": "0d68414e0b13b4f516f920efcadf65e7cc0452b9"
+    },
+    {
+      "index": 8,
+      "stage": "interactive-play validation guard regression",
+      "exit": 0,
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/post_qa_full/prepush_full.log",
+      "source_head": "0d68414e0b13b4f516f920efcadf65e7cc0452b9"
+    },
+    {
+      "index": 9,
+      "stage": "headless load check",
+      "exit": 0,
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/post_qa_full/prepush_full.log",
+      "source_head": "0d68414e0b13b4f516f920efcadf65e7cc0452b9"
+    },
+    {
+      "index": 10,
+      "stage": "stage7 asset tool regression (python, 13 cases)",
+      "exit": 0,
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/post_qa_full/prepush_full.log",
+      "source_head": "0d68414e0b13b4f516f920efcadf65e7cc0452b9"
+    },
+    {
+      "index": 11,
+      "stage": "frame cost P1 numeric counterproofs",
+      "exit": 0,
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/post_qa_full/prepush_full.log",
+      "source_head": "0d68414e0b13b4f516f920efcadf65e7cc0452b9"
+    },
+    {
+      "log": "E:\\codex_tmp\\push_readiness_evidence_20260926\\final_fixed_code\\stage_12.log",
+      "exit": 1,
+      "seconds": 198.28,
+      "utc": "2026-09-26T18:51:49.573603+00:00",
+      "symbol_base": "default",
+      "stage": "warning scan",
+      "index": 12
+    },
+    {
+      "log": "E:\\codex_tmp\\push_readiness_evidence_20260926\\final_fixed_code\\stage_13.log",
+      "exit": 0,
+      "seconds": 21.73,
+      "utc": "2026-09-26T18:52:11.303290+00:00",
+      "symbol_base": "default",
+      "stage": "smoke runner classifier regression",
+      "index": 13
+    },
+    {
+      "log": "E:\\codex_tmp\\push_readiness_evidence_20260926\\final_fixed_code\\stage_14.log",
+      "exit": 0,
+      "seconds": 0.64,
+      "utc": "2026-09-26T18:52:11.948884+00:00",
+      "symbol_base": "default",
+      "stage": "nightly smoke status regression",
+      "index": 14
+    },
+    {
+      "log": "E:\\codex_tmp\\push_readiness_evidence_20260926\\final_fixed_code\\stage_15.log",
+      "exit": 0,
+      "seconds": 11.17,
+      "utc": "2026-09-26T18:52:23.119434+00:00",
+      "symbol_base": "default",
+      "stage": "storage lifecycle regression",
+      "index": 15
+    },
+    {
+      "log": "E:\\codex_tmp\\push_readiness_evidence_20260926\\final_fixed_code\\stage_16.log",
+      "exit": 0,
+      "seconds": 8.7,
+      "utc": "2026-09-26T18:52:31.823038+00:00",
+      "symbol_base": "default",
+      "stage": "Release export gate regression (no templates required)",
+      "index": 16
+    },
+    {
+      "log": "E:\\codex_tmp\\push_readiness_evidence_20260926\\final_fixed_code\\stage_17.log",
+      "exit": 1,
+      "seconds": 3517.27,
+      "utc": "2026-09-26T19:51:09.089404+00:00",
+      "symbol_base": "default",
+      "stage": "focused smoke (677)",
+      "index": 17
+    }
+  ],
+  "normal_full": {
+    "log": "E:/codex_tmp/push_readiness_evidence_20260926/post_qa_full/prepush_full.log",
+    "exit": 1,
+    "seconds": 519.64,
+    "terminal": "=== Godot pre-push checks FAILED after 519s ===",
+    "sha256": "4cbcf746fb83d71096dc3a5671a53392b63f9705af091e42716d05113ca68d05"
+  },
+  "focused": {
+    "head": "132afa1ff38a1221cf2df2b5c90ad034be4291be",
+    "godot_dirty_paths": 0,
+    "started": 677,
+    "current": "res://tests/stage2_molewang_tunnel_burst_rocks_smoke.gd",
+    "failures": [
+      {
+        "test": "res://tests/project_resource_loader_import_preference_smoke.gd",
+        "initial_id": 17,
+        "class": "C",
+        "first_error": "ERROR: PNG asset is missing its committed .import sidecar: res://assets/art_candidates/feedback19_cd/rare_ascension/core_stabilize_icon_sheet_candidate_v1.png"
+      },
+      {
+        "test": "res://tests/loading_i_budget_tripwire_smoke.gd",
+        "initial_id": 23,
+        "class": "E",
+        "first_error": "ERROR: confirmed script budget exceeded"
+      },
+      {
+        "test": "res://tests/tower_ascent_settlement_renderer_smoke.gd",
+        "initial_id": 34,
+        "class": "C",
+        "first_error": "SETTLEMENT_RENDERER checks=4810 failures=[\"boss map texture ready at boot: biyeon\",\"boss map texture ready at boot: ure\",\"boss map texture ready at boot: danhong\",\"boss map texture ready at boot: mukhyeon\",\"all fourteen shipped boss icons prewarmed\"]"
+      },
+      {
+        "test": "res://tests/tower_ascent_floor_one_expansion_contract_smoke.gd",
+        "initial_id": 49,
+        "class": "E",
+        "first_error": "ERROR: seed 371275 fit-all dotted paths plus clouds must keep positive margin under 1536 (1536)"
+      },
+      {
+        "test": "res://tests/battle_fx_scope_contract_smoke.gd",
+        "initial_id": 66,
+        "class": "C",
+        "first_error": "ERROR: Attempt to open script 'res://tests/battle_fx_scope_contract_smoke.gd' resulted in error 'File not found'."
+      },
+      {
+        "test": "res://tests/battle_fx_map_boundary_smoke.gd",
+        "initial_id": 67,
+        "class": "C",
+        "first_error": "ERROR: electrocution: map must retire field FX"
+      },
+      {
+        "test": "res://tests/plaza_hwangyeok_building_r1_production_smoke.gd",
+        "initial_id": 77,
+        "class": "E",
+        "first_error": "ERROR: Texture2D cache completion alone must not report production plaza spawn readiness"
+      },
+      {
+        "test": "res://tests/smasher_void_phantom_smoke.gd",
+        "initial_id": 79,
+        "class": "C",
+        "first_error": "SCRIPT ERROR: Parse Error: Cannot find member \"VOID_PHANTOM_REVEAL_DASH_MAX_DISTANCE\" in base \"res://scripts/ai/boss_ai_state.gd\"."
+      },
+      {
+        "test": "res://tests/smasher_nimbus_ride_smoke.gd",
+        "late_id": "L1",
+        "class": "A",
+        "resolved": true,
+        "first_error": "NR-20 RED boot_group=1 nimbus_registered=true"
+      },
+      {
+        "test": "res://tests/mika_hanmiryang_max_idle_runtime_smoke.gd",
+        "initial_id": 80,
+        "class": "C",
+        "first_error": "ERROR: Attempt to open script 'res://tests/mika_hanmiryang_max_idle_runtime_smoke.gd' resulted in error 'File not found'."
+      },
+      {
+        "test": "res://tests/mika_hanmiryang_fullmotion_runtime_smoke.gd",
+        "initial_id": 81,
+        "class": "C",
+        "first_error": "ERROR: Attempt to open script 'res://tests/mika_hanmiryang_fullmotion_runtime_smoke.gd' resulted in error 'File not found'."
+      },
+      {
+        "test": "res://tests/serin_max_idle_runtime_smoke.gd",
+        "initial_id": 82,
+        "class": "C",
+        "first_error": "ERROR: Attempt to open script 'res://tests/serin_max_idle_runtime_smoke.gd' resulted in error 'File not found'."
+      },
+      {
+        "test": "res://tests/serin_chest_click_runtime_smoke.gd",
+        "initial_id": 83,
+        "class": "C",
+        "first_error": "ERROR: Attempt to open script 'res://tests/serin_chest_click_runtime_smoke.gd' resulted in error 'File not found'."
+      },
+      {
+        "test": "res://tests/feedback23_a_pillar_and_badge_smoke.gd",
+        "initial_id": 84,
+        "class": "E",
+        "first_error": "ERROR: painted atlas must also remain within the narrow pillar"
+      }
+    ],
+    "summary": {
+      "pass": 663,
+      "fail": 14,
+      "total": 677
+    },
+    "wrapper_exit": 1
+  },
+  "standalone": {
+    "res://tests/project_resource_loader_import_preference_smoke.gd": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/final_focused_standalone/project_resource_loader_import_preference_smoke.log",
+      "exit": 1,
+      "seconds": 3.7,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "384ff43a8d25ddcd32b71f6f92341ac8f90da6b963240471a8dc5eb1dd80c728"
+    },
+    "res://tests/loading_i_budget_tripwire_smoke.gd": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/final_focused_standalone/loading_i_budget_tripwire_smoke.log",
+      "exit": 1,
+      "seconds": 2.3,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "02c662a74ea34595c1ec0bc99347830903e3cc75480198700b9bdd1a60fb87f5"
+    },
+    "res://tests/tower_ascent_settlement_renderer_smoke.gd": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/final_focused_standalone/tower_ascent_settlement_renderer_smoke.log",
+      "exit": 1,
+      "seconds": 11.5,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "ae7437b081d22000ed7d37f252fcce44e5da4c1b28919f01ce237aeb91e69557"
+    },
+    "res://tests/tower_ascent_floor_one_expansion_contract_smoke.gd": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/final_focused_standalone/tower_ascent_floor_one_expansion_contract_smoke.log",
+      "exit": 1,
+      "seconds": 49.73,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "7822052e08c944719f2a9e19bd56758141910e7c8209a3770bf8334fa6222210"
+    },
+    "res://tests/battle_fx_scope_contract_smoke.gd": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/final_focused_standalone/battle_fx_scope_contract_smoke.log",
+      "exit": 1,
+      "seconds": 0.88,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "e40f6b0df0bf59411ead8c4a42dcb8d5328b260ca51692c5b66510853c148fbf"
+    },
+    "res://tests/battle_fx_map_boundary_smoke.gd": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/final_focused_standalone/battle_fx_map_boundary_smoke.log",
+      "exit": 1,
+      "seconds": 44.31,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "221464ae32ec8b9a9091376b2adfb9b13a5c0a85f5c0fdf8ed500923969e7b74"
+    },
+    "res://tests/plaza_hwangyeok_building_r1_production_smoke.gd": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/final_focused_standalone/plaza_hwangyeok_building_r1_production_smoke.log",
+      "exit": 1,
+      "seconds": 6.28,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "611118902b4d34c01c7d520d6829b2021d6f28074db6441724cfc8d31fbcd41a"
+    },
+    "res://tests/smasher_void_phantom_smoke.gd": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/final_focused_standalone/smasher_void_phantom_smoke.log",
+      "exit": 1,
+      "seconds": 1.09,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "a1d7b3b61bd6602af425995dfc7b38fb613918ab216a82950610006cbf0237cd"
+    },
+    "res://tests/mika_hanmiryang_max_idle_runtime_smoke.gd": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/final_focused_standalone/mika_hanmiryang_max_idle_runtime_smoke.log",
+      "exit": 1,
+      "seconds": 0.91,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "c3a9950ac230f4fc1651a6c5d4ae371e59b3b7cafac476d2b31ce85114f8da7a"
+    },
+    "res://tests/mika_hanmiryang_fullmotion_runtime_smoke.gd": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/final_focused_standalone/mika_hanmiryang_fullmotion_runtime_smoke.log",
+      "exit": 1,
+      "seconds": 0.89,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "81e6899773c70b9dfb71f69f3e6c044d1aad20100f884a000cc97b7efff94ea9"
+    },
+    "res://tests/serin_max_idle_runtime_smoke.gd": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/final_focused_standalone/serin_max_idle_runtime_smoke.log",
+      "exit": 1,
+      "seconds": 0.91,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "76eb21718d7af184dcdbbdca4618f2d26d475f63a1891127d9a92c8ff58a8b01"
+    },
+    "res://tests/serin_chest_click_runtime_smoke.gd": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/final_focused_standalone/serin_chest_click_runtime_smoke.log",
+      "exit": 1,
+      "seconds": 1.14,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "ae98591d14fe6e7eab8e237c284deca90e99da9f3196bf80a25dc971c3762a48"
+    },
+    "res://tests/feedback23_a_pillar_and_badge_smoke.gd": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/final_focused_standalone/feedback23_a_pillar_and_badge_smoke.log",
+      "exit": 1,
+      "seconds": 2.3,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "8f4abaaebc646c616ae9927c43a2b6e7cca71b1a697bd075fd471060b53f12f1"
+    },
+    "res://tests/smasher_nimbus_ride_smoke.gd": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_nimbus_contract/smasher_nimbus_ride_smoke.log",
+      "exit": 0,
+      "seconds": 7.55,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "21a9f277e7d7daf7e18b2b74d6b4b18dd20e7fd54f3ef200202c0ee87fca3444"
+    }
+  },
+  "remaining_at_final_source": [
+    {
+      "test": "res://tests/project_resource_loader_import_preference_smoke.gd",
+      "class": "C",
+      "first_error": "ERROR: PNG asset is missing its committed .import sidecar: res://assets/art_candidates/feedback19_cd/rare_ascension/core_stabilize_icon_sheet_candidate_v1.png",
+      "proof": {
+        "log": "E:/codex_tmp/push_readiness_evidence_20260926/final_focused_standalone/project_resource_loader_import_preference_smoke.log",
+        "exit": 1,
+        "seconds": 3.7,
+        "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+        "sha256": "384ff43a8d25ddcd32b71f6f92341ac8f90da6b963240471a8dc5eb1dd80c728"
+      }
+    },
+    {
+      "test": "res://tests/loading_i_budget_tripwire_smoke.gd",
+      "class": "E",
+      "first_error": "ERROR: confirmed script budget exceeded",
+      "proof": {
+        "log": "E:/codex_tmp/push_readiness_evidence_20260926/final_focused_standalone/loading_i_budget_tripwire_smoke.log",
+        "exit": 1,
+        "seconds": 2.3,
+        "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+        "sha256": "02c662a74ea34595c1ec0bc99347830903e3cc75480198700b9bdd1a60fb87f5"
+      }
+    },
+    {
+      "test": "res://tests/tower_ascent_settlement_renderer_smoke.gd",
+      "class": "C",
+      "first_error": "SETTLEMENT_RENDERER checks=4810 failures=[\"boss map texture ready at boot: biyeon\",\"boss map texture ready at boot: ure\",\"boss map texture ready at boot: danhong\",\"boss map texture ready at boot: mukhyeon\",\"all fourteen shipped boss icons prewarmed\"]",
+      "proof": {
+        "log": "E:/codex_tmp/push_readiness_evidence_20260926/final_focused_standalone/tower_ascent_settlement_renderer_smoke.log",
+        "exit": 1,
+        "seconds": 11.5,
+        "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+        "sha256": "ae7437b081d22000ed7d37f252fcce44e5da4c1b28919f01ce237aeb91e69557"
+      }
+    },
+    {
+      "test": "res://tests/tower_ascent_floor_one_expansion_contract_smoke.gd",
+      "class": "E",
+      "first_error": "ERROR: seed 371275 fit-all dotted paths plus clouds must keep positive margin under 1536 (1536)",
+      "proof": {
+        "log": "E:/codex_tmp/push_readiness_evidence_20260926/final_focused_standalone/tower_ascent_floor_one_expansion_contract_smoke.log",
+        "exit": 1,
+        "seconds": 49.73,
+        "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+        "sha256": "7822052e08c944719f2a9e19bd56758141910e7c8209a3770bf8334fa6222210"
+      }
+    },
+    {
+      "test": "res://tests/battle_fx_scope_contract_smoke.gd",
+      "class": "C",
+      "first_error": "ERROR: Attempt to open script 'res://tests/battle_fx_scope_contract_smoke.gd' resulted in error 'File not found'.",
+      "proof": {
+        "log": "E:/codex_tmp/push_readiness_evidence_20260926/final_focused_standalone/battle_fx_scope_contract_smoke.log",
+        "exit": 1,
+        "seconds": 0.88,
+        "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+        "sha256": "e40f6b0df0bf59411ead8c4a42dcb8d5328b260ca51692c5b66510853c148fbf"
+      }
+    },
+    {
+      "test": "res://tests/battle_fx_map_boundary_smoke.gd",
+      "class": "C",
+      "first_error": "ERROR: electrocution: map must retire field FX",
+      "proof": {
+        "log": "E:/codex_tmp/push_readiness_evidence_20260926/final_focused_standalone/battle_fx_map_boundary_smoke.log",
+        "exit": 1,
+        "seconds": 44.31,
+        "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+        "sha256": "221464ae32ec8b9a9091376b2adfb9b13a5c0a85f5c0fdf8ed500923969e7b74"
+      }
+    },
+    {
+      "test": "res://tests/plaza_hwangyeok_building_r1_production_smoke.gd",
+      "class": "E",
+      "first_error": "ERROR: Texture2D cache completion alone must not report production plaza spawn readiness",
+      "proof": {
+        "log": "E:/codex_tmp/push_readiness_evidence_20260926/final_focused_standalone/plaza_hwangyeok_building_r1_production_smoke.log",
+        "exit": 1,
+        "seconds": 6.28,
+        "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+        "sha256": "611118902b4d34c01c7d520d6829b2021d6f28074db6441724cfc8d31fbcd41a"
+      }
+    },
+    {
+      "test": "res://tests/smasher_void_phantom_smoke.gd",
+      "class": "C",
+      "first_error": "SCRIPT ERROR: Parse Error: Cannot find member \"VOID_PHANTOM_REVEAL_DASH_MAX_DISTANCE\" in base \"res://scripts/ai/boss_ai_state.gd\".",
+      "proof": {
+        "log": "E:/codex_tmp/push_readiness_evidence_20260926/final_focused_standalone/smasher_void_phantom_smoke.log",
+        "exit": 1,
+        "seconds": 1.09,
+        "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+        "sha256": "a1d7b3b61bd6602af425995dfc7b38fb613918ab216a82950610006cbf0237cd"
+      }
+    },
+    {
+      "test": "res://tests/mika_hanmiryang_max_idle_runtime_smoke.gd",
+      "class": "C",
+      "first_error": "ERROR: Attempt to open script 'res://tests/mika_hanmiryang_max_idle_runtime_smoke.gd' resulted in error 'File not found'.",
+      "proof": {
+        "log": "E:/codex_tmp/push_readiness_evidence_20260926/final_focused_standalone/mika_hanmiryang_max_idle_runtime_smoke.log",
+        "exit": 1,
+        "seconds": 0.91,
+        "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+        "sha256": "c3a9950ac230f4fc1651a6c5d4ae371e59b3b7cafac476d2b31ce85114f8da7a"
+      }
+    },
+    {
+      "test": "res://tests/mika_hanmiryang_fullmotion_runtime_smoke.gd",
+      "class": "C",
+      "first_error": "ERROR: Attempt to open script 'res://tests/mika_hanmiryang_fullmotion_runtime_smoke.gd' resulted in error 'File not found'.",
+      "proof": {
+        "log": "E:/codex_tmp/push_readiness_evidence_20260926/final_focused_standalone/mika_hanmiryang_fullmotion_runtime_smoke.log",
+        "exit": 1,
+        "seconds": 0.89,
+        "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+        "sha256": "81e6899773c70b9dfb71f69f3e6c044d1aad20100f884a000cc97b7efff94ea9"
+      }
+    },
+    {
+      "test": "res://tests/serin_max_idle_runtime_smoke.gd",
+      "class": "C",
+      "first_error": "ERROR: Attempt to open script 'res://tests/serin_max_idle_runtime_smoke.gd' resulted in error 'File not found'.",
+      "proof": {
+        "log": "E:/codex_tmp/push_readiness_evidence_20260926/final_focused_standalone/serin_max_idle_runtime_smoke.log",
+        "exit": 1,
+        "seconds": 0.91,
+        "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+        "sha256": "76eb21718d7af184dcdbbdca4618f2d26d475f63a1891127d9a92c8ff58a8b01"
+      }
+    },
+    {
+      "test": "res://tests/serin_chest_click_runtime_smoke.gd",
+      "class": "C",
+      "first_error": "ERROR: Attempt to open script 'res://tests/serin_chest_click_runtime_smoke.gd' resulted in error 'File not found'.",
+      "proof": {
+        "log": "E:/codex_tmp/push_readiness_evidence_20260926/final_focused_standalone/serin_chest_click_runtime_smoke.log",
+        "exit": 1,
+        "seconds": 1.14,
+        "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+        "sha256": "ae98591d14fe6e7eab8e237c284deca90e99da9f3196bf80a25dc971c3762a48"
+      }
+    },
+    {
+      "test": "res://tests/feedback23_a_pillar_and_badge_smoke.gd",
+      "class": "E",
+      "first_error": "ERROR: painted atlas must also remain within the narrow pillar",
+      "proof": {
+        "log": "E:/codex_tmp/push_readiness_evidence_20260926/final_focused_standalone/feedback23_a_pillar_and_badge_smoke.log",
+        "exit": 1,
+        "seconds": 2.3,
+        "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+        "sha256": "8f4abaaebc646c616ae9927c43a2b6e7cca71b1a697bd075fd471060b53f12f1"
+      }
+    }
+  ],
+  "warning_tail": {
+    "log": "E:/codex_tmp/push_readiness_evidence_20260926/final_source_followup/warning_tail.log",
+    "exit": 0,
+    "seconds": 47.36,
+    "terminal": "--- G1 diagnostic gd_warning_scan headless OK (engine_exit=0, errors=0, leaks=False, marker=True) ---",
+    "sha256": "881a6e832fb0e43b776de9f929765bd9305f57c845b7260d8214afebfc03e7a8"
+  },
+  "symbol_from_base": {
+    "log": "E:/codex_tmp/push_readiness_evidence_20260926/final_source_followup/symbol_from_BASE_explicit_repo.log",
+    "exit": 0,
+    "seconds": 522.92,
+    "terminal": "Committed symbol integrity gate passed.",
+    "sha256": "3bc3b630e7a0d4ce03a857cbda46eef5cd51c17775891e16ca75984f46224b6d"
+  },
+  "touched_warning": {
+    "log": "E:/codex_tmp/push_readiness_evidence_20260926/nimbus_contract_followup/touched_warning_final.log",
+    "exit": 0,
+    "seconds": 22.77,
+    "terminal": "--- G1 touched warning OK ---",
+    "sha256": "f77341d0a0bcc354d62747e8149a7dc2a83a075bd836f0c20b2dad375f4f2f40"
+  },
+  "before": {
+    "utc": "2026-09-26T19:57:54.716815+00:00",
+    "head": "0d68414e0b13b4f516f920efcadf65e7cc0452b9",
+    "index": "",
+    "godot_status": ""
+  },
+  "after": {
+    "utc": "2026-09-26T20:09:28.723266+00:00",
+    "head": "0d68414e0b13b4f516f920efcadf65e7cc0452b9",
+    "index": "",
+    "godot_status": ""
+  }
+}

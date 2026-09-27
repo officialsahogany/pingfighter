@@ -124,10 +124,15 @@ func _test_live_route() -> void:
 	for obstacle: Dictionary in context.hud_obstacles:
 		_expect(not str(obstacle.id).begins_with("boss_card_") and not str(obstacle.id).begins_with("boss_tray_cap"), "no invisible boss rail obstacle")
 	_expect(context.hud_obstacles.any(func(o: Dictionary): return o.id == "boss_orb"), "visible shared boss orb still reflects")
-	owner.set("ball_pos", Vector2(1290, 375))
+	# 6c878a6a92 fills the item-tray backwall at y375. Probe the real field wall
+	# above that tray, and cross the former x760 boundary in a separate step.
+	owner.set("ball_pos", Vector2(750, 250))
 	owner.set("ball_vel", Vector2(20, 0))
 	route._advance_live_ball(1.0 / 60.0, [], [])
-	_expect(float(owner.get("ball_vel").x) > 0.0, "no obsolete wall at x760")
+	_expect(float(owner.get("ball_vel").x) > 0.0 and float(owner.get("ball_pos").x) > 760.0, "no obsolete wall at x760")
+	owner.set("ball_pos", Vector2(1290, 250))
+	route._advance_live_ball(1.0 / 60.0, [], [])
+	_expect(float(owner.get("ball_vel").x) > 0.0, "clear corridor remains open before x1334")
 	route._advance_live_ball(1.0 / 60.0, [], [])
 	_expect(float(owner.get("ball_vel").x) < 0.0, "actual wall at x1334")
 	dwell.begin("player_gauge", contact, Vector2.RIGHT, Vector2(26, 0))

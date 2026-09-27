@@ -2,6 +2,7 @@ extends SceneTree
 
 const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_flags.gd")
 const RuntimePerkCatalog := preload("res://scripts/characters/runtime_perk_catalog.gd")
+const TowerAscentFeatureFlags := preload("res://scripts/tower_ascent/tower_ascent_feature_flags.gd")
 
 const TARGET_CHOICES := 3
 const OFFER_TRIALS := 24
@@ -25,6 +26,10 @@ func _init() -> void:
 
 func _run() -> void:
 	PerkConversionFlags.debug_set_enabled(true)
+	# 512aed0ce8: registry-free fixtures explicitly select the legacy route.
+	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(true)
+	_expect(RuntimePerkCatalog.new().get_choices("smasher", {}, false, TARGET_CHOICES).is_empty(), "Tower offers without an unlock store must fail closed")
+	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(false)
 	_verify_full_slots_reserve_owned_upgrades()
 	_verify_reserved_upgrades_rotate_across_offers()
 	_verify_dash_token_boost_extracts_existing_choices()
@@ -36,6 +41,7 @@ func _run() -> void:
 	_verify_no_upgrade_candidates_falls_back_to_diversity()
 	_verify_offer_chain_source_contract()
 	_verify_flag_off_does_not_enter_slot_reservation()
+	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
 	PerkConversionFlags.debug_set_enabled(false)
 
 	if _failures.is_empty():
@@ -160,9 +166,10 @@ func _verify_mythic_jackpot_coexists_with_dash_and_owned_reservations() -> void:
 	var choices: Array = catalog.get_choices("smasher", levels, false, TARGET_CHOICES)
 	var offer_slots := _offer_slots(choices)
 	_expect_eq(offer_slots.size(), TARGET_CHOICES, "jackpot plus dash/owned reservations should not exceed the target offer count")
-	_expect_eq(_choice_id_count(offer_slots, "unlock_soul_summon_art"), 0, "a full mythic jackpot should occupy all three target lanes")
-	_expect_eq(_mythic_choice_count(offer_slots), TARGET_CHOICES, "jackpot should fill the complete target offer")
-	_expect_eq(_choice_id_count(offer_slots, "dash_amplification"), 0, "jackpot-filled offers should naturally push out dash reservation")
+	# f64f9a2ef retired the jackpot offer route; its compatibility knob is inert.
+	_expect_eq(_choice_id_count(offer_slots, "unlock_soul_summon_art"), 0, "this fixture has no ordinary soul-summon candidate")
+	_expect_eq(_mythic_choice_count(offer_slots), 0, "retired jackpot must not replace the ordinary offer")
+	_expect_eq(_choice_id_count(offer_slots, "dash_amplification"), 1, "ordinary dash reservation survives the retired jackpot knob")
 	_expect_eq(_gold_count(choices), 0, "jackpot coexistence should not revive the retired gold conversion lane")
 
 
@@ -204,11 +211,11 @@ func _verify_offer_chain_source_contract() -> void:
 	_expect(source.find("func _extract_choice_by_id") >= 0, "catalog should use a generic extract-by-id helper for promoted cards")
 	_expect(source.find("dash_token_reserved = _extract_choice_by_id(choices, \"dash_amplification\")") >= 0, "dash boost should promote an existing dash card instead of building a new one")
 	_expect(source.find("owned_reserve_limit = 1") >= 0, "open-slot owned partial reservation should reserve exactly one card")
-	var mythic_fill := source.find("for mythic_choice in mythic_reserved:")
-	var dash_fill := source.find("for dash_token_choice in dash_token_reserved:")
+	var ordinary_offer := source.find("func get_choices(")
+	var dash_fill := source.find("for dash_token_choice in dash_token_reserved:", ordinary_offer)
 	var owned_fill := source.find("for owned_upgrade_choice in owned_upgrade_reserved:")
 	var shuffle_fill := source.find("for choice in choices:", owned_fill)
-	_expect(mythic_fill >= 0 and dash_fill > mythic_fill and owned_fill > dash_fill and shuffle_fill > owned_fill, "ordinary fill order should remain mythic -> dash token -> owned upgrades -> shuffled choices")
+	_expect(ordinary_offer >= 0 and dash_fill > ordinary_offer and owned_fill > dash_fill and shuffle_fill > owned_fill, "ordinary fill order should retain dash token -> owned upgrades -> shuffled choices")
 
 
 func _verify_flag_off_does_not_enter_slot_reservation() -> void:

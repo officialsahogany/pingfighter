@@ -53,16 +53,16 @@ func _test_converted_mythic_owner_labels() -> void:
 		[runtime],
 		"get_active_item_cooldown_msec",
 		null,
-		runtime,
 		null,
+		runtime,
 		null
 	)
 	_expect_ratio(cooldown_entries, "축성공", 0.97, "Master conversion")
 
 	var gauge_entries: Array = CharacterInfoOverlayStatsPresenter.max_gauge_breakdown(perk_state, runtime, 500.0)
 	var fuel_entry := _find_entry(gauge_entries, "태허심법")
-	_expect(float(fuel_entry.get("before", 0.0)) == 500.0, "태허심법 should start at the real base vigor maximum")
-	_expect(float(fuel_entry.get("after", 0.0)) == 540.0, "태허심법 Lv.1 should expose its +40 vigor step")
+	_expect_ratio(gauge_entries, "태허심법", 540.0 / 500.0, "fuel-pouch max-gauge projection")
+	_expect(str(fuel_entry.get("icon_id", "")) == "fuel_pouch", "max-gauge ratio must preserve the source icon")
 
 	# These transformed/round states are runtime-owned even after conversion.
 	# Set the real helper states and verify their current martial-art names.
@@ -94,11 +94,15 @@ func _test_gauge_and_fusion_labels() -> void:
 	]
 	var gauge_entries: Array = CharacterInfoOverlayStatsPresenter.gauge_breakdown_from_steps(gauge_steps, null, null, null)
 	_expect(not _find_entry(gauge_entries, "격기심법").is_empty(), "Bluetooth compatibility source should display as 격기심법")
-	_expect(not _find_entry(gauge_entries, "취금결").is_empty(), "Gold Digger compatibility source should display as 취금결")
+	# c2cc477a62 retired Gold Digger from the hit-gauge chain.
+	_expect(_find_entry(gauge_entries, "취금결").is_empty(), "retired Gold Digger gauge step must not claim a current perk source")
+	_expect_ratio(gauge_entries, "기타 효과", 1.1, "unknown legacy gauge contribution")
 	_expect(not _find_entry(gauge_entries, "혼딸기강신").is_empty(), "Horn Strawberry compatibility source should display as 혼딸기강신")
 	var gold_perk_data: Dictionary = RuntimePerkCatalog.new().get_perk_data("gold_digger")
-	_expect(str((gold_perk_data.get("descriptions", {}) as Dictionary).get(1, "")) == "골드·일부 기력 획득 +15%", "취금결 card text should disclose its vigor contribution")
-	_expect(RuntimePerkOverflowDescriptions.generate_stats_text("gold_digger", 6) == "골드·일부 기력 획득 +65%", "취금결 Lv.6+ text should stay synchronized")
+	# c317adf9d5 restores the approved route-pickup count wording; progression
+	# keeps its +10/+70 overflow slopes after the three authored levels.
+	_expect(str((gold_perk_data.get("descriptions", {}) as Dictionary).get(1, "")) == "골드 획득량 +14%, 노드 선택 경로 금화 개수 +40%", "취금결 card text should disclose both gold bonuses")
+	_expect(RuntimePerkOverflowDescriptions.generate_stats_text("gold_digger", 6) == "골드 획득량 +85%, 노드 선택 경로 금화 개수 +360%", "취금결 Lv.6+ text should stay synchronized")
 
 	var fusion_entries: Array = CharacterInfoOverlayStatsPresenter.move_speed_breakdown(
 		"viper",
@@ -136,12 +140,14 @@ func _test_weather_status_and_guardian_labels() -> void:
 
 	var tailwind_runtime := LingpetEggRuntime.new()
 	_expect(tailwind_runtime.debug_grant_and_activate_pet("maribo", null, false, "", "lingpet_tailwind_steps", null, 1, 3), "tailwind guardian test loadout should activate")
-	_expect_ratio(tailwind_runtime.get_player_stat_breakdown("player_speed"), "순풍 발산", 1.1, "guardian tailwind")
+	# 4f05acbbe5 names and f1a28ebe57 three-star scaling are runtime authority.
+	_expect_ratio(tailwind_runtime.get_player_stat_breakdown("player_speed"), "순풍보법", 1.16, "guardian tailwind")
 
 	var resonance_runtime := LingpetEggRuntime.new()
 	_expect(resonance_runtime.debug_grant_and_activate_pet("maribo", null, false, "", "lingpet_resonance_boost", null, 1, 3), "resonance guardian test loadout should activate")
 	var resonance_entries: Array = resonance_runtime.get_player_stat_breakdown("gauge_gain", 50.0)
-	_expect_ratio(resonance_entries, "공명 증폭", 1.1, "guardian resonance")
+	_expect_ratio(resonance_entries, "기맥공명", 57.0 / 50.0, "guardian resonance with runtime flooring")
+	_expect(LingpetEggRuntime.new().get_player_stat_breakdown("player_speed").is_empty(), "inactive guardian must not contribute a stat source")
 
 
 func _find_entry(entries: Array, label: String) -> Dictionary:

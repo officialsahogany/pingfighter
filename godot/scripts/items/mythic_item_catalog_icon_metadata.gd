@@ -19,7 +19,7 @@ const ITEM_ICON_PATHS := {
 	"celestial_armor": "res://assets/sprites/items/celestial_armor.png",
 	"baal_boots": "res://assets/sprites/items/baal_boots.png",
 	"pandora_legacy": "res://assets/sprites/items/pandora_legacy.png",
-	"elixir_of_mastery": "res://assets/sprites/items/elixir_of_mastery.png",
+	"elixir_of_mastery": "res://assets/sprites/items/elixir_of_mastery_icon_hq_v1.png",
 	"dowsing_pendulum": "res://assets/sprites/items/dowsing_pendulum.png",
 	"dowsing_goggles": "res://assets/sprites/items/dowsing_goggles.png",
 	"speedboots": "res://assets/sprites/items/speedboots.png",

@@ -48,8 +48,12 @@ func run() -> void:
 		await process_frame
 		await process_frame
 		service.poll()
-		check(int(service.get_status().accepted_requests) == requests + 1, "next-frame real request")
 		var deadline := Time.get_ticks_msec() + 12000
+		# 0fc0dfcc64 splits the private capture over scoreboard-wait frames.
+		while int(service.get_status().accepted_requests) == requests and Time.get_ticks_msec() < deadline:
+			await process_frame
+			service.poll()
+		check(int(service.get_status().accepted_requests) == requests + 1, "completed deferred capture admits exactly one real request")
 		var released := 0
 		while released == 0 and Time.get_ticks_msec() < deadline:
 			released = deps.scoreboard_state.update_scoreboard(0.02)

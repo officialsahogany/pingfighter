@@ -768,9 +768,11 @@ func _verify_floor_ember_charge_boot() -> void:
 		await process_frame
 	var host: Object = drawer.get_floor_ember_charge_fx_host()
 	_expect(host != null and host.get_parent() == canvas and host.is_prewarmed(), "E1 boot attaches the drawer-owned flight host")
-	_expect(host.flames.size() == 4 and host.halos.size() == 4 and host.tails.get_parent() == host, "E1 boot pools 4 flights, 4 halos and one tail emitter")
+	# 6ff3b9b765: full recovery floors can refill all eight Ember slots.
+	var capacity: int = preload("res://scripts/tower_ascent/tower_ascent_run_state.gd").EMBER_CAP
+	_expect(capacity > 4 and host.flames.size() == capacity and host.halos.size() == capacity and host.tails.get_parent() == host, "E1 boot pools every recoverable Ember flight and halo plus one tail emitter")
 	_expect(not host.playing and host.active_layer_count() == 0 and not host.visible, "E1 boot leaves no live presentation")
-	print("[E1BootPrewarm] host=1 flights=4 halos=4 tails=1 active=0")
+	print("[E1BootPrewarm] host=1 flights=%d halos=%d tails=1 active=0" % [host.flames.size(), host.halos.size()])
 	getter = Callable()
 	drawer = null
 	canvas.free()
@@ -838,11 +840,11 @@ func _run() -> void:
 	_expect(_registry.skill_cutin_overlay_host.runtime_node_calls == 1, "stage runtime prewarm should pre-create the Smasher cut-in FX host")
 	_expect(_registry.skill_cutin_overlay_host.last_runtime_owner == owner, "Smasher cut-in FX host prewarm should receive the battle owner")
 	_expect(
-		_registry.battle_perf_logger.has_label_containing("selected_character.04_skill_cutin_overlay_host.assets"),
+		_registry.battle_perf_logger.has_label_containing("selected_character.06_skill_cutin_overlay_host.assets"),
 		"selected character prewarm should report per-module cut-in asset timing"
 	)
 	_expect(
-		_registry.battle_perf_logger.has_label_containing("selected_character.04_skill_cutin_overlay_host.runtime_nodes"),
+		_registry.battle_perf_logger.has_label_containing("selected_character.06_skill_cutin_overlay_host.runtime_nodes"),
 		"selected character prewarm should report per-module cut-in runtime node timing"
 	)
 	_expect(_registry.smasher_warp_gate_state.prewarm_count == 1, "stage runtime prewarm should warm Smasher warp gate assets once")
@@ -1027,6 +1029,12 @@ func _verify_runtime_perk_prewarm_completion_is_idempotent() -> void:
 	_expect(bool(icon_renderer.prewarm_assets_step()), "a later sibling yield must not restart all runtime perk icon jobs")
 
 	var overlay_renderer: Object = RuntimePerkOverlayRenderer.new()
+	# d7f427670b/e31fc8cbd6 added prerequisites before the indexed stages.
+	_expect(overlay_renderer.get_prewarm_assets_debug_label() == "unlock_swap_chrome",
+		"cold overlay must expose the prerequisite before an indexed stage")
+	RuntimePerkOverlayRenderer.Fb24Sockets.prewarm()
+	overlay_renderer.get("_fb24_reward_panel").prewarm()
+	overlay_renderer.get("_unlock_swap_chrome").prewarm_assets()
 	overlay_renderer.set(
 		"_prewarm_assets_step_index",
 		RuntimePerkOverlayRenderer.PREWARM_ASSETS_STEP_TOWER_REWARD_CURRENT_STAMP
@@ -1519,9 +1527,10 @@ func _verify_boot_warmup_detail_label_names_selected_character_module() -> void:
 	var resource_prewarm: Object = _registry.resource_prewarm
 	resource_prewarm.set("stage_runtime_prewarm_step_index", 7)
 	resource_prewarm.set("selected_character_runtime_prewarm_step_character", "smasher")
-	resource_prewarm.set("selected_character_runtime_prewarm_step_index", 4)
+	# 02d987a835/9757a636ed inserted the orb dent and currency rise lanes.
+	resource_prewarm.set("selected_character_runtime_prewarm_step_index", 6)
 	_expect(
-		str(resource_prewarm.get_stage_runtime_prewarm_debug_label(owner)) == "07_selected_character.smasher.04_skill_cutin_overlay_host",
+		str(resource_prewarm.get_stage_runtime_prewarm_debug_label(owner)) == "07_selected_character.smasher.06_skill_cutin_overlay_host",
 		"stage runtime debug label should name the active selected-character module"
 	)
 
@@ -1529,7 +1538,7 @@ func _verify_boot_warmup_detail_label_names_selected_character_module() -> void:
 	warmup.set("boot_warmup_step", 17)
 	_expect(
 		str(warmup.get_current_sample_detail_label(owner, Callable(self, "_get_module"))) ==
-			"17_stage_runtime_resources.07_selected_character.smasher.04_skill_cutin_overlay_host",
+			"17_stage_runtime_resources.07_selected_character.smasher.06_skill_cutin_overlay_host",
 		"boot warmup detail label should carry the selected-character module through step 17"
 	)
 

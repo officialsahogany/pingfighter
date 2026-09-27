@@ -272,6 +272,18 @@ func _verify_static_level_width_prewarm() -> void:
 	)
 	_expect(spy.measured_texts.has("4성"), "training dynamic prewarm must retain its separate 4성")
 	_expect(spy.measured_texts.has("극성"), "training dynamic prewarm must retain its separate 극성")
+	_expect(not spy.measured_texts.has("Lv.4"), "Korean dynamic prewarm must use the displayed star label")
+	LanguageSettings.set_test_locale_override(LanguageSettings.LANGUAGE_SPANISH)
+	spy.measured_texts.clear()
+	CharacterInfoOverlayPrewarmTextUtils.prewarm_perk_text_entry(
+		ThemeDB.fallback_font,
+		catalog_data["dash_lightweight"],
+		Callable(spy, "measure"),
+		Callable(self, "_trim_label_fixture"),
+		Callable(self, "_prewarm_text_block_fixture")
+	)
+	_expect(spy.measured_texts.has("Nv.4") and not spy.measured_texts.has("4성"), "dynamic prewarm must follow the active locale")
+	LanguageSettings.set_test_locale_override(LanguageSettings.LANGUAGE_KOREAN)
 
 
 func _trim_label_fixture(text: String, _max_characters: int) -> String:

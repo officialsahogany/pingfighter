@@ -1,6 +1,7 @@
 extends RefCounted
 
 const FBootTrace := preload("res://scripts/core/stutter_f_boot_phase_diagnostics.gd")
+const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 
 
 static func prewarm_active_item_text(
@@ -184,7 +185,7 @@ static func prewarm_perk_text_entry(
 	text_size_callable.call(font, name, 15)
 	text_size_callable.call(font, trim_label_callable.call(name, 7), 10)
 	for level in range(1, max(2, min(10, int(entry.get("max_level", 1))) + 1)):
-		text_size_callable.call(font, "Lv.%d" % level, 9)
+		text_size_callable.call(font, LanguageSettings.format_mugong_level(level, int(entry.get("max_level", 1))), 9)
 	var detail: String = get_string_fallback(entry, "description", "detail")
 	prewarm_text_block_callable.call(font, detail, 13, 312.0, 5)
 	var descriptions: Dictionary = get_dict(entry.get("descriptions", {}))

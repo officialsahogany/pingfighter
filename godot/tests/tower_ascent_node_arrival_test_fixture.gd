@@ -116,7 +116,7 @@ static func find_initial_route_seed_with_followup_kind(
 	return 0
 
 
-static func find_initial_question_route_seed(expected_modal_kind: String, expected_event_id: String = "") -> int:
+static func find_initial_question_route_seed(expected_modal_kind: String, expected_event_id: String = "", owner: Object = null, registry: Object = null) -> int:
 	var generator := TowerAscentMapGenerator.new()
 	for map_seed in range(1, 2049):
 		var graph: Dictionary = generator.generate_tower(map_seed)
@@ -138,7 +138,7 @@ static func find_initial_question_route_seed(expected_modal_kind: String, expect
 				continue
 			var pool := TowerAscentQuestionNodePool.new()
 			pool.begin_run(map_seed)
-			var resolution := pool.resolve_node(node_id)
+			var resolution := pool.resolve_node(node_id, owner, registry)
 			if str(resolution.get("modal_kind", "")) == expected_modal_kind and (expected_event_id.is_empty() or str(resolution.get("event_id", "")) == expected_event_id):
 				return map_seed
 			# advance_to_node_modal uses the first question target in this phase.

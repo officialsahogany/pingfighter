@@ -6,13 +6,15 @@ const TextCache := preload("res://scripts/hud/meta_screen_text_layout_cache.gd")
 const FlowOwner := preload("res://scripts/tower_ascent/tower_ascent_flow_owner.gd")
 const Renderer := preload("res://scripts/tower_ascent/tower_ascent_flow_renderer.gd")
 const Fixture := preload("res://tests/tower_ascent_vertical_slice_smoke.gd")
+# 91f719e5e's synchronous algorithm still matches all 12 cache cases with the
+# landed roster (f9255d5bc7, 2a5d475cc0, 5a5e7a39e5) and 3788b89d0d NPC label.
 const REFERENCE_HASHES := [
-	"4e42852fe4a711d7f0a37e108638007265ccf9e306555baecc5d1c2c120c3064",
-	"3e68e0c7b2ea824ceed24fe52670fafccb8d72ca267d667017e167e5a786a038",
-	"3736fd0cad2c76c51a4098cce77885211d5aca7d41a0ca89c1d673f83f032c5c",
-	"bb894458f02b83bc05c394acdd27f9027cb4bf1b530b0a6682cd921e280c1b8d",
-	"9d715a6fd18220e93d2aca65ec90ece290ac105678a930c2b0324fec3db4c324",
-	"197e2e5d930d791ed716cddfc33836f0de12de1eb77918d449fd88e7d83bd898",
+	"de8c40ca78ccacd60c1f19b512e67d467cfdd185ed94cc6afcfe765ed7e2869f",
+	"4b716904755084b331ce0f1039c78ff6f1012ae89aa4577f948732115d52b660",
+	"a2a0bf7414a063893d8f44b4adb1915ec91e8f3ff9e9f0edfe61902fe23fa932",
+	"71ff46ad7fedbe09c29602e3d5412436209d17cec53222333e23d801850fdff1",
+	"3713fbd92beece6cd13a347fbba5fd66cb2c459725c1083e8a37db8ebd8de0df",
+	"387d2437610526bb3c70d3fa6f44158b29e2ef0da9c98044f9254824796a76f2",
 ]
 var _failures: Array[String] = []
 

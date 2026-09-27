@@ -76,6 +76,8 @@ const EAGER_DEPENDENCY_TYPES := {
 # These Nodes require a live owner and prepare at Tower entry. They are not
 # RefCounted field initializers: keep their explicit prewarm boundary sealed.
 const PREWARM_DEPENDENCY_TYPES := ["CanvasLayer", "TowerScriptedEventCurrencyFxHost"]
+# f75be6f0e6 prepares the selected character's spring context at entry.
+const PREWARM_CONTEXT_TYPES := {"SpringCharacterContext": "prewarm_guardian_spring_presentation_assets"}
 # The event-node field calls this argumentful factory during initialization.
 # Explicitly account for it too; no constructor spelling bypasses the count.
 const FACTORY_DEPENDENCY_TYPES := ["TowerAscentScriptedEventNode"]
@@ -183,11 +185,11 @@ func _verify_eager_runtime_contract() -> void:
 			"%s must have exactly %d sealed constructors" % [dependency_type, fields.size()]
 		)
 	_expect(
-		sealed_constructor_count == eager_constructor_count + PREWARM_DEPENDENCY_TYPES.size() + FACTORY_DEPENDENCY_TYPES.size(),
+		sealed_constructor_count == eager_constructor_count + PREWARM_DEPENDENCY_TYPES.size() + PREWARM_CONTEXT_TYPES.size() + FACTORY_DEPENDENCY_TYPES.size(),
 		"the sealed shared flow dependency list must remain exact across eager fields, entry prewarm and the event factory"
 	)
 	print("S8_DEPENDENCIES types=%d eager=%d prewarm=%d factory=%d actual=%d" % [
-		EAGER_DEPENDENCY_TYPES.size(), eager_constructor_count, PREWARM_DEPENDENCY_TYPES.size(),
+		EAGER_DEPENDENCY_TYPES.size(), eager_constructor_count, PREWARM_DEPENDENCY_TYPES.size() + PREWARM_CONTEXT_TYPES.size(),
 		FACTORY_DEPENDENCY_TYPES.size(), sealed_constructor_count])
 	for dependency_type in FACTORY_DEPENDENCY_TYPES:
 		var initializer := "%s.new(" % dependency_type
@@ -198,6 +200,11 @@ func _verify_eager_runtime_contract() -> void:
 		and state_source.find("var _scripted_event_node:") < first_function_offset,
 		"event-node factory must still initialize an eager field")
 	var prewarm_body := _function_body(state_source, "prewarm_scripted_event_currency_fx")
+	for dependency_type in PREWARM_CONTEXT_TYPES:
+		var initializer := "%s.new()" % dependency_type
+		var context_body := _function_body(state_source, PREWARM_CONTEXT_TYPES[dependency_type])
+		_expect(state_source.count(initializer) == 1 and context_body.count(initializer) == 1,
+			"%s must be constructed exactly once in its entry prewarm method" % dependency_type)
 	for dependency_type in PREWARM_DEPENDENCY_TYPES:
 		var initializer := "%s.new()" % dependency_type
 		_expect(state_source.count(initializer) == 1 and prewarm_body.count(initializer) == 1, "%s must be constructed exactly once at entry prewarm" % dependency_type)

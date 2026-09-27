@@ -13,7 +13,8 @@ const LingpetRuntimeSmoke := preload("res://tests/lingpet_egg_runtime_smoke.gd")
 const SOUL_SUMMON_ART_ID := "soul_summon_art"
 const PEER_SKILL_ID := "feedback15_n5_peer"
 const POOL_MAX := 60.0
-const RECOVERY_SECONDS_PER_FIFTEEN_PERCENT := 27.0
+# bb0ec01505: a full rest recharge takes 100 seconds.
+const RECOVERY_SECONDS_PER_FIFTEEN_PERCENT := 15.0
 const EPSILON := 0.0001
 
 var _failures: Array[String] = []

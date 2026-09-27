@@ -80,13 +80,17 @@ namespace StutterF {
     Assert-NativeIo ($metadata.external_io_samples[0].sample.error -match 'GetProcessIoCounters failed') 'Running leg must retain the actual native failure'
     $rejections=@($probeAst.FindAll({param($node)
         $node -is [Management.Automation.Language.IfStatementAst] -and
-        $node.Extent.Text -match '^if\(\$metadata.external_io_contaminated\)\{throw '
+        $node.Extent.Text -match '^if\(\$metadata.external_io_contaminated -and -not \$ObserveIoContention\)\{throw '
     },$true))
     Assert-NativeIo ($rejections.Count -eq 3) 'Before/during/after IO rejection sites must all remain present'
     foreach($rejection in $rejections){
+        $ObserveIoContention=$false
         $rejected=$false
         try{. ([scriptblock]::Create($rejection.Extent.Text))}catch{$rejected=$_.Exception.Message -match 'leg (blocked|invalid)'}
         Assert-NativeIo $rejected 'Production rejection must block/discard the leg after telemetry failure'
+        $ObserveIoContention=$true
+        . ([scriptblock]::Create($rejection.Extent.Text))
+        Assert-NativeIo $metadata.external_io_contaminated 'Observation mode must retain contamination without rejecting the leg'
     }
 
     function Get-StutterFNativeIoRows {param([int]$RemainingMilliseconds);[StutterF.NativeIoSeal]::Timeout($RemainingMilliseconds)}

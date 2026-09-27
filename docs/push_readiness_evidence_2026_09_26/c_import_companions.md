@@ -1,0 +1,2072 @@
+# C 자산의 import 설정 추가 감사
+
+BASE: `8d21e065a2c6f6cb765935c559ad20109bb7493e`
+
+감사 시각: `2026-09-26T19:19:11.068764+00:00`, 본 트리 관측 HEAD: `de4308ce4fc4c758cc156d2607ef3ca998813921`.
+
+기존 C 폐포의 자산마다 `.import` 동반 파일을 확인했다. BASE에 없거나 본 트리에서 변경된 설정 262개가 기존 807개 목록 밖에서 추가됐다. 두 C 감사의 경로 합집합은 1,069개다. 서로 다른 시각의 메타데이터이며 본 트리 소스 내용은 복사하지 않았다.
+
+기존 경로와 상태는 [C 의존 경로 표](c_dependency_paths.md), 구조화된 추가 증거는 [c_import_companions.json](c_import_companions.json)에 있다. 이 보수 목록은 한꺼번에 착지하라는 지시가 아니다.
+
+## 실행 루트별 추가 import 경로
+
+### godot/tests/battle_fx_scope_contract_smoke.gd
+
+255개. 다른 루트와 중복될 수 있다.
+
+```text
+godot/assets/sprites/characters/optimus/optimus_attack_left_sheet.png.import
+godot/assets/sprites/characters/optimus/optimus_attack_right_sheet.png.import
+godot/assets/sprites/characters/optimus/optimus_walk_left_sheet.png.import
+godot/assets/sprites/characters/optimus/optimus_walk_right_sheet.png.import
+godot/assets/sprites/characters/optimus/overlays/optimus_accessory_overlay_sheet.png.import
+godot/assets/sprites/characters/optimus/overlays/optimus_back_unit_overlay_sheet.png.import
+godot/assets/sprites/characters/optimus/overlays/optimus_core_glow_overlay_sheet.png.import
+godot/assets/sprites/characters/optimus/overlays/optimus_outfit_accent_overlay_sheet.png.import
+godot/assets/sprites/characters/optimus/overlays/optimus_paddle_energy_overlay_sheet.png.import
+godot/assets/sprites/effects/dokkaebi_bundle_gate_seal_imagegen_v1.png.import
+godot/assets/sprites/effects/dokkaebi_flame_particle_imagegen_v1.png.import
+godot/assets/sprites/effects/tobyeokpae_installed_variants_imagegen_v1.png.import
+godot/assets/sprites/hud/overtime_announcement_frame_imagegen_v1.png.import
+godot/assets/sprites/hud/player_skill_gauge_full_frame_195_32_5_hwangyeok_v2.png.import
+godot/assets/sprites/hud/player_skill_gauge_full_frame_205_33_5_hwangyeok_v2.png.import
+godot/assets/sprites/hud/stage1_inner_border_araul_v2.png.import
+godot/assets/sprites/hud/stage1_outer_pillar_araul_v2.png.import
+godot/assets/sprites/hud/stage2_jungle_center_emblem_imagegen_v1.png.import
+godot/assets/sprites/hud/stage2_jungle_courtyard_floor_imagegen_v1.png.import
+godot/assets/sprites/hud/stage3_hwangyeokjeon_ambient_sprites_imagegen_v1.png.import
+godot/assets/sprites/hud/stage3_hwangyeokjeon_center_frame_imagegen_v1.png.import
+godot/assets/sprites/hud/stage3_hwangyeokjeon_pillar_base_imagegen_v1.png.import
+godot/assets/sprites/hud/stage8_minotaur_cloud_screen_skillcard_imagegen_v1.png.import
+godot/assets/sprites/hud/stage8_minotaur_pillar_motion_sprites_imagegen_v1.png.import
+godot/assets/sprites/hud/stage8_minotaur_pillar_reactive_sprites_imagegen_v1.png.import
+godot/assets/sprites/hud/stage8_minotaur_shadow_clone_skillcard_imagegen_v1.png.import
+godot/assets/sprites/hud/stage8_minotaur_shuriken_skillcard_imagegen_v1.png.import
+godot/assets/sprites/hud/stage8_minotaur_superspeed_skillcard_imagegen_v1.png.import
+godot/assets/sprites/items/gwiju_mine_crawl_sheet_imagegen_v1.png.import
+godot/assets/sprites/items/gwiju_mine_deploy_sheet_imagegen_v1.png.import
+godot/assets/sprites/items/gwiju_mine_installed_idle_sheet_imagegen_v1.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/koyora/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/koyora/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/koyora/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/koyora/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/koyora/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/koyora/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lumion/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lumion/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lumion/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lumion/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lumion/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lumion/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/maribo/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/maribo/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/maribo/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/maribo/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/maribo/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/maribo/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/milkring/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/milkring/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/milkring/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/milkring/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/milkring/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/milkring/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orbi/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orbi/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orbi/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orbi/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orbi/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orbi/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orosha/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orosha/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orosha/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orosha/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orosha/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orosha/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rabi/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rabi/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rabi/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rabi/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rabi/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rabi/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/volty/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/volty/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/volty/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/volty/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/volty/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/volty/idle_page00.png.import
+godot/assets/sprites/skills/cheongringwi_vision_dragon_torrent_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/dalji_vision_chain_top_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/gaksital_vision_fan_throw_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/hanryeongtan_vfx/hanryeongtan_core.png.import
+godot/assets/sprites/skills/hanryeongtan_vfx/hanryeongtan_mist_backplate.png.import
+godot/assets/sprites/skills/hanryeongtan_vfx/hanryeongtan_seal_ring.png.import
+godot/assets/sprites/skills/hanryeongtan_vfx/hanryeongtan_wisp_particle.png.import
+godot/assets/sprites/skills/smasher_cleanse_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_drive_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_ghost_shot_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_hanryeongtan_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_magnum_grip_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_nimbus_cloud_drop_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_nimbus_glide_dash_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_nimbus_ride_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_nimbus_solar_bolt_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_nimbus_thunder_orb_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_overdrive_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_power_smashing_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_recovery_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_shield_kiting_projectile.png.import
+godot/assets/sprites/skills/smasher_shield_kiting_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_void_phantom_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_warp_gate_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_wheel_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_wheel_skill_orb_watercolor_v2.png.import
+godot/assets/sprites/skills/soul_summon_art_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_blade_rush_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_chaos_spear_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_core_flip_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_dark_blade_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_dive_strike_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_dual_glitch_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_ignition_aura_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_marshal_kick_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_nerve_strike_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_phantom_kick_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_ricochet_slash_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_shadow_step_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_wall_leap_raid_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/yeonmyo_vision_bonghongwe_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/smasher/hanmiryang_void_phantom_charge_autosprite_v2_4x4_160_clean.png.import
+godot/assets/sprites/stage1/balloon/machine/stage1_honcheon_pungdeung_aperture_imagegen_v1.png.import
+godot/assets/sprites/stage1/balloon/machine/stage1_honcheon_pungdeung_machine_imagegen_v1.png.import
+godot/assets/sprites/stage1/stage1_center_background_araul_flat_v2.png.import
+godot/assets/sprites/stage2/molewang/jigulwang_head_pop_16f_autosprite_v2_4x4.png.import
+godot/assets/sprites/stage2/molewang/jigulwang_spinning_claw_16f_autosprite_v2_4x4.png.import
+godot/assets/sprites/stage2/molewang/jigulwang_underground_mound_v2.png.import
+godot/assets/sprites/stage3/stage3_sealed_shrine_watercolor_imagegen_v2.png.import
+godot/assets/sprites/stage3/yeonmyo/chests/bonghongwe_opening_6f_imagegen_v1.png.import
+godot/assets/sprites/stage3/yeonmyo/chests/curse_chest_opening_6f_imagegen_v1.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_attack_8f_autosprite_v2v3_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_curse_chest_throw_8f_autosprite_v1_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_dash_left_8f_autosprite_v1_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_dash_right_8f_autosprite_v2_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_defeat_8f_autosprite_v1_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_tearfall_cast_8f_autosprite_v1_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_turn_8f_autosprite_v1_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_victory_8f_autosprite_v1_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_walk_left_8f_autosprite_v1_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_walk_right_8f_autosprite_v4_4x2.png.import
+godot/assets/sprites/stage5/stage5_fire_lotus_courtyard_watercolor_imagegen_v2.png.import
+godot/assets/sprites/stage5/stage5_hongryun_boss_attack_lively_v2_4x2.png.import
+godot/assets/sprites/stage5/stage5_hongryun_boss_dash_right_lively_v2_4x2.png.import
+godot/assets/sprites/stage5/stage5_hongryun_boss_defeat_joseon_front_pixel_v1_4x2.png.import
+godot/assets/sprites/stage5/stage5_hongryun_boss_hit_lively_v2_4x2.png.import
+godot/assets/sprites/stage5/stage5_hongryun_boss_turn_lively_v2_4x2.png.import
+godot/assets/sprites/stage5/stage5_hongryun_boss_victory_joseon_front_pixel_v1_4x2.png.import
+godot/assets/sprites/stage5/stage5_hongryun_boss_walk_lively_v2_4x2.png.import
+godot/assets/sprites/stage6/stage6_undersea_palace_watercolor_imagegen_v2.png.import
+godot/assets/sprites/tower/combat/monkey/map/monkey_forest_watercolor_imagegen_v1.png.import
+godot/assets/ui/hud/side_picture_frame_painterly_imagegen_v1.png.import
+godot/assets/ui/hud/top_bar_painterly_cloud_imagegen_v4.png.import
+godot/assets/ui/runtime_perk/mugong_swap_moonlit_screen_imagegen_v1.png.import
+godot/assets/ui/skill_cutin/akeo_jungle_quake_illustrated_v1_page_01.png.import
+godot/assets/ui/skill_cutin/akeo_jungle_quake_illustrated_v1_page_02.png.import
+godot/assets/ui/skill_cutin/akeo_jungle_quake_illustrated_v1_page_03.png.import
+godot/assets/ui/skill_cutin/akeo_jungle_quake_illustrated_v1_page_04.png.import
+godot/assets/ui/skill_cutin/drive/drive_cutin_byeokryeok_mika_v1.png.import
+godot/assets/ui/skill_cutin/geomigaksi_chain_web_illustrated_v2_page_01.png.import
+godot/assets/ui/skill_cutin/geomigaksi_chain_web_illustrated_v2_page_02.png.import
+godot/assets/ui/skill_cutin/geomigaksi_chain_web_illustrated_v2_page_03.png.import
+godot/assets/ui/skill_cutin/geomigaksi_chain_web_illustrated_v2_page_04.png.import
+godot/assets/ui/skill_cutin/hongryun_inferno_upperbody_v2_page_01.png.import
+godot/assets/ui/skill_cutin/hongryun_inferno_upperbody_v2_page_02.png.import
+godot/assets/ui/skill_cutin/hongryun_inferno_upperbody_v2_page_03.png.import
+godot/assets/ui/skill_cutin/hongryun_inferno_upperbody_v2_page_04.png.import
+godot/assets/ui/skill_cutin/jigulwang_tunnel_illustrated_v1_page_01.png.import
+godot/assets/ui/skill_cutin/jigulwang_tunnel_illustrated_v1_page_02.png.import
+godot/assets/ui/skill_cutin/jigulwang_tunnel_illustrated_v1_page_03.png.import
+godot/assets/ui/skill_cutin/jigulwang_tunnel_illustrated_v1_page_04.png.import
+godot/assets/ui/skill_cutin/smasher_binghon_bigeok_cutin_miryang_v2_page_01.png.import
+godot/assets/ui/skill_cutin/smasher_binghon_bigeok_cutin_miryang_v2_page_02.png.import
+godot/assets/ui/skill_cutin/smasher_binghon_bigeok_cutin_miryang_v2_page_03.png.import
+godot/assets/ui/skill_cutin/smasher_binghon_bigeok_cutin_miryang_v2_page_04.png.import
+godot/assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v2.png.import
+godot/assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v3_page_01.png.import
+godot/assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v3_page_02.png.import
+godot/assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v3_page_03.png.import
+godot/assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v3_page_04.png.import
+godot/assets/ui/skill_cutin/smasher_ghost_smashing_cutin_sheet.png.import
+godot/assets/ui/skill_cutin/smasher_hanryeongtan_cutin_miryang_still_v1.png.import
+godot/assets/ui/skill_cutin/smasher_hoecheon_biryun_cutin_mika_v1.png.import
+godot/assets/ui/skill_cutin/smasher_magnum_grip_cutin_miryang_still_v1.png.import
+godot/assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_sheet_v1.png.import
+godot/assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_sheet_v3_page_01.png.import
+godot/assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_sheet_v3_page_02.png.import
+godot/assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_sheet_v3_page_03.png.import
+godot/assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_sheet_v3_page_04.png.import
+godot/assets/ui/skill_cutin/smasher_void_phantom_cutin_miryang_v1_page_01.png.import
+godot/assets/ui/skill_cutin/smasher_void_phantom_cutin_miryang_v1_page_02.png.import
+godot/assets/ui/skill_cutin/smasher_void_phantom_cutin_miryang_v1_page_03.png.import
+godot/assets/ui/skill_cutin/smasher_void_phantom_cutin_miryang_v1_page_04.png.import
+godot/assets/ui/skill_cutin/viper_serin_phantom_kick_v14_page_01.png.import
+godot/assets/ui/skill_cutin/viper_serin_phantom_kick_v14_page_02.png.import
+godot/assets/ui/skill_cutin/viper_serin_phantom_kick_v14_page_03.png.import
+godot/assets/ui/skill_cutin/viper_serin_phantom_kick_v14_page_04.png.import
+godot/assets/ui/skill_cutin/yeonmyo_hwangu_jeoni_illustrated_v3.png.import
+godot/assets/ui/skill_cutin/yeonmyo_hwangu_jeoni_illustrated_v4_page_01.png.import
+godot/assets/ui/skill_cutin/yeonmyo_hwangu_jeoni_illustrated_v4_page_02.png.import
+godot/assets/ui/skill_cutin/yeonmyo_hwangu_jeoni_illustrated_v4_page_03.png.import
+godot/assets/ui/skill_cutin/yeonmyo_hwangu_jeoni_illustrated_v4_page_04.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_a1_coronation.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_a2_tablet.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_a3_spirit.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_b1_resistance.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_b2_orb_extraction.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_c1_eight_rays.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_d1_confrontation.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_d2_first_strike.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_fx_orb.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_fx_rays.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_fx_shard.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_fx_tablet.png.import
+```
+
+### godot/tests/mika_hanmiryang_fullmotion_runtime_smoke.gd
+
+35개. 다른 루트와 중복될 수 있다.
+
+```text
+godot/assets/sprites/skills/cheongringwi_vision_dragon_torrent_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/dalji_vision_chain_top_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/gaksital_vision_fan_throw_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_cleanse_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_drive_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_ghost_shot_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_hanryeongtan_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_magnum_grip_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_nimbus_cloud_drop_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_nimbus_glide_dash_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_nimbus_ride_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_nimbus_solar_bolt_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_nimbus_thunder_orb_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_overdrive_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_power_smashing_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_recovery_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_shield_kiting_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_void_phantom_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_warp_gate_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_wheel_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/soul_summon_art_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_blade_rush_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_chaos_spear_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_core_flip_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_dark_blade_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_dive_strike_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_dual_glitch_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_ignition_aura_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_marshal_kick_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_nerve_strike_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_phantom_kick_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_ricochet_slash_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_shadow_step_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_wall_leap_raid_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/yeonmyo_vision_bonghongwe_skill_orb_watercolor_unified_v1.png.import
+```
+
+### godot/tests/mika_hanmiryang_max_idle_runtime_smoke.gd
+
+255개. 다른 루트와 중복될 수 있다.
+
+```text
+godot/assets/sprites/characters/optimus/optimus_attack_left_sheet.png.import
+godot/assets/sprites/characters/optimus/optimus_attack_right_sheet.png.import
+godot/assets/sprites/characters/optimus/optimus_walk_left_sheet.png.import
+godot/assets/sprites/characters/optimus/optimus_walk_right_sheet.png.import
+godot/assets/sprites/characters/optimus/overlays/optimus_accessory_overlay_sheet.png.import
+godot/assets/sprites/characters/optimus/overlays/optimus_back_unit_overlay_sheet.png.import
+godot/assets/sprites/characters/optimus/overlays/optimus_core_glow_overlay_sheet.png.import
+godot/assets/sprites/characters/optimus/overlays/optimus_outfit_accent_overlay_sheet.png.import
+godot/assets/sprites/characters/optimus/overlays/optimus_paddle_energy_overlay_sheet.png.import
+godot/assets/sprites/effects/dokkaebi_bundle_gate_seal_imagegen_v1.png.import
+godot/assets/sprites/effects/dokkaebi_flame_particle_imagegen_v1.png.import
+godot/assets/sprites/effects/tobyeokpae_installed_variants_imagegen_v1.png.import
+godot/assets/sprites/hud/overtime_announcement_frame_imagegen_v1.png.import
+godot/assets/sprites/hud/player_skill_gauge_full_frame_195_32_5_hwangyeok_v2.png.import
+godot/assets/sprites/hud/player_skill_gauge_full_frame_205_33_5_hwangyeok_v2.png.import
+godot/assets/sprites/hud/stage1_inner_border_araul_v2.png.import
+godot/assets/sprites/hud/stage1_outer_pillar_araul_v2.png.import
+godot/assets/sprites/hud/stage2_jungle_center_emblem_imagegen_v1.png.import
+godot/assets/sprites/hud/stage2_jungle_courtyard_floor_imagegen_v1.png.import
+godot/assets/sprites/hud/stage3_hwangyeokjeon_ambient_sprites_imagegen_v1.png.import
+godot/assets/sprites/hud/stage3_hwangyeokjeon_center_frame_imagegen_v1.png.import
+godot/assets/sprites/hud/stage3_hwangyeokjeon_pillar_base_imagegen_v1.png.import
+godot/assets/sprites/hud/stage8_minotaur_cloud_screen_skillcard_imagegen_v1.png.import
+godot/assets/sprites/hud/stage8_minotaur_pillar_motion_sprites_imagegen_v1.png.import
+godot/assets/sprites/hud/stage8_minotaur_pillar_reactive_sprites_imagegen_v1.png.import
+godot/assets/sprites/hud/stage8_minotaur_shadow_clone_skillcard_imagegen_v1.png.import
+godot/assets/sprites/hud/stage8_minotaur_shuriken_skillcard_imagegen_v1.png.import
+godot/assets/sprites/hud/stage8_minotaur_superspeed_skillcard_imagegen_v1.png.import
+godot/assets/sprites/items/gwiju_mine_crawl_sheet_imagegen_v1.png.import
+godot/assets/sprites/items/gwiju_mine_deploy_sheet_imagegen_v1.png.import
+godot/assets/sprites/items/gwiju_mine_installed_idle_sheet_imagegen_v1.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/koyora/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/koyora/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/koyora/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/koyora/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/koyora/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/koyora/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lumion/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lumion/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lumion/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lumion/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lumion/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lumion/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/maribo/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/maribo/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/maribo/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/maribo/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/maribo/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/maribo/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/milkring/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/milkring/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/milkring/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/milkring/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/milkring/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/milkring/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orbi/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orbi/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orbi/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orbi/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orbi/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orbi/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orosha/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orosha/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orosha/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orosha/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orosha/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orosha/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rabi/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rabi/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rabi/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rabi/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rabi/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rabi/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/volty/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/volty/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/volty/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/volty/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/volty/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/volty/idle_page00.png.import
+godot/assets/sprites/skills/cheongringwi_vision_dragon_torrent_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/dalji_vision_chain_top_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/gaksital_vision_fan_throw_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/hanryeongtan_vfx/hanryeongtan_core.png.import
+godot/assets/sprites/skills/hanryeongtan_vfx/hanryeongtan_mist_backplate.png.import
+godot/assets/sprites/skills/hanryeongtan_vfx/hanryeongtan_seal_ring.png.import
+godot/assets/sprites/skills/hanryeongtan_vfx/hanryeongtan_wisp_particle.png.import
+godot/assets/sprites/skills/smasher_cleanse_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_drive_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_ghost_shot_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_hanryeongtan_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_magnum_grip_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_nimbus_cloud_drop_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_nimbus_glide_dash_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_nimbus_ride_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_nimbus_solar_bolt_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_nimbus_thunder_orb_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_overdrive_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_power_smashing_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_recovery_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_shield_kiting_projectile.png.import
+godot/assets/sprites/skills/smasher_shield_kiting_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_void_phantom_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_warp_gate_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_wheel_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_wheel_skill_orb_watercolor_v2.png.import
+godot/assets/sprites/skills/soul_summon_art_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_blade_rush_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_chaos_spear_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_core_flip_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_dark_blade_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_dive_strike_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_dual_glitch_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_ignition_aura_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_marshal_kick_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_nerve_strike_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_phantom_kick_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_ricochet_slash_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_shadow_step_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_wall_leap_raid_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/yeonmyo_vision_bonghongwe_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/smasher/hanmiryang_void_phantom_charge_autosprite_v2_4x4_160_clean.png.import
+godot/assets/sprites/stage1/balloon/machine/stage1_honcheon_pungdeung_aperture_imagegen_v1.png.import
+godot/assets/sprites/stage1/balloon/machine/stage1_honcheon_pungdeung_machine_imagegen_v1.png.import
+godot/assets/sprites/stage1/stage1_center_background_araul_flat_v2.png.import
+godot/assets/sprites/stage2/molewang/jigulwang_head_pop_16f_autosprite_v2_4x4.png.import
+godot/assets/sprites/stage2/molewang/jigulwang_spinning_claw_16f_autosprite_v2_4x4.png.import
+godot/assets/sprites/stage2/molewang/jigulwang_underground_mound_v2.png.import
+godot/assets/sprites/stage3/stage3_sealed_shrine_watercolor_imagegen_v2.png.import
+godot/assets/sprites/stage3/yeonmyo/chests/bonghongwe_opening_6f_imagegen_v1.png.import
+godot/assets/sprites/stage3/yeonmyo/chests/curse_chest_opening_6f_imagegen_v1.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_attack_8f_autosprite_v2v3_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_curse_chest_throw_8f_autosprite_v1_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_dash_left_8f_autosprite_v1_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_dash_right_8f_autosprite_v2_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_defeat_8f_autosprite_v1_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_tearfall_cast_8f_autosprite_v1_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_turn_8f_autosprite_v1_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_victory_8f_autosprite_v1_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_walk_left_8f_autosprite_v1_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_walk_right_8f_autosprite_v4_4x2.png.import
+godot/assets/sprites/stage5/stage5_fire_lotus_courtyard_watercolor_imagegen_v2.png.import
+godot/assets/sprites/stage5/stage5_hongryun_boss_attack_lively_v2_4x2.png.import
+godot/assets/sprites/stage5/stage5_hongryun_boss_dash_right_lively_v2_4x2.png.import
+godot/assets/sprites/stage5/stage5_hongryun_boss_defeat_joseon_front_pixel_v1_4x2.png.import
+godot/assets/sprites/stage5/stage5_hongryun_boss_hit_lively_v2_4x2.png.import
+godot/assets/sprites/stage5/stage5_hongryun_boss_turn_lively_v2_4x2.png.import
+godot/assets/sprites/stage5/stage5_hongryun_boss_victory_joseon_front_pixel_v1_4x2.png.import
+godot/assets/sprites/stage5/stage5_hongryun_boss_walk_lively_v2_4x2.png.import
+godot/assets/sprites/stage6/stage6_undersea_palace_watercolor_imagegen_v2.png.import
+godot/assets/sprites/tower/combat/monkey/map/monkey_forest_watercolor_imagegen_v1.png.import
+godot/assets/ui/hud/side_picture_frame_painterly_imagegen_v1.png.import
+godot/assets/ui/hud/top_bar_painterly_cloud_imagegen_v4.png.import
+godot/assets/ui/runtime_perk/mugong_swap_moonlit_screen_imagegen_v1.png.import
+godot/assets/ui/skill_cutin/akeo_jungle_quake_illustrated_v1_page_01.png.import
+godot/assets/ui/skill_cutin/akeo_jungle_quake_illustrated_v1_page_02.png.import
+godot/assets/ui/skill_cutin/akeo_jungle_quake_illustrated_v1_page_03.png.import
+godot/assets/ui/skill_cutin/akeo_jungle_quake_illustrated_v1_page_04.png.import
+godot/assets/ui/skill_cutin/drive/drive_cutin_byeokryeok_mika_v1.png.import
+godot/assets/ui/skill_cutin/geomigaksi_chain_web_illustrated_v2_page_01.png.import
+godot/assets/ui/skill_cutin/geomigaksi_chain_web_illustrated_v2_page_02.png.import
+godot/assets/ui/skill_cutin/geomigaksi_chain_web_illustrated_v2_page_03.png.import
+godot/assets/ui/skill_cutin/geomigaksi_chain_web_illustrated_v2_page_04.png.import
+godot/assets/ui/skill_cutin/hongryun_inferno_upperbody_v2_page_01.png.import
+godot/assets/ui/skill_cutin/hongryun_inferno_upperbody_v2_page_02.png.import
+godot/assets/ui/skill_cutin/hongryun_inferno_upperbody_v2_page_03.png.import
+godot/assets/ui/skill_cutin/hongryun_inferno_upperbody_v2_page_04.png.import
+godot/assets/ui/skill_cutin/jigulwang_tunnel_illustrated_v1_page_01.png.import
+godot/assets/ui/skill_cutin/jigulwang_tunnel_illustrated_v1_page_02.png.import
+godot/assets/ui/skill_cutin/jigulwang_tunnel_illustrated_v1_page_03.png.import
+godot/assets/ui/skill_cutin/jigulwang_tunnel_illustrated_v1_page_04.png.import
+godot/assets/ui/skill_cutin/smasher_binghon_bigeok_cutin_miryang_v2_page_01.png.import
+godot/assets/ui/skill_cutin/smasher_binghon_bigeok_cutin_miryang_v2_page_02.png.import
+godot/assets/ui/skill_cutin/smasher_binghon_bigeok_cutin_miryang_v2_page_03.png.import
+godot/assets/ui/skill_cutin/smasher_binghon_bigeok_cutin_miryang_v2_page_04.png.import
+godot/assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v2.png.import
+godot/assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v3_page_01.png.import
+godot/assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v3_page_02.png.import
+godot/assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v3_page_03.png.import
+godot/assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v3_page_04.png.import
+godot/assets/ui/skill_cutin/smasher_ghost_smashing_cutin_sheet.png.import
+godot/assets/ui/skill_cutin/smasher_hanryeongtan_cutin_miryang_still_v1.png.import
+godot/assets/ui/skill_cutin/smasher_hoecheon_biryun_cutin_mika_v1.png.import
+godot/assets/ui/skill_cutin/smasher_magnum_grip_cutin_miryang_still_v1.png.import
+godot/assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_sheet_v1.png.import
+godot/assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_sheet_v3_page_01.png.import
+godot/assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_sheet_v3_page_02.png.import
+godot/assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_sheet_v3_page_03.png.import
+godot/assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_sheet_v3_page_04.png.import
+godot/assets/ui/skill_cutin/smasher_void_phantom_cutin_miryang_v1_page_01.png.import
+godot/assets/ui/skill_cutin/smasher_void_phantom_cutin_miryang_v1_page_02.png.import
+godot/assets/ui/skill_cutin/smasher_void_phantom_cutin_miryang_v1_page_03.png.import
+godot/assets/ui/skill_cutin/smasher_void_phantom_cutin_miryang_v1_page_04.png.import
+godot/assets/ui/skill_cutin/viper_serin_phantom_kick_v14_page_01.png.import
+godot/assets/ui/skill_cutin/viper_serin_phantom_kick_v14_page_02.png.import
+godot/assets/ui/skill_cutin/viper_serin_phantom_kick_v14_page_03.png.import
+godot/assets/ui/skill_cutin/viper_serin_phantom_kick_v14_page_04.png.import
+godot/assets/ui/skill_cutin/yeonmyo_hwangu_jeoni_illustrated_v3.png.import
+godot/assets/ui/skill_cutin/yeonmyo_hwangu_jeoni_illustrated_v4_page_01.png.import
+godot/assets/ui/skill_cutin/yeonmyo_hwangu_jeoni_illustrated_v4_page_02.png.import
+godot/assets/ui/skill_cutin/yeonmyo_hwangu_jeoni_illustrated_v4_page_03.png.import
+godot/assets/ui/skill_cutin/yeonmyo_hwangu_jeoni_illustrated_v4_page_04.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_a1_coronation.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_a2_tablet.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_a3_spirit.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_b1_resistance.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_b2_orb_extraction.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_c1_eight_rays.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_d1_confrontation.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_d2_first_strike.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_fx_orb.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_fx_rays.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_fx_shard.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_fx_tablet.png.import
+```
+
+### godot/tests/serin_chest_click_runtime_smoke.gd
+
+259개. 다른 루트와 중복될 수 있다.
+
+```text
+godot/assets/sprites/characters/optimus/optimus_attack_left_sheet.png.import
+godot/assets/sprites/characters/optimus/optimus_attack_right_sheet.png.import
+godot/assets/sprites/characters/optimus/optimus_walk_left_sheet.png.import
+godot/assets/sprites/characters/optimus/optimus_walk_right_sheet.png.import
+godot/assets/sprites/characters/optimus/overlays/optimus_accessory_overlay_sheet.png.import
+godot/assets/sprites/characters/optimus/overlays/optimus_back_unit_overlay_sheet.png.import
+godot/assets/sprites/characters/optimus/overlays/optimus_core_glow_overlay_sheet.png.import
+godot/assets/sprites/characters/optimus/overlays/optimus_outfit_accent_overlay_sheet.png.import
+godot/assets/sprites/characters/optimus/overlays/optimus_paddle_energy_overlay_sheet.png.import
+godot/assets/sprites/effects/dokkaebi_bundle_gate_seal_imagegen_v1.png.import
+godot/assets/sprites/effects/dokkaebi_flame_particle_imagegen_v1.png.import
+godot/assets/sprites/effects/tobyeokpae_installed_variants_imagegen_v1.png.import
+godot/assets/sprites/hud/overtime_announcement_frame_imagegen_v1.png.import
+godot/assets/sprites/hud/player_skill_gauge_full_frame_195_32_5_hwangyeok_v2.png.import
+godot/assets/sprites/hud/player_skill_gauge_full_frame_205_33_5_hwangyeok_v2.png.import
+godot/assets/sprites/hud/stage1_inner_border_araul_v2.png.import
+godot/assets/sprites/hud/stage1_outer_pillar_araul_v2.png.import
+godot/assets/sprites/hud/stage2_jungle_center_emblem_imagegen_v1.png.import
+godot/assets/sprites/hud/stage2_jungle_courtyard_floor_imagegen_v1.png.import
+godot/assets/sprites/hud/stage3_hwangyeokjeon_ambient_sprites_imagegen_v1.png.import
+godot/assets/sprites/hud/stage3_hwangyeokjeon_center_frame_imagegen_v1.png.import
+godot/assets/sprites/hud/stage3_hwangyeokjeon_pillar_base_imagegen_v1.png.import
+godot/assets/sprites/hud/stage8_minotaur_cloud_screen_skillcard_imagegen_v1.png.import
+godot/assets/sprites/hud/stage8_minotaur_pillar_motion_sprites_imagegen_v1.png.import
+godot/assets/sprites/hud/stage8_minotaur_pillar_reactive_sprites_imagegen_v1.png.import
+godot/assets/sprites/hud/stage8_minotaur_shadow_clone_skillcard_imagegen_v1.png.import
+godot/assets/sprites/hud/stage8_minotaur_shuriken_skillcard_imagegen_v1.png.import
+godot/assets/sprites/hud/stage8_minotaur_superspeed_skillcard_imagegen_v1.png.import
+godot/assets/sprites/items/gwiju_mine_crawl_sheet_imagegen_v1.png.import
+godot/assets/sprites/items/gwiju_mine_deploy_sheet_imagegen_v1.png.import
+godot/assets/sprites/items/gwiju_mine_installed_idle_sheet_imagegen_v1.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/koyora/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/koyora/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/koyora/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/koyora/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/koyora/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/koyora/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lumion/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lumion/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lumion/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lumion/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lumion/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lumion/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/maribo/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/maribo/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/maribo/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/maribo/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/maribo/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/maribo/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/milkring/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/milkring/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/milkring/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/milkring/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/milkring/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/milkring/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orbi/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orbi/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orbi/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orbi/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orbi/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orbi/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orosha/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orosha/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orosha/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orosha/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orosha/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orosha/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rabi/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rabi/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rabi/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rabi/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rabi/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rabi/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/volty/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/volty/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/volty/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/volty/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/volty/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/volty/idle_page00.png.import
+godot/assets/sprites/skills/cheongringwi_vision_dragon_torrent_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/dalji_vision_chain_top_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/gaksital_vision_fan_throw_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/hanryeongtan_vfx/hanryeongtan_core.png.import
+godot/assets/sprites/skills/hanryeongtan_vfx/hanryeongtan_mist_backplate.png.import
+godot/assets/sprites/skills/hanryeongtan_vfx/hanryeongtan_seal_ring.png.import
+godot/assets/sprites/skills/hanryeongtan_vfx/hanryeongtan_wisp_particle.png.import
+godot/assets/sprites/skills/smasher_cleanse_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_drive_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_ghost_shot_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_hanryeongtan_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_magnum_grip_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_nimbus_cloud_drop_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_nimbus_glide_dash_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_nimbus_ride_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_nimbus_solar_bolt_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_nimbus_thunder_orb_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_overdrive_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_power_smashing_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_recovery_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_shield_kiting_projectile.png.import
+godot/assets/sprites/skills/smasher_shield_kiting_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_void_phantom_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_warp_gate_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_wheel_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_wheel_skill_orb_watercolor_v2.png.import
+godot/assets/sprites/skills/soul_summon_art_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_blade_rush_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_chaos_spear_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_core_flip_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_dark_blade_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_dive_strike_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_dual_glitch_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_ignition_aura_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_marshal_kick_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_nerve_strike_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_phantom_kick_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_ricochet_slash_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_shadow_step_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_wall_leap_raid_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/yeonmyo_vision_bonghongwe_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/smasher/hanmiryang_void_phantom_charge_autosprite_v2_4x4_160_clean.png.import
+godot/assets/sprites/stage1/balloon/machine/stage1_honcheon_pungdeung_aperture_imagegen_v1.png.import
+godot/assets/sprites/stage1/balloon/machine/stage1_honcheon_pungdeung_machine_imagegen_v1.png.import
+godot/assets/sprites/stage1/stage1_center_background_araul_flat_v2.png.import
+godot/assets/sprites/stage2/molewang/jigulwang_head_pop_16f_autosprite_v2_4x4.png.import
+godot/assets/sprites/stage2/molewang/jigulwang_spinning_claw_16f_autosprite_v2_4x4.png.import
+godot/assets/sprites/stage2/molewang/jigulwang_underground_mound_v2.png.import
+godot/assets/sprites/stage3/stage3_sealed_shrine_watercolor_imagegen_v2.png.import
+godot/assets/sprites/stage3/yeonmyo/chests/bonghongwe_opening_6f_imagegen_v1.png.import
+godot/assets/sprites/stage3/yeonmyo/chests/curse_chest_opening_6f_imagegen_v1.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_attack_8f_autosprite_v2v3_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_curse_chest_throw_8f_autosprite_v1_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_dash_left_8f_autosprite_v1_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_dash_right_8f_autosprite_v2_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_defeat_8f_autosprite_v1_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_tearfall_cast_8f_autosprite_v1_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_turn_8f_autosprite_v1_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_victory_8f_autosprite_v1_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_walk_left_8f_autosprite_v1_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_walk_right_8f_autosprite_v4_4x2.png.import
+godot/assets/sprites/stage5/stage5_fire_lotus_courtyard_watercolor_imagegen_v2.png.import
+godot/assets/sprites/stage5/stage5_hongryun_boss_attack_lively_v2_4x2.png.import
+godot/assets/sprites/stage5/stage5_hongryun_boss_dash_right_lively_v2_4x2.png.import
+godot/assets/sprites/stage5/stage5_hongryun_boss_defeat_joseon_front_pixel_v1_4x2.png.import
+godot/assets/sprites/stage5/stage5_hongryun_boss_hit_lively_v2_4x2.png.import
+godot/assets/sprites/stage5/stage5_hongryun_boss_turn_lively_v2_4x2.png.import
+godot/assets/sprites/stage5/stage5_hongryun_boss_victory_joseon_front_pixel_v1_4x2.png.import
+godot/assets/sprites/stage5/stage5_hongryun_boss_walk_lively_v2_4x2.png.import
+godot/assets/sprites/stage6/stage6_undersea_palace_watercolor_imagegen_v2.png.import
+godot/assets/sprites/tower/combat/monkey/map/monkey_forest_watercolor_imagegen_v1.png.import
+godot/assets/ui/character_live2d/viper_serin_hwangyeok_bandit_upperbody_chest_guard_connectedarm97_autosprite_v11_max_flagship_native97_4s_x4plusanime_hq1024_cutlinelock_paged_page00.png.import
+godot/assets/ui/character_live2d/viper_serin_hwangyeok_bandit_upperbody_chest_guard_connectedarm97_autosprite_v11_max_flagship_native97_4s_x4plusanime_hq1024_cutlinelock_paged_page01.png.import
+godot/assets/ui/character_live2d/viper_serin_hwangyeok_bandit_upperbody_chest_guard_connectedarm97_autosprite_v11_max_flagship_native97_4s_x4plusanime_hq1024_cutlinelock_paged_page02.png.import
+godot/assets/ui/character_live2d/viper_serin_hwangyeok_bandit_upperbody_chest_guard_connectedarm97_autosprite_v11_max_flagship_native97_4s_x4plusanime_hq1024_cutlinelock_paged_page03.png.import
+godot/assets/ui/hud/side_picture_frame_painterly_imagegen_v1.png.import
+godot/assets/ui/hud/top_bar_painterly_cloud_imagegen_v4.png.import
+godot/assets/ui/runtime_perk/mugong_swap_moonlit_screen_imagegen_v1.png.import
+godot/assets/ui/skill_cutin/akeo_jungle_quake_illustrated_v1_page_01.png.import
+godot/assets/ui/skill_cutin/akeo_jungle_quake_illustrated_v1_page_02.png.import
+godot/assets/ui/skill_cutin/akeo_jungle_quake_illustrated_v1_page_03.png.import
+godot/assets/ui/skill_cutin/akeo_jungle_quake_illustrated_v1_page_04.png.import
+godot/assets/ui/skill_cutin/drive/drive_cutin_byeokryeok_mika_v1.png.import
+godot/assets/ui/skill_cutin/geomigaksi_chain_web_illustrated_v2_page_01.png.import
+godot/assets/ui/skill_cutin/geomigaksi_chain_web_illustrated_v2_page_02.png.import
+godot/assets/ui/skill_cutin/geomigaksi_chain_web_illustrated_v2_page_03.png.import
+godot/assets/ui/skill_cutin/geomigaksi_chain_web_illustrated_v2_page_04.png.import
+godot/assets/ui/skill_cutin/hongryun_inferno_upperbody_v2_page_01.png.import
+godot/assets/ui/skill_cutin/hongryun_inferno_upperbody_v2_page_02.png.import
+godot/assets/ui/skill_cutin/hongryun_inferno_upperbody_v2_page_03.png.import
+godot/assets/ui/skill_cutin/hongryun_inferno_upperbody_v2_page_04.png.import
+godot/assets/ui/skill_cutin/jigulwang_tunnel_illustrated_v1_page_01.png.import
+godot/assets/ui/skill_cutin/jigulwang_tunnel_illustrated_v1_page_02.png.import
+godot/assets/ui/skill_cutin/jigulwang_tunnel_illustrated_v1_page_03.png.import
+godot/assets/ui/skill_cutin/jigulwang_tunnel_illustrated_v1_page_04.png.import
+godot/assets/ui/skill_cutin/smasher_binghon_bigeok_cutin_miryang_v2_page_01.png.import
+godot/assets/ui/skill_cutin/smasher_binghon_bigeok_cutin_miryang_v2_page_02.png.import
+godot/assets/ui/skill_cutin/smasher_binghon_bigeok_cutin_miryang_v2_page_03.png.import
+godot/assets/ui/skill_cutin/smasher_binghon_bigeok_cutin_miryang_v2_page_04.png.import
+godot/assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v2.png.import
+godot/assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v3_page_01.png.import
+godot/assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v3_page_02.png.import
+godot/assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v3_page_03.png.import
+godot/assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v3_page_04.png.import
+godot/assets/ui/skill_cutin/smasher_ghost_smashing_cutin_sheet.png.import
+godot/assets/ui/skill_cutin/smasher_hanryeongtan_cutin_miryang_still_v1.png.import
+godot/assets/ui/skill_cutin/smasher_hoecheon_biryun_cutin_mika_v1.png.import
+godot/assets/ui/skill_cutin/smasher_magnum_grip_cutin_miryang_still_v1.png.import
+godot/assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_sheet_v1.png.import
+godot/assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_sheet_v3_page_01.png.import
+godot/assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_sheet_v3_page_02.png.import
+godot/assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_sheet_v3_page_03.png.import
+godot/assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_sheet_v3_page_04.png.import
+godot/assets/ui/skill_cutin/smasher_void_phantom_cutin_miryang_v1_page_01.png.import
+godot/assets/ui/skill_cutin/smasher_void_phantom_cutin_miryang_v1_page_02.png.import
+godot/assets/ui/skill_cutin/smasher_void_phantom_cutin_miryang_v1_page_03.png.import
+godot/assets/ui/skill_cutin/smasher_void_phantom_cutin_miryang_v1_page_04.png.import
+godot/assets/ui/skill_cutin/viper_serin_phantom_kick_v14_page_01.png.import
+godot/assets/ui/skill_cutin/viper_serin_phantom_kick_v14_page_02.png.import
+godot/assets/ui/skill_cutin/viper_serin_phantom_kick_v14_page_03.png.import
+godot/assets/ui/skill_cutin/viper_serin_phantom_kick_v14_page_04.png.import
+godot/assets/ui/skill_cutin/yeonmyo_hwangu_jeoni_illustrated_v3.png.import
+godot/assets/ui/skill_cutin/yeonmyo_hwangu_jeoni_illustrated_v4_page_01.png.import
+godot/assets/ui/skill_cutin/yeonmyo_hwangu_jeoni_illustrated_v4_page_02.png.import
+godot/assets/ui/skill_cutin/yeonmyo_hwangu_jeoni_illustrated_v4_page_03.png.import
+godot/assets/ui/skill_cutin/yeonmyo_hwangu_jeoni_illustrated_v4_page_04.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_a1_coronation.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_a2_tablet.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_a3_spirit.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_b1_resistance.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_b2_orb_extraction.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_c1_eight_rays.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_d1_confrontation.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_d2_first_strike.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_fx_orb.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_fx_rays.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_fx_shard.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_fx_tablet.png.import
+```
+
+### godot/tests/serin_max_idle_runtime_smoke.gd
+
+255개. 다른 루트와 중복될 수 있다.
+
+```text
+godot/assets/sprites/characters/optimus/optimus_attack_left_sheet.png.import
+godot/assets/sprites/characters/optimus/optimus_attack_right_sheet.png.import
+godot/assets/sprites/characters/optimus/optimus_walk_left_sheet.png.import
+godot/assets/sprites/characters/optimus/optimus_walk_right_sheet.png.import
+godot/assets/sprites/characters/optimus/overlays/optimus_accessory_overlay_sheet.png.import
+godot/assets/sprites/characters/optimus/overlays/optimus_back_unit_overlay_sheet.png.import
+godot/assets/sprites/characters/optimus/overlays/optimus_core_glow_overlay_sheet.png.import
+godot/assets/sprites/characters/optimus/overlays/optimus_outfit_accent_overlay_sheet.png.import
+godot/assets/sprites/characters/optimus/overlays/optimus_paddle_energy_overlay_sheet.png.import
+godot/assets/sprites/effects/dokkaebi_bundle_gate_seal_imagegen_v1.png.import
+godot/assets/sprites/effects/dokkaebi_flame_particle_imagegen_v1.png.import
+godot/assets/sprites/effects/tobyeokpae_installed_variants_imagegen_v1.png.import
+godot/assets/sprites/hud/overtime_announcement_frame_imagegen_v1.png.import
+godot/assets/sprites/hud/player_skill_gauge_full_frame_195_32_5_hwangyeok_v2.png.import
+godot/assets/sprites/hud/player_skill_gauge_full_frame_205_33_5_hwangyeok_v2.png.import
+godot/assets/sprites/hud/stage1_inner_border_araul_v2.png.import
+godot/assets/sprites/hud/stage1_outer_pillar_araul_v2.png.import
+godot/assets/sprites/hud/stage2_jungle_center_emblem_imagegen_v1.png.import
+godot/assets/sprites/hud/stage2_jungle_courtyard_floor_imagegen_v1.png.import
+godot/assets/sprites/hud/stage3_hwangyeokjeon_ambient_sprites_imagegen_v1.png.import
+godot/assets/sprites/hud/stage3_hwangyeokjeon_center_frame_imagegen_v1.png.import
+godot/assets/sprites/hud/stage3_hwangyeokjeon_pillar_base_imagegen_v1.png.import
+godot/assets/sprites/hud/stage8_minotaur_cloud_screen_skillcard_imagegen_v1.png.import
+godot/assets/sprites/hud/stage8_minotaur_pillar_motion_sprites_imagegen_v1.png.import
+godot/assets/sprites/hud/stage8_minotaur_pillar_reactive_sprites_imagegen_v1.png.import
+godot/assets/sprites/hud/stage8_minotaur_shadow_clone_skillcard_imagegen_v1.png.import
+godot/assets/sprites/hud/stage8_minotaur_shuriken_skillcard_imagegen_v1.png.import
+godot/assets/sprites/hud/stage8_minotaur_superspeed_skillcard_imagegen_v1.png.import
+godot/assets/sprites/items/gwiju_mine_crawl_sheet_imagegen_v1.png.import
+godot/assets/sprites/items/gwiju_mine_deploy_sheet_imagegen_v1.png.import
+godot/assets/sprites/items/gwiju_mine_installed_idle_sheet_imagegen_v1.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/koyora/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/koyora/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/koyora/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/koyora/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/koyora/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/koyora/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lumion/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lumion/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lumion/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lumion/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lumion/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lumion/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/maribo/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/maribo/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/maribo/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/maribo/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/maribo/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/maribo/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/milkring/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/milkring/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/milkring/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/milkring/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/milkring/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/milkring/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orbi/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orbi/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orbi/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orbi/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orbi/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orbi/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orosha/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orosha/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orosha/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orosha/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orosha/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orosha/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rabi/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rabi/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rabi/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rabi/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rabi/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rabi/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/volty/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/volty/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/volty/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/volty/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/volty/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/volty/idle_page00.png.import
+godot/assets/sprites/skills/cheongringwi_vision_dragon_torrent_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/dalji_vision_chain_top_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/gaksital_vision_fan_throw_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/hanryeongtan_vfx/hanryeongtan_core.png.import
+godot/assets/sprites/skills/hanryeongtan_vfx/hanryeongtan_mist_backplate.png.import
+godot/assets/sprites/skills/hanryeongtan_vfx/hanryeongtan_seal_ring.png.import
+godot/assets/sprites/skills/hanryeongtan_vfx/hanryeongtan_wisp_particle.png.import
+godot/assets/sprites/skills/smasher_cleanse_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_drive_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_ghost_shot_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_hanryeongtan_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_magnum_grip_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_nimbus_cloud_drop_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_nimbus_glide_dash_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_nimbus_ride_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_nimbus_solar_bolt_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_nimbus_thunder_orb_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_overdrive_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_power_smashing_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_recovery_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_shield_kiting_projectile.png.import
+godot/assets/sprites/skills/smasher_shield_kiting_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_void_phantom_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_warp_gate_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_wheel_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_wheel_skill_orb_watercolor_v2.png.import
+godot/assets/sprites/skills/soul_summon_art_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_blade_rush_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_chaos_spear_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_core_flip_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_dark_blade_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_dive_strike_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_dual_glitch_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_ignition_aura_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_marshal_kick_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_nerve_strike_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_phantom_kick_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_ricochet_slash_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_shadow_step_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_wall_leap_raid_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/yeonmyo_vision_bonghongwe_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/smasher/hanmiryang_void_phantom_charge_autosprite_v2_4x4_160_clean.png.import
+godot/assets/sprites/stage1/balloon/machine/stage1_honcheon_pungdeung_aperture_imagegen_v1.png.import
+godot/assets/sprites/stage1/balloon/machine/stage1_honcheon_pungdeung_machine_imagegen_v1.png.import
+godot/assets/sprites/stage1/stage1_center_background_araul_flat_v2.png.import
+godot/assets/sprites/stage2/molewang/jigulwang_head_pop_16f_autosprite_v2_4x4.png.import
+godot/assets/sprites/stage2/molewang/jigulwang_spinning_claw_16f_autosprite_v2_4x4.png.import
+godot/assets/sprites/stage2/molewang/jigulwang_underground_mound_v2.png.import
+godot/assets/sprites/stage3/stage3_sealed_shrine_watercolor_imagegen_v2.png.import
+godot/assets/sprites/stage3/yeonmyo/chests/bonghongwe_opening_6f_imagegen_v1.png.import
+godot/assets/sprites/stage3/yeonmyo/chests/curse_chest_opening_6f_imagegen_v1.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_attack_8f_autosprite_v2v3_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_curse_chest_throw_8f_autosprite_v1_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_dash_left_8f_autosprite_v1_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_dash_right_8f_autosprite_v2_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_defeat_8f_autosprite_v1_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_tearfall_cast_8f_autosprite_v1_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_turn_8f_autosprite_v1_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_victory_8f_autosprite_v1_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_walk_left_8f_autosprite_v1_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_walk_right_8f_autosprite_v4_4x2.png.import
+godot/assets/sprites/stage5/stage5_fire_lotus_courtyard_watercolor_imagegen_v2.png.import
+godot/assets/sprites/stage5/stage5_hongryun_boss_attack_lively_v2_4x2.png.import
+godot/assets/sprites/stage5/stage5_hongryun_boss_dash_right_lively_v2_4x2.png.import
+godot/assets/sprites/stage5/stage5_hongryun_boss_defeat_joseon_front_pixel_v1_4x2.png.import
+godot/assets/sprites/stage5/stage5_hongryun_boss_hit_lively_v2_4x2.png.import
+godot/assets/sprites/stage5/stage5_hongryun_boss_turn_lively_v2_4x2.png.import
+godot/assets/sprites/stage5/stage5_hongryun_boss_victory_joseon_front_pixel_v1_4x2.png.import
+godot/assets/sprites/stage5/stage5_hongryun_boss_walk_lively_v2_4x2.png.import
+godot/assets/sprites/stage6/stage6_undersea_palace_watercolor_imagegen_v2.png.import
+godot/assets/sprites/tower/combat/monkey/map/monkey_forest_watercolor_imagegen_v1.png.import
+godot/assets/ui/hud/side_picture_frame_painterly_imagegen_v1.png.import
+godot/assets/ui/hud/top_bar_painterly_cloud_imagegen_v4.png.import
+godot/assets/ui/runtime_perk/mugong_swap_moonlit_screen_imagegen_v1.png.import
+godot/assets/ui/skill_cutin/akeo_jungle_quake_illustrated_v1_page_01.png.import
+godot/assets/ui/skill_cutin/akeo_jungle_quake_illustrated_v1_page_02.png.import
+godot/assets/ui/skill_cutin/akeo_jungle_quake_illustrated_v1_page_03.png.import
+godot/assets/ui/skill_cutin/akeo_jungle_quake_illustrated_v1_page_04.png.import
+godot/assets/ui/skill_cutin/drive/drive_cutin_byeokryeok_mika_v1.png.import
+godot/assets/ui/skill_cutin/geomigaksi_chain_web_illustrated_v2_page_01.png.import
+godot/assets/ui/skill_cutin/geomigaksi_chain_web_illustrated_v2_page_02.png.import
+godot/assets/ui/skill_cutin/geomigaksi_chain_web_illustrated_v2_page_03.png.import
+godot/assets/ui/skill_cutin/geomigaksi_chain_web_illustrated_v2_page_04.png.import
+godot/assets/ui/skill_cutin/hongryun_inferno_upperbody_v2_page_01.png.import
+godot/assets/ui/skill_cutin/hongryun_inferno_upperbody_v2_page_02.png.import
+godot/assets/ui/skill_cutin/hongryun_inferno_upperbody_v2_page_03.png.import
+godot/assets/ui/skill_cutin/hongryun_inferno_upperbody_v2_page_04.png.import
+godot/assets/ui/skill_cutin/jigulwang_tunnel_illustrated_v1_page_01.png.import
+godot/assets/ui/skill_cutin/jigulwang_tunnel_illustrated_v1_page_02.png.import
+godot/assets/ui/skill_cutin/jigulwang_tunnel_illustrated_v1_page_03.png.import
+godot/assets/ui/skill_cutin/jigulwang_tunnel_illustrated_v1_page_04.png.import
+godot/assets/ui/skill_cutin/smasher_binghon_bigeok_cutin_miryang_v2_page_01.png.import
+godot/assets/ui/skill_cutin/smasher_binghon_bigeok_cutin_miryang_v2_page_02.png.import
+godot/assets/ui/skill_cutin/smasher_binghon_bigeok_cutin_miryang_v2_page_03.png.import
+godot/assets/ui/skill_cutin/smasher_binghon_bigeok_cutin_miryang_v2_page_04.png.import
+godot/assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v2.png.import
+godot/assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v3_page_01.png.import
+godot/assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v3_page_02.png.import
+godot/assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v3_page_03.png.import
+godot/assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v3_page_04.png.import
+godot/assets/ui/skill_cutin/smasher_ghost_smashing_cutin_sheet.png.import
+godot/assets/ui/skill_cutin/smasher_hanryeongtan_cutin_miryang_still_v1.png.import
+godot/assets/ui/skill_cutin/smasher_hoecheon_biryun_cutin_mika_v1.png.import
+godot/assets/ui/skill_cutin/smasher_magnum_grip_cutin_miryang_still_v1.png.import
+godot/assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_sheet_v1.png.import
+godot/assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_sheet_v3_page_01.png.import
+godot/assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_sheet_v3_page_02.png.import
+godot/assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_sheet_v3_page_03.png.import
+godot/assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_sheet_v3_page_04.png.import
+godot/assets/ui/skill_cutin/smasher_void_phantom_cutin_miryang_v1_page_01.png.import
+godot/assets/ui/skill_cutin/smasher_void_phantom_cutin_miryang_v1_page_02.png.import
+godot/assets/ui/skill_cutin/smasher_void_phantom_cutin_miryang_v1_page_03.png.import
+godot/assets/ui/skill_cutin/smasher_void_phantom_cutin_miryang_v1_page_04.png.import
+godot/assets/ui/skill_cutin/viper_serin_phantom_kick_v14_page_01.png.import
+godot/assets/ui/skill_cutin/viper_serin_phantom_kick_v14_page_02.png.import
+godot/assets/ui/skill_cutin/viper_serin_phantom_kick_v14_page_03.png.import
+godot/assets/ui/skill_cutin/viper_serin_phantom_kick_v14_page_04.png.import
+godot/assets/ui/skill_cutin/yeonmyo_hwangu_jeoni_illustrated_v3.png.import
+godot/assets/ui/skill_cutin/yeonmyo_hwangu_jeoni_illustrated_v4_page_01.png.import
+godot/assets/ui/skill_cutin/yeonmyo_hwangu_jeoni_illustrated_v4_page_02.png.import
+godot/assets/ui/skill_cutin/yeonmyo_hwangu_jeoni_illustrated_v4_page_03.png.import
+godot/assets/ui/skill_cutin/yeonmyo_hwangu_jeoni_illustrated_v4_page_04.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_a1_coronation.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_a2_tablet.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_a3_spirit.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_b1_resistance.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_b2_orb_extraction.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_c1_eight_rays.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_d1_confrontation.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_d2_first_strike.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_fx_orb.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_fx_rays.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_fx_shard.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_fx_tablet.png.import
+```
+
+### godot/tests/smasher_void_phantom_smoke.gd
+
+161개. 다른 루트와 중복될 수 있다.
+
+```text
+godot/assets/sprites/hud/player_skill_gauge_full_frame_195_32_5_hwangyeok_v2.png.import
+godot/assets/sprites/hud/player_skill_gauge_full_frame_205_33_5_hwangyeok_v2.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/koyora/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/koyora/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/koyora/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/koyora/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/koyora/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/koyora/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lumion/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lumion/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lumion/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lumion/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lumion/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lumion/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/maribo/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/maribo/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/maribo/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/maribo/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/maribo/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/maribo/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/milkring/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/milkring/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/milkring/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/milkring/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/milkring/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/milkring/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orbi/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orbi/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orbi/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orbi/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orbi/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orbi/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orosha/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orosha/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orosha/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orosha/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orosha/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orosha/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rabi/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rabi/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rabi/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rabi/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rabi/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rabi/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/volty/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/volty/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/volty/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/volty/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/volty/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/volty/idle_page00.png.import
+godot/assets/sprites/skills/cheongringwi_vision_dragon_torrent_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/dalji_vision_chain_top_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/gaksital_vision_fan_throw_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/hanryeongtan_vfx/hanryeongtan_core.png.import
+godot/assets/sprites/skills/hanryeongtan_vfx/hanryeongtan_mist_backplate.png.import
+godot/assets/sprites/skills/hanryeongtan_vfx/hanryeongtan_seal_ring.png.import
+godot/assets/sprites/skills/hanryeongtan_vfx/hanryeongtan_wisp_particle.png.import
+godot/assets/sprites/skills/smasher_cleanse_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_drive_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_ghost_shot_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_hanryeongtan_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_magnum_grip_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_nimbus_cloud_drop_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_nimbus_glide_dash_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_nimbus_ride_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_nimbus_solar_bolt_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_nimbus_thunder_orb_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_overdrive_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_power_smashing_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_recovery_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_shield_kiting_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_void_phantom_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_warp_gate_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_wheel_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/soul_summon_art_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_blade_rush_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_chaos_spear_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_core_flip_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_dark_blade_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_dive_strike_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_dual_glitch_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_ignition_aura_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_marshal_kick_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_nerve_strike_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_phantom_kick_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_ricochet_slash_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_shadow_step_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_wall_leap_raid_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/yeonmyo_vision_bonghongwe_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/stage1/stage1_center_background_araul_flat_v2.png.import
+godot/assets/ui/hud/side_picture_frame_painterly_imagegen_v1.png.import
+godot/assets/ui/hud/top_bar_painterly_cloud_imagegen_v4.png.import
+godot/assets/ui/skill_cutin/drive/drive_cutin_byeokryeok_mika_v1.png.import
+godot/assets/ui/skill_cutin/smasher_binghon_bigeok_cutin_miryang_v2_page_01.png.import
+godot/assets/ui/skill_cutin/smasher_binghon_bigeok_cutin_miryang_v2_page_02.png.import
+godot/assets/ui/skill_cutin/smasher_binghon_bigeok_cutin_miryang_v2_page_03.png.import
+godot/assets/ui/skill_cutin/smasher_binghon_bigeok_cutin_miryang_v2_page_04.png.import
+godot/assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v2.png.import
+godot/assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v3_page_01.png.import
+godot/assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v3_page_02.png.import
+godot/assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v3_page_03.png.import
+godot/assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v3_page_04.png.import
+godot/assets/ui/skill_cutin/smasher_ghost_smashing_cutin_sheet.png.import
+godot/assets/ui/skill_cutin/smasher_hanryeongtan_cutin_miryang_still_v1.png.import
+godot/assets/ui/skill_cutin/smasher_hoecheon_biryun_cutin_mika_v1.png.import
+godot/assets/ui/skill_cutin/smasher_magnum_grip_cutin_miryang_still_v1.png.import
+godot/assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_sheet_v1.png.import
+godot/assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_sheet_v3_page_01.png.import
+godot/assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_sheet_v3_page_02.png.import
+godot/assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_sheet_v3_page_03.png.import
+godot/assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_sheet_v3_page_04.png.import
+godot/assets/ui/skill_cutin/smasher_void_phantom_cutin_miryang_v1_page_01.png.import
+godot/assets/ui/skill_cutin/smasher_void_phantom_cutin_miryang_v1_page_02.png.import
+godot/assets/ui/skill_cutin/smasher_void_phantom_cutin_miryang_v1_page_03.png.import
+godot/assets/ui/skill_cutin/smasher_void_phantom_cutin_miryang_v1_page_04.png.import
+godot/assets/ui/skill_cutin/viper_serin_phantom_kick_v14_page_01.png.import
+godot/assets/ui/skill_cutin/viper_serin_phantom_kick_v14_page_02.png.import
+godot/assets/ui/skill_cutin/viper_serin_phantom_kick_v14_page_03.png.import
+godot/assets/ui/skill_cutin/viper_serin_phantom_kick_v14_page_04.png.import
+```
+
+### godot/tests/tower_ascent_settlement_renderer_smoke.gd
+
+255개. 다른 루트와 중복될 수 있다.
+
+```text
+godot/assets/sprites/characters/optimus/optimus_attack_left_sheet.png.import
+godot/assets/sprites/characters/optimus/optimus_attack_right_sheet.png.import
+godot/assets/sprites/characters/optimus/optimus_walk_left_sheet.png.import
+godot/assets/sprites/characters/optimus/optimus_walk_right_sheet.png.import
+godot/assets/sprites/characters/optimus/overlays/optimus_accessory_overlay_sheet.png.import
+godot/assets/sprites/characters/optimus/overlays/optimus_back_unit_overlay_sheet.png.import
+godot/assets/sprites/characters/optimus/overlays/optimus_core_glow_overlay_sheet.png.import
+godot/assets/sprites/characters/optimus/overlays/optimus_outfit_accent_overlay_sheet.png.import
+godot/assets/sprites/characters/optimus/overlays/optimus_paddle_energy_overlay_sheet.png.import
+godot/assets/sprites/effects/dokkaebi_bundle_gate_seal_imagegen_v1.png.import
+godot/assets/sprites/effects/dokkaebi_flame_particle_imagegen_v1.png.import
+godot/assets/sprites/effects/tobyeokpae_installed_variants_imagegen_v1.png.import
+godot/assets/sprites/hud/overtime_announcement_frame_imagegen_v1.png.import
+godot/assets/sprites/hud/player_skill_gauge_full_frame_195_32_5_hwangyeok_v2.png.import
+godot/assets/sprites/hud/player_skill_gauge_full_frame_205_33_5_hwangyeok_v2.png.import
+godot/assets/sprites/hud/stage1_inner_border_araul_v2.png.import
+godot/assets/sprites/hud/stage1_outer_pillar_araul_v2.png.import
+godot/assets/sprites/hud/stage2_jungle_center_emblem_imagegen_v1.png.import
+godot/assets/sprites/hud/stage2_jungle_courtyard_floor_imagegen_v1.png.import
+godot/assets/sprites/hud/stage3_hwangyeokjeon_ambient_sprites_imagegen_v1.png.import
+godot/assets/sprites/hud/stage3_hwangyeokjeon_center_frame_imagegen_v1.png.import
+godot/assets/sprites/hud/stage3_hwangyeokjeon_pillar_base_imagegen_v1.png.import
+godot/assets/sprites/hud/stage8_minotaur_cloud_screen_skillcard_imagegen_v1.png.import
+godot/assets/sprites/hud/stage8_minotaur_pillar_motion_sprites_imagegen_v1.png.import
+godot/assets/sprites/hud/stage8_minotaur_pillar_reactive_sprites_imagegen_v1.png.import
+godot/assets/sprites/hud/stage8_minotaur_shadow_clone_skillcard_imagegen_v1.png.import
+godot/assets/sprites/hud/stage8_minotaur_shuriken_skillcard_imagegen_v1.png.import
+godot/assets/sprites/hud/stage8_minotaur_superspeed_skillcard_imagegen_v1.png.import
+godot/assets/sprites/items/gwiju_mine_crawl_sheet_imagegen_v1.png.import
+godot/assets/sprites/items/gwiju_mine_deploy_sheet_imagegen_v1.png.import
+godot/assets/sprites/items/gwiju_mine_installed_idle_sheet_imagegen_v1.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/koyora/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/koyora/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/koyora/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/koyora/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/koyora/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/koyora/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lumion/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lumion/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lumion/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lumion/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lumion/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lumion/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/maribo/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/maribo/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/maribo/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/maribo/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/maribo/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/maribo/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/milkring/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/milkring/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/milkring/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/milkring/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/milkring/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/milkring/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orbi/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orbi/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orbi/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orbi/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orbi/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orbi/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orosha/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orosha/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orosha/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orosha/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orosha/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orosha/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rabi/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rabi/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rabi/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rabi/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rabi/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rabi/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/volty/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/volty/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/volty/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/volty/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/volty/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/volty/idle_page00.png.import
+godot/assets/sprites/skills/cheongringwi_vision_dragon_torrent_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/dalji_vision_chain_top_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/gaksital_vision_fan_throw_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/hanryeongtan_vfx/hanryeongtan_core.png.import
+godot/assets/sprites/skills/hanryeongtan_vfx/hanryeongtan_mist_backplate.png.import
+godot/assets/sprites/skills/hanryeongtan_vfx/hanryeongtan_seal_ring.png.import
+godot/assets/sprites/skills/hanryeongtan_vfx/hanryeongtan_wisp_particle.png.import
+godot/assets/sprites/skills/smasher_cleanse_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_drive_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_ghost_shot_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_hanryeongtan_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_magnum_grip_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_nimbus_cloud_drop_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_nimbus_glide_dash_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_nimbus_ride_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_nimbus_solar_bolt_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_nimbus_thunder_orb_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_overdrive_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_power_smashing_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_recovery_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_shield_kiting_projectile.png.import
+godot/assets/sprites/skills/smasher_shield_kiting_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_void_phantom_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_warp_gate_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_wheel_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_wheel_skill_orb_watercolor_v2.png.import
+godot/assets/sprites/skills/soul_summon_art_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_blade_rush_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_chaos_spear_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_core_flip_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_dark_blade_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_dive_strike_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_dual_glitch_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_ignition_aura_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_marshal_kick_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_nerve_strike_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_phantom_kick_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_ricochet_slash_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_shadow_step_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_wall_leap_raid_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/yeonmyo_vision_bonghongwe_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/smasher/hanmiryang_void_phantom_charge_autosprite_v2_4x4_160_clean.png.import
+godot/assets/sprites/stage1/balloon/machine/stage1_honcheon_pungdeung_aperture_imagegen_v1.png.import
+godot/assets/sprites/stage1/balloon/machine/stage1_honcheon_pungdeung_machine_imagegen_v1.png.import
+godot/assets/sprites/stage1/stage1_center_background_araul_flat_v2.png.import
+godot/assets/sprites/stage2/molewang/jigulwang_head_pop_16f_autosprite_v2_4x4.png.import
+godot/assets/sprites/stage2/molewang/jigulwang_spinning_claw_16f_autosprite_v2_4x4.png.import
+godot/assets/sprites/stage2/molewang/jigulwang_underground_mound_v2.png.import
+godot/assets/sprites/stage3/stage3_sealed_shrine_watercolor_imagegen_v2.png.import
+godot/assets/sprites/stage3/yeonmyo/chests/bonghongwe_opening_6f_imagegen_v1.png.import
+godot/assets/sprites/stage3/yeonmyo/chests/curse_chest_opening_6f_imagegen_v1.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_attack_8f_autosprite_v2v3_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_curse_chest_throw_8f_autosprite_v1_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_dash_left_8f_autosprite_v1_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_dash_right_8f_autosprite_v2_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_defeat_8f_autosprite_v1_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_tearfall_cast_8f_autosprite_v1_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_turn_8f_autosprite_v1_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_victory_8f_autosprite_v1_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_walk_left_8f_autosprite_v1_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_walk_right_8f_autosprite_v4_4x2.png.import
+godot/assets/sprites/stage5/stage5_fire_lotus_courtyard_watercolor_imagegen_v2.png.import
+godot/assets/sprites/stage5/stage5_hongryun_boss_attack_lively_v2_4x2.png.import
+godot/assets/sprites/stage5/stage5_hongryun_boss_dash_right_lively_v2_4x2.png.import
+godot/assets/sprites/stage5/stage5_hongryun_boss_defeat_joseon_front_pixel_v1_4x2.png.import
+godot/assets/sprites/stage5/stage5_hongryun_boss_hit_lively_v2_4x2.png.import
+godot/assets/sprites/stage5/stage5_hongryun_boss_turn_lively_v2_4x2.png.import
+godot/assets/sprites/stage5/stage5_hongryun_boss_victory_joseon_front_pixel_v1_4x2.png.import
+godot/assets/sprites/stage5/stage5_hongryun_boss_walk_lively_v2_4x2.png.import
+godot/assets/sprites/stage6/stage6_undersea_palace_watercolor_imagegen_v2.png.import
+godot/assets/sprites/tower/combat/monkey/map/monkey_forest_watercolor_imagegen_v1.png.import
+godot/assets/ui/hud/side_picture_frame_painterly_imagegen_v1.png.import
+godot/assets/ui/hud/top_bar_painterly_cloud_imagegen_v4.png.import
+godot/assets/ui/runtime_perk/mugong_swap_moonlit_screen_imagegen_v1.png.import
+godot/assets/ui/skill_cutin/akeo_jungle_quake_illustrated_v1_page_01.png.import
+godot/assets/ui/skill_cutin/akeo_jungle_quake_illustrated_v1_page_02.png.import
+godot/assets/ui/skill_cutin/akeo_jungle_quake_illustrated_v1_page_03.png.import
+godot/assets/ui/skill_cutin/akeo_jungle_quake_illustrated_v1_page_04.png.import
+godot/assets/ui/skill_cutin/drive/drive_cutin_byeokryeok_mika_v1.png.import
+godot/assets/ui/skill_cutin/geomigaksi_chain_web_illustrated_v2_page_01.png.import
+godot/assets/ui/skill_cutin/geomigaksi_chain_web_illustrated_v2_page_02.png.import
+godot/assets/ui/skill_cutin/geomigaksi_chain_web_illustrated_v2_page_03.png.import
+godot/assets/ui/skill_cutin/geomigaksi_chain_web_illustrated_v2_page_04.png.import
+godot/assets/ui/skill_cutin/hongryun_inferno_upperbody_v2_page_01.png.import
+godot/assets/ui/skill_cutin/hongryun_inferno_upperbody_v2_page_02.png.import
+godot/assets/ui/skill_cutin/hongryun_inferno_upperbody_v2_page_03.png.import
+godot/assets/ui/skill_cutin/hongryun_inferno_upperbody_v2_page_04.png.import
+godot/assets/ui/skill_cutin/jigulwang_tunnel_illustrated_v1_page_01.png.import
+godot/assets/ui/skill_cutin/jigulwang_tunnel_illustrated_v1_page_02.png.import
+godot/assets/ui/skill_cutin/jigulwang_tunnel_illustrated_v1_page_03.png.import
+godot/assets/ui/skill_cutin/jigulwang_tunnel_illustrated_v1_page_04.png.import
+godot/assets/ui/skill_cutin/smasher_binghon_bigeok_cutin_miryang_v2_page_01.png.import
+godot/assets/ui/skill_cutin/smasher_binghon_bigeok_cutin_miryang_v2_page_02.png.import
+godot/assets/ui/skill_cutin/smasher_binghon_bigeok_cutin_miryang_v2_page_03.png.import
+godot/assets/ui/skill_cutin/smasher_binghon_bigeok_cutin_miryang_v2_page_04.png.import
+godot/assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v2.png.import
+godot/assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v3_page_01.png.import
+godot/assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v3_page_02.png.import
+godot/assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v3_page_03.png.import
+godot/assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v3_page_04.png.import
+godot/assets/ui/skill_cutin/smasher_ghost_smashing_cutin_sheet.png.import
+godot/assets/ui/skill_cutin/smasher_hanryeongtan_cutin_miryang_still_v1.png.import
+godot/assets/ui/skill_cutin/smasher_hoecheon_biryun_cutin_mika_v1.png.import
+godot/assets/ui/skill_cutin/smasher_magnum_grip_cutin_miryang_still_v1.png.import
+godot/assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_sheet_v1.png.import
+godot/assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_sheet_v3_page_01.png.import
+godot/assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_sheet_v3_page_02.png.import
+godot/assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_sheet_v3_page_03.png.import
+godot/assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_sheet_v3_page_04.png.import
+godot/assets/ui/skill_cutin/smasher_void_phantom_cutin_miryang_v1_page_01.png.import
+godot/assets/ui/skill_cutin/smasher_void_phantom_cutin_miryang_v1_page_02.png.import
+godot/assets/ui/skill_cutin/smasher_void_phantom_cutin_miryang_v1_page_03.png.import
+godot/assets/ui/skill_cutin/smasher_void_phantom_cutin_miryang_v1_page_04.png.import
+godot/assets/ui/skill_cutin/viper_serin_phantom_kick_v14_page_01.png.import
+godot/assets/ui/skill_cutin/viper_serin_phantom_kick_v14_page_02.png.import
+godot/assets/ui/skill_cutin/viper_serin_phantom_kick_v14_page_03.png.import
+godot/assets/ui/skill_cutin/viper_serin_phantom_kick_v14_page_04.png.import
+godot/assets/ui/skill_cutin/yeonmyo_hwangu_jeoni_illustrated_v3.png.import
+godot/assets/ui/skill_cutin/yeonmyo_hwangu_jeoni_illustrated_v4_page_01.png.import
+godot/assets/ui/skill_cutin/yeonmyo_hwangu_jeoni_illustrated_v4_page_02.png.import
+godot/assets/ui/skill_cutin/yeonmyo_hwangu_jeoni_illustrated_v4_page_03.png.import
+godot/assets/ui/skill_cutin/yeonmyo_hwangu_jeoni_illustrated_v4_page_04.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_a1_coronation.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_a2_tablet.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_a3_spirit.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_b1_resistance.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_b2_orb_extraction.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_c1_eight_rays.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_d1_confrontation.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_d2_first_strike.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_fx_orb.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_fx_rays.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_fx_shard.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_fx_tablet.png.import
+```
+
+### godot/tests/battle_fx_map_boundary_smoke.gd
+
+255개. 다른 루트와 중복될 수 있다.
+
+```text
+godot/assets/sprites/characters/optimus/optimus_attack_left_sheet.png.import
+godot/assets/sprites/characters/optimus/optimus_attack_right_sheet.png.import
+godot/assets/sprites/characters/optimus/optimus_walk_left_sheet.png.import
+godot/assets/sprites/characters/optimus/optimus_walk_right_sheet.png.import
+godot/assets/sprites/characters/optimus/overlays/optimus_accessory_overlay_sheet.png.import
+godot/assets/sprites/characters/optimus/overlays/optimus_back_unit_overlay_sheet.png.import
+godot/assets/sprites/characters/optimus/overlays/optimus_core_glow_overlay_sheet.png.import
+godot/assets/sprites/characters/optimus/overlays/optimus_outfit_accent_overlay_sheet.png.import
+godot/assets/sprites/characters/optimus/overlays/optimus_paddle_energy_overlay_sheet.png.import
+godot/assets/sprites/effects/dokkaebi_bundle_gate_seal_imagegen_v1.png.import
+godot/assets/sprites/effects/dokkaebi_flame_particle_imagegen_v1.png.import
+godot/assets/sprites/effects/tobyeokpae_installed_variants_imagegen_v1.png.import
+godot/assets/sprites/hud/overtime_announcement_frame_imagegen_v1.png.import
+godot/assets/sprites/hud/player_skill_gauge_full_frame_195_32_5_hwangyeok_v2.png.import
+godot/assets/sprites/hud/player_skill_gauge_full_frame_205_33_5_hwangyeok_v2.png.import
+godot/assets/sprites/hud/stage1_inner_border_araul_v2.png.import
+godot/assets/sprites/hud/stage1_outer_pillar_araul_v2.png.import
+godot/assets/sprites/hud/stage2_jungle_center_emblem_imagegen_v1.png.import
+godot/assets/sprites/hud/stage2_jungle_courtyard_floor_imagegen_v1.png.import
+godot/assets/sprites/hud/stage3_hwangyeokjeon_ambient_sprites_imagegen_v1.png.import
+godot/assets/sprites/hud/stage3_hwangyeokjeon_center_frame_imagegen_v1.png.import
+godot/assets/sprites/hud/stage3_hwangyeokjeon_pillar_base_imagegen_v1.png.import
+godot/assets/sprites/hud/stage8_minotaur_cloud_screen_skillcard_imagegen_v1.png.import
+godot/assets/sprites/hud/stage8_minotaur_pillar_motion_sprites_imagegen_v1.png.import
+godot/assets/sprites/hud/stage8_minotaur_pillar_reactive_sprites_imagegen_v1.png.import
+godot/assets/sprites/hud/stage8_minotaur_shadow_clone_skillcard_imagegen_v1.png.import
+godot/assets/sprites/hud/stage8_minotaur_shuriken_skillcard_imagegen_v1.png.import
+godot/assets/sprites/hud/stage8_minotaur_superspeed_skillcard_imagegen_v1.png.import
+godot/assets/sprites/items/gwiju_mine_crawl_sheet_imagegen_v1.png.import
+godot/assets/sprites/items/gwiju_mine_deploy_sheet_imagegen_v1.png.import
+godot/assets/sprites/items/gwiju_mine_installed_idle_sheet_imagegen_v1.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/koyora/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/koyora/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/koyora/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/koyora/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/koyora/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/koyora/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lumion/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lumion/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lumion/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lumion/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lumion/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lumion/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/maribo/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/maribo/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/maribo/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/maribo/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/maribo/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/maribo/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/milkring/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/milkring/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/milkring/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/milkring/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/milkring/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/milkring/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orbi/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orbi/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orbi/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orbi/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orbi/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orbi/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orosha/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orosha/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orosha/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orosha/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orosha/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/orosha/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rabi/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rabi/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rabi/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rabi/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rabi/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rabi/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/idle_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/volty/click_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/volty/click_field.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/volty/click_page00.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/volty/front_still.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/volty/idle_compact.png.import
+godot/assets/sprites/lingpet/guardian_max194_v2/volty/idle_page00.png.import
+godot/assets/sprites/skills/cheongringwi_vision_dragon_torrent_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/dalji_vision_chain_top_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/gaksital_vision_fan_throw_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/hanryeongtan_vfx/hanryeongtan_core.png.import
+godot/assets/sprites/skills/hanryeongtan_vfx/hanryeongtan_mist_backplate.png.import
+godot/assets/sprites/skills/hanryeongtan_vfx/hanryeongtan_seal_ring.png.import
+godot/assets/sprites/skills/hanryeongtan_vfx/hanryeongtan_wisp_particle.png.import
+godot/assets/sprites/skills/smasher_cleanse_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_drive_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_ghost_shot_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_hanryeongtan_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_magnum_grip_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_nimbus_cloud_drop_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_nimbus_glide_dash_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_nimbus_ride_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_nimbus_solar_bolt_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_nimbus_thunder_orb_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_overdrive_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_power_smashing_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_recovery_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_shield_kiting_projectile.png.import
+godot/assets/sprites/skills/smasher_shield_kiting_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_void_phantom_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_warp_gate_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_wheel_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/smasher_wheel_skill_orb_watercolor_v2.png.import
+godot/assets/sprites/skills/soul_summon_art_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_blade_rush_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_chaos_spear_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_core_flip_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_dark_blade_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_dive_strike_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_dual_glitch_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_ignition_aura_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_marshal_kick_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_nerve_strike_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_phantom_kick_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_ricochet_slash_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_shadow_step_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/viper_wall_leap_raid_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/skills/yeonmyo_vision_bonghongwe_skill_orb_watercolor_unified_v1.png.import
+godot/assets/sprites/smasher/hanmiryang_void_phantom_charge_autosprite_v2_4x4_160_clean.png.import
+godot/assets/sprites/stage1/balloon/machine/stage1_honcheon_pungdeung_aperture_imagegen_v1.png.import
+godot/assets/sprites/stage1/balloon/machine/stage1_honcheon_pungdeung_machine_imagegen_v1.png.import
+godot/assets/sprites/stage1/stage1_center_background_araul_flat_v2.png.import
+godot/assets/sprites/stage2/molewang/jigulwang_head_pop_16f_autosprite_v2_4x4.png.import
+godot/assets/sprites/stage2/molewang/jigulwang_spinning_claw_16f_autosprite_v2_4x4.png.import
+godot/assets/sprites/stage2/molewang/jigulwang_underground_mound_v2.png.import
+godot/assets/sprites/stage3/stage3_sealed_shrine_watercolor_imagegen_v2.png.import
+godot/assets/sprites/stage3/yeonmyo/chests/bonghongwe_opening_6f_imagegen_v1.png.import
+godot/assets/sprites/stage3/yeonmyo/chests/curse_chest_opening_6f_imagegen_v1.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_attack_8f_autosprite_v2v3_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_curse_chest_throw_8f_autosprite_v1_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_dash_left_8f_autosprite_v1_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_dash_right_8f_autosprite_v2_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_defeat_8f_autosprite_v1_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_tearfall_cast_8f_autosprite_v1_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_turn_8f_autosprite_v1_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_victory_8f_autosprite_v1_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_walk_left_8f_autosprite_v1_4x2.png.import
+godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_walk_right_8f_autosprite_v4_4x2.png.import
+godot/assets/sprites/stage5/stage5_fire_lotus_courtyard_watercolor_imagegen_v2.png.import
+godot/assets/sprites/stage5/stage5_hongryun_boss_attack_lively_v2_4x2.png.import
+godot/assets/sprites/stage5/stage5_hongryun_boss_dash_right_lively_v2_4x2.png.import
+godot/assets/sprites/stage5/stage5_hongryun_boss_defeat_joseon_front_pixel_v1_4x2.png.import
+godot/assets/sprites/stage5/stage5_hongryun_boss_hit_lively_v2_4x2.png.import
+godot/assets/sprites/stage5/stage5_hongryun_boss_turn_lively_v2_4x2.png.import
+godot/assets/sprites/stage5/stage5_hongryun_boss_victory_joseon_front_pixel_v1_4x2.png.import
+godot/assets/sprites/stage5/stage5_hongryun_boss_walk_lively_v2_4x2.png.import
+godot/assets/sprites/stage6/stage6_undersea_palace_watercolor_imagegen_v2.png.import
+godot/assets/sprites/tower/combat/monkey/map/monkey_forest_watercolor_imagegen_v1.png.import
+godot/assets/ui/hud/side_picture_frame_painterly_imagegen_v1.png.import
+godot/assets/ui/hud/top_bar_painterly_cloud_imagegen_v4.png.import
+godot/assets/ui/runtime_perk/mugong_swap_moonlit_screen_imagegen_v1.png.import
+godot/assets/ui/skill_cutin/akeo_jungle_quake_illustrated_v1_page_01.png.import
+godot/assets/ui/skill_cutin/akeo_jungle_quake_illustrated_v1_page_02.png.import
+godot/assets/ui/skill_cutin/akeo_jungle_quake_illustrated_v1_page_03.png.import
+godot/assets/ui/skill_cutin/akeo_jungle_quake_illustrated_v1_page_04.png.import
+godot/assets/ui/skill_cutin/drive/drive_cutin_byeokryeok_mika_v1.png.import
+godot/assets/ui/skill_cutin/geomigaksi_chain_web_illustrated_v2_page_01.png.import
+godot/assets/ui/skill_cutin/geomigaksi_chain_web_illustrated_v2_page_02.png.import
+godot/assets/ui/skill_cutin/geomigaksi_chain_web_illustrated_v2_page_03.png.import
+godot/assets/ui/skill_cutin/geomigaksi_chain_web_illustrated_v2_page_04.png.import
+godot/assets/ui/skill_cutin/hongryun_inferno_upperbody_v2_page_01.png.import
+godot/assets/ui/skill_cutin/hongryun_inferno_upperbody_v2_page_02.png.import
+godot/assets/ui/skill_cutin/hongryun_inferno_upperbody_v2_page_03.png.import
+godot/assets/ui/skill_cutin/hongryun_inferno_upperbody_v2_page_04.png.import
+godot/assets/ui/skill_cutin/jigulwang_tunnel_illustrated_v1_page_01.png.import
+godot/assets/ui/skill_cutin/jigulwang_tunnel_illustrated_v1_page_02.png.import
+godot/assets/ui/skill_cutin/jigulwang_tunnel_illustrated_v1_page_03.png.import
+godot/assets/ui/skill_cutin/jigulwang_tunnel_illustrated_v1_page_04.png.import
+godot/assets/ui/skill_cutin/smasher_binghon_bigeok_cutin_miryang_v2_page_01.png.import
+godot/assets/ui/skill_cutin/smasher_binghon_bigeok_cutin_miryang_v2_page_02.png.import
+godot/assets/ui/skill_cutin/smasher_binghon_bigeok_cutin_miryang_v2_page_03.png.import
+godot/assets/ui/skill_cutin/smasher_binghon_bigeok_cutin_miryang_v2_page_04.png.import
+godot/assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v2.png.import
+godot/assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v3_page_01.png.import
+godot/assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v3_page_02.png.import
+godot/assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v3_page_03.png.import
+godot/assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v3_page_04.png.import
+godot/assets/ui/skill_cutin/smasher_ghost_smashing_cutin_sheet.png.import
+godot/assets/ui/skill_cutin/smasher_hanryeongtan_cutin_miryang_still_v1.png.import
+godot/assets/ui/skill_cutin/smasher_hoecheon_biryun_cutin_mika_v1.png.import
+godot/assets/ui/skill_cutin/smasher_magnum_grip_cutin_miryang_still_v1.png.import
+godot/assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_sheet_v1.png.import
+godot/assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_sheet_v3_page_01.png.import
+godot/assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_sheet_v3_page_02.png.import
+godot/assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_sheet_v3_page_03.png.import
+godot/assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_sheet_v3_page_04.png.import
+godot/assets/ui/skill_cutin/smasher_void_phantom_cutin_miryang_v1_page_01.png.import
+godot/assets/ui/skill_cutin/smasher_void_phantom_cutin_miryang_v1_page_02.png.import
+godot/assets/ui/skill_cutin/smasher_void_phantom_cutin_miryang_v1_page_03.png.import
+godot/assets/ui/skill_cutin/smasher_void_phantom_cutin_miryang_v1_page_04.png.import
+godot/assets/ui/skill_cutin/viper_serin_phantom_kick_v14_page_01.png.import
+godot/assets/ui/skill_cutin/viper_serin_phantom_kick_v14_page_02.png.import
+godot/assets/ui/skill_cutin/viper_serin_phantom_kick_v14_page_03.png.import
+godot/assets/ui/skill_cutin/viper_serin_phantom_kick_v14_page_04.png.import
+godot/assets/ui/skill_cutin/yeonmyo_hwangu_jeoni_illustrated_v3.png.import
+godot/assets/ui/skill_cutin/yeonmyo_hwangu_jeoni_illustrated_v4_page_01.png.import
+godot/assets/ui/skill_cutin/yeonmyo_hwangu_jeoni_illustrated_v4_page_02.png.import
+godot/assets/ui/skill_cutin/yeonmyo_hwangu_jeoni_illustrated_v4_page_03.png.import
+godot/assets/ui/skill_cutin/yeonmyo_hwangu_jeoni_illustrated_v4_page_04.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_a1_coronation.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_a2_tablet.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_a3_spirit.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_b1_resistance.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_b2_orb_extraction.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_c1_eight_rays.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_d1_confrontation.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_d2_first_strike.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_fx_orb.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_fx_rays.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_fx_shard.png.import
+godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_fx_tablet.png.import
+```
+
+## 기존 심볼 기준선의 오디오 예외
+
+```text
+godot/assets/sounds/lingpet/guardian_enhance_roll_loop.wav.import
+godot/assets/sounds/lingpet/guardian_enhance_stamp.wav.import
+godot/assets/sounds/lingpet/guardian_enhance_result_tail.wav.import
+```
+
+## 경로별 상태와 수정 시각
+
+| 경로 | 상태 | BASE 추적 | 본 트리 존재 | 수정 시각 UTC |
+|---|---|---|---|---|
+| `godot/assets/sounds/lingpet/guardian_enhance_result_tail.wav.import` | `??` | False | True | 2026-08-17T18:49:06+00:00 |
+| `godot/assets/sounds/lingpet/guardian_enhance_roll_loop.wav.import` | `??` | False | True | 2026-08-17T18:49:06+00:00 |
+| `godot/assets/sounds/lingpet/guardian_enhance_stamp.wav.import` | `??` | False | True | 2026-08-17T18:49:06+00:00 |
+| `godot/assets/sprites/characters/optimus/optimus_attack_left_sheet.png.import` | `absent` | False | False | None |
+| `godot/assets/sprites/characters/optimus/optimus_attack_right_sheet.png.import` | `absent` | False | False | None |
+| `godot/assets/sprites/characters/optimus/optimus_walk_left_sheet.png.import` | `absent` | False | False | None |
+| `godot/assets/sprites/characters/optimus/optimus_walk_right_sheet.png.import` | `absent` | False | False | None |
+| `godot/assets/sprites/characters/optimus/overlays/optimus_accessory_overlay_sheet.png.import` | `absent` | False | False | None |
+| `godot/assets/sprites/characters/optimus/overlays/optimus_back_unit_overlay_sheet.png.import` | `absent` | False | False | None |
+| `godot/assets/sprites/characters/optimus/overlays/optimus_core_glow_overlay_sheet.png.import` | `absent` | False | False | None |
+| `godot/assets/sprites/characters/optimus/overlays/optimus_outfit_accent_overlay_sheet.png.import` | `absent` | False | False | None |
+| `godot/assets/sprites/characters/optimus/overlays/optimus_paddle_energy_overlay_sheet.png.import` | `absent` | False | False | None |
+| `godot/assets/sprites/effects/dokkaebi_bundle_gate_seal_imagegen_v1.png.import` | `??` | False | True | 2026-08-11T02:23:08+00:00 |
+| `godot/assets/sprites/effects/dokkaebi_flame_particle_imagegen_v1.png.import` | `??` | False | True | 2026-08-11T02:23:08+00:00 |
+| `godot/assets/sprites/effects/tobyeokpae_installed_variants_imagegen_v1.png.import` | `??` | False | True | 2026-08-08T20:04:12+00:00 |
+| `godot/assets/sprites/hud/overtime_announcement_frame_imagegen_v1.png.import` | `??` | False | True | 2026-08-12T00:50:42+00:00 |
+| `godot/assets/sprites/hud/player_skill_gauge_full_frame_195_32_5_hwangyeok_v2.png.import` | `absent` | False | False | None |
+| `godot/assets/sprites/hud/player_skill_gauge_full_frame_205_33_5_hwangyeok_v2.png.import` | `absent` | False | False | None |
+| `godot/assets/sprites/hud/stage1_inner_border_araul_v2.png.import` | `??` | False | True | 2026-08-22T04:21:02+00:00 |
+| `godot/assets/sprites/hud/stage1_outer_pillar_araul_v2.png.import` | `??` | False | True | 2026-08-22T04:21:02+00:00 |
+| `godot/assets/sprites/hud/stage2_jungle_center_emblem_imagegen_v1.png.import` | `??` | False | True | 2026-09-17T06:51:42+00:00 |
+| `godot/assets/sprites/hud/stage2_jungle_courtyard_floor_imagegen_v1.png.import` | `??` | False | True | 2026-09-17T06:51:40+00:00 |
+| `godot/assets/sprites/hud/stage3_hwangyeokjeon_ambient_sprites_imagegen_v1.png.import` | `??` | False | True | 2026-08-01T10:07:22+00:00 |
+| `godot/assets/sprites/hud/stage3_hwangyeokjeon_center_frame_imagegen_v1.png.import` | `??` | False | True | 2026-08-01T10:07:22+00:00 |
+| `godot/assets/sprites/hud/stage3_hwangyeokjeon_pillar_base_imagegen_v1.png.import` | `??` | False | True | 2026-08-01T10:07:22+00:00 |
+| `godot/assets/sprites/hud/stage8_minotaur_cloud_screen_skillcard_imagegen_v1.png.import` | `absent` | False | False | None |
+| `godot/assets/sprites/hud/stage8_minotaur_pillar_motion_sprites_imagegen_v1.png.import` | `absent` | False | False | None |
+| `godot/assets/sprites/hud/stage8_minotaur_pillar_reactive_sprites_imagegen_v1.png.import` | `absent` | False | False | None |
+| `godot/assets/sprites/hud/stage8_minotaur_shadow_clone_skillcard_imagegen_v1.png.import` | `absent` | False | False | None |
+| `godot/assets/sprites/hud/stage8_minotaur_shuriken_skillcard_imagegen_v1.png.import` | `absent` | False | False | None |
+| `godot/assets/sprites/hud/stage8_minotaur_superspeed_skillcard_imagegen_v1.png.import` | `absent` | False | False | None |
+| `godot/assets/sprites/items/gwiju_mine_crawl_sheet_imagegen_v1.png.import` | `??` | False | True | 2026-08-11T02:23:08+00:00 |
+| `godot/assets/sprites/items/gwiju_mine_deploy_sheet_imagegen_v1.png.import` | `??` | False | True | 2026-08-11T02:23:08+00:00 |
+| `godot/assets/sprites/items/gwiju_mine_installed_idle_sheet_imagegen_v1.png.import` | `??` | False | True | 2026-08-11T02:23:08+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/click_compact.png.import` | `??` | False | True | 2026-09-24T22:41:22+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/click_field.png.import` | `??` | False | True | 2026-09-24T22:41:10+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/click_page00.png.import` | `??` | False | True | 2026-09-24T22:28:16+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/front_still.png.import` | `??` | False | True | 2026-09-24T22:27:42+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/idle_compact.png.import` | `??` | False | True | 2026-09-24T22:41:24+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/baekrin/idle_page00.png.import` | `??` | False | True | 2026-09-24T22:28:00+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/koyora/click_compact.png.import` | `??` | False | True | 2026-09-24T22:41:24+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/koyora/click_field.png.import` | `??` | False | True | 2026-09-24T22:41:16+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/koyora/click_page00.png.import` | `??` | False | True | 2026-09-24T22:28:38+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/koyora/front_still.png.import` | `??` | False | True | 2026-09-24T22:28:08+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/koyora/idle_compact.png.import` | `??` | False | True | 2026-09-24T22:41:26+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/koyora/idle_page00.png.import` | `??` | False | True | 2026-09-24T22:28:24+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/lumion/click_compact.png.import` | `??` | False | True | 2026-09-24T22:41:32+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/lumion/click_field.png.import` | `??` | False | True | 2026-09-24T22:41:22+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/lumion/click_page00.png.import` | `??` | False | True | 2026-09-24T22:27:12+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/lumion/front_still.png.import` | `??` | False | True | 2026-09-24T22:26:38+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/lumion/idle_compact.png.import` | `??` | False | True | 2026-09-24T22:41:32+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/lumion/idle_page00.png.import` | `??` | False | True | 2026-09-24T22:27:50+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/click_compact.png.import` | `??` | False | True | 2026-09-24T22:41:30+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/click_field.png.import` | `??` | False | True | 2026-09-24T22:41:24+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/click_page00.png.import` | `??` | False | True | 2026-09-24T22:27:32+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/front_still.png.import` | `??` | False | True | 2026-09-24T22:29:42+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/idle_compact.png.import` | `??` | False | True | 2026-09-24T22:39:56+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/lunabi/idle_page00.png.import` | `??` | False | True | 2026-09-24T22:29:58+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/maribo/click_compact.png.import` | `??` | False | True | 2026-09-24T22:40:12+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/maribo/click_field.png.import` | `??` | False | True | 2026-09-24T22:39:44+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/maribo/click_page00.png.import` | `??` | False | True | 2026-09-24T22:29:42+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/maribo/front_still.png.import` | `??` | False | True | 2026-09-24T22:30:06+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/maribo/idle_compact.png.import` | `??` | False | True | 2026-09-24T22:30:28+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/maribo/idle_page00.png.import` | `??` | False | True | 2026-09-24T22:30:20+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/milkring/click_compact.png.import` | `??` | False | True | 2026-09-24T22:40:48+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/milkring/click_field.png.import` | `??` | False | True | 2026-09-24T22:40:40+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/milkring/click_page00.png.import` | `??` | False | True | 2026-09-24T22:40:46+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/milkring/front_still.png.import` | `??` | False | True | 2026-09-24T22:40:46+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/milkring/idle_compact.png.import` | `??` | False | True | 2026-09-24T22:41:02+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/milkring/idle_page00.png.import` | `??` | False | True | 2026-09-24T22:41:00+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/click_compact.png.import` | `??` | False | True | 2026-09-24T22:39:54+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/click_field.png.import` | `??` | False | True | 2026-09-24T22:39:44+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/click_page00.png.import` | `??` | False | True | 2026-09-24T22:30:06+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/front_still.png.import` | `??` | False | True | 2026-09-24T22:28:46+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/idle_compact.png.import` | `??` | False | True | 2026-09-24T22:40:06+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/monkeyring/idle_page00.png.import` | `??` | False | True | 2026-09-24T22:28:58+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/click_compact.png.import` | `??` | False | True | 2026-09-24T22:40:04+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/click_field.png.import` | `??` | False | True | 2026-09-24T22:39:44+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/click_page00.png.import` | `??` | False | True | 2026-09-24T22:29:34+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/front_still.png.import` | `??` | False | True | 2026-09-24T22:29:06+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/idle_compact.png.import` | `??` | False | True | 2026-09-24T22:40:06+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/nekuring/idle_page00.png.import` | `??` | False | True | 2026-09-24T22:29:20+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/click_compact.png.import` | `??` | False | True | 2026-09-24T22:40:14+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/click_field.png.import` | `??` | False | True | 2026-09-24T22:39:46+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/click_page00.png.import` | `??` | False | True | 2026-09-24T22:24:42+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/front_still.png.import` | `??` | False | True | 2026-09-24T22:24:16+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/idle_compact.png.import` | `??` | False | True | 2026-09-24T22:40:00+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/onimaru/idle_page00.png.import` | `??` | False | True | 2026-09-24T22:24:28+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/orbi/click_compact.png.import` | `??` | False | True | 2026-09-24T22:40:16+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/orbi/click_field.png.import` | `??` | False | True | 2026-09-24T22:40:08+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/orbi/click_page00.png.import` | `??` | False | True | 2026-09-24T22:25:04+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/orbi/front_still.png.import` | `??` | False | True | 2026-09-24T22:24:36+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/orbi/idle_compact.png.import` | `??` | False | True | 2026-09-24T22:40:18+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/orbi/idle_page00.png.import` | `??` | False | True | 2026-09-24T22:24:50+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/orosha/click_compact.png.import` | `??` | False | True | 2026-09-24T22:40:20+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/orosha/click_field.png.import` | `??` | False | True | 2026-09-24T22:40:14+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/orosha/click_page00.png.import` | `??` | False | True | 2026-09-24T22:23:34+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/orosha/front_still.png.import` | `??` | False | True | 2026-09-24T22:23:26+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/orosha/idle_compact.png.import` | `??` | False | True | 2026-09-24T22:40:24+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/orosha/idle_page00.png.import` | `??` | False | True | 2026-09-24T22:24:22+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/rabi/click_compact.png.import` | `??` | False | True | 2026-09-24T22:40:28+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/rabi/click_field.png.import` | `??` | False | True | 2026-09-24T22:40:20+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/rabi/click_page00.png.import` | `??` | False | True | 2026-09-24T22:24:06+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/rabi/front_still.png.import` | `??` | False | True | 2026-09-24T22:26:08+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/rabi/idle_compact.png.import` | `??` | False | True | 2026-09-24T22:40:30+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/rabi/idle_page00.png.import` | `??` | False | True | 2026-09-24T22:26:24+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/click_compact.png.import` | `??` | False | True | 2026-09-24T22:40:32+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/click_field.png.import` | `??` | False | True | 2026-09-24T22:40:24+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/click_page00.png.import` | `??` | False | True | 2026-09-24T22:26:10+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/front_still.png.import` | `??` | False | True | 2026-09-24T22:26:32+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/idle_compact.png.import` | `??` | False | True | 2026-09-24T22:40:34+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/rahoset/idle_page00.png.import` | `??` | False | True | 2026-09-24T22:26:44+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/click_compact.png.import` | `??` | False | True | 2026-09-24T22:40:42+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/click_field.png.import` | `??` | False | True | 2026-09-24T22:40:28+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/click_page00.png.import` | `??` | False | True | 2026-09-24T22:26:34+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/front_still.png.import` | `??` | False | True | 2026-09-24T22:25:12+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/idle_compact.png.import` | `??` | False | True | 2026-09-24T22:40:44+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/red_dragon/idle_page00.png.import` | `??` | False | True | 2026-09-24T22:25:30+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/volty/click_compact.png.import` | `??` | False | True | 2026-09-24T22:40:44+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/volty/click_field.png.import` | `??` | False | True | 2026-09-24T22:40:36+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/volty/click_page00.png.import` | `??` | False | True | 2026-09-24T22:26:04+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/volty/front_still.png.import` | `??` | False | True | 2026-09-24T22:25:38+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/volty/idle_compact.png.import` | `??` | False | True | 2026-09-24T22:40:48+00:00 |
+| `godot/assets/sprites/lingpet/guardian_max194_v2/volty/idle_page00.png.import` | `??` | False | True | 2026-09-24T22:25:50+00:00 |
+| `godot/assets/sprites/skills/cheongringwi_vision_dragon_torrent_skill_orb_watercolor_unified_v1.png.import` | `??` | False | True | 2026-09-18T15:49:02+00:00 |
+| `godot/assets/sprites/skills/dalji_vision_chain_top_skill_orb_watercolor_unified_v1.png.import` | `??` | False | True | 2026-09-18T15:49:04+00:00 |
+| `godot/assets/sprites/skills/gaksital_vision_fan_throw_skill_orb_watercolor_unified_v1.png.import` | `??` | False | True | 2026-09-18T15:49:02+00:00 |
+| `godot/assets/sprites/skills/hanryeongtan_vfx/hanryeongtan_core.png.import` | `??` | False | True | 2026-07-25T18:45:54+00:00 |
+| `godot/assets/sprites/skills/hanryeongtan_vfx/hanryeongtan_mist_backplate.png.import` | `??` | False | True | 2026-07-25T18:45:54+00:00 |
+| `godot/assets/sprites/skills/hanryeongtan_vfx/hanryeongtan_seal_ring.png.import` | `??` | False | True | 2026-07-25T18:45:54+00:00 |
+| `godot/assets/sprites/skills/hanryeongtan_vfx/hanryeongtan_wisp_particle.png.import` | `??` | False | True | 2026-07-25T18:45:54+00:00 |
+| `godot/assets/sprites/skills/smasher_cleanse_skill_orb_watercolor_unified_v1.png.import` | `??` | False | True | 2026-09-18T15:49:00+00:00 |
+| `godot/assets/sprites/skills/smasher_drive_skill_orb_watercolor_unified_v1.png.import` | `??` | False | True | 2026-09-18T15:49:12+00:00 |
+| `godot/assets/sprites/skills/smasher_ghost_shot_skill_orb_watercolor_unified_v1.png.import` | `??` | False | True | 2026-09-18T15:49:00+00:00 |
+| `godot/assets/sprites/skills/smasher_hanryeongtan_skill_orb_watercolor_unified_v1.png.import` | `??` | False | True | 2026-09-18T15:49:12+00:00 |
+| `godot/assets/sprites/skills/smasher_magnum_grip_skill_orb_watercolor_unified_v1.png.import` | `??` | False | True | 2026-09-18T15:49:12+00:00 |
+| `godot/assets/sprites/skills/smasher_nimbus_cloud_drop_skill_orb_watercolor_unified_v1.png.import` | `??` | False | True | 2026-09-18T15:49:10+00:00 |
+| `godot/assets/sprites/skills/smasher_nimbus_glide_dash_skill_orb_watercolor_unified_v1.png.import` | `??` | False | True | 2026-09-18T15:49:10+00:00 |
+| `godot/assets/sprites/skills/smasher_nimbus_ride_skill_orb_watercolor_unified_v1.png.import` | `??` | False | True | 2026-09-18T15:49:00+00:00 |
+| `godot/assets/sprites/skills/smasher_nimbus_solar_bolt_skill_orb_watercolor_unified_v1.png.import` | `??` | False | True | 2026-09-18T15:49:00+00:00 |
+| `godot/assets/sprites/skills/smasher_nimbus_thunder_orb_skill_orb_watercolor_unified_v1.png.import` | `??` | False | True | 2026-09-18T15:49:00+00:00 |
+| `godot/assets/sprites/skills/smasher_overdrive_skill_orb_watercolor_unified_v1.png.import` | `??` | False | True | 2026-09-18T15:49:10+00:00 |
+| `godot/assets/sprites/skills/smasher_power_smashing_skill_orb_watercolor_unified_v1.png.import` | `??` | False | True | 2026-09-18T15:49:02+00:00 |
+| `godot/assets/sprites/skills/smasher_recovery_skill_orb_watercolor_unified_v1.png.import` | `??` | False | True | 2026-09-18T15:49:02+00:00 |
+| `godot/assets/sprites/skills/smasher_shield_kiting_projectile.png.import` | `??` | False | True | 2026-07-22T16:02:52+00:00 |
+| `godot/assets/sprites/skills/smasher_shield_kiting_skill_orb_watercolor_unified_v1.png.import` | `??` | False | True | 2026-09-18T15:49:10+00:00 |
+| `godot/assets/sprites/skills/smasher_void_phantom_skill_orb_watercolor_unified_v1.png.import` | `??` | False | True | 2026-09-18T15:49:00+00:00 |
+| `godot/assets/sprites/skills/smasher_warp_gate_skill_orb_watercolor_unified_v1.png.import` | `??` | False | True | 2026-09-18T15:49:00+00:00 |
+| `godot/assets/sprites/skills/smasher_wheel_skill_orb_watercolor_unified_v1.png.import` | `??` | False | True | 2026-09-18T15:49:12+00:00 |
+| `godot/assets/sprites/skills/smasher_wheel_skill_orb_watercolor_v2.png.import` | `??` | False | True | 2026-09-18T15:49:14+00:00 |
+| `godot/assets/sprites/skills/soul_summon_art_skill_orb_watercolor_unified_v1.png.import` | `??` | False | True | 2026-09-18T15:49:04+00:00 |
+| `godot/assets/sprites/skills/viper_blade_rush_skill_orb_watercolor_unified_v1.png.import` | `??` | False | True | 2026-09-18T15:49:08+00:00 |
+| `godot/assets/sprites/skills/viper_chaos_spear_skill_orb_watercolor_unified_v1.png.import` | `??` | False | True | 2026-09-18T15:49:08+00:00 |
+| `godot/assets/sprites/skills/viper_core_flip_skill_orb_watercolor_unified_v1.png.import` | `??` | False | True | 2026-09-18T15:49:08+00:00 |
+| `godot/assets/sprites/skills/viper_dark_blade_skill_orb_watercolor_unified_v1.png.import` | `??` | False | True | 2026-09-18T15:49:08+00:00 |
+| `godot/assets/sprites/skills/viper_dive_strike_skill_orb_watercolor_unified_v1.png.import` | `??` | False | True | 2026-09-18T15:49:06+00:00 |
+| `godot/assets/sprites/skills/viper_dual_glitch_skill_orb_watercolor_unified_v1.png.import` | `??` | False | True | 2026-09-18T15:49:06+00:00 |
+| `godot/assets/sprites/skills/viper_ignition_aura_skill_orb_watercolor_unified_v1.png.import` | `??` | False | True | 2026-09-18T15:49:06+00:00 |
+| `godot/assets/sprites/skills/viper_marshal_kick_skill_orb_watercolor_unified_v1.png.import` | `??` | False | True | 2026-09-18T15:49:06+00:00 |
+| `godot/assets/sprites/skills/viper_nerve_strike_skill_orb_watercolor_unified_v1.png.import` | `??` | False | True | 2026-09-18T15:49:08+00:00 |
+| `godot/assets/sprites/skills/viper_phantom_kick_skill_orb_watercolor_unified_v1.png.import` | `??` | False | True | 2026-09-18T15:49:08+00:00 |
+| `godot/assets/sprites/skills/viper_ricochet_slash_skill_orb_watercolor_unified_v1.png.import` | `??` | False | True | 2026-09-18T15:49:10+00:00 |
+| `godot/assets/sprites/skills/viper_shadow_step_skill_orb_watercolor_unified_v1.png.import` | `??` | False | True | 2026-09-18T15:49:10+00:00 |
+| `godot/assets/sprites/skills/viper_wall_leap_raid_skill_orb_watercolor_unified_v1.png.import` | `??` | False | True | 2026-09-18T15:49:10+00:00 |
+| `godot/assets/sprites/skills/yeonmyo_vision_bonghongwe_skill_orb_watercolor_unified_v1.png.import` | `??` | False | True | 2026-09-18T15:49:02+00:00 |
+| `godot/assets/sprites/smasher/hanmiryang_void_phantom_charge_autosprite_v2_4x4_160_clean.png.import` | `??` | False | True | 2026-08-02T12:24:04+00:00 |
+| `godot/assets/sprites/stage1/balloon/machine/stage1_honcheon_pungdeung_aperture_imagegen_v1.png.import` | `??` | False | True | 2026-08-08T20:04:12+00:00 |
+| `godot/assets/sprites/stage1/balloon/machine/stage1_honcheon_pungdeung_machine_imagegen_v1.png.import` | `??` | False | True | 2026-08-08T20:04:12+00:00 |
+| `godot/assets/sprites/stage1/stage1_center_background_araul_flat_v2.png.import` | `??` | False | True | 2026-08-22T04:21:02+00:00 |
+| `godot/assets/sprites/stage2/molewang/jigulwang_head_pop_16f_autosprite_v2_4x4.png.import` | `??` | False | True | 2026-09-13T13:04:32+00:00 |
+| `godot/assets/sprites/stage2/molewang/jigulwang_spinning_claw_16f_autosprite_v2_4x4.png.import` | `??` | False | True | 2026-09-13T13:04:32+00:00 |
+| `godot/assets/sprites/stage2/molewang/jigulwang_underground_mound_v2.png.import` | `??` | False | True | 2026-09-13T13:04:32+00:00 |
+| `godot/assets/sprites/stage3/stage3_sealed_shrine_watercolor_imagegen_v2.png.import` | `??` | False | True | 2026-09-19T16:44:14+00:00 |
+| `godot/assets/sprites/stage3/yeonmyo/chests/bonghongwe_opening_6f_imagegen_v1.png.import` | `??` | False | True | 2026-09-19T09:28:56+00:00 |
+| `godot/assets/sprites/stage3/yeonmyo/chests/curse_chest_opening_6f_imagegen_v1.png.import` | `??` | False | True | 2026-09-19T09:28:56+00:00 |
+| `godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_attack_8f_autosprite_v2v3_4x2.png.import` | `??` | False | True | 2026-08-02T20:51:46+00:00 |
+| `godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_curse_chest_throw_8f_autosprite_v1_4x2.png.import` | `??` | False | True | 2026-08-02T20:51:46+00:00 |
+| `godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_dash_left_8f_autosprite_v1_4x2.png.import` | `??` | False | True | 2026-08-02T20:51:46+00:00 |
+| `godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_dash_right_8f_autosprite_v2_4x2.png.import` | `??` | False | True | 2026-08-02T20:51:46+00:00 |
+| `godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_defeat_8f_autosprite_v1_4x2.png.import` | `??` | False | True | 2026-08-02T20:52:04+00:00 |
+| `godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_tearfall_cast_8f_autosprite_v1_4x2.png.import` | `??` | False | True | 2026-08-02T20:52:04+00:00 |
+| `godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_turn_8f_autosprite_v1_4x2.png.import` | `??` | False | True | 2026-08-02T20:52:04+00:00 |
+| `godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_victory_8f_autosprite_v1_4x2.png.import` | `??` | False | True | 2026-08-02T20:52:04+00:00 |
+| `godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_walk_left_8f_autosprite_v1_4x2.png.import` | `??` | False | True | 2026-08-02T20:52:04+00:00 |
+| `godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_walk_right_8f_autosprite_v4_4x2.png.import` | `??` | False | True | 2026-08-02T20:52:04+00:00 |
+| `godot/assets/sprites/stage5/stage5_fire_lotus_courtyard_watercolor_imagegen_v2.png.import` | `??` | False | True | 2026-09-20T02:12:08+00:00 |
+| `godot/assets/sprites/stage5/stage5_hongryun_boss_attack_lively_v2_4x2.png.import` | `tracked-after-base` | False | True | 2026-09-26T15:41:42+00:00 |
+| `godot/assets/sprites/stage5/stage5_hongryun_boss_dash_right_lively_v2_4x2.png.import` | `tracked-after-base` | False | True | 2026-09-26T15:41:44+00:00 |
+| `godot/assets/sprites/stage5/stage5_hongryun_boss_defeat_joseon_front_pixel_v1_4x2.png.import` | `??` | False | True | 2026-09-25T16:03:12+00:00 |
+| `godot/assets/sprites/stage5/stage5_hongryun_boss_hit_lively_v2_4x2.png.import` | `tracked-after-base` | False | True | 2026-09-26T15:41:40+00:00 |
+| `godot/assets/sprites/stage5/stage5_hongryun_boss_turn_lively_v2_4x2.png.import` | `tracked-after-base` | False | True | 2026-09-26T15:41:48+00:00 |
+| `godot/assets/sprites/stage5/stage5_hongryun_boss_victory_joseon_front_pixel_v1_4x2.png.import` | `??` | False | True | 2026-09-25T16:03:12+00:00 |
+| `godot/assets/sprites/stage5/stage5_hongryun_boss_walk_lively_v2_4x2.png.import` | `tracked-after-base` | False | True | 2026-09-26T15:41:36+00:00 |
+| `godot/assets/sprites/stage6/stage6_undersea_palace_watercolor_imagegen_v2.png.import` | `??` | False | True | 2026-09-20T06:24:44+00:00 |
+| `godot/assets/sprites/tower/combat/monkey/map/monkey_forest_watercolor_imagegen_v1.png.import` | `??` | False | True | 2026-09-20T13:36:46+00:00 |
+| `godot/assets/ui/character_live2d/viper_serin_hwangyeok_bandit_upperbody_chest_guard_connectedarm97_autosprite_v11_max_flagship_native97_4s_x4plusanime_hq1024_cutlinelock_paged_page00.png.import` | `tracked-after-base` | False | True | 2026-09-02T22:44:56+00:00 |
+| `godot/assets/ui/character_live2d/viper_serin_hwangyeok_bandit_upperbody_chest_guard_connectedarm97_autosprite_v11_max_flagship_native97_4s_x4plusanime_hq1024_cutlinelock_paged_page01.png.import` | `tracked-after-base` | False | True | 2026-09-02T22:44:54+00:00 |
+| `godot/assets/ui/character_live2d/viper_serin_hwangyeok_bandit_upperbody_chest_guard_connectedarm97_autosprite_v11_max_flagship_native97_4s_x4plusanime_hq1024_cutlinelock_paged_page02.png.import` | `tracked-after-base` | False | True | 2026-09-02T22:44:58+00:00 |
+| `godot/assets/ui/character_live2d/viper_serin_hwangyeok_bandit_upperbody_chest_guard_connectedarm97_autosprite_v11_max_flagship_native97_4s_x4plusanime_hq1024_cutlinelock_paged_page03.png.import` | `tracked-after-base` | False | True | 2026-09-02T22:44:58+00:00 |
+| `godot/assets/ui/hud/side_picture_frame_painterly_imagegen_v1.png.import` | `??` | False | True | 2026-09-18T09:27:06+00:00 |
+| `godot/assets/ui/hud/top_bar_painterly_cloud_imagegen_v4.png.import` | `??` | False | True | 2026-09-19T23:35:56+00:00 |
+| `godot/assets/ui/runtime_perk/mugong_swap_moonlit_screen_imagegen_v1.png.import` | `??` | False | True | 2026-09-19T09:28:54+00:00 |
+| `godot/assets/ui/skill_cutin/akeo_jungle_quake_illustrated_v1_page_01.png.import` | `??` | False | True | 2026-09-23T05:53:44+00:00 |
+| `godot/assets/ui/skill_cutin/akeo_jungle_quake_illustrated_v1_page_02.png.import` | `??` | False | True | 2026-09-23T05:54:22+00:00 |
+| `godot/assets/ui/skill_cutin/akeo_jungle_quake_illustrated_v1_page_03.png.import` | `??` | False | True | 2026-09-23T05:54:54+00:00 |
+| `godot/assets/ui/skill_cutin/akeo_jungle_quake_illustrated_v1_page_04.png.import` | `??` | False | True | 2026-09-23T05:55:26+00:00 |
+| `godot/assets/ui/skill_cutin/drive/drive_cutin_byeokryeok_mika_v1.png.import` | `??` | False | True | 2026-07-23T23:29:54+00:00 |
+| `godot/assets/ui/skill_cutin/geomigaksi_chain_web_illustrated_v2_page_01.png.import` | `??` | False | True | 2026-09-22T19:01:48+00:00 |
+| `godot/assets/ui/skill_cutin/geomigaksi_chain_web_illustrated_v2_page_02.png.import` | `??` | False | True | 2026-09-22T19:02:20+00:00 |
+| `godot/assets/ui/skill_cutin/geomigaksi_chain_web_illustrated_v2_page_03.png.import` | `??` | False | True | 2026-09-22T19:02:50+00:00 |
+| `godot/assets/ui/skill_cutin/geomigaksi_chain_web_illustrated_v2_page_04.png.import` | `??` | False | True | 2026-09-22T19:03:22+00:00 |
+| `godot/assets/ui/skill_cutin/hongryun_inferno_upperbody_v2_page_01.png.import` | `??` | False | True | 2026-09-26T16:19:46+00:00 |
+| `godot/assets/ui/skill_cutin/hongryun_inferno_upperbody_v2_page_02.png.import` | `??` | False | True | 2026-09-26T16:20:02+00:00 |
+| `godot/assets/ui/skill_cutin/hongryun_inferno_upperbody_v2_page_03.png.import` | `??` | False | True | 2026-09-26T16:20:16+00:00 |
+| `godot/assets/ui/skill_cutin/hongryun_inferno_upperbody_v2_page_04.png.import` | `??` | False | True | 2026-09-26T16:20:30+00:00 |
+| `godot/assets/ui/skill_cutin/jigulwang_tunnel_illustrated_v1_page_01.png.import` | `??` | False | True | 2026-09-22T09:02:50+00:00 |
+| `godot/assets/ui/skill_cutin/jigulwang_tunnel_illustrated_v1_page_02.png.import` | `??` | False | True | 2026-09-22T09:03:02+00:00 |
+| `godot/assets/ui/skill_cutin/jigulwang_tunnel_illustrated_v1_page_03.png.import` | `??` | False | True | 2026-09-22T09:03:14+00:00 |
+| `godot/assets/ui/skill_cutin/jigulwang_tunnel_illustrated_v1_page_04.png.import` | `??` | False | True | 2026-09-22T09:03:26+00:00 |
+| `godot/assets/ui/skill_cutin/smasher_binghon_bigeok_cutin_miryang_v2_page_01.png.import` | `??` | False | True | 2026-09-04T18:18:30+00:00 |
+| `godot/assets/ui/skill_cutin/smasher_binghon_bigeok_cutin_miryang_v2_page_02.png.import` | `??` | False | True | 2026-09-04T18:18:30+00:00 |
+| `godot/assets/ui/skill_cutin/smasher_binghon_bigeok_cutin_miryang_v2_page_03.png.import` | `??` | False | True | 2026-09-04T18:18:32+00:00 |
+| `godot/assets/ui/skill_cutin/smasher_binghon_bigeok_cutin_miryang_v2_page_04.png.import` | `??` | False | True | 2026-09-04T18:18:30+00:00 |
+| `godot/assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v2.png.import` | `??` | False | True | 2026-08-02T06:26:18+00:00 |
+| `godot/assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v3_page_01.png.import` | `??` | False | True | 2026-09-04T16:27:48+00:00 |
+| `godot/assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v3_page_02.png.import` | `??` | False | True | 2026-09-04T16:27:46+00:00 |
+| `godot/assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v3_page_03.png.import` | `??` | False | True | 2026-09-04T16:27:44+00:00 |
+| `godot/assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v3_page_04.png.import` | `??` | False | True | 2026-09-04T16:27:50+00:00 |
+| `godot/assets/ui/skill_cutin/smasher_ghost_smashing_cutin_sheet.png.import` | ` M` | True | True | 2026-08-19T08:32:06+00:00 |
+| `godot/assets/ui/skill_cutin/smasher_hanryeongtan_cutin_miryang_still_v1.png.import` | `??` | False | True | 2026-08-09T01:12:54+00:00 |
+| `godot/assets/ui/skill_cutin/smasher_hoecheon_biryun_cutin_mika_v1.png.import` | `??` | False | True | 2026-07-23T23:45:54+00:00 |
+| `godot/assets/ui/skill_cutin/smasher_magnum_grip_cutin_miryang_still_v1.png.import` | `??` | False | True | 2026-07-24T13:32:38+00:00 |
+| `godot/assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_sheet_v1.png.import` | `??` | False | True | 2026-07-25T11:24:44+00:00 |
+| `godot/assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_sheet_v3_page_01.png.import` | `??` | False | True | 2026-09-04T14:39:44+00:00 |
+| `godot/assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_sheet_v3_page_02.png.import` | `??` | False | True | 2026-09-04T14:39:40+00:00 |
+| `godot/assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_sheet_v3_page_03.png.import` | `??` | False | True | 2026-09-04T14:39:36+00:00 |
+| `godot/assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_sheet_v3_page_04.png.import` | `??` | False | True | 2026-09-04T14:39:34+00:00 |
+| `godot/assets/ui/skill_cutin/smasher_void_phantom_cutin_miryang_v1_page_01.png.import` | `??` | False | True | 2026-09-04T18:18:28+00:00 |
+| `godot/assets/ui/skill_cutin/smasher_void_phantom_cutin_miryang_v1_page_02.png.import` | `??` | False | True | 2026-09-04T18:18:32+00:00 |
+| `godot/assets/ui/skill_cutin/smasher_void_phantom_cutin_miryang_v1_page_03.png.import` | `??` | False | True | 2026-09-04T18:18:24+00:00 |
+| `godot/assets/ui/skill_cutin/smasher_void_phantom_cutin_miryang_v1_page_04.png.import` | `??` | False | True | 2026-09-04T18:18:28+00:00 |
+| `godot/assets/ui/skill_cutin/viper_serin_phantom_kick_v14_page_01.png.import` | `??` | False | True | 2026-09-05T04:45:20+00:00 |
+| `godot/assets/ui/skill_cutin/viper_serin_phantom_kick_v14_page_02.png.import` | `??` | False | True | 2026-09-05T04:45:20+00:00 |
+| `godot/assets/ui/skill_cutin/viper_serin_phantom_kick_v14_page_03.png.import` | `??` | False | True | 2026-09-05T04:45:20+00:00 |
+| `godot/assets/ui/skill_cutin/viper_serin_phantom_kick_v14_page_04.png.import` | `??` | False | True | 2026-09-05T04:45:18+00:00 |
+| `godot/assets/ui/skill_cutin/yeonmyo_hwangu_jeoni_illustrated_v3.png.import` | `??` | False | True | 2026-09-22T07:38:20+00:00 |
+| `godot/assets/ui/skill_cutin/yeonmyo_hwangu_jeoni_illustrated_v4_page_01.png.import` | `??` | False | True | 2026-09-22T08:21:32+00:00 |
+| `godot/assets/ui/skill_cutin/yeonmyo_hwangu_jeoni_illustrated_v4_page_02.png.import` | `??` | False | True | 2026-09-22T08:21:48+00:00 |
+| `godot/assets/ui/skill_cutin/yeonmyo_hwangu_jeoni_illustrated_v4_page_03.png.import` | `??` | False | True | 2026-09-22T08:22:06+00:00 |
+| `godot/assets/ui/skill_cutin/yeonmyo_hwangu_jeoni_illustrated_v4_page_04.png.import` | `??` | False | True | 2026-09-22T08:22:24+00:00 |
+| `godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_a1_coronation.png.import` | `??` | False | True | 2026-08-15T19:06:22+00:00 |
+| `godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_a2_tablet.png.import` | `??` | False | True | 2026-08-15T19:06:28+00:00 |
+| `godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_a3_spirit.png.import` | `??` | False | True | 2026-08-15T19:06:30+00:00 |
+| `godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_b1_resistance.png.import` | `??` | False | True | 2026-08-13T04:29:38+00:00 |
+| `godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_b2_orb_extraction.png.import` | `??` | False | True | 2026-08-15T19:22:14+00:00 |
+| `godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_c1_eight_rays.png.import` | `??` | False | True | 2026-08-15T19:06:30+00:00 |
+| `godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_d1_confrontation.png.import` | `??` | False | True | 2026-08-15T19:06:24+00:00 |
+| `godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_d2_first_strike.png.import` | `??` | False | True | 2026-08-15T19:06:26+00:00 |
+| `godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_fx_orb.png.import` | `??` | False | True | 2026-08-15T19:22:02+00:00 |
+| `godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_fx_rays.png.import` | `??` | False | True | 2026-08-13T21:09:40+00:00 |
+| `godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_fx_shard.png.import` | `??` | False | True | 2026-08-13T04:29:12+00:00 |
+| `godot/assets/ui/story/han_miryang_prologue/araul_prologue_v4_fx_tablet.png.import` | `??` | False | True | 2026-08-13T04:29:12+00:00 |

@@ -1,0 +1,35 @@
+[
+  {
+    "id": "L1",
+    "test": "res://tests/smasher_nimbus_ride_smoke.gd",
+    "class": "A",
+    "first_error": {
+      "message": "NR-20 RED boot_group=1 nimbus_registered=true",
+      "other": "NR-20 RED boot scripts=365 nimbus_requested=true"
+    },
+    "location": [
+      "res://tests/smasher_nimbus_ride_smoke.gd:613",
+      "res://tests/smasher_nimbus_ride_smoke.gd:621"
+    ],
+    "related_commits": [
+      "962aad5fae3df9f3915e25b53fc290b613e24d61",
+      "cf6275740ea09d7ae0f563b21b4afdc32c7c59e4",
+      "f00dd0674c52ffe01681e8a2a422e59c6a2dfd9c"
+    ],
+    "resolution": "Candidate restored two warmup keys against the explicit NR-3 assetless exclusion. Restore the production plan to BASE and update the stale generic test with strict ownership and exclusion assertions. Nimbus production test unchanged.",
+    "before": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/nimbus_contract_followup/nimbus_RED.log",
+      "exit": 1,
+      "seconds": 8.06,
+      "terminal": "Godot smoke suite failed: 1 of 1 tests failed",
+      "sha256": "0c3d1fe691844fbf424e262b1a8d46ed6657fb485dde66c1e6b88a1d0b65d501"
+    },
+    "after": {
+      "log": "E:/codex_tmp/push_readiness_evidence_20260926/candidate_nimbus_contract/smasher_nimbus_ride_smoke.log",
+      "exit": 0,
+      "seconds": 7.55,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "21a9f277e7d7daf7e18b2b74d6b4b18dd20e7fd54f3ef200202c0ee87fca3444"
+    }
+  }
+]

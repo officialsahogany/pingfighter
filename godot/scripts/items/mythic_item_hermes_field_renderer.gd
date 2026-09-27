@@ -2,6 +2,7 @@ extends RefCounted
 
 const BattleViewLayout := preload("res://scripts/core/battle_view_layout.gd")
 const HermesShoesFxHost := preload("res://scripts/items/mythic_item_hermes_shoes_fx_host.gd")
+const BattleDetachedFxHostRegistry := preload("res://scripts/core/battle_detached_fx_host_registry.gd")
 
 const HERMES_SHOES_FX_HOST_NAME := "MythicHermesShoesFxHost"
 const PLAYFIELD_GAME_WIDTH := 760.0
@@ -72,11 +73,14 @@ func _get_or_create_hermes_fx_host(canvas: CanvasItem) -> Node:
 		_hermes_fx_host = existing
 		_hermes_fx_host_canvas = canvas
 		_hermes_fx_host_add_pending = false
+		BattleDetachedFxHostRegistry.register_target(existing, parent, BattleDetachedFxHostRegistry.GROUP_CORE_BATTLE_PRESENTATION)
 		return _hermes_fx_host
 	_hermes_fx_host = HermesShoesFxHost.new()
 	_hermes_fx_host.name = HERMES_SHOES_FX_HOST_NAME
 	_hermes_fx_host.visible = false
 	_hermes_fx_host_canvas = canvas
+	# Register before deferred attachment so score/map cleanup owns this host too.
+	BattleDetachedFxHostRegistry.register_target(_hermes_fx_host, parent, BattleDetachedFxHostRegistry.GROUP_CORE_BATTLE_PRESENTATION)
 	if not _hermes_fx_host_add_pending:
 		_hermes_fx_host_add_pending = true
 		parent.call_deferred("add_child", _hermes_fx_host)

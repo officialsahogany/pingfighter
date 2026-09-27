@@ -444,6 +444,7 @@ class FakeFlowOwner:
 	var active := false
 	var phase := "COMBAT"
 	var finalize_result := {"accepted": true}
+	var payment_runtime: Object
 
 	func prepare_vertical_slice_combat(
 		_owner: Object,
@@ -502,12 +503,15 @@ class FakeFlowOwner:
 
 	func apply_reward_pick_purchase(
 		slot_index: int,
-		_choice: Dictionary,
+		choice: Dictionary,
 		cost: int,
 		effect_callback: Callable,
 		rollback_callback: Callable = Callable(),
 		offer_generation: int = 0
 	) -> Dictionary:
+		# Production now requotes the authored price at the transaction boundary.
+		if str(choice.get("reward_pick_kind", "")) == "fusion" and payment_runtime != null:
+			cost = int(payment_runtime.get_downtown_treasure_map_fusion_muhon_cost(cost))
 		var resolution_id := "generation_%d:slot_%d" % [
 			maxi(0, offer_generation),
 			slot_index,
@@ -3186,6 +3190,8 @@ func _build_registry(runtime: Object, skill_config: Object, flow: Object) -> Fak
 	}
 	if flow != null:
 		registry.instances["tower_ascent_flow_owner"] = flow
+		if flow is FakeFlowOwner:
+			flow.payment_runtime = runtime
 	return registry
 
 

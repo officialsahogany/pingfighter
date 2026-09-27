@@ -212,7 +212,13 @@ func _verify_live_stowed_runtime_merge() -> void:
 	var summoned_stats := _build_display_stats(summoned_panel_snapshot)
 	var summoned_skill_specs := CharacterInfoOverlayLingpetPresenter.get_skill_specs(summoned_panel_snapshot, Color(0.42, 0.96, 0.78))
 	_expect(str(summoned_panel_snapshot.get("subtitle", "")) == "동행 중", "summoned TAB fixture should expose only the active status label")
-	_expect(summoned_skill_specs.size() == 3, "summoned TAB fixture should expose the available active slot and both passive slots")
+	var summoned_skill_ids: Array = []
+	for spec: Dictionary in summoned_skill_specs:
+		summoned_skill_ids.append(str(spec.get("id", "")))
+	_expect(summoned_skill_ids == ["maribo_hydro_sphere", "maribo_bubble_trap", "lingpet_resonance_boost", "lingpet_afterglow_leak"], "summoned TAB fixture must expose both explicitly granted active and passive slots")
+	var one_active_snapshot := summoned_panel_snapshot.duplicate(true)
+	one_active_snapshot.erase("companion_skill_id_1")
+	_expect(CharacterInfoOverlayLingpetPresenter.get_skill_specs(one_active_snapshot, Color(0.42, 0.96, 0.78)).size() == 3, "absent second active slot must not create a phantom card")
 	_expect(int(summoned_panel_snapshot.get("companion_skill_level", 0)) == 3, "summoned TAB fixture should expose the real active level")
 	_expect(int(summoned_panel_snapshot.get("companion_passive_skill_level", 0)) == 3, "summoned TAB fixture should expose the real primary passive level")
 	_expect(int(summoned_panel_snapshot.get("companion_passive_skill_level_1", 0)) == 3, "summoned TAB fixture should expose the real second passive level")

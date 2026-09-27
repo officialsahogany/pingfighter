@@ -212,7 +212,8 @@ func _run() -> void:
 			# tooltip_* 는 금화·무혼·불씨 툴팁: 첫 프레임이 발행한 히트 사각 가운데로 포인터를 옮긴다.
 			canvas.stage_background = stage_background
 		if case_name == "fallback_reference":
-			var old_script: Script = load("res://.godot/ember_b_baseline/scoreboard_top_mini_renderer.gd")
+			# The preparation tool materializes this external comparison from Git.
+			var old_script: Script = load(ProjectSettings.globalize_path("res://.godot/ember_b_baseline/scoreboard_top_mini_renderer.gd"))
 			canvas.board.top_mini_renderer = old_script.new()
 		fixture.registry.entries.stage1_pillar_ui_renderer = canvas.hud
 		canvas.layout = Layout.new().build_game_layout(size, 760.0, 750.0)

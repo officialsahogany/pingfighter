@@ -571,6 +571,13 @@ static func poll_detached_threaded_texture_results() -> void:
 				_detached_threaded_texture_paths.erase(path)
 
 
+static func adopt_detached_texture_request(path: String) -> void:
+	# Direct ResourceLoader callers also need a terminal-get owner after their
+	# scene cancels. A later shared-slot/batch adopter wins in the poll above.
+	if not path.is_empty():
+		_detached_threaded_texture_paths[path] = true
+
+
 static func texture_resource_exists(path: String) -> bool:
 	if path == "":
 		return false

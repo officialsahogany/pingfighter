@@ -60,8 +60,9 @@ func _verify_catalog_and_seven_locales() -> void:
 		_expect(description.contains(str(expected_cost_copy[level - 1])), "Korean Lv.%d copy must expose the fusion-cost tier" % level)
 		_expect(not description.contains("비전초식") and not description.contains("상자"), "Korean Lv.%d copy must not advertise the retired Vision-box lane" % level)
 	var detail := str(treasure_map.get("detail", ""))
-	_expect(detail.contains("승리 보상 픽") and detail.contains("750%"), "Korean detail must explain the current reward-pick effect")
-	_expect(detail.contains("1성") and detail.contains("2성") and detail.contains("0으로 고정"), "Korean detail must explain every fusion-cost tier")
+	var fine_print := str(treasure_map.get("fine_print", ""))
+	_expect(detail.contains("승리 보상") and detail.contains("절세무공") and fine_print.contains("750%"), "Korean detail and fine print must explain the current reward-pick effect")
+	_expect(fine_print.contains("1성") and fine_print.contains("2성") and fine_print.contains("0으로 고정"), "Korean fine print must explain every fusion-cost tier")
 	_expect(not detail.contains("비전초식") and not detail.contains("보물탐색"), "Korean detail must omit retired secondary lanes")
 
 	var localized_summaries: Array[String] = [

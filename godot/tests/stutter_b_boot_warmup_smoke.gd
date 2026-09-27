@@ -594,6 +594,18 @@ func _verify_player_control_prewarm_keys_match_builder_requests() -> void:
 		builder.build_deps(registry, character_type)
 		var expected := _sorted_unique_strings(plan.get_player_control_context_keys(character_type))
 		var actual := _sorted_unique_strings(registry.requested_keys)
+		if character_type == "smasher":
+			# cf6275740e keeps the assetless ride state out of asset prewarm.
+			# f00dd0674c warms its skill runtime in the selected-character lane.
+			var ride_key := "smasher_nimbus_ride_state"
+			var skill_key := "smasher_nimbus_skill_runtime"
+			var selected := BattleBootWarmupPlan.get_selected_character_runtime_module_keys(character_type)
+			_expect(actual.has(ride_key) and not expected.has(ride_key) and not selected.has(ride_key),
+				"assetless Nimbus state must stay runtime-only under the NR-3 contract")
+			_expect(actual.has(skill_key) and not expected.has(skill_key) and selected.has(skill_key),
+				"Nimbus skill runtime must retain its selected-character prewarm owner")
+			actual.erase(ride_key)
+			actual.erase(skill_key)
 		_expect(
 			actual == expected,
 			"player-control prewarm keys must exactly match builder get_instance keys for %s; expected=%s actual=%s" % [character_type, expected, actual]

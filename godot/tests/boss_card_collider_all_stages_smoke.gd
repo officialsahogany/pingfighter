@@ -14,6 +14,7 @@ const Obstacles := preload("res://scripts/hud/battle_hud_obstacle_layout.gd")
 const Detector := preload("res://scripts/ball/ball_motion_collision_detector.gd")
 const Stage1Pillar := preload("res://scripts/stages/stage1/stage1_pillar_scene_drawer.gd")
 const Payload := preload("res://scripts/ball/hud_obstacle_payload_resolver.gd")
+const View := preload("res://scripts/core/battle_view_layout.gd")
 
 # 점수 이벤트로 열리는 카드: 열리기 전 payload 거부, 열린 뒤 준비. {skill_id: [substate 프로퍼티, 플래그]}
 const GATED := {
@@ -182,11 +183,18 @@ func _verify_monkey_forest() -> void:
 	if cards.size() != 2:
 		return
 	var first: Rect2 = cards[0].rect
-	# 리뷰 재현: 렌더러가 마지막으로 그린 rect 를 20px 옮겨 게시 → 같은 owner/폭으로 다시 빌드하면 목록이 따라온다.
+	# 14e5824ee5 reserves screen space above/below the field. Renderers publish
+	# screen rectangles; the collision context converts them back to field units.
+	var layout: Dictionary = View.new().build_game_layout(Vector2(1334, 750), 1334.0, 750.0)
+	var scale: float = layout.render_scale
 	var moved := {}
 	for card in cards:
 		moved[str(card.skill_id)] = (card.rect as Rect2).grow_individual(0.0, -20.0, 0.0, 20.0)
-	renderer.set("hud_obstacle_rects", moved)
+	var displayed := {}
+	for id: String in moved:
+		var field_rect: Rect2 = moved[id]
+		displayed[id] = Rect2(field_rect.position * scale + layout.game_offset, field_rect.size * scale)
+	renderer.set("hud_obstacle_rects", displayed)
 	var rebuilt: Array = context_builder.build(owner, 1334.0, 750.0).get("boss_cards", [])
 	var rebuilt_y: float = (rebuilt[0].rect as Rect2).position.y if not rebuilt.is_empty() else -1.0
 	_expect(rebuilt.size() == 2 and is_equal_approx(rebuilt_y, first.position.y + 20.0), "monkey forest: moving the displayed rect rebuilds the bumper list (%.1f -> %.1f)" % [first.position.y, rebuilt_y])
@@ -202,6 +210,12 @@ func _verify_monkey_forest() -> void:
 		_expect(applied.applied == ["boss_skill:" + str(obstacle.skill_id)], "monkey forest: player hit readies %s (%s)" % [str(obstacle.skill_id), str(applied.applied)])
 	_expect(count == 2, "monkey forest: bumper list carries both cards (%d)" % count)
 	_expect(state.banana_cooldown_remaining_frames <= 0.0 and state.roar_cooldown_remaining_frames <= 0.0, "monkey forest: both monkey cooldowns cleared")
+	for id: String in displayed:
+		var rect: Rect2 = displayed[id]
+		displayed[id] = Rect2(rect.position - Vector2(0, 20) * scale, rect.size)
+	renderer.set("hud_obstacle_rects", displayed)
+	var restored: Array = context_builder.build(owner, 1334.0, 750.0).get("boss_cards", [])
+	_expect(restored.size() == 2 and (restored[0].rect as Rect2).is_equal_approx(first), "monkey forest: reverse display movement restores the original field collider")
 	# 조우 해제(같은 owner·같은 폭): 청린귀 레일 3장으로 돌아온다 → 조우 식별자가 캐시 키에 있다.
 	flow.encounter_id = ""
 	var legacy: Array = context_builder.build(owner, 1334.0, 750.0).get("boss_cards", [])

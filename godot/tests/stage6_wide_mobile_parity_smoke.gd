@@ -1,7 +1,8 @@
 extends SceneTree
 
 const State := preload("res://scripts/stages/stage6/stage6_tetriser_state.gd")
-const EXPECTED := "8657ad31c2eaee36a5abc7e9f1bf16ae51ca23dda68f373e4bc6ce72a7b4ae74"
+# 946679a4f1 changed shield snapshot colors to amber; the simulation RNG is unchanged.
+const EXPECTED := "33aad691b31e60722631642dd696f0a69bbb1609c7391e07c054a404ec29b52d"
 
 func _init() -> void:
 	call_deferred("_run")
@@ -36,7 +37,7 @@ func _run() -> void:
 	var digest := JSON.stringify(snapshots).sha256_text()
 	print("PW9_STAGE6_MOBILE sha256=", digest, " rng=", state.get("_rng").state)
 	if digest != EXPECTED or state.get("_rng").state != 5278416697942177237:
-		push_error("Stage 6 mobile snapshot/RNG parity changed from 03d3ff860")
+		push_error("Stage 6 mobile snapshot/RNG parity changed from the amber shield baseline")
 		quit(1)
 		return
 	print("stage6_wide_mobile_parity_smoke: ok")

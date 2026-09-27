@@ -31,6 +31,14 @@ const NON_MUGONG_SINGLE_LEVEL_CHOICES := {
 	"lingpet_guardian_enhance": true,
 }
 
+# Explicit later roster additions keep the original 40-entry migration
+# population stable without changing either their cap or the migration tables.
+const ADDITIONAL_SINGLE_LEVEL_MUGONG := {
+	"angel_blessing": true, # 7f4e52262b
+	"yangui_hoechun": true, # c2cc477a62
+	"samra_mansang": true, # 04f88807cc
+}
+
 # Additive post-migration lanes are intentionally outside the frozen five-star
 # fixture. They must be present in the owner without changing the exact 37-id
 # migration family or retroactively rewriting its legacy/S3 evidence tables.
@@ -385,6 +393,9 @@ func _test_post_migration_additive_lanes() -> void:
 
 func _test_catalog_population_boundaries() -> void:
 	var all_data: Dictionary = RuntimePerkCatalog.new().get_all_perk_data()
+	for perk_id: String in ADDITIONAL_SINGLE_LEVEL_MUGONG:
+		var added_data: Dictionary = all_data.get(perk_id, {})
+		_expect(int(added_data.get("max_level", 0)) == 1 and bool(added_data.get("effective_level_exempt", false)), "%s approved roster addition must retain its single-level contract" % perk_id)
 	var target_three_star := 0
 	var training_five_star := 0
 	var unlock_only := 0
@@ -401,7 +412,7 @@ func _test_catalog_population_boundaries() -> void:
 		elif RuntimePerkCatalog.TRAINING_MIGRATED_PERK_IDS.has(perk_id):
 			_expect(max_level == 5, "%s training max_level must remain 5" % perk_id)
 			training_five_star += 1
-		elif max_level == 1 and not NON_MUGONG_SINGLE_LEVEL_CHOICES.has(perk_id):
+		elif max_level == 1 and not NON_MUGONG_SINGLE_LEVEL_CHOICES.has(perk_id) and not ADDITIONAL_SINGLE_LEVEL_MUGONG.has(perk_id):
 			unlock_only += 1
 			unlock_ids.append(perk_id)
 		elif max_level in [3, 4]:

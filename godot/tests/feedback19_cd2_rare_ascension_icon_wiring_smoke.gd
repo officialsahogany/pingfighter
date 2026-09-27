@@ -15,12 +15,12 @@ const RARE_ASCENSION_IDS: Array[String] = [
 	"spellbreaker_guard",
 ]
 const APPROVED_SHA256 := {
-	"core_stabilize": "b3993144e2b05a1d920239f97475ddb5b6efedb0efd0fc5be4325512d6f40cf2",
-	"limit_break": "3d3baedf2174fe4acfc3d6fbf1b39887079022e69e0d5443593d5c816f4bf97a",
-	"dual_catalyst": "0819a7eef1ec67b42bf1976c7a4cf16314ebd521035d2e8fe222612b648fd603",
-	"linked_arsenal": "46fb951ecd12e793a2c0c86e658222053c73dacd68b02b1f1d874846cbbf8472",
-	"returning_light_step": "3be8c98c7d01d9cc2280afe72c137700fdf33a00e891cf433b0b0c92ee716dd3",
-	"spellbreaker_guard": "7219a5921687e814ed0844333c7f808515c4141821d04292efd322784ac90f91",
+	"core_stabilize": "d33de8f12b29224ae0c097c6ada8e39b8cf2eb4eb20e20ab629d1e548ee0bdf6",
+	"limit_break": "da64a8c3fa8ce93cdbaef7e14018fc95b63ecd2b635963364dc45a4a741ddd1e",
+	"dual_catalyst": "31679a20b0de763dc99b3bd20facab923789375b3b96ae1dc1051ed780e2f1b3",
+	"linked_arsenal": "c66b1466718fdf51ec59db1589fade9c90859375fb27e76c394d67b4330ff3e9",
+	"returning_light_step": "b8ee40148d0069a1de71eb4420397064b815f2f08b8ba5386fbdcfb99925a957",
+	"spellbreaker_guard": "e4d069e933a956658f3d9b505e298b5cc90b29e1ce7e67035a7224f001ee59cd",
 }
 const EXPECTED_SHEET_SIZE := Vector2i(1024, 128)
 const EXPECTED_FRAME_SIZE := Vector2(128.0, 128.0)
@@ -32,6 +32,10 @@ const HIGH_REFRESH_LOD_MAX_FPS := 144
 const REMOVED_ROUTE_ENV := "FEEDBACK19_CD2_REMOVED_ROUTE_RED"
 const CONSUMER_ROUTE_TOKENS := {
 	"res://scripts/hud/runtime_perk_overlay_renderer.gd": [
+		"func _draw_icon(",
+		"_choice_cards._draw_icon(canvas, icon_renderer, skill, rect, alpha)",
+	],
+	"res://scripts/hud/runtime_perk_choice_card_renderer.gd": [
 		"func _draw_icon(",
 		"icon_renderer.draw_icon(",
 	],

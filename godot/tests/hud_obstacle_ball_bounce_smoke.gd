@@ -31,6 +31,15 @@ func _init() -> void:
 	_expect(not legacy.context.has("hud_obstacles"), "7d legacy key set unchanged")
 	var old := legacy.launch(Vector2(227, 650), Vector2(-20, 0))
 	_expect(old.get("event", "none") != "hud_obstacle" and legacy.context.ball_vel.x < 0.0, "7d no old-field bumper")
+	_verify_corridor(false)
+	_verify_corridor(true)
+	for failure in _failures:
+		push_error(failure)
+	if _failures.is_empty():
+		print("hud_obstacle_ball_bounce_smoke: ok")
+	quit(0 if _failures.is_empty() else 1)
+
+func _verify_corridor(with_side_stall: bool) -> void:
 	# Explicit hostile corridor, resolved by the real ball/controller path.
 	# The left test tray makes a horizontal trap opposite the real item-tray side.
 	# 군집 탈출(사용자 결정 2026-09-16): 5회째 연속 범퍼 접촉에서 전장 중앙 쪽으로(복도 축에서
@@ -38,6 +47,11 @@ func _init() -> void:
 	# "20회째 y +1.5" 보정(hud_obstacle_hit_state.apply_escape)은 5회 탈출이 스트릭을 먼저
 	# 되돌려 도달 불가라 처리기가 더는 부르지 않는다.
 	var trap := Fixture.new()
+	# e4abdb68ec adds an earlier HUD-side stall correction. Exercise that real
+	# path, and retain the five-contact cluster fallback without the optional owner.
+	if not with_side_stall:
+		trap.deps.erase("wall_bounce_controller")
+	trap.context.current_msec = 1000
 	var trap_rect := Rect2(1100, 340, 50, 100)
 	var trap_obstacles: Array = [{"id": "left_test_tray", "shape": "rect", "rect": trap_rect}]
 	for obstacle in trap.context.get("hud_obstacles", []):
@@ -50,26 +64,27 @@ func _init() -> void:
 	var contacts := 0
 	var max_streak := 0
 	var exit_frame := -1
+	var first_vertical_contact := -1
 	for frame in range(500):
 		var result := trap.tick()
 		if result.get("event") == "hud_obstacle":
 			contacts += 1
 		max_streak = maxi(max_streak, int(trap.hits.consecutive_hits))
-		if contacts < Dwell.CLUSTER_ESCAPE_HITS:
+		if not is_zero_approx(trap.context.ball_vel.y) and first_vertical_contact < 0:
+			first_vertical_contact = contacts
+		if not with_side_stall and contacts < Dwell.CLUSTER_ESCAPE_HITS:
 			_expect(is_zero_approx(trap.context.ball_vel.y), "7e no vertical correction before the fifth contact")
 		var y: float = trap.context.ball_pos.y
 		if y + half_ball < trap_rect.position.y or y - half_ball > trap_rect.end.y:
 			exit_frame = frame
 			break
-	_expect(contacts >= Dwell.CLUSTER_ESCAPE_HITS and contacts <= Dwell.CLUSTER_ESCAPE_HITS + 2 and exit_frame >= 0, "7e fifth consecutive bumper contact steers the ball out of the corridor (contacts=%d exit=%d)" % [contacts, exit_frame])
+	if with_side_stall:
+		_expect(first_vertical_contact == 2 and contacts < Dwell.CLUSTER_ESCAPE_HITS and exit_frame >= 0, "HUD side-stall starts at the second contact and escapes before the five-contact fallback (first=%d contacts=%d exit=%d)" % [first_vertical_contact, contacts, exit_frame])
+	else:
+		_expect(first_vertical_contact == Dwell.CLUSTER_ESCAPE_HITS and contacts >= Dwell.CLUSTER_ESCAPE_HITS and contacts <= Dwell.CLUSTER_ESCAPE_HITS + 2 and exit_frame >= 0, "7e fifth consecutive bumper contact steers the ball out of the corridor (contacts=%d exit=%d)" % [contacts, exit_frame])
 	_expect(max_streak <= Dwell.CLUSTER_ESCAPE_HITS, "7e streak restarts at the escape (max %d)" % max_streak)
 	_expect(trap.context.ball_vel.y < -0.4 * trap.context.ball_vel.length(), "7e escape carries a vertical component toward the field centre")
-	print("PW2_B_ESCAPE contacts=", contacts, " exit_frame=", exit_frame, " velocity=", trap.context.ball_vel)
-	for failure in _failures:
-		push_error(failure)
-	if _failures.is_empty():
-		print("hud_obstacle_ball_bounce_smoke: ok")
-	quit(0 if _failures.is_empty() else 1)
+	print("PW2_B_ESCAPE side_stall=", with_side_stall, " contacts=", contacts, " exit_frame=", exit_frame, " velocity=", trap.context.ball_vel)
 
 func _legacy_signature() -> void:
 	seed(20260915)

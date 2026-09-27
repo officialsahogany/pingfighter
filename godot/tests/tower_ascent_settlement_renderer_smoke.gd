@@ -236,6 +236,12 @@ func _verify_guardian_tag(flow: Object, surface: Surface, renderer: Object) -> v
 	click.position = tag.get_center()
 	click.pressed = true
 	flow.handle_input(click)
+	_expect(state.is_active(), "a released settlement owner must not confirm a later dashboard")
+	# S11's asynchronous discard completion checks the retained owner identity.
+	# This model fixture uses a RefCounted owner, so it cannot touch a live save slot.
+	var confirm_owner := preload("res://tests/support/stage1_playfield_width_fixture.gd").SelectionOwner.new()
+	flow.set("_active_owner", confirm_owner)
+	flow.handle_input(click)
 	_expect(not state.is_active(), "guardian mouse click keeps existing confirmation")
 
 

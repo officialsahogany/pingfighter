@@ -1201,6 +1201,8 @@ func _cancel_one_shot_sheet_load() -> void:
 	# without blocking so ResourceLoader does not retain it until process exit.
 	if status == ResourceLoader.THREAD_LOAD_LOADED:
 		ResourceLoader.load_threaded_get(path)
+	elif status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		ProjectResourceLoader.adopt_detached_texture_request(path)
 
 
 func _clear_one_shot_sheet_load_tracking() -> void:
@@ -1263,6 +1265,8 @@ func _drain_fullframe_sheet_load(block_until_complete: bool = false) -> void:
 	var resource: Resource = null
 	if status == ResourceLoader.THREAD_LOAD_LOADED or (block_until_complete and status == ResourceLoader.THREAD_LOAD_IN_PROGRESS):
 		resource = ResourceLoader.load_threaded_get(path)
+	elif status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		ProjectResourceLoader.adopt_detached_texture_request(path)
 	var texture := resource as Texture2D
 	if texture != null:
 		ProjectResourceLoader.store_texture(path, texture)

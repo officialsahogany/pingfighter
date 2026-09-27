@@ -754,6 +754,14 @@ func _run() -> void:
 
 
 func _quit_with_code(exit_code: int) -> void:
+	# clear_caches transfers pending texture requests to the detached owner.
+	# A test that exits here must pump that owner through its terminal get.
+	var deadline := Time.get_ticks_msec() + 10000
+	while not ProjectResourceLoader._detached_threaded_texture_paths.is_empty() and Time.get_ticks_msec() < deadline:
+		ProjectResourceLoader.poll_detached_threaded_texture_results()
+		await process_frame
+	_expect(ProjectResourceLoader._detached_threaded_texture_paths.is_empty(), "terminal handoff must drain detached texture requests before shutdown")
+	ProjectResourceLoader.clear_caches()
 	for _i in range(3):
 		await process_frame
 	# AudioStreamPlaybackWAV is retired by the audio mix thread after stop/free,

@@ -52,7 +52,7 @@ const LINEAR_PATTERNS := {
 	"common_bulk_up": {"prefix": "몸집 크기 ", "per_level": 6, "suffix": "% 증가"},
 	"training_mastery": {"prefix": "모든 수련의 능력치 효과 ", "lane": "training_amplify", "scale": 100.0, "suffix": "% 증폭"},
 	"common_training": {"prefix": "모든 초식 쿨타임 ", "per_level": 8, "suffix": "% 감소"},
-	"perk_boost_charge": {"prefix": "확률 +", "lane": "trigger_chance_pct", "scale": 1.0, "suffix": "%, 발동 시 다음 활주 무료 + 재충전 -90%"},
+	"perk_boost_charge": {"prefix": "확률 +", "lane": "trigger_chance_pct", "scale": 1.0, "suffix": "%, 발동 시 다음 활주 무료 + 재충전 -90%", "value_max": 100.0},
 	"perk_laurel_shield": {"prefix": "벽사 잎 ", "lane": "leaf_count", "scale": 1.0, "suffix": "개 보호"},
 	"extension_gear": {"prefix": "경신보/청심결/건곤환문 지속시간 +", "lane": "duration_bonus", "scale": 100.0, "suffix": "%"},
 }
@@ -284,6 +284,8 @@ static func append_polish_delta(stats_text: String, skill_id: String, level: int
 	var amplify_ratio: float = multiplier - 1.0
 	if clean_id == "dash_acceleration":
 		return _dash_acceleration_text_with_polish(level, amplify_ratio)
+	if clean_id == "combo_amplifier_chip":
+		return _combo_amplifier_chip_text_with_polish(level, multiplier)
 	if not LINEAR_PATTERNS.has(clean_id):
 		return stats_text
 	return _linear_pattern_text_with_polish(clean_id, level, runtime_state)
@@ -469,6 +471,18 @@ static func _treasure_map_text(level: int) -> String:
 
 # drive_curve and the initial-boost decay reduction reach their authored caps
 # at Lv.3; the owner supplies both milestone levels.
+static func _combo_amplifier_chip_text_with_polish(level: int, multiplier: float) -> String:
+	# Runtime applies the same multiplier to all four resolved combo lanes.
+	# Keep every base value and state that common multiplier once on a third row.
+	var values: Array[String] = []
+	for lane: String in ["drive_speed_bonus", "smash_speed_bonus", "drive_curve_bonus", "initial_boost_decay_reduction"]:
+		values.append(_format_number(RuntimePerkProgression.get_value("combo_amplifier_chip", lane, level) * 100.0))
+	return "벽력타%s%%/천뢰격%s%%\n커브 +%s%%/초기감쇄 -%s%%\n공속·커브·감쇄 ×%s (+%s%%)" % [
+		values[0], values[1], values[2], values[3],
+		_format_number(multiplier), _format_number((multiplier - 1.0) * 100.0),
+	]
+
+
 static func _combo_amplifier_chip_text(level: int) -> String:
 	var drive_speed: int = _round_display_int(RuntimePerkProgression.get_value("combo_amplifier_chip", "drive_speed_bonus", level) * 100.0)
 	var curve: int = _round_display_int(RuntimePerkProgression.get_value("combo_amplifier_chip", "drive_curve_bonus", level) * 100.0)

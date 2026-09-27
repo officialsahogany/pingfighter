@@ -68,23 +68,23 @@ func _verify_accumulated_copy(
 		LanguageSettings.LANGUAGE_RUSSIAN: "суммарное",
 	}
 	_expect(
-		not description.contains("8%")
+		not description.contains("12%")
 		and not description.contains(str(accumulated_labels.get(locale, ""))),
 		"%s compact card body must omit cumulative copy: %s" % [locale, description]
 	)
 	_expect(
-		accumulated_tooltip.contains("-8%")
+		accumulated_tooltip.contains("-12%")
 		and accumulated_tooltip.contains(str(accumulated_labels.get(locale, ""))),
 		"%s hover copy must localize and sign the accumulated value: %s"
 		% [locale, accumulated_tooltip]
 	)
 	if locale == LanguageSettings.LANGUAGE_KOREAN:
 		_expect(
-			description == "활주 재충전 시간 4% 감소",
+			description == "활주 재충전 시간 6% 감소",
 			"Korean card body must keep only the per-level effect: %s" % description
 		)
 		_expect(
-			accumulated_tooltip == "총 2회, 누적 -8% 감소",
+			accumulated_tooltip == "총 2회, 누적 -12% 감소",
 			"Korean hover must state count and accumulated effect: %s"
 			% accumulated_tooltip
 		)
@@ -94,7 +94,7 @@ func _verify_accumulated_copy(
 		)
 	else:
 		_expect(
-			description.contains("-4%") and not description.contains("-8%"),
+			description.contains("-6%") and not description.contains("-12%"),
 			"%s body must sign only the per-level value: %s" % [locale, description]
 		)
 

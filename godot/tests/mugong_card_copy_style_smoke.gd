@@ -71,7 +71,7 @@ func _run() -> void:
 			_expect(int(with_fine_hover.get("fine_print_line_count", 0)) > 0 or bool(with_fine_hover.get("fine_print_omitted", false)), "%s hover variant must carry fine_print rows unless the budget omits them whole" % perk_id)
 			_expect(int(without_fine_hover.get("fine_print_line_count", 0)) == 0, "%s hover variant without fine_print must carry no fine_print rows" % perk_id)
 	_expect(accepted == 81, "style acceptance scope must contain 81 cards")
-	_expect(fine_count == 24, "24 accepted cards require fine_print")
+	_expect(fine_count == 25, "25 accepted cards require fine_print after c7f756a369 adds the blade cost floor")
 	_expect(str(raw["megingjord"]["detail"]).contains("{chance}"), "Samjaegaemun must preserve its chance placeholder")
 	for locale: String in LanguageSettings.SUPPORTED_LANGUAGES:
 		LanguageSettings.set_test_locale_override(locale)

@@ -184,10 +184,22 @@ func _check_real_tower_loading_readiness() -> void:
 		return
 	var completed := false
 	var calls := 0
-	while calls < 32 and not completed:
+	# The Ember atlas now bakes in declared row bands (2abe60842).
+	# Keep the original allowance for the other renderer owners.
+	# Settlement now prewarms one catalog entry per cooperative call.
+	const SettlementRenderer := preload("res://scripts/tower_ascent/tower_ascent_settlement_renderer.gd")
+	var settlement_jobs := SettlementRenderer.ART.size() + 2 + SettlementRenderer.ItemCatalog.CATALOG_ORDER.size()
+	var bosses := SettlementRenderer.Bosses.new()
+	for floor_number in range(SettlementRenderer.Bosses.PLAYABLE_ROSTER_FLOOR_MIN, SettlementRenderer.Bosses.PLAYABLE_ROSTER_FLOOR_MAX + 1):
+		settlement_jobs += bosses.get_floor_slots(floor_number).size()
+	settlement_jobs += renderer.get("_settlement_renderer").get("_perks").covered_ids().size()
+	for paths: Dictionary in [SettlementRenderer.SkillPaths.SMASHER_SKILL_ICON_PATHS, SettlementRenderer.SkillPaths.VIPER_SKILL_ICON_PATHS, SettlementRenderer.SkillPaths.COMMANDO_SKILL_ICON_PATHS]:
+		settlement_jobs += paths.size()
+	var call_limit := 32 + EmberTextureCache.expected_prewarm_steps() + settlement_jobs
+	while calls < call_limit and not completed:
 		calls += 1
 		completed = bool(flow.call("prewarm_boot_renderer_assets_step"))
-	_expect(completed and calls > 1,
+	_expect(completed and calls > EmberTextureCache.expected_prewarm_steps(),
 		"Real Tower assets must complete in multiple bounded loading calls")
 	_expect(EmberTextureCache.is_prewarmed(),
 		"Tower loading readiness must include the landed Ember texture owner")

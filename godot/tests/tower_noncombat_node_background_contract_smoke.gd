@@ -87,8 +87,13 @@ func _verify_unique_owner_contract_and_promoted_art() -> void:
 		)
 		_expect(texture != null, "%s must load a Texture2D" % kind)
 		if texture != null:
+			var expected_geometry: Vector2i = BITMAP_GEOMETRY_BY_KIND[kind]
+			# 49e0df68c: the promoted C02 dojo covers the retained C01 bundle.
+			if kind == "training" and bool(first.get("training_ui_c02_background", false)):
+				expected_geometry = Vector2i(1920, 1080)
+				_expect(str(first.get("background_path", "")) == "res://assets/ui/tower_training_screen/c02/tower_training_background_imagegen_c02.png", "C02 geometry belongs to the approved dojo source")
 			_expect(
-				Vector2i(texture.get_size()) == BITMAP_GEOMETRY_BY_KIND[kind],
+				Vector2i(texture.get_size()) == expected_geometry,
 				"%s must retain its approved source geometry" % kind
 			)
 		_expect(bool(second.get("cache_hit", false)), "%s repeated prewarm must reuse the cached texture" % kind)
@@ -266,7 +271,10 @@ func _verify_snapshot_restore_rewarms_before_surface_use() -> void:
 	var snapshot_source := FileAccess.get_file_as_string(
 		"res://scripts/tower_ascent/tower_ascent_flow_snapshot_progress.gd"
 	)
-	var restore_body := _function_body(snapshot_source, "func restore_snapshot(")
+	var entry_body := _function_body(snapshot_source, "func restore_snapshot(")
+	_expect(entry_body.contains("_restore_snapshot_without_save"),
+		"public restore must delegate through the save-suppressed restore owner")
+	var restore_body := _function_body(snapshot_source, "func _restore_snapshot_without_save(")
 	_expect(
 		restore_body.find("_resolve_background_kind_for_graph_node(selected_node)") >= 0,
 		"a MAP_TRANSITION snapshot restore must rebuild the selected-node cache"

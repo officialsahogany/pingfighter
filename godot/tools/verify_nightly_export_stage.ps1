@@ -26,6 +26,22 @@ try {
     [IO.File]::WriteAllText((Join-Path $fixtureTools 'resolve_godot_exe.ps1'), 'function Resolve-GodotConsolePath { param($GodotExe) return "fixture_never_launched.exe" }')
     [IO.File]::WriteAllText((Join-Path $fixtureTools 'verify_committed_symbol_integrity.ps1'), 'Write-Host "fixture symbol: ok"')
     [IO.File]::WriteAllText((Join-Path $fixtureTools 'run_smoke_tests.ps1'), 'Write-Host "fixture smoke: ok"')
+    # P1 became a required runner boundary after this fixture was written.
+    # Keep its real outcome policy; replace only numeric/measurement execution.
+    $fixtureTestTools = Join-Path $fixtureTools 'tests'
+    New-Item -ItemType Directory -Path $fixtureTestTools -Force | Out-Null
+    [IO.File]::WriteAllText((Join-Path $fixtureTestTools 'test_frame_cost_p1.py'), 'print("fixture P1 numeric: ok")')
+    $fixtureP1 = Join-Path $fixtureTools 'nightly_frame_cost_p1.ps1'
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'nightly_frame_cost_p1.ps1') -Destination $fixtureP1
+    [IO.File]::AppendAllText($fixtureP1, @'
+
+function Invoke-NightlyFrameCostP1 {
+    param($ProjectPath, $GodotExe, $EvidenceRoot)
+    if ($ProjectPath -notmatch 'snapshot') { throw 'P1 fixture must receive the snapshot project' }
+    Write-Host 'fixture P1 measurement: ok'
+    [pscustomobject]@{ExitCode=0;Reason='fixture';EvidenceRoot=$EvidenceRoot}
+}
+'@)
     [IO.File]::WriteAllText((Join-Path $fixtureTools 'verify_focused_smoke_inventory.ps1'), @'
 param($RepoRoot, $Treeish)
 if (-not (Test-Path -LiteralPath (Join-Path $RepoRoot '.git')) -or $Treeish -notmatch '^[0-9a-f]{40,64}$') {

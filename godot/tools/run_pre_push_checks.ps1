@@ -747,6 +747,15 @@ function Invoke-Step {
 }
 
 try {
+    Invoke-Step "pre-push mode dispatch regression" {
+        & (Join-Path $tools "tests\verify_pre_push_full_dispatch.ps1")
+    }
+    Invoke-Step "project secret scanner regression" {
+        & (Join-Path $repoRoot "tools\verify_project_secret_scanner.ps1")
+    }
+    Invoke-Step "redacted project secret scan" {
+        & (Join-Path $repoRoot "tools\verify_no_project_secrets.ps1") -RepoRoot $repoRoot
+    }
     if ($Mode -ne "load") {
         Invoke-Step "focused smoke inventory regression" {
             & (Join-Path $tools "tests\verify_focused_smoke_inventory.ps1")
@@ -831,13 +840,6 @@ try {
 
     if ($Mode -eq "all") {
         Invoke-Step "full smoke suite (all *_smoke.gd)" {
-    Invoke-Step "project secret scanner regression" {
-        & (Join-Path $repoRoot "tools\verify_project_secret_scanner.ps1")
-    }
-    Invoke-Step "redacted project secret scan" {
-        & (Join-Path $repoRoot "tools\verify_no_project_secrets.ps1") -RepoRoot $repoRoot
-    }
-
             # No -Tests -> run_smoke_tests.ps1 globs every tests/*_smoke.gd.
             & (Join-Path $tools "run_smoke_tests.ps1") -GodotExe $godot
         }

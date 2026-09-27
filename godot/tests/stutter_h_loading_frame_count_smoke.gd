@@ -4,6 +4,7 @@ const Warmup := preload("res://scripts/core/battle_boot_warmup_controller.gd")
 const Plan := preload("res://scripts/core/battle_boot_warmup_plan.gd")
 const Loader := preload("res://scripts/resources/project_resource_loader.gd")
 const Resources := preload("res://scripts/resources/battle_resources.gd")
+const ViperPaths := preload("res://scripts/resources/battle_viper_sprite_paths.gd")
 const PlayerPlan := preload("res://scripts/core/battle_scene_update_prewarm_plan.gd")
 const ActiveRuntime := preload("res://scripts/items/active_item_runtime.gd")
 const Diagnostic := preload("res://scripts/core/stutter_g_loading_diagnostics.gd")
@@ -102,7 +103,7 @@ func _verify_character_plans() -> void:
 		var viper_sheets := 0
 		for job in jobs:
 			var path := str(job.get("path", ""))
-			if "viper_subculture" in path:
+			if path == ViperPaths.VIPER_PLAYER_IDLE_SHEET_PATH:
 				viper_sheets += 1
 		_expect((viper_sheets > 0) == (character == "viper"), "selected character owns Viper sheets: " + character)
 		var keys := player_plan.get_player_control_context_keys(character)
@@ -206,7 +207,7 @@ func _verify_actual_transition(character: String) -> void:
 	_expect(peak_pending >= 2 and peak_pending <= request_limit, "real boot consumer must use the configured bounded parallel request window")
 	var viper_calls := 0
 	for path in Loader.boot_texture_request_paths:
-		if "viper_subculture" in str(path):
+		if str(path) == ViperPaths.VIPER_PLAYER_IDLE_SHEET_PATH:
 			viper_calls += 1
 			_expect(Loader.get_cached_texture(str(path)) is Texture2D, "selected Viper sheet must reach a real terminal texture: " + str(path))
 	_expect((viper_calls > 0) == (character == "viper"), "real transition must request Viper sheets only for Viper")

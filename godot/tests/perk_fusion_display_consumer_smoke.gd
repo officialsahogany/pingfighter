@@ -128,13 +128,23 @@ func _init() -> void:
 	# snapshot fold를 직접 소비해야 한다 — fold 빌더가 헬퍼로만 존재하고 실
 	# 패널이 레거시 3인자 자체 빌더를 부르면(v1 반려 P1) 위 fold 검증은
 	# 공허해진다.
-	var status_panel_body := _extract_function_body(
+	var status_delegate := _extract_function_body(
 		"res://scripts/hud/runtime_perk_overlay_renderer.gd",
 		"func _draw_status_panel("
 	)
+	var status_panel_body := _extract_function_body(
+		"res://scripts/hud/runtime_perk_status_panel_renderer.gd",
+		"func _draw_status_panel("
+	)
+	var status_model_body := _extract_function_body(
+		"res://scripts/hud/runtime_perk_status_panel_renderer.gd",
+		"func build_tower_reward_status_interaction_model("
+	)
 	_expect(
-		status_panel_body.contains("_build_acquired_perks_for_snapshot(levels, catalog, runtime_state, snapshot)"),
-		"real status panel draw must consume the 4-arg snapshot fold builder"
+		status_delegate.contains("_status_panel._draw_status_panel(")
+		and status_panel_body.contains("status_model = build_tower_reward_status_interaction_model(")
+		and status_model_body.replace("\n", "").replace("\t", "").contains("_build_acquired_perks_for_snapshot(levels,catalog,runtime_state,snapshot,owner_raw_projection)"),
+		"real status panel draw must reach the snapshot fold through its shared interaction model"
 	)
 	_expect(
 		not status_panel_body.contains("= _build_acquired_perks(levels, catalog, runtime_state)"),
@@ -218,7 +228,13 @@ func _verify_staged_prewarm_real_entry() -> void:
 		"res://scripts/core/battle_boot_resource_prewarm_controller.gd",
 		"func prewarm_runtime_perk_overlay_resources_step("
 	)
-	_expect(boot_body.contains("prewarm_fusion_pair_icons_for_state"), "the battle boot loading step must stage fusion pair icons for restored saves")
+	var node_body := _extract_function_body("res://scripts/core/battle_boot_resource_prewarm_controller.gd", "func _finish_runtime_perk_overlay_nodes(")
+	var node_step_body := _extract_function_body("res://scripts/core/battle_boot_resource_prewarm_controller.gd", "func _finish_runtime_perk_overlay_node_step(")
+	var icons_body := _extract_function_body("res://scripts/core/battle_boot_resource_prewarm_controller.gd", "func _finish_runtime_perk_overlay_icons_and_dice(")
+	_expect(boot_body.contains("_finish_runtime_perk_overlay_nodes(owner, module_getter)")
+		and node_body.contains("_finish_runtime_perk_overlay_node_step(owner, module_getter)")
+		and node_step_body.contains("_finish_runtime_perk_overlay_icons_and_dice(owner, module_getter)")
+		and icons_body.contains("prewarm_fusion_pair_icons_for_state"), "the battle boot loading step must reach staged fusion pair icons for restored saves")
 	var grid_body := _extract_function_body(
 		"res://scripts/hud/character_info_overlay_core.gd",
 		"func _draw_perk_grid("

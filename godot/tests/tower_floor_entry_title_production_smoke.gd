@@ -333,6 +333,9 @@ func _prepare_main_scene() -> void:
 	var warmup: Object = _registry.get_instance("battle_boot_warmup_controller")
 	warmup.set("boot_warmup_finished", true)
 	warmup.set("boot_warmup_step", 999)
+	# 69bacd6f35 gates shell input on the first-frame preparation receipt too.
+	# This fixture freezes normal processing and supplies its ready boot state.
+	_main.get("_boot_frame_preparation").finished = true
 	var battle_flow: Object = _registry.get_instance("battle_scene_flow_controller")
 	battle_flow.set("_battle_initialized", true)
 	battle_flow.set("_stage_landing_intro_started", true)

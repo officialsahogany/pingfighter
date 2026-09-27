@@ -648,10 +648,10 @@ func _verify_expansion_localization_semantics() -> void:
 	var localized_name: String = LanguageSettings.localize_perk_name("common_expansion", "광맥결")
 	LanguageSettings.set_test_locale_override("ko")
 	_expect(localized_name.to_lower().find("meridian") >= 0, "live localize path must resolve common_expansion to the meridian-art wording (got '%s')" % localized_name)
-	# 한국어 detail의 RAW-only 고지.
+	# fd89ea1da5: 직접 투자 제한은 카드의 fine_print에 분리해 표시한다.
 	var catalog := RuntimePerkCatalog.new()
-	var detail: String = str(catalog.get_perk_data("common_expansion").get("detail", ""))
-	_expect(detail.find("직접 투자") >= 0, "Korean detail must state the RAW-only (directly invested levels) rule")
+	var fine_print: String = str(catalog.get_perk_data("common_expansion").get("fine_print", ""))
+	_expect(fine_print.contains("직접 올린 성급만") and fine_print.contains("유효 경지 보너스로는 슬롯이 늘지 않습니다"), "Korean fine print must state the RAW-only rule and exclude effective-level bonuses")
 
 
 func _verify_flag_off_isolation() -> void:

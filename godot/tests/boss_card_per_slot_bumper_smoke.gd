@@ -5,6 +5,7 @@ const Processor := preload("res://scripts/ball/ball_motion_event_processor.gd")
 const Cooldown := preload("res://scripts/stages/stage1/stage1_dalji_boss_skill_cooldown_state.gd")
 const Renderer := preload("res://scripts/stages/stage1/stage1_dalji_boss_skill_hud_renderer.gd")
 const Drawer := preload("res://scripts/stages/stage1/stage1_pillar_scene_drawer.gd")
+const View := preload("res://scripts/core/battle_view_layout.gd")
 
 func _init() -> void:
 	var f := Fixture.new()
@@ -35,11 +36,14 @@ func _init() -> void:
 		expect(f.resolve("boss_card_0", "boss").applied.is_empty(), "own boss ball cannot reset card")
 		expect(not cooldown.is_ready("whip"), "reverse hitter leaves cooldown")
 		# Published last-drawn rectangle wins during a card shuffle.
-		renderer.hud_obstacle_rects["whip"] = Rect2(rect.position + Vector2(-8, 17), rect.size)
+		var moved_field := Rect2(rect.position + Vector2(-8, 17), rect.size)
+		var layout: Dictionary = View.new().build_game_layout(Vector2(1334, 750), 1334.0, 750.0)
+		var scale: float = layout.render_scale
+		renderer.hud_obstacle_rects["whip"] = Rect2(moved_field.position * scale + layout.game_offset, moved_field.size * scale)
 		f.refresh()
 		for obstacle in f.context.hud_obstacles:
 			if obstacle.get("skill_id") == "whip":
-				expect(obstacle.rect == renderer.hud_obstacle_rects.whip, "animated displayed rectangle retained")
+				expect((obstacle.rect as Rect2).is_equal_approx(moved_field), "animated screen rectangle maps to its field collider")
 		var cap: Dictionary = {}
 		for obstacle in f.context.hud_obstacles:
 			if str(obstacle.id).begins_with("boss_tray_cap_top"):

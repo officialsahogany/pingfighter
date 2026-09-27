@@ -156,7 +156,8 @@ func _verify_campfire_three_choices_lock_and_rest_restore() -> void:
 		and full_monologue == "평범한 모닥불은 아닌 듯 하다",
 		"the second exact monologue must enter the shared RPG typewriter with a strict visible prefix"
 	)
-	_click(flow, Vector2(380.0, 450.0))
+	# 9f7943cc9c accepts clicks on both the dialogue and its surrounding canvas.
+	_click(flow, Vector2(-10.0, 450.0))
 	var outside_dialogue: Dictionary = flow.get_node_modal_view_model().get(
 		"campfire_presentation",
 		{}
@@ -164,7 +165,7 @@ func _verify_campfire_three_choices_lock_and_rest_restore() -> void:
 	_expect(
 		str(outside_dialogue.get("visible_text", "")) == typing_prefix
 		and bool(outside_dialogue.get("typing", false)),
-		"a click outside the shared RPG dialogue input rect must not reveal or advance the monologue"
+		"a click outside the gameplay canvas must not reveal or advance the monologue"
 	)
 	var mid_typing_snapshot := flow.export_persistable_snapshot()
 	var mid_typing_owner := FakeOwner.new()

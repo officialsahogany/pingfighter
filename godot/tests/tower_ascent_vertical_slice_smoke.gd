@@ -549,14 +549,18 @@ func _verify_first_entry_restore(snapshot: Dictionary, entry_id: String, boundar
 	_expect(accepted, "first-entry persistable boundary must restore: " + boundary)
 	_expect(restored.get_selected_target_id() == entry_id, "restored target must be authored first combat: " + boundary)
 	var title_replayed := restored.is_floor_reveal_pending()
+	_expect(restored.is_map_overlay_active() and title_replayed, "23dbaac5d8 initial resume must reopen its authored map and title: " + boundary)
 	var route_aim_seen := restored.get_phase() == restored.PHASE_ROUTE_AIM
 	for _step in range(600):
+		# Headless equivalent of the production fullscreen map draw receipt.
+		if restored.is_map_overlay_active():
+			restored.call("_mark_new_run_map_visible")
 		restored.update_selective(1.0 / 60.0, owner)
 		title_replayed = title_replayed or restored.is_floor_reveal_pending()
 		route_aim_seen = route_aim_seen or restored.get_phase() == restored.PHASE_ROUTE_AIM
 		if not restored.is_active():
 			break
-	_expect(not title_replayed and not route_aim_seen, "restore must not replay first title or route aiming: " + boundary)
+	_expect(title_replayed and not restored.is_floor_reveal_pending() and not route_aim_seen, "initial resume must finish its visible title without route aiming: " + boundary)
 	_expect(arrivals.size() == 1 and str(arrivals[0].get("node_id", "")) == entry_id, "restore must enter first combat exactly once: " + boundary)
 	print("[FB23CNewRunSave] boundary=%s restored=%s title_replayed=%s route_aim=%s arrivals=%d" % [boundary, accepted, title_replayed, route_aim_seen, arrivals.size()])
 	restored.call("_reset_runtime_state")
@@ -949,6 +953,8 @@ func _verify_snapshot_round_trip_and_required_fields() -> void:
 			"ember_gameplay_floor": 1, "ember_intro_seen": false,
 			"gold": 22,
 			"muhon": 25,
+			"gold_gained_total": 5,
+			"muhon_gained_total": 2,
 			"chance_gems": 2,
 			"prayer_count": 0,
 			"prayer_locked": false,

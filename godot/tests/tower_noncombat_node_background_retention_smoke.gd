@@ -185,6 +185,14 @@ func _verify_rest_work_return_phase_and_retention() -> void:
 	flow.handle_input(release)
 	for _step in range(6):
 		flow.update_selective(0.5)
+	for _activation in range(4):
+		if str(flow.get_campfire_presentation_debug_state().get("phase", "")) == "menu":
+			break
+		var advance := InputEventKey.new()
+		advance.keycode = KEY_ENTER
+		advance.pressed = true
+		flow.handle_input(advance)
+	_expect(str(flow.get_campfire_presentation_debug_state().get("phase", "")) == "menu", "rest intro must be acknowledged through production input before choosing work")
 	var result: Dictionary = flow.execute_node_action(
 		"rest:rest",
 		"rest-return-phase-probe:restore"
@@ -192,6 +200,11 @@ func _verify_rest_work_return_phase_and_retention() -> void:
 	_expect(bool(result.get("accepted", false)) and bool(result.get("applied", false)), "rest return phase probe must complete its work")
 	for _step in range(12):
 		flow.update_selective(0.5)
+		if str(flow.get_campfire_presentation_debug_state().get("phase", "")) == "result":
+			var advance := InputEventKey.new()
+			advance.keycode = KEY_ENTER
+			advance.pressed = true
+			flow.handle_input(advance)
 		if flow.get_phase_name() != "NODE_MODAL":
 			break
 	_expect(flow.get_phase_name() == "ROUTE_AIM", "rest work end must enter ROUTE_AIM")
@@ -311,7 +324,7 @@ func _verify_render_order_and_stage_fallback_contract() -> void:
 	_expect(drawer_source.find("arena_background_imagegen_v1.png") < 0, "BattleSceneDrawer must not own asset path literals")
 	var transformed_body := _function_body(drawer_source, "func _draw_transformed_playfield_scene(")
 	_expect(transformed_body.find("_should_draw_tower_battle_playfield(registry)") >= 0, "the common transformed-playfield owner must gate stale battle composition")
-	_expect(transformed_body.find("_draw_playfield_scene(canvas") >= 0, "combat and stage fallback must retain the production playfield draw")
+	_expect(transformed_body.replace("\n", "").replace("\t", "").replace(" ", "").find("_draw_playfield_scene(canvas,") >= 0, "combat and stage fallback must retain the production playfield draw")
 	_expect(transformed_body.find("_draw_tower_ascent_playfield_flow_only(canvas") >= 0, "noncombat route aim must retain only the tower-owned selector overlay")
 
 	var renderer_source := FileAccess.get_file_as_string(

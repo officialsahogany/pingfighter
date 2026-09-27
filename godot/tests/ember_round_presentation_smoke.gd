@@ -1179,7 +1179,7 @@ func _verify_cleanup_hook_wiring() -> void:
 		"the ember layer draws just above the serve-wait indicator"
 	)
 	var flow_source: String = FileAccess.get_file_as_string(
-		"res://scripts/tower_ascent/tower_ascent_flow_renderer.gd"
+		"res://scripts/tower_ascent/tower_map_presentation_renderer.gd"
 	)
 	var map_index: int = flow_source.find("TowerAscentEmberMapHudRenderer.draw(")
 	var title_index: int = flow_source.find("_draw_floor_reveal_title(\n\t\tcanvas,")

@@ -385,6 +385,11 @@ func _verify_freeze_serve_wait_round_and_runtime_detection() -> void:
 		"the score-round boundary should clear uncollected drops and their particles"
 	)
 	var drop_only_state: Object = Stage7AkamuState.new()
+	# fb3669c3a0 arms initial cooldowns. A drop-only fixture must explicitly
+	# remove those independent persistent owners before probing drop detection.
+	drop_only_state.debug_set_cloud_cooldown_remaining(0.0)
+	drop_only_state.debug_set_clone_cooldown_remaining(0.0)
+	_expect(not drop_only_state.debug_has_runtime_state(), "drop-only fixture starts without a cooldown or effect owner")
 	drop_only_state.debug_spawn_starpoint_drop_at(Vector2(100.0, 100.0))
 	_expect(drop_only_state.debug_has_runtime_state(), "drop-only runtime detection setup should be live")
 	drop_only_state.clear_round_transients()
@@ -392,6 +397,10 @@ func _verify_freeze_serve_wait_round_and_runtime_detection() -> void:
 		not drop_only_state.debug_has_runtime_state(),
 		"round cleanup should clear a drop-only runtime owner"
 	)
+	var cooldown_state: Object = Stage7AkamuState.new()
+	var cloud_before: float = float(cooldown_state.debug_get_cloud_snapshot().get("cooldown_remaining_sec", 0.0))
+	cooldown_state.clear_round_transients()
+	_expect(cloud_before > 0.0 and is_equal_approx(float(cooldown_state.debug_get_cloud_snapshot().get("cooldown_remaining_sec", 0.0)), cloud_before), "round cleanup must preserve the approved initial cooldown")
 
 
 func _verify_coordinate_contract_and_host_cleanup() -> void:
