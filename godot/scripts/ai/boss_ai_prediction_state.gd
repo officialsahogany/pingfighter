@@ -57,6 +57,9 @@ var kick_read_event_id: int = 0
 # 연계 킥만 따로 세는 두 번째 단조 serial. 밀린 이벤트를 몰아 굴릴 때 연계 가산을
 # 연계였던 굴림에만 붙이기 위해 필요하다.
 var kick_read_chained_event_id: int = 0
+# 초식 소켓 강화(염암계) 선풍각 킥만 세는 세 번째 단조 serial. 보너스 확률은 이 이벤트의
+# 굴림에만 더한다(연계 굴림에는 붙지 않는다). 키가 없으면 0 이라 동작 불변.
+var kick_read_bonus_event_id: int = 0
 # 빙혼비격 최종 발사는 킥과 독립된 단조 serial/확률을 쓴다. 소비 뒤의 회피
 # 기하·흠칫·매 프레임 재검증·만료는 아래의 같은 read-failure rail을 공유한다.
 var ghost_shot_read_event_id: int = 0
@@ -83,6 +86,7 @@ func acknowledge_kick_read_events(context: Dictionary) -> void:
 		return
 	kick_read_event_id = maxi(kick_read_event_id, int(context.get("viper_kick_read_event_id", kick_read_event_id)))
 	kick_read_chained_event_id = maxi(kick_read_chained_event_id, int(context.get("viper_kick_read_chained_event_id", kick_read_chained_event_id)))
+	kick_read_bonus_event_id = maxi(kick_read_bonus_event_id, int(context.get("viper_kick_read_bonus_event_id", kick_read_bonus_event_id)))
 	ghost_shot_read_event_id = maxi(
 		ghost_shot_read_event_id,
 		int(context.get("ghost_shot_read_event_id", ghost_shot_read_event_id))
@@ -209,7 +213,13 @@ func _observe_kick_read_event(
 		0.0,
 		1.0
 	)
-	if chance <= 0.0:
+	# 초식 소켓 강화(염암계): 밀린 이벤트 중 보너스 이벤트가 있을 때만 판정 문을 연다.
+	# 보너스가 없으면 주니어 / 챔피언은 예전 그대로 완전 no-op 이다.
+	var bonus_serial: int = int(context.get("viper_kick_read_bonus_event_id", kick_read_bonus_event_id))
+	var pending_bonus: int = clampi(bonus_serial - kick_read_bonus_event_id, 0, pending)
+	var bonus_chance: float = clampf(float(context.get("viper_kick_read_bonus_chance", 0.0)), 0.0, 1.0) if pending_bonus > 0 else 0.0
+	if chance + bonus_chance <= 0.0:
+		kick_read_bonus_event_id = maxi(kick_read_bonus_event_id, bonus_serial)
 		# 별도 판정이 없는 리그(주니어 / 챔피언)에서는 완전 no-op이어야 한다.
 		# 여기서 접근 판정을 건드리면 일반 실수 굴림이 킥마다 추가로 돌아
 		# "전역 실수율은 건드리지 않는다"는 계약이 깨진다.
@@ -338,9 +348,16 @@ func _roll_pending_kick_reads(context: Dictionary, pending: int, chained_chance:
 	var pending_chained: int = clampi(chained_serial - kick_read_chained_event_id, 0, pending)
 	kick_read_chained_event_id = chained_serial
 	var plain_chance: float = clamp(float(context.get("boss_kick_read_failure_chance", 0.0)), 0.0, 1.0)
+	# 보너스(염암계 선풍각) 이벤트는 연계가 아닌 굴림에만 붙는다. serial 은 굴림 수와 무관하게 확인 처리.
+	var bonus_serial: int = int(context.get("viper_kick_read_bonus_event_id", kick_read_bonus_event_id))
+	var pending_bonus: int = clampi(bonus_serial - kick_read_bonus_event_id, 0, pending)
+	kick_read_bonus_event_id = maxi(kick_read_bonus_event_id, bonus_serial)
+	var bonus_chance: float = clampf(float(context.get("viper_kick_read_bonus_chance", 0.0)), 0.0, 1.0)
 	var budget: int = mini(pending, KICK_READ_MAX_PENDING_ROLLS)
 	for roll_index in range(budget):
 		var chance: float = chained_chance if roll_index < pending_chained else plain_chance
+		if roll_index >= pending_chained and roll_index - pending_chained < pending_bonus:
+			chance = clampf(chance + bonus_chance, 0.0, 1.0)
 		if randf() < chance:
 			return true
 	return false

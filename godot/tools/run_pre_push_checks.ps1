@@ -394,6 +394,8 @@ $focusedSmoke = @(
     "res://tests/feedback14_upgrade_card_ui_smoke.gd",
     "res://tests/tower_reward_pick_unique_upgrade_gate_smoke.gd",
     "res://tests/tower_reward_pick_upgrade_rework_smoke.gd",
+    "res://tests/chosik_socket_seonpunggak_smoke.gd",
+    "res://tests/tower_reward_pick_chosik_socket_smoke.gd",
     "res://tests/tower_victory_margin_muhon_reward_smoke.gd",
     "res://tests/battle_scene_victory_modal_draw_order_smoke.gd",
     "res://tests/battle_scene_modal_overlap_input_smoke.gd",

@@ -22,6 +22,8 @@ const APPROVED_CHROME_LEFT_CARD_INTERIOR := Rect2(232.0, 174.0, 438.0, 580.0)
 const APPROVED_CHROME_RIGHT_CARD_INTERIOR := Rect2(872.0, 174.0, 466.0, 580.0)
 const APPROVED_CHROME_ARROW_RECT := Rect2(704.0, 426.0, 132.0, 130.0)
 const APPROVED_CHROME_CHECKBOX_RECT := Rect2(642.0, 806.0, 214.0, 58.0)
+# 체크박스 자리에 그림으로 박힌 금테 네모(1536x1024 원본에서 실측, 2026-09-27). 초식 소켓 강화 안내의 ◆ 자리.
+const APPROVED_CHROME_CHECKBOX_BOX_RECT := Rect2(644.0, 815.0, 40.0, 38.0)
 const APPROVED_CHROME_BACK_BUTTON_RECT := Rect2(201.0, 868.0, 537.0, 122.0)
 const APPROVED_CHROME_CONFIRM_BUTTON_RECT := Rect2(783.0, 868.0, 581.0, 122.0)
 
@@ -201,6 +203,11 @@ func _build_approved_chrome_layout(
 		),
 		"checkbox_rect": _transform_rect(
 			APPROVED_CHROME_CHECKBOX_RECT,
+			origin,
+			scale
+		),
+		"checkbox_box_rect": _transform_rect(
+			APPROVED_CHROME_CHECKBOX_BOX_RECT,
 			origin,
 			scale
 		),

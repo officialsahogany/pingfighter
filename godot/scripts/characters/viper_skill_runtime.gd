@@ -204,6 +204,8 @@ var shadow_lockon_target_x := 0.0
 var shadow_lockon_max_distance := SHADOW_STEP_LOCKON_MAX_DISTANCE
 var shadow_step_homing := false
 var shadow_windup_frames := 0.0
+# 이번 발동의 전개 길이(초식 소켓 강화 섬영계가 준비 동작을 줄인다). 발동 때마다 다시 정한다.
+var shadow_windup_total_frames: float = ViperSkillGeometry.SHADOW_STEP_WINDUP_FRAMES
 var shadow_windup_origin := Vector2.ZERO
 var shadow_windup_target := Vector2.ZERO
 var shadow_homing_radius := 0.0
@@ -281,6 +283,8 @@ var marshal_ball_hit := false; var marshal_activation_msec := -100000; var marsh
 # 다음 라운드 첫 킥의 판정이 생략된다). 보스 AI 예측은 id 차이를 보고 '못 본 사이
 # 들어온 킥 수'만큼 굴린다(프레임 재굴림 금지 = per-opportunity 계약).
 var kick_read_event_id: int = 0; var kick_read_chained_event_id: int = 0
+# 초식 소켓 강화(염암계) 경직 보너스 전용 단조 serial 과 그 확률(보스 AI 가 보너스 이벤트에만 더한다).
+var kick_read_bonus_event_id: int = 0; var kick_read_bonus_chance: float = 0.0
 var marshal_last_hit_pos := Vector2.ZERO; var marshal_charge_target_pos := Vector2.ZERO; var marshal_web_lines: Array = []; var marshal_particles: Array = []; var phantom_hit_particles: Array = []
 var chaos_cmd_buffer: Array = []; var chaos_state := "idle"; var chaos_phase_frames := 0.0
 var chaos_origin := Vector2.ZERO; var chaos_target := Vector2.ZERO; var chaos_current := Vector2.ZERO
@@ -552,6 +556,12 @@ func mark_kick_read_event(chained: bool) -> void:
 	# 진실 소스가 되므로 두지 않는다.
 	if chained:
 		kick_read_chained_event_id += 1
+
+
+# 초식 소켓 강화(염암계): 선풍각 킥 이벤트와 같은 프레임에 한 번 발행한다.
+func mark_kick_read_bonus_event(chance: float) -> void:
+	kick_read_bonus_event_id += 1
+	kick_read_bonus_chance = clampf(chance, 0.0, 1.0)
 
 func is_command_armable(owner: Object, registry: Object) -> bool: return wall_leap_state.is_command_armable_from_owner(owner, registry)
 func is_wall_leap_input_owned() -> bool: return wall_leap_state.is_input_owned()
@@ -856,6 +866,7 @@ func _get_marshal_duration_frames(base_frames: float, deps: Dictionary, double_f
 func _get_marshal_prep_duration_frames(base_frames: float, deps: Dictionary, double_fast: bool = false, config: Dictionary = {}) -> float: return ViperSkillMarshalKickRuntime.get_prep_duration_frames(self, base_frames, config, deps, double_fast, _get_marshal_kick_runtime_constants())
 func _get_marshal_prep_duration_mult(deps: Dictionary, config: Dictionary = {}) -> float: return ViperSkillMarshalKickRuntime.get_prep_duration_mult(self, deps, _get_marshal_kick_runtime_constants(), config)
 func _mark_kick_skill_knockback_pending(deps: Dictionary) -> void: ViperSkillMarshalKickRuntime.mark_kick_skill_knockback_pending(self, deps, _get_marshal_kick_runtime_constants())
+func _mark_kick_skill_knockback_pending_with(chance_pct: int, fixed_pct: int) -> void: ViperSkillMarshalKickRuntime.mark_kick_skill_knockback_pending_with(self, chance_pct, fixed_pct)
 func _mark_kick_guard_speed_reduction_pending() -> void: ViperSkillMarshalKickRuntime.mark_kick_guard_speed_reduction_pending(self, _get_contact_runtime_constants())
 func _get_viper_hologram_attack_sheet(kick_dir: int) -> Texture2D: return shadow_effect_renderer.get_viper_hologram_attack_sheet(self, kick_dir, VIPER_HOLOGRAM_ATTACK_LEFT_SHEET_PATH, VIPER_HOLOGRAM_ATTACK_RIGHT_SHEET_PATH)
 func _get_viper_hologram_attack_source_region(progress: float) -> Rect2: return shadow_effect_renderer.get_viper_hologram_attack_source_region(progress, VIPER_HOLOGRAM_ATTACK_FRAME_COUNT, VIPER_HOLOGRAM_ATTACK_GRID_COLS, VIPER_HOLOGRAM_FRAME_SIZE)

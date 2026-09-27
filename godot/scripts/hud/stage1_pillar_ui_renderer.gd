@@ -135,6 +135,33 @@ func build_commando_firearm_panel_state(game_offset: Vector2, game_size: Vector2
 	return renderer.build_panel_state(panel_center, scale_factor, context)
 
 
+# 보상 화면(초식 강화 입구)이 어둠막 위에 초식구슬 무리만 다시 그린다. 같은 프레임에 기둥 HUD 가
+# 채운 문맥을 읽기만 한다(보관·수정 금지). 변신 HUD(혼딸기·오딘의 눈·백린) 중에는 그리지 않는다.
+func draw_skill_orb_cluster_only(canvas: CanvasItem, game_offset: Vector2, game_size: Vector2, time_seconds: float, context: Dictionary) -> Dictionary:
+	var skill_orb_renderer: Object = context.get("skill_orb_renderer", null)
+	if canvas == null or skill_orb_renderer == null:
+		return {}
+	if (
+		_is_horn_strawberry_skill_hud_active(context.get("horn_strawberry_skill_pillar_renderer", null), _get_dict(context.get("horn_strawberry_context", {})))
+		or _is_odins_eye_skill_hud_active(context.get("odins_eye_skill_pillar_renderer", null), _get_dict(context.get("odins_eye_context", {})))
+		or _is_baekrin_mount_skill_hud_active(context.get("baekrin_mount_skill_pillar_renderer", null), _get_dict(context.get("baekrin_mount_context", {})))
+	):
+		return {}
+	var layout: Dictionary = layout_helper.build_layout(game_offset, game_size, context)
+	var scale_factor: float = float(layout["scale_factor"])
+	var left_center: Vector2 = layout["left_center"]
+	var orb_radius: float = float(layout["orb_radius"])
+	var skill_orb_context: Dictionary = layout_helper.build_skill_orb_context(context, context.get("pillar_drawer", null), game_size)
+	skill_orb_renderer.draw_underlay(canvas, left_center, orb_radius, scale_factor, skill_orb_context)
+	skill_orb_renderer.draw_orbs(canvas, left_center, orb_radius, time_seconds, scale_factor, skill_orb_context)
+	return {
+		"left_center": left_center,
+		"orb_radius": orb_radius,
+		"scale_factor": scale_factor,
+		"icon_radius": float(skill_orb_context.get("skill_orb_radius", 24.0)) * scale_factor,
+	}
+
+
 func draw(canvas: CanvasItem, game_offset: Vector2, game_size: Vector2, time_seconds: float, context: Dictionary) -> void:
 	if canvas == null:
 		return

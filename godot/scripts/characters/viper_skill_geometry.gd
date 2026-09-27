@@ -915,7 +915,28 @@ static func aimed_kick_launch_angle(
 	min_angle: float,
 	deterministic: bool = false
 ) -> float:
-	var bias: float = base_bias + (1.0 - base_bias) * RuntimePerkProgression.get_value("kick_enhance", "runtime_aim_gain", aim_level)
+	return aimed_kick_launch_angle_with_gain(
+		kick_dir,
+		ball_pos,
+		boss_pos,
+		RuntimePerkProgression.get_value("kick_enhance", "runtime_aim_gain", aim_level),
+		base_bias,
+		min_angle,
+		deterministic
+	)
+
+
+# 초식 소켓 강화(섬영계)처럼 조준 이득을 레벨이 아닌 값으로 받는 경로.
+static func aimed_kick_launch_angle_with_gain(
+	kick_dir: int,
+	ball_pos: Vector2,
+	boss_pos: Vector2,
+	aim_gain: float,
+	base_bias: float,
+	min_angle: float,
+	deterministic: bool = false
+) -> float:
+	var bias: float = base_bias + (1.0 - base_bias) * clampf(aim_gain, 0.0, 1.0)
 	var boss_dx: float = boss_pos.x - ball_pos.x
 	var away_dir: int = -1 if boss_dx > 0.0 else (1 if boss_dx < 0.0 else kick_dir)
 	# Homing uses interval midpoints in the existing direction/bias formula:

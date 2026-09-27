@@ -7,6 +7,7 @@ const CommonSkillCatalog := preload("res://scripts/characters/common_skill_catal
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 
 const MAX_SKILL_SLOTS := 5
+const CHOSIK_SOCKET_COST_FLOOR := 10.0
 const EQUIPPED_SKILLS := ["shadow_step", "marshal_kick", "blade_rush"]
 const SKILL_COSTS := {
 	"shadow_step": 100.0,
@@ -201,6 +202,11 @@ var equipped_skills: Array = EQUIPPED_SKILLS.duplicate()
 var runtime_cooldown_multiplier := 1.0
 var item_cooldown_multiplier := 1.0
 var item_skill_slot_bonus := 0
+# 초식 소켓 강화 5단 완성 옵션(초식 id → 쿨타임 배율 / 기력 감소). 동기화는
+# runtime_perk_owner_effect_sync 가 값이 바뀔 때만 한다. 캐시 키는 revision 이다(GRT-020).
+var chosik_socket_cooldown_mults: Dictionary = {}
+var chosik_socket_cost_reductions: Dictionary = {}
+var chosik_socket_modifier_revision := 0
 
 # get_snapshot() 캐시 — smasher_skill_config.gd의 캐시 주석 참조. 입력 필드가
 # 그대로면 같은 Dictionary를 공유 참조로 돌려준다 (소비자는 읽기 전용 계약).
@@ -211,6 +217,7 @@ var _snapshot_cache_runtime_mult := -1.0
 var _snapshot_cache_item_mult := -1.0
 var _snapshot_cache_slot_bonus := -1
 var _snapshot_cache_language := ""
+var _snapshot_cache_chosik_revision := -1
 
 
 func get_snapshot() -> Dictionary:
@@ -222,6 +229,7 @@ func get_snapshot() -> Dictionary:
 		and _snapshot_cache_item_mult == item_cooldown_multiplier
 		and _snapshot_cache_slot_bonus == item_skill_slot_bonus
 		and _snapshot_cache_language == language
+		and _snapshot_cache_chosik_revision == chosik_socket_modifier_revision
 	):
 		return _snapshot_cache
 	_snapshot_cache = {
@@ -243,6 +251,7 @@ func get_snapshot() -> Dictionary:
 	_snapshot_cache_item_mult = item_cooldown_multiplier
 	_snapshot_cache_slot_bonus = item_skill_slot_bonus
 	_snapshot_cache_language = language
+	_snapshot_cache_chosik_revision = chosik_socket_modifier_revision
 	return _snapshot_cache
 
 
@@ -302,7 +311,11 @@ func get_max_skill_slots() -> int:
 func get_cooldown_seconds(skill_name: String) -> float:
 	if CommonSkillCatalog.is_common_skill(skill_name):
 		return float(CommonSkillCatalog.get_cooldown_seconds_map(_get_effective_cooldown_multiplier()).get(skill_name, 0.0))
-	return float(COOLDOWN_SECONDS.get(skill_name, 0.0)) * _get_effective_cooldown_multiplier()
+	return (
+		float(COOLDOWN_SECONDS.get(skill_name, 0.0))
+		* _get_effective_cooldown_multiplier()
+		* float(chosik_socket_cooldown_mults.get(skill_name, 1.0))
+	)
 
 
 func get_cooldown_reduction_skill_ids() -> Array[String]:
@@ -333,7 +346,24 @@ func set_item_skill_slot_bonus(slot_bonus: int) -> Array:
 func get_skill_cost(skill_name: String) -> float:
 	if CommonSkillCatalog.is_common_skill(skill_name):
 		return float(CommonSkillCatalog.get_skill_costs().get(skill_name, 0.0))
-	return float(SKILL_COSTS.get(skill_name, 0.0))
+	return _apply_chosik_socket_cost_reduction(skill_name, float(SKILL_COSTS.get(skill_name, 0.0)))
+
+
+# 값이 같으면 false(설정·캐시를 건드리지 않음). 다르면 교체하고 revision 을 올린다.
+func set_chosik_socket_modifiers(cooldown_mults: Dictionary, cost_reductions: Dictionary) -> bool:
+	if cooldown_mults == chosik_socket_cooldown_mults and cost_reductions == chosik_socket_cost_reductions:
+		return false
+	chosik_socket_cooldown_mults = cooldown_mults.duplicate()
+	chosik_socket_cost_reductions = cost_reductions.duplicate()
+	chosik_socket_modifier_revision += 1
+	return true
+
+
+func _apply_chosik_socket_cost_reduction(skill_name: String, base_cost: float) -> float:
+	var reduction: float = float(chosik_socket_cost_reductions.get(skill_name, 0.0))
+	if reduction <= 0.0:
+		return base_cost
+	return maxf(CHOSIK_SOCKET_COST_FLOOR, base_cost - reduction)
 
 
 func is_skill_equipped(skill_name: String) -> bool:
@@ -373,6 +403,7 @@ func reset_runtime_skills() -> void:
 	runtime_cooldown_multiplier = 1.0
 	item_cooldown_multiplier = 1.0
 	item_skill_slot_bonus = 0
+	set_chosik_socket_modifiers({}, {})
 
 
 func get_skill_data(skill_name: String) -> Dictionary:
@@ -385,6 +416,7 @@ func get_skill_data(skill_name: String) -> Dictionary:
 		var data: Dictionary = value
 		data = data.duplicate(true)
 		data["cooldown"] = get_cooldown_seconds(skill_name)
+		data["cost"] = get_skill_cost(skill_name)
 		_localize_skill_data(data, skill_name)
 		_append_guard_speed_reduction_description(data, skill_name)
 		return data
@@ -498,6 +530,9 @@ func _get_effective_skill_data_map() -> Dictionary:
 
 func _get_effective_skill_costs_map() -> Dictionary:
 	var result := SKILL_COSTS.duplicate()
+	for skill_name: Variant in chosik_socket_cost_reductions.keys():
+		if result.has(skill_name):
+			result[skill_name] = _apply_chosik_socket_cost_reduction(str(skill_name), float(result[skill_name]))
 	result.merge(CommonSkillCatalog.get_skill_costs(), true)
 	return result
 

@@ -500,19 +500,23 @@ func draw_tower_reward_upgrade_modal(
 				index
 			)
 	var arrow_rect: Rect2 = _get_rect2(layout.get("arrow_rect", Rect2()))
-	if arrow_rect.has_area() and not upgrade_success_active:
+	if arrow_rect.has_area() and not upgrade_success_active and _is_chosik_socket_arrow_visible(modal_model):
 		_draw_tower_reward_upgrade_arrow(canvas, arrow_rect, reduced_lod)
-	_draw_tower_reward_upgrade_checkbox(
-		canvas,
-		_get_rect2(layout.get("checkbox_rect", Rect2())),
-		bool(modal_model.get("show_all_levels", false)),
-		str(modal_model.get(
-			"show_all_text",
-			TowerRewardPickLocalization.text("upgrade_show_all")
-		)),
-		str(modal_model.get("hover_action", "")) == "checkbox",
-		str(modal_model.get("pressed_action", "")) == "checkbox"
-	)
+	var chosik_procedural_notice := str(_get_dict(modal_model.get("chosik_socket", {})).get("notice", ""))
+	if not chosik_procedural_notice.is_empty():
+		_draw_chosik_socket_notice(canvas, _get_rect2(layout.get("checkbox_rect", Rect2())), chosik_procedural_notice, false, _get_rect2(layout.get("card_band_rect", Rect2())))
+	else:
+		_draw_tower_reward_upgrade_checkbox(
+			canvas,
+			_get_rect2(layout.get("checkbox_rect", Rect2())),
+			bool(modal_model.get("show_all_levels", false)),
+			str(modal_model.get(
+				"show_all_text",
+				TowerRewardPickLocalization.text("upgrade_show_all")
+			)),
+			str(modal_model.get("hover_action", "")) == "checkbox",
+			str(modal_model.get("pressed_action", "")) == "checkbox"
+		)
 	_buttons._draw_tower_reward_modal_button(
 		canvas,
 		_get_rect2(layout.get("back_button_rect", Rect2())),
@@ -693,19 +697,23 @@ func _draw_tower_reward_upgrade_approved_modal(
 					icon_renderer
 				)
 	var arrow_rect := _get_rect2(layout.get("arrow_rect", Rect2()))
-	if arrow_rect.has_area() and not upgrade_success_active:
+	if arrow_rect.has_area() and not upgrade_success_active and _is_chosik_socket_arrow_visible(modal_model):
 		_draw_tower_reward_upgrade_arrow(canvas, arrow_rect, reduced_lod)
-	_draw_tower_reward_approved_checkbox_content(
-		canvas,
-		_get_rect2(layout.get("checkbox_rect", Rect2())),
-		bool(modal_model.get("show_all_levels", false)),
-		str(modal_model.get(
-			"show_all_text",
-			TowerRewardPickLocalization.text("upgrade_show_all")
-		)),
-		str(modal_model.get("hover_action", "")) == "checkbox",
-		str(modal_model.get("pressed_action", "")) == "checkbox"
-	)
+	var chosik_notice := str(_get_dict(modal_model.get("chosik_socket", {})).get("notice", ""))
+	if not chosik_notice.is_empty():
+		_draw_chosik_socket_notice(canvas, _get_rect2(layout.get("checkbox_rect", Rect2())), chosik_notice, true, _get_rect2(layout.get("card_band_rect", Rect2())), _get_rect2(layout.get("checkbox_box_rect", Rect2())))
+	else:
+		_draw_tower_reward_approved_checkbox_content(
+			canvas,
+			_get_rect2(layout.get("checkbox_rect", Rect2())),
+			bool(modal_model.get("show_all_levels", false)),
+			str(modal_model.get(
+				"show_all_text",
+				TowerRewardPickLocalization.text("upgrade_show_all")
+			)),
+			str(modal_model.get("hover_action", "")) == "checkbox",
+			str(modal_model.get("pressed_action", "")) == "checkbox"
+		)
 	_draw_tower_reward_approved_button_content(
 		canvas,
 		_get_rect2(layout.get("back_button_rect", Rect2())),
@@ -751,6 +759,49 @@ func _draw_tower_reward_upgrade_approved_modal(
 		str(modal_model.get("hover_action", "")) == "confirm",
 		str(modal_model.get("pressed_action", "")) == "confirm",
 		reduced_lod
+	)
+
+
+# 초식 소켓 강화 모달: 화살표는 단계 비교에서만 그린다(종파 선택·5단 완성은 나란히 고르는 카드).
+func _is_chosik_socket_arrow_visible(modal_model: Dictionary) -> bool:
+	var chosik_modal := _get_dict(modal_model.get("chosik_socket", {}))
+	return chosik_modal.is_empty() or str(chosik_modal.get("phase", "")) == "compare"
+
+
+# 초식 소켓 강화 모달의 체크박스 자리 안내(종파 선택·5단 완성·완성 뒤 보기). 비교 단계는 안내 없이
+# 체크박스("모든 단계 보기")를 그대로 쓴다. 승인 크롬은 네모가 그림에 박혀 있어 그 안에 ◆ 를 찍어
+# 글머리표로 쓰고(체크 표시 아님), 문구는 카드 띠 오른쪽 끝까지 쓸 수 있다. 절차 크롬은 가운데 정렬.
+func _draw_chosik_socket_notice(canvas: CanvasItem, rect: Rect2, notice: String, approved_chrome: bool, band_rect: Rect2 = Rect2(), baked_box: Rect2 = Rect2()) -> void:
+	if not rect.has_area() or notice.strip_edges().is_empty():
+		return
+	var font_size: int = clampi(int(round(rect.size.y * 0.34)), 12, 22)
+	var text_color := Color(235.0 / 255.0, 219.0 / 255.0, 178.0 / 255.0)
+	if not approved_chrome:
+		_text._draw_text_centered_fitted(
+			canvas,
+			notice,
+			rect.get_center(),
+			font_size,
+			text_color,
+			band_rect.size.x - 24.0 if band_rect.has_area() else rect.size.x,
+			10
+		)
+		return
+	# 그림에 박힌 금테 네모의 실측 자리(레이아웃 checkbox_box_rect)에 ◆ 를 앉힌다. 없으면 예전 추정 자리.
+	var box_size := minf(rect.size.y * 0.68, 32.0)
+	var box := Rect2(Vector2(rect.position.x, rect.get_center().y - box_size * 0.5), Vector2.ONE * box_size)
+	if baked_box.has_area():
+		box = baked_box
+		box_size = minf(baked_box.size.x, baked_box.size.y)
+	_text._draw_text_centered(canvas, "\u25c6", box.get_center() + Vector2(0.0, box_size * 0.02), clampi(int(round(box_size * 0.56)), 10, 26), Color(1.0, 224.0 / 255.0, 132.0 / 255.0))
+	_text._draw_text_fitted(
+		canvas,
+		notice,
+		Vector2(box.end.x + 12.0, rect.get_center().y + 7.0),
+		font_size,
+		text_color,
+		maxf(1.0, maxf(rect.end.x, band_rect.end.x - 12.0) - box.end.x - 12.0),
+		10
 	)
 
 
@@ -836,10 +887,11 @@ func _draw_tower_reward_upgrade_card_content_only(
 		var row: Dictionary = _get_dict(row_value)
 		var baseline: Vector2 = row.get("baseline", Vector2.ZERO)
 		var row_text := str(row.get("text", ""))
+		var continuation := bool(row.get("continuation", false))
 		_text._draw_text(
 			canvas,
-			"- %s" % row_text,
-			baseline,
+			row_text if continuation else "- %s" % row_text,
+			baseline + (Vector2(_text._get_text_size(_text._get_font(), "- ", font_size).x, 0.0) if continuation else Vector2.ZERO),
 			font_size,
 			Color(50.0 / 255.0, 42.0 / 255.0, 34.0 / 255.0)
 		)
@@ -1365,6 +1417,7 @@ func _pack_tower_reward_upgrade_card_rows(
 			packed.append({
 				"text": str(wrapped[line_index]),
 				"delta": delta if line_index == wrapped.size() - 1 else "",
+				"continuation": line_index > 0,
 			})
 		if wrapped.is_empty() and not delta.is_empty():
 			packed.append({"text": "", "delta": delta})
@@ -1420,7 +1473,8 @@ func _draw_tower_reward_upgrade_card(
 	choice["level"] = display_level
 	var role := str(card_model.get("role", "level"))
 	var cool_tone: bool = role == "next" or bool(card_model.get("cool_tone", false))
-	_cards._draw_card(canvas, choice, rect, false, 1.0, icon_renderer, 0.0, paper_variant)
+	# 초식 모달의 고르는 카드는 hover·누름에 살짝 들리고 밝아진다(hover_blend, 실루엣 안쪽 표시 UI-008).
+	_cards._draw_card(canvas, choice, rect, bool(card_model.get("selected", false)), 1.0, icon_renderer, clampf(float(card_model.get("hover_blend", 0.0)), 0.0, 1.0), paper_variant)
 	if cool_tone:
 		canvas.draw_rect(
 			rect.grow(-7.0),
@@ -1446,7 +1500,10 @@ func _draw_tower_reward_upgrade_card(
 		var row: Dictionary = _get_dict(row_value)
 		var baseline: Vector2 = row.get("baseline", Vector2.ZERO)
 		var row_text := str(row.get("text", ""))
-		_text._draw_text(canvas, "• %s" % row_text, baseline, font_size, text_color)
+		if bool(row.get("continuation", false)):
+			_text._draw_text(canvas, row_text, baseline + Vector2(_text._get_text_size(_text._get_font(), "• ", font_size).x, 0.0), font_size, text_color)
+		else:
+			_text._draw_text(canvas, "• %s" % row_text, baseline, font_size, text_color)
 		var delta := str(row.get("delta", ""))
 		if delta.is_empty():
 			continue

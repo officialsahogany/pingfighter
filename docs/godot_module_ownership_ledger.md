@@ -14069,3 +14069,31 @@ D1 rev6 preserves the opt-in gate:
   번역 제목이 오른쪽 "초식" 표지와 겹칠 때만 글자를 줄여 같은 기준선에 맞춘다(`fit_title_font_size`, 최소 11).
   씰: `fb26_nimbus_skill_cards_smoke._card_copy_localized`(한글 0·설명 5줄 통째·조작 행 260px·제목 여백),
   실창 `-OnlyRoute card_tooltips`(6개 언어, 패널 밖 픽셀 0).
+
+## 초식 소켓 강화 선풍각 슬라이스 (사용자 2026-09-27)
+
+- `scripts/characters/chosik_socket_catalog.gd`: 초식 소켓 강화의 데이터 정본(비용 4·5·6·7, 종파, 섬영계·염암계 표,
+  아이콘 파일별 소켓 좌표, 아이콘 물들이기 색·단 세기, 5단 옵션). `FEATURE_ENABLED` 가 슬라이스 되돌리기 스위치다.
+- `scripts/characters/chosik_socket_state.gd`: 판 단위 상태(초식 id 별 종파·단·완성 보상·완성 보상 후보). 소유자는
+  `runtime_perk_state`(`get_chosik_socket_state`, 판 초기화, 저장 키 `chosik_sockets`, 바뀐 뒤
+  `notify_chosik_socket_changed` 가 주인 효과 동기화를 돌림). 완성 보상 상승무공은 합일 런타임의
+  `set_extra_byproduct_provider` 로 `get_owned_byproduct_ids` 에 합류한다.
+- `scripts/characters/chosik_socket_effects.gd`: 상태 → 전투 수치(선풍각 발동·적중 시점에만 읽음). 선풍각 런타임
+  (`viper_skill_shadow_step_runtime.gd`)은 소켓 대상이면 천각심법 대신 이 값을 읽는다. 염암계 경직 보너스는
+  `viper_skill_runtime.mark_kick_read_bonus_event` → `boss_ai_prediction_state` 의 별도 일련번호로 연계가 아닌
+  굴림에만 더한다. 쿨타임·기력 옵션은 `runtime_perk_owner_effect_sync.apply_chosik_socket_modifiers` 가
+  `viper_skill_config.set_chosik_socket_modifiers` 로 싣는다(revision 게이트).
+- `scripts/characters/chosik_socket_icon_colorize.gd`: 아이콘 물들이기(밝기 사본 프리웜 캐시 + 그리기 도우미). 굽는 곳은
+  `battle_resources._normalize_skill_icon`(HUD 아이콘 로더)과 `runtime_perk_icon_renderer.prewarm_chosik_colorize`
+  (보상 화면 시작)이고, 그리는 곳은 `smasher_skill_orb_slot_renderer`(즉시·보존 경로)와 `runtime_perk_icon_renderer.draw_icon`.
+- `scripts/tower_ascent/tower_reward_pick_state.gd`: 보상 화면 MODE_CHOSIK(초식구슬 입구 입력, 종파 선택·비교·완성
+  보상 모달 입력, 결제·되돌림, 완성 보상 굴림). 구슬 자리는 `skill_orb_tooltip_hover_state.get_skill_orb_slots`
+  한 곳에서 받는다(GRT-022). 카드 모델은 `tower_reward_pick_chosik_socket_model.gd`.
+- `scripts/tower_ascent/tower_ascent_flow_economy_progress.gd`: `apply_reward_pick_chosik_socket`(무공 강화와 같은 결제
+  순서, 거래 id `...:reward_pick:chosik_socket:<초식>:tier_<단>`).
+- 그리기: `battle_scene_drawer._draw_tower_reward_chosik_orbs` 가 보상 화면 다음에
+  `stage1_pillar_hud_scene_drawer.draw_skill_orb_cluster_over_surface`(같은 프레임 기둥 HUD 문맥·기하 재사용) 앞뒤로
+  `chosik_socket_orb_overlay_renderer` 의 under·over 층을 그린다. 모달은 `runtime_perk_reward_upgrade_renderer`
+  (kind `chosik_socket`). 체크박스 자리 안내의 ◆ 는 `tower_reward_pick_upgrade_layout` 의 실측 `checkbox_box_rect` 를 쓴다.
+- 씰: `chosik_socket_seonpunggak_smoke`, `tower_reward_pick_chosik_socket_smoke`. 실창: `tools/chosik_socket_reward_visual_qa.gd`.
+  기획: `docs/chosik_socket_upgrade_design.md` §10.

@@ -117,14 +117,49 @@ func _find_hovered_skill_fast(
 	scene_config: Dictionary,
 	character_type: String
 ) -> Dictionary:
+	for slot: Dictionary in _build_skill_orb_slots(registry, layout, scene_config, character_type):
+		var slot_center: Vector2 = slot.get("center", Vector2.ZERO)
+		var slot_radius: float = float(slot.get("radius", 0.0))
+		var rect := Rect2(slot_center - Vector2(slot_radius, slot_radius), Vector2(slot_radius * 2.0, slot_radius * 2.0))
+		if rect.has_point(mouse_pos):
+			return {"skill_name": str(slot.get("skill_name", ""))}
+	return {}
+
+
+# 보상 화면 초식 강화 입구가 구슬 자리를 그리기·클릭에 함께 쓴다(GRT-022 정본 한 곳). 호출자가 캐시한다.
+func get_skill_orb_slots(owner: Object, registry: Object) -> Array[Dictionary]:
+	var empty: Array[Dictionary] = []
+	if owner == null:
+		return empty
+	var view_size: Vector2 = _get_owner_view_size(owner)
+	if view_size == Vector2.ZERO:
+		return empty
+	var scene_config: Dictionary = _build_scene_config(registry, owner)
+	var layout: Dictionary = _build_layout(
+		registry,
+		view_size,
+		float(scene_config.get("width", 760.0)),
+		float(scene_config.get("height", 750.0))
+	)
+	var character_type: String = character_runtime.normalize(_get_owner_value(owner, "selected_character_type", "smasher"))
+	return _build_skill_orb_slots(registry, layout, scene_config, character_type)
+
+
+func _build_skill_orb_slots(
+	registry: Object,
+	layout: Dictionary,
+	scene_config: Dictionary,
+	character_type: String
+) -> Array[Dictionary]:
+	var slots: Array[Dictionary] = []
 	var skill_config: Object = _get_instance(registry, character_runtime.get_skill_config_key(character_type))
 	if skill_config == null or not skill_config.has_method("get_snapshot"):
-		return {}
+		return slots
 	var snapshot: Dictionary = _get_dict(skill_config.get_snapshot())
 	var equipped_skills: Array = _get_array(snapshot.get("equipped_skills", []))
 	var skill_data_map: Dictionary = _get_dict(snapshot.get("skill_data", {}))
 	if equipped_skills.is_empty() or skill_data_map.is_empty():
-		return {}
+		return slots
 	var game_offset: Vector2 = _get_vector2(layout, "game_offset", Vector2.ZERO)
 	var game_size: Vector2 = _get_vector2(layout, "game_size", Vector2(760.0, 750.0))
 	var ui_layout: Dictionary = layout_helper.build_layout(game_offset, game_size, {
@@ -151,11 +186,13 @@ func _find_hovered_skill_fast(
 		var skill_name: String = str(equipped_skills[idx])
 		if not skill_data_map.has(skill_name):
 			continue
-		var slot_center: Vector2 = _as_vector2(positions[idx], Vector2.ZERO)
-		var rect := Rect2(slot_center - Vector2(icon_radius, icon_radius), Vector2(icon_radius * 2.0, icon_radius * 2.0))
-		if rect.has_point(mouse_pos):
-			return {"skill_name": skill_name}
-	return {}
+		slots.append({
+			"skill_name": skill_name,
+			"center": _as_vector2(positions[idx], Vector2.ZERO),
+			"radius": icon_radius,
+			"slot_index": idx,
+		})
+	return slots
 
 
 func _get_gamepad_selection_result(owner: Object, registry: Object) -> Dictionary:

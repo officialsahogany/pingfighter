@@ -4,6 +4,7 @@ const ShortHitstopState := preload("res://scripts/core/short_hitstop_state.gd")
 
 const ViperSkillGeometry := preload("res://scripts/characters/viper_skill_geometry.gd")
 const RuntimePerkProgression := preload("res://scripts/characters/runtime_perk_progression.gd")
+const ChosikSocketEffects := preload("res://scripts/characters/chosik_socket_effects.gd")
 
 
 # Scalar/Vector4 presentation path: no new heap containers per frame.
@@ -35,6 +36,12 @@ static func try_dash_activation(runtime: Object, pressed_edge: bool, input_snaps
 	var shadow_skill_config: Object = runtime.visibility_query.get_viper_skill_config(deps)
 	if not runtime._can_activate_configured_skill(shadow_skill_config, special_gauge, deps, skill_name):
 		return {}
+	# 초식 소켓 강화(섬영계)는 준비 동작(유도 전개)을 줄인다. 전개 길이는 발동마다 정한다.
+	var socket_profile: Dictionary = ChosikSocketEffects.build_profile(ChosikSocketEffects.get_state_from_deps(deps), skill_name)
+	var windup_total: float = ViperSkillGeometry.SHADOW_STEP_WINDUP_FRAMES
+	if bool(socket_profile.get("active", false)):
+		windup_total = maxf(1.0, windup_total * float(socket_profile.get("prep_mult", 1.0)))
+	runtime.shadow_windup_total_frames = windup_total
 	var shadow_start_skill_config: Object = runtime.visibility_query.get_viper_skill_config(deps)
 	var shadow_player_size: Vector2 = ViperSkillGeometry.get_paddle_size(config)
 	var shadow_target_pos: Vector2 = ViperSkillGeometry.clamp_player_pos(runtime.dash_origin_pos, float(config.get("play_left", 0.0)), float(config.get("play_right", 760.0)), shadow_player_size.x)
@@ -50,7 +57,7 @@ static func try_dash_activation(runtime: Object, pressed_edge: bool, input_snaps
 	var advance := bool(runtime.shadow_lockon_active) and lockon_radius > 0.0 and not homing
 	if homing:
 		shadow_reverse_dir = 1 if runtime.shadow_lockon_ball_pos.x >= shadow_origin_center.x else -1
-		shadow_target_pos = _near_ball_target(ViperSkillGeometry.shadow_step_predicted_ball(config, ViperSkillGeometry.SHADOW_STEP_WINDUP_FRAMES), shadow_reverse_dir, shadow_player_size, config)
+		shadow_target_pos = _near_ball_target(ViperSkillGeometry.shadow_step_predicted_ball(config, windup_total), shadow_reverse_dir, shadow_player_size, config)
 		shadow_target_center = shadow_target_pos + shadow_player_size * 0.5
 	elif advance:
 		var advance_dir: Vector2 = (runtime.shadow_lockon_ball_pos - shadow_origin_center).normalized()
@@ -62,7 +69,7 @@ static func try_dash_activation(runtime: Object, pressed_edge: bool, input_snaps
 		shadow_target_center = shadow_target_pos + shadow_player_size * 0.5
 		shadow_reverse_dir = 1 if shadow_target_center.x >= shadow_origin_center.x else -1
 	# Destination paddle center is the pivot; screen-up is a negative radian angle.
-	runtime.shadow_kick_angle = (ViperSkillGeometry.shadow_step_predicted_ball(config, ViperSkillGeometry.SHADOW_STEP_WINDUP_FRAMES) - shadow_target_center).angle() if homing else (0.0 if shadow_reverse_dir > 0 else PI)
+	runtime.shadow_kick_angle = (ViperSkillGeometry.shadow_step_predicted_ball(config, windup_total) - shadow_target_center).angle() if homing else (0.0 if shadow_reverse_dir > 0 else PI)
 	if advance:
 		runtime.shadow_kick_angle = (runtime.shadow_lockon_ball_pos - shadow_target_center).angle()
 	var shadow_next_gauge: float = max(0.0, special_gauge - runtime.visibility_query.get_skill_cost(shadow_start_skill_config, skill_name))
@@ -97,7 +104,7 @@ static func try_dash_activation(runtime: Object, pressed_edge: bool, input_snaps
 	runtime.shadow_hit_consumed = false
 	runtime.shadow_was_airborne = runtime.visibility_query.is_viper_airborne(deps)
 	runtime.shadow_step_homing = homing
-	runtime.shadow_windup_frames = ViperSkillGeometry.SHADOW_STEP_WINDUP_FRAMES if homing else 0.0
+	runtime.shadow_windup_frames = windup_total if homing else 0.0
 	runtime.shadow_windup_origin = player_pos
 	runtime.shadow_windup_target = shadow_target_pos
 	runtime.shadow_homing_radius = lockon_radius
@@ -148,7 +155,7 @@ static func update_windup(runtime: Object, fps_scale: float, player_pos: Vector2
 	if runtime.shadow_windup_frames <= 0.0:
 		result.merge(finish_homing(runtime, player_pos, config, deps), true)
 		return result
-	var progress := 1.0 - float(runtime.shadow_windup_frames) / ViperSkillGeometry.SHADOW_STEP_WINDUP_FRAMES
+	var progress := 1.0 - float(runtime.shadow_windup_frames) / maxf(1.0, float(runtime.shadow_windup_total_frames))
 	var target: Vector2 = runtime.shadow_windup_origin.lerp(runtime.shadow_windup_target, progress)
 	result.merge(_move_through_jetpack(target, player_pos, config, deps), true)
 	runtime.shadow_hologram_target = result.player_pos + runtime.shadow_paddle_size * 0.5
@@ -171,7 +178,7 @@ static func finish_homing(runtime: Object, player_pos: Vector2, config: Dictiona
 	runtime.shadow_windup_target = result.player_pos
 	runtime.shadow_kick_angle = (ball - runtime.shadow_hologram_target).angle()
 	# Impact is cell 4; the remaining 21 frames retain the existing recovery FX.
-	runtime.shadow_hologram_frames = maxf(runtime.shadow_hologram_frames, ViperSkillGeometry.SHADOW_STEP_WINDUP_FRAMES)
+	runtime.shadow_hologram_frames = maxf(runtime.shadow_hologram_frames, float(runtime.shadow_windup_total_frames))
 	var hit_size: Vector2 = Vector2(1.0, ViperSkillGeometry.SHADOW_STEP_VERTICAL_REACH_RATIO) * runtime.shadow_homing_radius * 2.0
 	result.merge(runtime._apply_shadow_step_hit(runtime.shadow_hologram_target, hit_size, runtime.shadow_hologram_kick_dir, "hologram", config, config, deps), true)
 	return result
@@ -204,10 +211,17 @@ static func apply_hit(runtime: Object, hit_center: Vector2, hit_size: Vector2, c
 	var curve_force: float = float(hit_profile.get("curve_force", constants.get("hit_force_min", 0.4)))
 	var safe_dir: int = 1 if curve_dir >= 0 else -1
 	var current_speed: float = ball_vel.length()
-	var speed_bonus: float = 1.0 + RuntimePerkProgression.get_value(
-		"kick_enhance",
-		"runtime_hit_speed_bonus",
-		runtime.visibility_query.get_runtime_skill_level(deps, "kick_enhance")
+	# 초식 소켓 강화가 켜진 선풍각은 천각심법 대신 소켓 값을 읽는다(기획서 §7.1).
+	var socket_profile: Dictionary = ChosikSocketEffects.build_profile(ChosikSocketEffects.get_state_from_deps(deps), "shadow_step")
+	var socket_driven: bool = bool(socket_profile.get("active", false))
+	var speed_bonus: float = 1.0 + (
+		float(socket_profile.get("hit_speed_bonus", 0.0))
+		if socket_driven
+		else RuntimePerkProgression.get_value(
+			"kick_enhance",
+			"runtime_hit_speed_bonus",
+			runtime.visibility_query.get_runtime_skill_level(deps, "kick_enhance")
+		)
 	)
 	var raw_multiplier: float = speed_mult * speed_bonus
 	var multiplier: float = raw_multiplier
@@ -215,10 +229,14 @@ static func apply_hit(runtime: Object, hit_center: Vector2, hit_size: Vector2, c
 	if ball_physics != null and ball_physics.has_method("apply_dampened_multiplier"):
 		multiplier = float(ball_physics.apply_dampened_multiplier(current_speed, raw_multiplier))
 	var next_speed: float = max(current_speed * multiplier, float(constants.get("min_hit_speed", 10.0)))
-	var aim_level: int = runtime.visibility_query.get_runtime_skill_level(deps, "kick_enhance")
+	var aim_gain: float = (
+		float(socket_profile.get("aim_gain", 0.0))
+		if socket_driven
+		else RuntimePerkProgression.get_value("kick_enhance", "runtime_aim_gain", runtime.visibility_query.get_runtime_skill_level(deps, "kick_enhance"))
+	)
 	var aim_ball_pos: Vector2 = ViperSkillGeometry.get_ball_pos(context)
 	var boss_pos: Vector2 = _get_vector2(context.get("boss_pos", Vector2(float(context.get("width", 760.0)) * 0.5, 25.0)), Vector2(float(context.get("width", 760.0)) * 0.5, 25.0))
-	var launch_angle: float = ViperSkillGeometry.aimed_kick_launch_angle(safe_dir, aim_ball_pos, boss_pos, aim_level, 0.24, 15.0, runtime.shadow_step_homing)
+	var launch_angle: float = ViperSkillGeometry.aimed_kick_launch_angle_with_gain(safe_dir, aim_ball_pos, boss_pos, aim_gain, 0.24, 15.0, runtime.shadow_step_homing)
 	var next_vel: Vector2 = ViperSkillGeometry.aimed_kick_launch_velocity(next_speed, launch_angle)
 	var released_chaos: bool = runtime._release_chaos_blackhole_from_hit_result(deps, context)
 	runtime._set_shadow_curve(curve_frames, curve_force, safe_dir)
@@ -234,10 +252,15 @@ static func apply_hit(runtime: Object, hit_center: Vector2, hit_size: Vector2, c
 		var particle_intensity: float = float(constants.get("particle_intensity_base", 0.72)) + center_t * float(constants.get("particle_intensity_center_bonus", 0.36))
 		var energy_scale: float = float(constants.get("energy_scale_base", 0.48)) + center_t * float(constants.get("energy_scale_center_bonus", 0.22))
 		runtime._spawn_fallback_hit_impact(ball_pos, next_vel, deps, Color(0.72, 0.0, 1.0, 1.0), particle_intensity, energy_scale, energy_intensity)
-	runtime._mark_kick_skill_knockback_pending(deps)
+	if socket_driven:
+		runtime._mark_kick_skill_knockback_pending_with(int(socket_profile.get("knockback_chance_pct", 0)), int(socket_profile.get("knockback_fixed_pct", 0)))
+	else:
+		runtime._mark_kick_skill_knockback_pending(deps)
 	runtime._mark_kick_guard_speed_reduction_pending()
 	# 이 킥에 대한 보스 읽기 판정을 1회 발행(선풍각은 연계의 시작이라 chained=false).
 	runtime.mark_kick_read_event(false)
+	if socket_driven and float(socket_profile.get("read_bonus", 0.0)) > 0.0:
+		runtime.mark_kick_read_bonus_event(float(socket_profile.get("read_bonus", 0.0)))
 	runtime.shadow_starburst_active = true
 	runtime.shadow_starburst_pos = ball_pos
 	runtime.shadow_starburst_frame = 0

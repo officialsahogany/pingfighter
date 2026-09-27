@@ -5,6 +5,14 @@ const ImpactShockwaveTextureCache := preload("res://scripts/effects/impact_shock
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const ViperSkillGeometry := preload("res://scripts/characters/viper_skill_geometry.gd")
 
+
+# 이번 발동의 선풍각 전개 길이(초식 소켓 강화가 줄일 수 있다). 필드가 없는 대역 객체는 상수로.
+static func _get_windup_total_frames(runtime: Object) -> float:
+	var value: Variant = runtime.get("shadow_windup_total_frames") if runtime != null else null
+	if value == null:
+		return ViperSkillGeometry.SHADOW_STEP_WINDUP_FRAMES
+	return maxf(1.0, float(value))
+
 # 각도 발차기 쿼드 버퍼. 드로우 경로에서 할당하지 않기 위해 인스턴스 생성 시점에
 # 한 번만 잡고 이후에는 인덱스 대입으로만 갱신한다(GRT-003 지연 초기화 금지 —
 # 소유자는 이 렌더러 인스턴스 자신이다).
@@ -93,7 +101,7 @@ func draw_shadow_step_hologram(canvas: CanvasItem, shake_offset: Vector2, runtim
 	var motion_progress := t
 	if homing:
 		var elapsed: float = runtime.shadow_hologram_frames
-		var windup := ViperSkillGeometry.SHADOW_STEP_WINDUP_FRAMES
+		var windup: float = _get_windup_total_frames(runtime)
 		motion_progress = 0.5 * minf(1.0, elapsed / windup) if elapsed <= windup else 0.5 + 0.5 * clampf((elapsed - windup) / (30.0 - windup), 0.0, 1.0)
 	var source_region: Rect2 = runtime._get_viper_hologram_attack_source_region(motion_progress)
 	# 공을 향해 몸 전체를 기울여 다리를 뻗는다. 각도의 단일 진실 원천은 런타임이고
@@ -142,7 +150,7 @@ func draw_shadow_step_hologram(canvas: CanvasItem, shake_offset: Vector2, runtim
 
 	var main_alpha: float = ease_value
 	if homing:
-		main_alpha = 0.25 + 0.75 * minf(1.0, runtime.shadow_hologram_frames / ViperSkillGeometry.SHADOW_STEP_WINDUP_FRAMES)
+		main_alpha = 0.25 + 0.75 * minf(1.0, runtime.shadow_hologram_frames / _get_windup_total_frames(runtime))
 	if main_alpha <= 0.0:
 		return
 	_draw_hologram_quad(

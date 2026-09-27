@@ -59,6 +59,7 @@ const RuntimePerkPhysiqueTrainingRuntimeState := preload("res://scripts/characte
 const RuntimePerkAngelBlessingRuntimeState := preload("res://scripts/characters/runtime_perk_angel_blessing_runtime_state.gd")
 const RuntimePerkStageStartItemGrantState := preload("res://scripts/characters/runtime_perk_stage_start_item_grant_state.gd")
 const RuntimePerkChosikEventState := preload("res://scripts/characters/runtime_perk_chosik_event_state.gd")
+const ChosikSocketState := preload("res://scripts/characters/chosik_socket_state.gd")
 const RuntimePerkHyeonmunCharyeokRuntimeState := preload("res://scripts/characters/runtime_perk_hyeonmun_charyeok_runtime_state.gd")
 const RuntimePerkHudActivationState := preload("res://scripts/characters/runtime_perk_hud_activation_state.gd")
 const RuntimePerkMuhonWaiverPolicy := preload(
@@ -277,6 +278,8 @@ var _physique_training_offer_planner: Object:
 var _angel_blessing_runtime_state: Object = RuntimePerkAngelBlessingRuntimeState.new()
 var _stage_start_item_grant_state: Object = RuntimePerkStageStartItemGrantState.new()
 var _chosik_event_state: Object = RuntimePerkChosikEventState.new()
+# 초식 소켓 강화(판 단위). 기획: docs/chosik_socket_upgrade_design.md
+var _chosik_socket_state: Object = ChosikSocketState.new()
 var _hyeonmun_charyeok_runtime_state: Object = RuntimePerkHyeonmunCharyeokRuntimeState.new()
 var _hud_activation_state: Object = RuntimePerkHudActivationState.new()
 var _muhon_waiver_policy: Object = RuntimePerkMuhonWaiverPolicy.new()
@@ -290,6 +293,24 @@ var _hyeonmun_charyeok_renderer: Object:
 		return _hyeonmun_charyeok_runtime_state.get_renderer()
 	set(value):
 		_hyeonmun_charyeok_runtime_state.set_renderer(value)
+
+
+func _init() -> void:
+	# 초식 소켓 5단 완성 보상으로 얻은 상승무공도 합일 부산물과 같은 보유 목록으로 작동한다.
+	_fusion_runtime_state.set_extra_byproduct_provider(
+		Callable(_chosik_socket_state, "get_owned_completion_byproduct_ids")
+	)
+
+
+func get_chosik_socket_state() -> Object:
+	return _chosik_socket_state
+
+
+# 보상 화면에서 소켓 단·완성 보상이 바뀐 뒤 부른다. 완성 옵션(쿨타임·기력)이 스킬 설정에 바로 닿게
+# 주인 효과 동기화를 한 번 돌린다(동기화 쪽은 상태 revision 으로 같은 값을 다시 쓰지 않는다).
+func notify_chosik_socket_changed(owner: Object, registry: Object) -> void:
+	if owner != null:
+		_sync_runtime_perk_owner_effects(owner, registry)
 
 
 func get_perk_fusion_state() -> Object:
@@ -1161,6 +1182,7 @@ func reset() -> void:
 	_physique_training_runtime_state.reset_state()
 	_stage_start_item_grant_state.reset()
 	_chosik_event_state.reset()
+	_chosik_socket_state.reset()
 	_hyeonmun_charyeok_runtime_state.reset_state()
 	_hud_activation_state.reset()
 	_muhon_waiver_policy.reset()
@@ -1664,6 +1686,7 @@ func build_unlock_save_snapshot() -> Dictionary:
 		"tower_bag_expansion_count": get_tower_bag_expansion_count(),
 		"samjaegaemun_muhon_waiver": _muhon_waiver_policy.build_save_snapshot(),
 		"mugong_item_grants": _stage_start_item_grant_state.build_save_snapshot(),
+		"chosik_sockets": _chosik_socket_state.export_state(),
 	}
 
 
@@ -1699,6 +1722,13 @@ func apply_unlock_save_snapshot(snapshot: Dictionary, owner: Object = null, regi
 	_stage_start_item_grant_state.apply_save_snapshot(
 		mugong_grant_snapshot_value as Dictionary
 		if mugong_grant_snapshot_value is Dictionary
+		else {}
+	)
+	# 초식 소켓 강화(판 단위). 키가 없는 옛 스냅샷은 빈 상태로 복원된다.
+	var chosik_socket_snapshot_value: Variant = snapshot.get("chosik_sockets", {})
+	_chosik_socket_state.restore_state(
+		chosik_socket_snapshot_value as Dictionary
+		if chosik_socket_snapshot_value is Dictionary
 		else {}
 	)
 	if owner != null:

@@ -19,6 +19,9 @@ var _modal_flow: Object = null
 var _modal_input: Object = null
 var _modal_catalog: Object = null
 var _test_offer_roll_override: Array = []
+# 합일 기록 밖에서 얻은 상승무공(초식 소켓 5단 완성 보상)을 돌려주는 공급자. 효과·중복 제외가
+# 모두 get_owned_byproduct_ids() 를 거치므로 여기서 합치면 한 번에 적용된다.
+var _extra_byproduct_provider: Callable = Callable()
 
 
 func get_fusion_state() -> Object:
@@ -60,8 +63,20 @@ func get_effective_level_bonus(perk_id: String) -> int:
 	return int(get_fusion_state().get_effective_level_bonus(perk_id))
 
 
+func set_extra_byproduct_provider(provider: Callable) -> void:
+	_extra_byproduct_provider = provider
+
+
 func get_owned_byproduct_ids() -> Array[String]:
-	return get_fusion_state().get_owned_byproduct_ids()
+	var owned: Array[String] = get_fusion_state().get_owned_byproduct_ids()
+	if _extra_byproduct_provider.is_valid():
+		var extra: Variant = _extra_byproduct_provider.call()
+		if extra is Array:
+			for value: Variant in extra:
+				var byproduct_id := str(value)
+				if not byproduct_id.is_empty() and byproduct_id not in owned:
+					owned.append(byproduct_id)
+	return owned
 
 
 func get_slot_reduction() -> int:

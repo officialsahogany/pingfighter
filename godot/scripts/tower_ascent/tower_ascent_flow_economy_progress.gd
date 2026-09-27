@@ -514,6 +514,77 @@ func _reward_pick_resolution_id(slot_index: int, generation: int) -> String:
 	return "%s:reward_pick:slot_%d" % [_prepared_resolution_id, slot_index]
 
 
+# 초식 소켓 강화 결제(docs/chosik_socket_upgrade_design.md). 무공 강화와 같은 순서(할인 → 잔액 →
+# 삼재개문 굴림 → 한 번만 실행되는 거래 → 기록)지만 거래 id 는 초식·목표 단으로 따로 둔다
+# (무공 강화 순번 id 와 겹치면 already_committed 로 막힌다).
+func apply_reward_pick_chosik_socket(
+	skill_id: String,
+	target_tier: int,
+	branch: String,
+	cost: int,
+	effect_callback: Callable,
+	rollback_callback: Callable = Callable()
+) -> Dictionary:
+	if not TowerAscentFeatureFlags.is_vertical_slice_enabled() or not _prepared:
+		return {"accepted": false, "applied": false, "reason": "reward_pick_unprepared"}
+	var clean_skill_id := skill_id.strip_edges()
+	if clean_skill_id.is_empty() or target_tier <= 1:
+		return {"accepted": false, "applied": false, "reason": "invalid_chosik_socket_upgrade"}
+	var resolution_id := _reward_pick_chosik_socket_resolution_id(clean_skill_id, target_tier)
+	var normalized_cost := _get_effective_muhon_cost(cost)
+	var listed_affordability: Dictionary = _run_state.can_afford({"muhon": normalized_cost})
+	if not bool(listed_affordability.get("accepted", false)):
+		return listed_affordability
+	var waiver := _preview_samjaegaemun_muhon_waiver(
+		_samjaegaemun_muhon_waiver_opportunity_id(resolution_id),
+		resolution_id,
+		normalized_cost
+	)
+	var effective_cost := int(waiver.get("effective_cost", normalized_cost))
+	var result: Dictionary = _node_action_transaction.apply_once(
+		resolution_id,
+		{"muhon": effective_cost},
+		{},
+		_run_state,
+		_resolution_ids,
+		effect_callback,
+		rollback_callback
+	)
+	var committed := bool(result.get("accepted", false)) and bool(result.get("applied", false))
+	var waiver_applied := false
+	if committed:
+		waiver = _commit_samjaegaemun_muhon_waiver(waiver)
+		waiver_applied = bool(waiver.get("waived", false))
+	result["muhon_waived"] = waiver_applied
+	result["muhon_waiver"] = waiver.duplicate(true)
+	if committed:
+		var record := {
+			"node_id": _current_node_id,
+			"node_resolution_id": resolution_id,
+			"choice_id": clean_skill_id,
+			"choice_kind": "chosik_socket",
+			"target_level": target_tier,
+			"branch": branch,
+			"base_cost": maxi(0, cost),
+			"muhon_cost_reduction": maxi(0, cost) - normalized_cost,
+			"cost": effective_cost,
+			"muhon_waived": waiver_applied,
+			"muhon_waiver": waiver.duplicate(true),
+		}
+		_reward_pick_history.append(record)
+		result["record"] = record.duplicate(true)
+		_notify_samjaegaemun_muhon_waiver(waiver, "reward_pick_chosik_socket")
+	return result
+
+
+func _reward_pick_chosik_socket_resolution_id(skill_id: String, target_tier: int) -> String:
+	return "%s:reward_pick:chosik_socket:%s:tier_%d" % [
+		_prepared_resolution_id,
+		skill_id,
+		target_tier,
+	]
+
+
 func _reward_pick_upgrade_resolution_id(upgrade_sequence: int) -> String:
 	return "%s:reward_pick:upgrade_%d" % [
 		_prepared_resolution_id,

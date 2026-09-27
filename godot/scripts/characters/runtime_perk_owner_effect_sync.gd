@@ -3,6 +3,7 @@ extends RefCounted
 const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 
 const RuntimePerkPayloadAccess := preload("res://scripts/characters/runtime_perk_payload_access.gd")
+const ChosikSocketEffects := preload("res://scripts/characters/chosik_socket_effects.gd")
 
 const PLAYER_BASE_PADDLE_WIDTH := 155.0
 const PLAYER_BASE_PADDLE_HEIGHT := 50.0
@@ -11,6 +12,9 @@ const FIELD_HEIGHT := 750.0
 
 
 var _field_width := FIELD_WIDTH
+# 초식 소켓 보정 동기화 키(소켓 상태 revision, 스킬 설정 revision). 같으면 다시 만들지 않는다.
+var _chosik_synced_state_revision := -1
+var _chosik_synced_config_revision := -1
 
 
 func build_sync_context(
@@ -81,6 +85,7 @@ func sync_owner_effects(
 		get_instance
 	)
 	_perf_end(perf_logger, "process.runtime_perk.sync_owner_effects.training", sample_start)
+	apply_chosik_socket_modifiers(registry, get_instance)
 
 
 func refresh_item_polish_consumers(owner: Object, registry: Object, get_instance: Callable) -> void:
@@ -98,6 +103,23 @@ func apply_training_to_skill_configs(registry: Object, multiplier: float, get_in
 		var skill_config: Object = get_instance.call(registry, key)
 		if skill_config != null and skill_config.has_method("set_runtime_cooldown_multiplier"):
 			skill_config.set_runtime_cooldown_multiplier(multiplier)
+
+
+# 초식 소켓 강화 5단 완성 옵션(쿨타임·기력)을 세린 스킬 설정에 싣는다. 소켓 상태나 설정이
+# 바뀌었을 때만 보정 사전을 새로 만든다(매 프레임 할당 금지).
+func apply_chosik_socket_modifiers(registry: Object, get_instance: Callable) -> void:
+	var viper_config: Object = get_instance.call(registry, "viper_skill_config")
+	if viper_config == null or not viper_config.has_method("set_chosik_socket_modifiers"):
+		return
+	var state: Object = ChosikSocketEffects.get_state(get_instance.call(registry, "runtime_perk_state"))
+	var state_revision: int = int(state.get_revision()) if state != null else -1
+	var config_revision: int = int(viper_config.get("chosik_socket_modifier_revision"))
+	if state_revision == _chosik_synced_state_revision and config_revision == _chosik_synced_config_revision:
+		return
+	var modifiers: Dictionary = ChosikSocketEffects.build_skill_config_modifiers(state, "viper")
+	viper_config.set_chosik_socket_modifiers(modifiers.get("cooldown_mults", {}), modifiers.get("cost_reductions", {}))
+	_chosik_synced_state_revision = state_revision
+	_chosik_synced_config_revision = int(viper_config.get("chosik_socket_modifier_revision"))
 
 
 func _get_active_item_paddle_scale(registry: Object, get_instance: Callable) -> float:

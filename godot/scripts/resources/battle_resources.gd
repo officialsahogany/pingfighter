@@ -10,6 +10,8 @@ const ProjectResourceLoader := preload("res://scripts/resources/project_resource
 var _boot_texture_request_jobs: Array = []
 var _boot_texture_request_index := 0
 const SkillOrbTextureNormalizer := preload("res://scripts/resources/skill_orb_texture_normalizer.gd")
+const ChosikSocketCatalog := preload("res://scripts/characters/chosik_socket_catalog.gd")
+const ChosikSocketIconColorize := preload("res://scripts/characters/chosik_socket_icon_colorize.gd")
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
 const BattleBlacksmithSpritePaths := preload("res://scripts/resources/battle_blacksmith_sprite_paths.gd")
 const BattleBossSpritePaths := preload("res://scripts/resources/battle_boss_sprite_paths.gd")
@@ -1508,11 +1510,19 @@ func _load_skill_icon_map(paths: Dictionary) -> Dictionary:
 	var skill_icons: Dictionary = {}
 	for skill_name in paths.keys():
 		var skill_id := str(skill_name)
-		skill_icons[skill_id] = SkillOrbTextureNormalizer.normalize(
+		skill_icons[skill_id] = _normalize_skill_icon(
 			skill_id,
 			_load_texture_resource(paths[skill_name])
 		)
 	return skill_icons
+
+
+# 초식 소켓 강화 초식이면 HUD 가 그릴 바로 그 텍스처로 물들이기용 밝기 사본을 함께 굽는다(로더 = 프리웜).
+func _normalize_skill_icon(skill_id: String, texture: Texture2D) -> Texture2D:
+	var normalized := SkillOrbTextureNormalizer.normalize(skill_id, texture)
+	if ChosikSocketCatalog.is_supported_skill(skill_id):
+		ChosikSocketIconColorize.prewarm_texture(normalized)
+	return normalized
 
 
 func _get_selected_skill_icon_texture_step_count(character_type: String) -> int:
@@ -1552,7 +1562,7 @@ func _prewarm_selected_skill_icon_texture_step(character_type: String, step_inde
 		_transition_skill_icon_map_cache[cache_key] = skill_icons
 		_resource_cache[cache_key] = skill_icons
 		return true
-	skill_icons[skill_id] = SkillOrbTextureNormalizer.normalize(
+	skill_icons[skill_id] = _normalize_skill_icon(
 		skill_id,
 		texture as Texture2D
 	)

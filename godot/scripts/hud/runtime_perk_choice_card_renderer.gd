@@ -230,6 +230,7 @@ func _draw_card(canvas: CanvasItem, choice: Dictionary, rect: Rect2, selected: b
 		is_gold_conversion,
 		alpha
 	)
+	_draw_chosik_sockets(canvas, choice, icon_rect, alpha)
 
 	MetaPerf.finish("card.medallion_icon", card_part_start)
 	card_part_start = MetaPerf.begin()
@@ -765,10 +766,48 @@ func _perimeter_point(r: Rect2, dist: float) -> Vector2:
 
 func _draw_icon(canvas: CanvasItem, icon_renderer: Object, skill: Dictionary, rect: Rect2, alpha: float) -> void:
 	var skill_id: String = str(skill.get("icon_id", skill.get("id", "")))
+	var tint_value: Variant = skill.get("icon_tint", null)
 	if icon_renderer != null and icon_renderer.has_method("draw_icon"):
-		if bool(icon_renderer.draw_icon(canvas, skill_id, rect, alpha, true)):
+		# 초식 소켓 강화 색 변화: 색이 있을 때만 6번째 인자를 넘긴다(덕 타이핑 대역 객체의 인자 수, GRT-048).
+		var drawn: bool = (
+			bool(icon_renderer.draw_icon(canvas, skill_id, rect, alpha, true, tint_value))
+			if tint_value is Color and tint_value != Color.WHITE
+			else bool(icon_renderer.draw_icon(canvas, skill_id, rect, alpha, true))
+		)
+		if drawn:
 			return
 	_draw_perk_symbol(canvas, rect, _get_color(skill.get("icon_color", Color.WHITE)), str(skill.get("tree", "")), skill_id, alpha)
+
+
+# 초식 소켓 강화 소켓(목업: 금테 + 네 방향 장식 + 어두운 창, 채운 칸은 종파 색 빛).
+# 좌표는 아이콘 사각형 기준 비율이라 카드 들림·배율을 그대로 따른다.
+func _draw_chosik_sockets(canvas: CanvasItem, choice: Dictionary, icon_rect: Rect2, alpha: float) -> void:
+	var sockets_value: Variant = choice.get("chosik_sockets", null)
+	if not (sockets_value is Dictionary):
+		return
+	var sockets: Dictionary = sockets_value
+	var uvs: Array = sockets.get("uvs", [])
+	if uvs.is_empty():
+		return
+	var lit: int = int(sockets.get("lit", 0))
+	var glow: Color = sockets.get("glow", Color(1.0, 0.86, 0.52))
+	var radius: float = maxf(4.0, icon_rect.size.x * 0.074)
+	var rim := Color(0.88, 0.70, 0.36, 0.98 * alpha)
+	var rim_dark := Color(0.30, 0.20, 0.09, 0.90 * alpha)
+	for index in range(uvs.size()):
+		if not (uvs[index] is Vector2):
+			continue
+		var center: Vector2 = icon_rect.position + (uvs[index] as Vector2) * icon_rect.size
+		for direction: Vector2 in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]:
+			canvas.draw_line(center + direction * radius * 0.95, center + direction * radius * 1.62, rim_dark, maxf(2.0, radius * 0.42))
+			canvas.draw_line(center + direction * radius * 0.95, center + direction * radius * 1.52, rim, maxf(1.2, radius * 0.22))
+		canvas.draw_circle(center, radius * 1.16, rim_dark)
+		canvas.draw_circle(center, radius, Color(0.07, 0.05, 0.09, 0.96 * alpha))
+		if index < lit:
+			canvas.draw_circle(center, radius * 0.86, Color(glow.r, glow.g, glow.b, 0.60 * alpha))
+			canvas.draw_circle(center, radius * 0.52, Color(minf(1.0, glow.r + 0.28), minf(1.0, glow.g + 0.28), minf(1.0, glow.b + 0.28), 0.92 * alpha))
+			canvas.draw_circle(center + Vector2(-0.26, -0.30) * radius, radius * 0.18, Color(1.0, 1.0, 1.0, 0.70 * alpha))
+		canvas.draw_arc(center, radius, 0.0, TAU, 24, rim, maxf(1.2, radius * 0.24), true)
 
 
 func _draw_perk_symbol(canvas: CanvasItem, rect: Rect2, color: Color, tree: String, skill_id: String, alpha: float) -> void:

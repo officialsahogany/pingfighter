@@ -2,9 +2,10 @@ extends RefCounted
 
 const RetainedHud := preload("res://scripts/hud/pillar_hud_retained_host.gd")
 const Underlay := preload("res://scripts/hud/smasher_skill_orb_underlay_renderer.gd")
+const ChosikSocketIconColorize := preload("res://scripts/characters/chosik_socket_icon_colorize.gd")
 const EMPTY_FIELDS := ["positions", "equipped_count", "radius", "overlap", "painted_well"]
 const SOCKET_FIELDS := ["center", "radius", "overlap", "ready_background", "ready_border"]
-const ICON_FIELDS := ["texture", "rect", "ready_tint", "fill", "duration"]
+const ICON_FIELDS := ["texture", "rect", "ready_tint", "fill", "duration", "chosik_tint"]
 const SYMBOL_FIELDS := ["center", "radius", "skill", "color", "ready"]
 const READY_FIELDS := ["center", "radius", "overlap", "scale", "slot_index", "color", "static_lod"]
 
@@ -76,6 +77,7 @@ func draw(
 	var duration_pool_fill_ratios: Dictionary = _get_dictionary(
 		context.get("skill_duration_pool_fill_ratios", {})
 	)
+	var skill_icon_tints: Dictionary = _get_dictionary(context.get("skill_icon_tints", {}))
 
 	for i in range(equipped_count):
 		var skill_name: String = str(equipped_skills[i])
@@ -144,14 +146,26 @@ func draw(
 				slot_pos - Vector2(texture_size, texture_size) * 0.5 + Vector2(0.0, TEXTURE_ORB_Y_NUDGE * scale_factor),
 				Vector2(texture_size, texture_size)
 			), flip_width_ratio(context))
-			_draw_skill_icon_texture(
-				canvas,
-				icon_texture,
-				texture_rect,
-				modulate,
-				duration_fill_ratio,
-				duration_fill_active
-			)
+			var chosik_tint := get_icon_tint(skill_icon_tints, skill_name)
+			if ChosikSocketIconColorize.is_colorize_tint(chosik_tint):
+				_draw_chosik_tinted_skill_icon(
+					canvas,
+					icon_texture,
+					texture_rect,
+					modulate,
+					duration_fill_ratio,
+					duration_fill_active,
+					chosik_tint
+				)
+			else:
+				_draw_skill_icon_texture(
+					canvas,
+					icon_texture,
+					texture_rect,
+					modulate,
+					duration_fill_ratio,
+					duration_fill_active
+				)
 		else:
 			symbol_renderer.draw(canvas, slot_pos, icon_radius, skill_name, skill_color, is_active)
 
@@ -166,6 +180,12 @@ func draw(
 			)
 
 
+# 초식 소켓 강화 색 변화(초식별 물들이기 색, chosik_socket_icon_colorize.gd). 없으면 흰색(원본).
+static func get_icon_tint(tints: Dictionary, skill_name: String) -> Color:
+	var value: Variant = tints.get(skill_name, null)
+	return value if value is Color else Color.WHITE
+
+
 func _draw_skill_icon_texture(
 	canvas: CanvasItem,
 	icon_texture: Texture2D,
@@ -175,6 +195,20 @@ func _draw_skill_icon_texture(
 	duration_fill_active: bool = false
 ) -> void:
 	canvas.draw_texture_rect(icon_texture, texture_rect, false, modulate)
+	_draw_skill_icon_overlay(canvas, icon_texture, texture_rect, duration_fill_ratio, duration_fill_active)
+
+
+# 초식 소켓 강화로 물든 구슬 아이콘(원본 + 밝기 사본, chosik_socket_icon_colorize.gd).
+func _draw_chosik_tinted_skill_icon(
+	canvas: CanvasItem,
+	icon_texture: Texture2D,
+	texture_rect: Rect2,
+	modulate: Color,
+	duration_fill_ratio: float,
+	duration_fill_active: bool,
+	chosik_tint: Color
+) -> void:
+	ChosikSocketIconColorize.draw_texture_rect(canvas, icon_texture, texture_rect, modulate, chosik_tint)
 	_draw_skill_icon_overlay(canvas, icon_texture, texture_rect, duration_fill_ratio, duration_fill_active)
 
 
@@ -330,6 +364,7 @@ func _draw_retained(canvas: CanvasItem, icon_radius: float, positions: Array[Vec
 	var cooldowns: Dictionary = context.get("cooldown_seconds", {})
 	var drawer: Object = context.get("pillar_drawer", null)
 	var pools: Dictionary = _get_dictionary(context.get("skill_duration_pool_fill_ratios", {}))
+	var icon_tints: Dictionary = _get_dictionary(context.get("skill_icon_tints", {}))
 	var flip_ratio := flip_width_ratio(context)
 	for index in range(count):
 		var skill := str(equipped[index])
@@ -362,8 +397,13 @@ func _draw_retained(canvas: CanvasItem, icon_radius: float, positions: Array[Vec
 			var size := icon_radius * 2.0 + (2.0 + TEXTURE_ORB_EDGE_FILL_EXTRA) * sf
 			var rect := flip_rect(Rect2(pos - Vector2.ONE * size * 0.5 + Vector2(0.0, TEXTURE_ORB_Y_NUDGE * sf), Vector2.ONE * size), flip_ratio)
 			var icon_args: Array = [texture, rect, tint, -1.0, false]
+			var icon_method := "_draw_skill_icon_texture"
+			var chosik_tint := get_icon_tint(icon_tints, skill)
+			if ChosikSocketIconColorize.is_colorize_tint(chosik_tint):
+				icon_args.append(chosik_tint)
+				icon_method = "_draw_chosik_tinted_skill_icon"
 			if not RetainedHud.reuse(canvas, base + 3, icon_args, ICON_FIELDS):
-				RetainedHud.dispatch(canvas, base + 3, Callable(self, "_draw_skill_icon_texture"), icon_args, icon_args)
+				RetainedHud.dispatch(canvas, base + 3, Callable(self, icon_method), icon_args, icon_args)
 			if fill >= 0.0:
 				RetainedHud.dispatch(canvas, base + 4, Callable(self, "_draw_skill_icon_overlay"), [texture, rect, fill, duration_active], [], true)
 		else:

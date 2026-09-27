@@ -39,6 +39,8 @@ func prewarm_settlement_icon(skill_id: String) -> void:
 	_prewarm_circular_skill_source(skill_id)
 
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
+const ChosikSocketIconColorize := preload("res://scripts/characters/chosik_socket_icon_colorize.gd")
+const ChosikSocketCatalog := preload("res://scripts/characters/chosik_socket_catalog.gd")
 const SkillOrbTextureNormalizer := preload("res://scripts/resources/skill_orb_texture_normalizer.gd")
 const BattleSkillIconPaths := preload("res://scripts/resources/battle_skill_icon_paths.gd")
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
@@ -402,6 +404,16 @@ func prewarm_assets() -> void:
 		pass
 
 
+# 초식 소켓 강화 카드 아이콘의 밝기 사본을 굽는다(보상 화면 시작 프리웜). 그리기에서는 굽지 않는다.
+func prewarm_chosik_colorize() -> int:
+	var baked := 0
+	for skill_id: String in ChosikSocketCatalog.get_supported_skill_ids():
+		var source: Dictionary = _get_icon_source(skill_id)
+		if ChosikSocketIconColorize.prewarm_texture(source.get("texture", null)):
+			baked += 1
+	return baked
+
+
 func get_prewarm_assets_debug_label() -> String:
 	return _prewarm_assets_debug_label
 
@@ -455,7 +467,12 @@ func _update_prewarm_assets_debug_label() -> void:
 	_prewarm_assets_debug_label = "%s.%s" % [prefix, job_type]
 
 
-func draw_icon(canvas: CanvasItem, skill_id: String, rect: Rect2, alpha: float = 1.0, active: bool = true) -> bool:
+# 초식 소켓 강화 카드처럼 아이콘 경로를 알아야 하는 소비자(소켓 좌표가 그림마다 다르다).
+func get_icon_path(skill_id: String) -> String:
+	return _get_static_path(skill_id)
+
+
+func draw_icon(canvas: CanvasItem, skill_id: String, rect: Rect2, alpha: float = 1.0, active: bool = true, tint: Color = Color.WHITE) -> bool:
 	if canvas == null or skill_id == "":
 		return false
 	if skill_id == "lingpet_guardian_enhance":
@@ -475,8 +492,14 @@ func draw_icon(canvas: CanvasItem, skill_id: String, rect: Rect2, alpha: float =
 	var draw_rect: Rect2 = _get_draw_rect(rect, skill_id, texture)
 	var modulate := Color(1.0, 1.0, 1.0, alpha) if active else Color(0.48, 0.48, 0.48, 0.78 * alpha)
 	var region: Rect2 = source.get("region", Rect2())
+	var colorize := ChosikSocketIconColorize.is_colorize_tint(tint)
 	if region.size.x > 0.0 and region.size.y > 0.0:
-		canvas.draw_texture_rect_region(texture, draw_rect, region, modulate)
+		if colorize:
+			ChosikSocketIconColorize.draw_texture_rect_region(canvas, texture, draw_rect, region, modulate, tint)
+		else:
+			canvas.draw_texture_rect_region(texture, draw_rect, region, modulate)
+	elif colorize:
+		ChosikSocketIconColorize.draw_texture_rect(canvas, texture, draw_rect, modulate, tint)
 	else:
 		canvas.draw_texture_rect(texture, draw_rect, false, modulate)
 

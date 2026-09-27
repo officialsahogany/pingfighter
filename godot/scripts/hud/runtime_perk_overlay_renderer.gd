@@ -51,6 +51,8 @@ var _status_panel := StatusPanel.new(_overlay_text_renderer, _choice_labels, _ch
 var _overlay_buttons := OverlayButtons.new(_overlay_text_renderer)
 var _reward_swap := RewardSwap.new(_overlay_text_renderer, _choice_cards, _overlay_buttons, _presentation_clock)
 var _reward_upgrades := RewardUpgrades.new(_overlay_text_renderer, _choice_labels, _choice_cards, _overlay_buttons, _presentation_clock)
+const ChosikOrbOverlay := preload("res://scripts/hud/chosik_socket_orb_overlay_renderer.gd")
+var _chosik_orb_overlay := ChosikOrbOverlay.new(_overlay_text_renderer)
 
 const StatsPanelRenderer := preload("res://scripts/hud/runtime_perk_stats_panel_renderer.gd")
 var _stats_panel_renderer := StatsPanelRenderer.new()
@@ -1416,6 +1418,27 @@ func draw_tower_reward_top_bar_absorptions(
 	if canvas == null:
 		return
 	_reward_screen.draw_tower_reward_top_bar_absorptions(canvas, view_model, icon_renderer)
+
+
+# 보상 화면 초식 강화 입구(초식구슬 무리에 얹는 빛·비용·표지·툴팁). layer 는 "under"/"over".
+func draw_tower_reward_chosik_orb_layer(
+	canvas: CanvasItem,
+	overlay_model: Dictionary,
+	layer: String,
+	cluster: Dictionary
+) -> void:
+	if canvas == null:
+		return
+	_overlay_text_renderer._prepare_text_caches()
+	_chosik_orb_overlay.draw_layer(canvas, overlay_model, layer, cluster)
+
+
+func prewarm_tower_reward_chosik_orb_overlay() -> void:
+	ChosikOrbOverlay.prewarm()
+
+
+func get_tower_reward_chosik_orb_receipt() -> Dictionary:
+	return _chosik_orb_overlay.get_last_receipt()
 
 
 func build_tower_reward_upgrade_layout(

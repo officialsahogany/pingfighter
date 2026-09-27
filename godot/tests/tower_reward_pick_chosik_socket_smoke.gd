@@ -1,0 +1,824 @@
+extends SceneTree
+
+# 보상 화면 초식 소켓 강화(선풍각 수직 슬라이스) 흐름 스모크.
+# 기획: docs/chosik_socket_upgrade_design.md §3.3·§3.8·§7.
+# 입구는 실제 초식구슬 hover 판정(skill_orb_tooltip_hover_state)의 자리를 쓰고, 입력은 보상 화면
+# 상태의 handle_input 으로만 넣는다(UI-004: 렌더러·상태 내부를 직접 부르지 않는다).
+
+const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_flags.gd")
+const RuntimePerkCatalog := preload("res://scripts/characters/runtime_perk_catalog.gd")
+const RuntimePerkState := preload("res://scripts/characters/runtime_perk_state.gd")
+const RuntimePerkOverlayRenderer := preload("res://scripts/hud/runtime_perk_overlay_renderer.gd")
+const RuntimePerkIconRenderer := preload("res://scripts/hud/runtime_perk_icon_renderer.gd")
+const TowerAscentFeatureFlags := preload("res://scripts/tower_ascent/tower_ascent_feature_flags.gd")
+const TowerAscentFlowOwner := preload("res://scripts/tower_ascent/tower_ascent_flow_owner.gd")
+const TowerRewardPickState := preload("res://scripts/tower_ascent/tower_reward_pick_state.gd")
+const ViperSkillConfig := preload("res://scripts/characters/viper_skill_config.gd")
+const SmasherSkillConfig := preload("res://scripts/characters/smasher_skill_config.gd")
+const SkillOrbTooltipHoverState := preload("res://scripts/hud/skill_orb_tooltip_hover_state.gd")
+const BattleViewLayout := preload("res://scripts/core/battle_view_layout.gd")
+const BattleSceneConfig := preload("res://scripts/core/battle_scene_config.gd")
+const ChosikSocketCatalog := preload("res://scripts/characters/chosik_socket_catalog.gd")
+const ChosikSocketLocalization := preload("res://scripts/characters/chosik_socket_localization.gd")
+const ChosikSocketModel := preload("res://scripts/tower_ascent/tower_reward_pick_chosik_socket_model.gd")
+const PerkFusionByproductCatalog := preload("res://scripts/characters/perk_fusion_byproduct_catalog.gd")
+const ChosikSocketIconColorize := preload("res://scripts/characters/chosik_socket_icon_colorize.gd")
+
+const BOSS_SLOT_ID := "floor_01_dalji"
+const RESOLUTION_ID := "reward-pick-chosik-socket"
+const SKILL := "shadow_step"
+
+var _failures: Array[String] = []
+
+
+class OwnerNode:
+	extends Node2D
+
+	var values: Dictionary = {
+		"selected_character_type": "viper",
+		"current_stage": 1,
+		"stage1_boss_variant": "dalji",
+		"stage_boss_variant": "",
+		"starting_dash_tokens": 1,
+		"special_gauge": 0.0,
+	}
+
+	func _get(property: StringName) -> Variant:
+		return values.get(str(property), null)
+
+	func _set(property: StringName, value: Variant) -> bool:
+		if not values.has(str(property)):
+			return false
+		values[str(property)] = value
+		return true
+
+
+class FakeRegistry:
+	extends RefCounted
+
+	var instances: Dictionary = {}
+
+	func get_instance(key: String) -> Variant:
+		return instances.get(key, null)
+
+	func get_cached_instance(key: String) -> Variant:
+		return instances.get(key, null)
+
+
+class FixedOfferBuilder:
+	extends RefCounted
+
+	var offer: Dictionary = {}
+
+	func build_offer(
+		_context: Dictionary,
+		_owner: Object,
+		_registry: Object,
+		_roll_overrides: Dictionary = {},
+		_reroll_counter: int = 0
+	) -> Dictionary:
+		return offer.duplicate(true)
+
+
+class FakeFlowOwner:
+	extends RefCounted
+
+	var context: Dictionary = {
+		"node_resolution_id": RESOLUTION_ID,
+		"boss_slot_id": BOSS_SLOT_ID,
+	}
+	var balances: Dictionary = {"muhon": 30, "gold": 0, "chance_gems": 3}
+	var discount := 0
+	var chosik_calls: Array[Dictionary] = []
+	var committed_ids: Dictionary = {}
+	var reject_next_chosik_after_effect := false
+
+	func get_reward_pick_context() -> Dictionary:
+		return context.duplicate(true)
+
+	func get_run_state_snapshot() -> Dictionary:
+		return balances.duplicate(true)
+
+	func _get_effective_muhon_cost(base_cost: int) -> int:
+		return maxi(0, base_cost - discount)
+
+	func apply_reward_pick_chosik_socket(
+		skill_id: String,
+		target_tier: int,
+		branch: String,
+		cost: int,
+		effect_callback: Callable,
+		rollback_callback: Callable = Callable()
+	) -> Dictionary:
+		var effective := _get_effective_muhon_cost(cost)
+		chosik_calls.append({
+			"skill_id": skill_id,
+			"target_tier": target_tier,
+			"branch": branch,
+			"cost": cost,
+			"effective_cost": effective,
+		})
+		var resolution_id := "%s:chosik:%s:%d" % [RESOLUTION_ID, skill_id, target_tier]
+		if committed_ids.has(resolution_id):
+			return {"accepted": true, "applied": false, "reason": "already_committed"}
+		if int(balances.get("muhon", 0)) < effective:
+			return {"accepted": false, "applied": false, "reason": "insufficient_muhon"}
+		if not effect_callback.is_valid() or not bool(effect_callback.call()):
+			return {"accepted": false, "applied": false, "reason": "effect_rejected"}
+		if reject_next_chosik_after_effect:
+			reject_next_chosik_after_effect = false
+			if rollback_callback.is_valid():
+				rollback_callback.call()
+			return {"accepted": false, "applied": false, "reason": "injected_debit_rejection"}
+		balances["muhon"] = int(balances.get("muhon", 0)) - effective
+		committed_ids[resolution_id] = true
+		return {"accepted": true, "applied": true, "reason": "committed", "node_resolution_id": resolution_id}
+
+	func finalize_reward_pick(_vision_boss_slot_id: String = "") -> Dictionary:
+		return {"accepted": true, "applied": true, "reason": "committed"}
+
+	func mark_reward_pick_vision_burned(_boss_slot_id: String) -> Dictionary:
+		return {"accepted": true}
+
+
+class Fixture:
+	extends RefCounted
+
+	var owner: OwnerNode
+	var registry: FakeRegistry
+	var runtime: Object
+	var flow: FakeFlowOwner
+	var renderer: Object
+	var hover_state: Object
+	var state: Object
+	var view_size := Vector2.ZERO
+
+
+class OrbLayerHarness:
+	extends Node2D
+
+	var state: Object = null
+	var cluster: Dictionary = {"scale_factor": 1.0}
+	var draw_count := 0
+
+	func _draw() -> void:
+		if state == null:
+			return
+		state.draw_chosik_orb_layer(self, "under")
+		state.draw_chosik_orb_layer(self, "over", cluster)
+		draw_count += 1
+
+
+func _init() -> void:
+	OS.set_environment("TOWER_ASCENT_EMBER_RULES", "0")
+	call_deferred("_run")
+
+
+func _run() -> void:
+	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(true)
+	var conversion_was_enabled := PerkConversionFlags.is_enabled()
+	PerkConversionFlags.debug_set_enabled(true)
+	_verify_icon_colorize_tint_contract()
+	_verify_completion_offer_pool_rules()
+	_verify_orb_entry_hover_press_and_branch_pick()
+	_verify_compare_to_completion_choice()
+	_verify_rollback_and_insufficient_balance()
+	_verify_non_viper_loadout_hides_entry()
+	_verify_production_economy_chosik_transaction()
+	await _verify_orb_layer_draw_receipts()
+	PerkConversionFlags.debug_set_enabled(conversion_was_enabled)
+	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
+	if _failures.is_empty():
+		print("tower_reward_pick_chosik_socket_smoke: ok")
+		quit(0)
+		return
+	for failure: String in _failures:
+		push_error(failure)
+	quit(1)
+
+
+# 5단 완성 보상 후보: 보유 제외·합일 전용 제외·모자라면 옵션으로 채움·같은 씨앗이면 같은 세 장.
+func _verify_icon_colorize_tint_contract() -> void:
+	_expect(ChosikSocketCatalog.get_icon_tint(ChosikSocketCatalog.BRANCH_YEOMAM, 1) == Color.WHITE, "tier 1 must keep the original icon")
+	_expect(ChosikSocketCatalog.get_icon_tint("", 4) == Color.WHITE, "a missing branch must keep the original icon")
+	var red := ChosikSocketCatalog.get_icon_tint(ChosikSocketCatalog.BRANCH_YEOMAM, 3)
+	var dark := ChosikSocketCatalog.get_icon_tint(ChosikSocketCatalog.BRANCH_SEOMYEONG, 5)
+	_expect(
+		is_equal_approx(red.a, ChosikSocketCatalog.get_tint_strength(3))
+		and red.r > 1.0 and red.r > red.g * 2.0 and red.g > red.b
+		and is_equal_approx(dark.a, ChosikSocketCatalog.get_tint_strength(5))
+		and dark.r < 0.6 and dark.g < 0.6 and dark.b < 0.8,
+		"yeomam must colorize toward bright red and seomyeong toward dark, with tier strength in alpha"
+	)
+	var strengths: Array[float] = []
+	for tier in range(2, 6):
+		strengths.append(ChosikSocketCatalog.get_icon_tint(ChosikSocketCatalog.BRANCH_YEOMAM, tier).a)
+	_expect(
+		strengths[0] < strengths[1] and strengths[1] < strengths[2] and strengths[2] < strengths[3],
+		"each tier must colorize one step further"
+	)
+	var image := Image.create(8, 8, false, Image.FORMAT_RGBA8)
+	image.fill(Color(0.2, 0.4, 0.9, 1.0))
+	var texture := ImageTexture.create_from_image(image)
+	ChosikSocketIconColorize.clear_for_tests()
+	_expect(ChosikSocketIconColorize.peek_luminance(texture) == null, "the luminance copy must not exist before prewarm")
+	var baked := ChosikSocketIconColorize.prewarm_texture(texture)
+	var luminance := ChosikSocketIconColorize.peek_luminance(texture)
+	_expect(
+		baked and luminance != null and luminance.get_size() == texture.get_size(),
+		"prewarm must bake one luminance copy for the exact texture instance"
+	)
+	_expect(
+		ChosikSocketIconColorize.peek_luminance(ImageTexture.create_from_image(image)) == null,
+		"another texture instance must not borrow the baked copy"
+	)
+	ChosikSocketIconColorize.clear_for_tests()
+
+
+func _verify_completion_offer_pool_rules() -> void:
+	var first := ChosikSocketModel.roll_completion_offer([], true, "seed-a:shadow_step")
+	var again := ChosikSocketModel.roll_completion_offer([], true, "seed-a:shadow_step")
+	_expect(first == again, "the completion offer must be deterministic for one seed key")
+	_expect(
+		first.size() == ChosikSocketCatalog.COMPLETION_CARD_COUNT
+		and _count_kind(first, ChosikSocketCatalog.COMPLETION_KIND_BYPRODUCT) == 2
+		and _count_kind(first, ChosikSocketCatalog.COMPLETION_KIND_OPTION) == 1,
+		"a full pool must offer two ascended arts and one form option"
+	)
+	var excluded_seen := false
+	var meridian_seen_without_conversion := false
+	var duplicate_seen := false
+	for seed_index in range(200):
+		var offer := ChosikSocketModel.roll_completion_offer([], true, "seed-%d" % seed_index)
+		var ids: Array[String] = []
+		for card: Dictionary in offer:
+			var reward_id := str(card.get("id", ""))
+			if reward_id in ChosikSocketModel.COMPLETION_EXCLUDED_BYPRODUCT_IDS:
+				excluded_seen = true
+			if reward_id in ids:
+				duplicate_seen = true
+			ids.append(reward_id)
+		var no_conversion := ChosikSocketModel.roll_completion_offer([], false, "seed-%d" % seed_index)
+		for card: Dictionary in no_conversion:
+			if str(card.get("id", "")) == "meridian_expand":
+				meridian_seen_without_conversion = true
+	_expect(not excluded_seen, "fusion-bound ascended arts (core_stabilize, limit_break) must never be offered")
+	_expect(not duplicate_seen, "one completion offer must not repeat a reward")
+	_expect(not meridian_seen_without_conversion, "meridian_expand must follow the perk-conversion pool gate")
+	var all_but_reverb: Array = []
+	for byproduct_id: String in PerkFusionByproductCatalog.GENERAL_IDS + PerkFusionByproductCatalog.RARE_IDS:
+		if byproduct_id != "reverb":
+			all_but_reverb.append(byproduct_id)
+	var short := ChosikSocketModel.roll_completion_offer(all_but_reverb, true, "seed-short")
+	_expect(
+		short.size() == 3
+		and _count_kind(short, ChosikSocketCatalog.COMPLETION_KIND_BYPRODUCT) == 1
+		and str(short[0].get("id", "")) == "reverb"
+		and _count_kind(short, ChosikSocketCatalog.COMPLETION_KIND_OPTION) == 2,
+		"a short ascended-art pool must be filled with form options"
+	)
+	var all_owned: Array = PerkFusionByproductCatalog.GENERAL_IDS + PerkFusionByproductCatalog.RARE_IDS
+	var options_only := ChosikSocketModel.roll_completion_offer(all_owned, true, "seed-empty")
+	_expect(
+		options_only.size() == 3 and _count_kind(options_only, ChosikSocketCatalog.COMPLETION_KIND_OPTION) == 3,
+		"an exhausted ascended-art pool must still offer three form options"
+	)
+
+
+# 입구 → hover·누름 → 종파 선택 → 2단 구매 → 강화 연출 → 비교 단계.
+func _verify_orb_entry_hover_press_and_branch_pick() -> void:
+	var fx := _build_fixture("viper")
+	var state := fx.state
+	_expect(bool(state.is_chosik_entry_visible()), "a viper reward board must expose the chosik orb entry")
+	var slot := _find_orb_slot(fx, SKILL)
+	_expect(not slot.is_empty(), "the production hover geometry must report the equipped shadow_step orb")
+	if slot.is_empty():
+		_teardown(fx)
+		return
+	var center: Vector2 = slot.get("center", Vector2.ZERO)
+	var radius := float(slot.get("radius", 0.0))
+	var overlay: Dictionary = state.build_chosik_orb_overlay_model()
+	var orb := _overlay_orb(overlay, SKILL)
+	_expect(
+		not orb.is_empty()
+		and (orb.get("center", Vector2.ZERO) as Vector2).is_equal_approx(center)
+		and is_equal_approx(float(orb.get("radius", 0.0)), radius)
+		and int(orb.get("cost", -1)) == 4
+		and bool(orb.get("actionable", false))
+		and bool(orb.get("affordable", false))
+		and str(orb.get("tooltip_body", "")) == ChosikSocketLocalization.text("entry_cta"),
+		"the overlay orb must sit on the hover slot (GRT-022) and show the tier-2 cost of four"
+	)
+	_expect(
+		(overlay.get("cluster_bounds", Rect2()) as Rect2).has_area()
+		and (overlay.get("cluster_bounds", Rect2()) as Rect2).encloses(Rect2(center - Vector2.ONE * radius, Vector2.ONE * radius * 2.0)),
+		"the entry label anchor must enclose the whole orb cluster"
+	)
+	_move(fx, center)
+	_expect(bool(_overlay_orb(state.build_chosik_orb_overlay_model(), SKILL).get("hovered", false)), "hovering the orb must light its hover state")
+	_move(fx, center + Vector2(radius * 6.0, 0.0))
+	_expect(not bool(_overlay_orb(state.build_chosik_orb_overlay_model(), SKILL).get("hovered", true)), "moving off the orb must clear its hover state")
+	_press(fx, center, true)
+	_expect(
+		bool(_overlay_orb(state.build_chosik_orb_overlay_model(), SKILL).get("pressed", false))
+		and str(state.get("_mode")) == "board",
+		"pressing the orb must show a press state without opening yet"
+	)
+	_press(fx, center + Vector2(radius * 6.0, 0.0), false)
+	_expect(str(state.get("_mode")) == "board", "releasing away from the pressed orb must cancel the entry")
+	_tap(fx, center)
+	var modal := _inline_modal(fx)
+	var chosik := modal.get("chosik_socket", {}) as Dictionary
+	_expect(
+		str(modal.get("kind", "")) == "chosik_socket"
+		and str(chosik.get("phase", "")) == "branch_pick"
+		and (modal.get("cards", []) as Array).size() == 2
+		and not bool(modal.get("confirm_enabled", true))
+		and bool(modal.get("show_all_levels", false))
+		and not ((modal.get("layout", {}) as Dictionary).get("arrow_rect", Rect2()) as Rect2).has_area()
+		and not str(chosik.get("notice", "")).is_empty(),
+		"tapping the orb must open the branch pick: two cards, no arrow, confirm locked until a pick"
+	)
+	var cards: Array = modal.get("cards", []) as Array
+	if cards.size() == 2:
+		var left := cards[0] as Dictionary
+		var right := cards[1] as Dictionary
+		var left_choice := left.get("choice", {}) as Dictionary
+		var left_sockets := left_choice.get("chosik_sockets", {}) as Dictionary
+		_expect(
+			str(left.get("chosik_branch", "")) == ChosikSocketCatalog.BRANCH_SEOMYEONG
+			and str(right.get("chosik_branch", "")) == ChosikSocketCatalog.BRANCH_YEOMAM
+			and str(left_choice.get("level_text", "")) == ChosikSocketLocalization.branch_identity(ChosikSocketCatalog.BRANCH_SEOMYEONG)
+			and int(left_sockets.get("lit", 0)) == ChosikSocketCatalog.SOCKET_COUNT
+			and (left_sockets.get("uvs", []) as Array).size() == ChosikSocketCatalog.SOCKET_COUNT
+			and (left_choice.get("icon_tint", Color.WHITE) as Color) != Color.WHITE,
+			"branch cards must preview the fully tinted tier-5 icon with all four sockets lit"
+		)
+	fx.flow.discount = 1
+	_expect(int(_inline_modal(fx).get("cost", -1)) == 3, "the chosik cost must follow the shared Muhon discount route")
+	fx.flow.discount = 0
+	_press_key(fx, KEY_ENTER)
+	_expect(fx.flow.chosik_calls.is_empty(), "confirming without a school must not reach the transaction")
+	var layout := _inline_modal(fx).get("layout", {}) as Dictionary
+	var rects: Array = layout.get("card_rects", []) as Array
+	if rects.size() == 2:
+		_move(fx, (rects[1] as Rect2).get_center())
+		var hover_cards: Array = _inline_modal(fx).get("cards", []) as Array
+		_expect(
+			is_equal_approx(float((hover_cards[1] as Dictionary).get("hover_blend", 0.0)), 1.0)
+			and is_equal_approx(float((hover_cards[0] as Dictionary).get("hover_blend", 1.0)), 0.0)
+			and not bool((hover_cards[1] as Dictionary).get("selected", true)),
+			"hovering a school card must lift only that card without selecting it"
+		)
+		_tap(fx, (rects[0] as Rect2).get_center())
+	modal = _inline_modal(fx)
+	_expect(
+		int((modal.get("chosik_socket", {}) as Dictionary).get("selected_index", -1)) == 0
+		and bool(((modal.get("cards", []) as Array)[0] as Dictionary).get("selected", false))
+		and bool(modal.get("confirm_enabled", false)),
+		"tapping a school card must select it and unlock the confirm button"
+	)
+	_tap(fx, ((modal.get("layout", {}) as Dictionary).get("confirm_button_rect", Rect2()) as Rect2).get_center())
+	var chosik_state: Object = fx.runtime.get_chosik_socket_state()
+	_expect(
+		fx.flow.chosik_calls.size() == 1
+		and str(fx.flow.chosik_calls[0].get("skill_id", "")) == SKILL
+		and int(fx.flow.chosik_calls[0].get("target_tier", 0)) == 2
+		and str(fx.flow.chosik_calls[0].get("branch", "")) == ChosikSocketCatalog.BRANCH_SEOMYEONG
+		and int(fx.flow.chosik_calls[0].get("cost", 0)) == 4
+		and int(fx.flow.balances.get("muhon", -1)) == 26
+		and int(chosik_state.get_tier(SKILL)) == 2
+		and str(chosik_state.get_branch(SKILL)) == ChosikSocketCatalog.BRANCH_SEOMYEONG,
+		"confirming the school must pay four Muhon through the transaction and lock the branch at tier 2"
+	)
+	var success := _inline_modal(fx).get("upgrade_success", {}) as Dictionary
+	var before_choice := (success.get("display_card", {}) as Dictionary).get("choice", {}) as Dictionary
+	_expect(
+		bool(success.get("active", false))
+		and int(success.get("source_level", 0)) == 1
+		and int(success.get("target_level", 0)) == 2
+		and int((before_choice.get("chosik_sockets", {}) as Dictionary).get("lit", -1)) == 0,
+		"the purchase must reuse the upgrade presentation starting from the unlit tier-1 card"
+	)
+	fx.state.update(1.6)
+	success = _inline_modal(fx).get("upgrade_success", {}) as Dictionary
+	var after_choice := (success.get("display_card", {}) as Dictionary).get("choice", {}) as Dictionary
+	_expect(
+		str(success.get("display_stage", "")) == "upgraded"
+		and int((after_choice.get("chosik_sockets", {}) as Dictionary).get("lit", -1)) == 1
+		and (after_choice.get("icon_tint", Color.WHITE) as Color) != Color.WHITE,
+		"the swap must light the first socket and tint the icon one step"
+	)
+	_press_key(fx, KEY_SPACE)
+	modal = _inline_modal(fx)
+	var compare_cards: Array = modal.get("cards", []) as Array
+	_expect(
+		str((modal.get("chosik_socket", {}) as Dictionary).get("phase", "")) == "compare"
+		and compare_cards.size() == 2
+		and int((compare_cards[0] as Dictionary).get("display_level", 0)) == 2
+		and int((compare_cards[1] as Dictionary).get("display_level", 0)) == 3
+		and _row_deltas(compare_cards[1] as Dictionary) == ["(▲13%)", "(▲20%)", "(▲11%)"]
+		and str(modal.get("show_all_text", "")) == ChosikSocketLocalization.text("show_all_tiers")
+		and int(modal.get("cost", -1)) == 5
+		and ((modal.get("layout", {}) as Dictionary).get("arrow_rect", Rect2()) as Rect2).has_area(),
+		"after the first socket the modal must compare tier 2 with tier 3 at cost five"
+	)
+	var level_text := str(fx.renderer.get("_choice_labels")._level_text((compare_cards[1] as Dictionary).get("choice", {})))
+	_expect(
+		level_text == "%s %s" % [
+			ChosikSocketLocalization.branch_name(ChosikSocketCatalog.BRANCH_SEOMYEONG),
+			ChosikSocketLocalization.text("tier_short", {"tier": 3}),
+		],
+		"the next card must read '<school> 3단'"
+	)
+	_tap(fx, ((modal.get("layout", {}) as Dictionary).get("checkbox_rect", Rect2()) as Rect2).get_center())
+	modal = _inline_modal(fx)
+	var all_cards: Array = modal.get("cards", []) as Array
+	var current_count := 0
+	for card_value: Variant in all_cards:
+		if bool((card_value as Dictionary).get("is_current_level", false)):
+			current_count += 1
+	_expect(
+		bool(modal.get("show_all_levels", false)) and all_cards.size() == 5 and current_count == 1,
+		"the compare checkbox must show all five tiers with the current tier stamped"
+	)
+	_press_key(fx, KEY_ESCAPE)
+	_expect(str(fx.state.get("_mode")) == "board", "escape must close the chosik modal back to the board")
+	_teardown(fx)
+
+
+# 3·4·5단(5·6·7) → 완성 보상 세 장 → 고르기 → 5단 완성 보기.
+func _verify_compare_to_completion_choice() -> void:
+	var fx := _build_fixture("viper")
+	var chosik_state: Object = fx.runtime.get_chosik_socket_state()
+	chosik_state.advance(SKILL, ChosikSocketCatalog.BRANCH_YEOMAM)
+	var slot := _find_orb_slot(fx, SKILL)
+	if slot.is_empty():
+		_expect(false, "completion fixture must find the shadow_step orb")
+		_teardown(fx)
+		return
+	_tap(fx, slot.get("center", Vector2.ZERO))
+	var yeomam_next: Dictionary = (_inline_modal(fx).get("cards", []) as Array)[1]
+	_expect(
+		_row_deltas(yeomam_next) == [
+			ChosikSocketLocalization.text("delta_pp", {"value": 3}),
+			"(▲13%)",
+		],
+		"the stagger delta must keep its percentage-point unit (%p)"
+	)
+	for target_tier in [3, 4, 5]:
+		_press_key(fx, KEY_ENTER)
+		_press_key(fx, KEY_SPACE)
+		_expect(int(chosik_state.get_tier(SKILL)) == target_tier, "ENTER must buy tier %d" % target_tier)
+	var paid: Array[int] = []
+	for call: Dictionary in fx.flow.chosik_calls:
+		paid.append(int(call.get("cost", 0)))
+	_expect(
+		paid == [5, 6, 7] and int(fx.flow.balances.get("muhon", -1)) == 12,
+		"tiers 3, 4, 5 must cost 5, 6, 7 Muhon"
+	)
+	var modal := _inline_modal(fx)
+	var chosik := modal.get("chosik_socket", {}) as Dictionary
+	var offer: Array = chosik_state.get_completion_offer(SKILL)
+	var owned: Array = fx.runtime.get_perk_fusion_owned_byproduct_ids()
+	var expected_offer := ChosikSocketModel.roll_completion_offer(owned, PerkConversionFlags.is_enabled(), "%s:%s" % [RESOLUTION_ID, SKILL])
+	_expect(
+		str(chosik.get("phase", "")) == "completion"
+		and (modal.get("cards", []) as Array).size() == 3
+		and offer == expected_offer
+		and not bool(modal.get("confirm_enabled", true)),
+		"reaching tier 5 must persist the seeded three-card completion offer and lock confirm until a pick"
+	)
+	_expect(
+		not bool(fx.state.call("_has_no_affordable_unspent_card")),
+		"a pending completion choice must keep the reward board from auto-finishing"
+	)
+	var byproduct_index := -1
+	for index in range(offer.size()):
+		if str((offer[index] as Dictionary).get("kind", "")) == ChosikSocketCatalog.COMPLETION_KIND_BYPRODUCT:
+			byproduct_index = index
+			break
+	_expect(byproduct_index >= 0, "the full-pool offer must contain an ascended art")
+	var completion_cards: Array = modal.get("cards", []) as Array
+	var completion_rects: Array = (modal.get("layout", {}) as Dictionary).get("card_rects", []) as Array
+	var upgrades: Object = fx.renderer.get("_reward_upgrades")
+	var heads_match := completion_rects.size() == completion_cards.size()
+	var continuations := 0
+	for card_index in range(mini(completion_cards.size(), completion_rects.size())):
+		var content: Dictionary = upgrades.build_tower_reward_upgrade_card_content_layout(
+			completion_cards[card_index],
+			completion_rects[card_index]
+		)
+		var heads := 0
+		for row_value: Variant in content.get("rows", []) as Array:
+			if bool((row_value as Dictionary).get("continuation", false)):
+				continuations += 1
+			else:
+				heads += 1
+		var source_rows: Array = upgrades.call("_tower_reward_upgrade_card_source_rows", completion_cards[card_index])
+		heads_match = heads_match and heads == source_rows.size()
+	_expect(
+		heads_match and continuations >= 1,
+		"wrapped completion descriptions must keep one bullet per item and indent continuation lines"
+	)
+	for _step in range(byproduct_index + 1):
+		_press_key(fx, KEY_RIGHT)
+	_expect(
+		int((_inline_modal(fx).get("chosik_socket", {}) as Dictionary).get("selected_index", -1)) == byproduct_index,
+		"arrow keys must move the completion selection"
+	)
+	_press_key(fx, KEY_ENTER)
+	var chosen_id := str((offer[byproduct_index] as Dictionary).get("id", "")) if byproduct_index >= 0 else ""
+	modal = _inline_modal(fx)
+	_expect(
+		not chosen_id.is_empty() and str(chosik_state.get_completion(SKILL).get("id", "")) == chosen_id,
+		"choosing an ascended art must attach it to the form record"
+	)
+	_expect(
+		chosen_id in fx.runtime.get_perk_fusion_owned_byproduct_ids(),
+		"a chosen completion ascended art must feed the shared owned-byproduct gate (got %s)" % [
+			str(fx.runtime.get_perk_fusion_owned_byproduct_ids())
+		]
+	)
+	_expect(
+		str((modal.get("chosik_socket", {}) as Dictionary).get("phase", "")) == "maxed"
+		and not bool(modal.get("confirm_enabled", true))
+		and str(modal.get("max_rank_text", "")) == ChosikSocketLocalization.text("max_tier"),
+		"after the choice the modal must become the read-only tier-5 view"
+	)
+	var maxed_texts: Array = []
+	for row_value: Variant in ((modal.get("cards", []) as Array)[0] as Dictionary).get("stat_rows", []) as Array:
+		maxed_texts.append(str((row_value as Dictionary).get("text", "")))
+	_expect(
+		not (ChosikSocketLocalization.text("completion_hint") in maxed_texts)
+		and maxed_texts.size() == 3,
+		"a completed form must drop the pending completion hint and list its reward instead"
+	)
+	_press_key(fx, KEY_ESCAPE)
+	var orb := _overlay_orb(fx.state.build_chosik_orb_overlay_model(), SKILL)
+	_expect(
+		int(orb.get("tier", 0)) == 5
+		and not bool(orb.get("actionable", true))
+		and int(orb.get("cost", 0)) == -1
+		and bool(fx.state.call("_has_no_affordable_unspent_card")),
+		"a completed form must stop glowing and stop holding the board open"
+	)
+	_teardown(fx)
+
+
+func _verify_rollback_and_insufficient_balance() -> void:
+	var fx := _build_fixture("viper")
+	var chosik_state: Object = fx.runtime.get_chosik_socket_state()
+	var slot := _find_orb_slot(fx, SKILL)
+	if slot.is_empty():
+		_expect(false, "rollback fixture must find the shadow_step orb")
+		_teardown(fx)
+		return
+	_tap(fx, slot.get("center", Vector2.ZERO))
+	fx.flow.reject_next_chosik_after_effect = true
+	_press_key(fx, KEY_RIGHT)
+	_press_key(fx, KEY_ENTER)
+	_expect(
+		int(chosik_state.get_tier(SKILL)) == 1
+		and str(chosik_state.get_branch(SKILL)).is_empty()
+		and int(fx.flow.balances.get("muhon", -1)) == 30
+		and str((_inline_modal(fx).get("chosik_socket", {}) as Dictionary).get("phase", "")) == "branch_pick"
+		and str(fx.state.build_view_model(fx.view_size).get("status_text", "")) == "injected_debit_rejection",
+		"a debit rejection after the socket effect must restore tier, branch and balance"
+	)
+	fx.flow.balances["muhon"] = 3
+	var calls_before := fx.flow.chosik_calls.size()
+	_expect(not bool(_inline_modal(fx).get("confirm_enabled", true)), "an unaffordable school pick must keep confirm locked")
+	_press_key(fx, KEY_ENTER)
+	_expect(
+		fx.flow.chosik_calls.size() == calls_before and int(chosik_state.get_tier(SKILL)) == 1,
+		"an insufficient balance must reject before invoking the transaction"
+	)
+	_press_key(fx, KEY_ESCAPE)
+	_expect(
+		not bool(_overlay_orb(fx.state.build_chosik_orb_overlay_model(), SKILL).get("affordable", true))
+		and bool(fx.state.call("_has_no_affordable_unspent_card")),
+		"an unaffordable socket must dim its cost and not hold the board open"
+	)
+	_teardown(fx)
+
+
+func _verify_non_viper_loadout_hides_entry() -> void:
+	var fx := _build_fixture("smasher")
+	_expect(not bool(fx.state.is_chosik_entry_visible()), "a loadout without socket forms must not show the chosik entry")
+	_expect(fx.state.build_chosik_orb_overlay_model().is_empty(), "the overlay model must stay empty without socket forms")
+	var slots: Array = fx.hover_state.get_skill_orb_slots(fx.owner, fx.registry)
+	if not slots.is_empty():
+		_tap(fx, (slots[0] as Dictionary).get("center", Vector2.ZERO))
+	_expect(str(fx.state.get("_mode")) == "board", "tapping an unsupported orb must not open the chosik modal")
+	_teardown(fx)
+
+
+func _verify_production_economy_chosik_transaction() -> void:
+	var flow: Object = TowerAscentFlowOwner.new()
+	var owner := OwnerNode.new()
+	# 세린 초상 프리웜은 이 경제 다리와 무관하다(원장 거래만 본다).
+	owner.values["selected_character_type"] = "smasher"
+	_expect(
+		flow.prepare_vertical_slice_combat(owner, {
+			"run_id": "reward-pick-chosik-transaction",
+			"current_stage": 1,
+			"map_seed": 2727,
+			"run_state": {"muhon": 20, "gold": 0, "chance_gems": 3},
+		}),
+		"production flow must prepare the chosik transaction fixture"
+	)
+	var effect_calls: Array[int] = []
+	var first: Dictionary = flow.apply_reward_pick_chosik_socket(
+		SKILL, 2, ChosikSocketCatalog.BRANCH_SEOMYEONG, 4,
+		func() -> bool:
+			effect_calls.append(2)
+			return true
+	)
+	var replay: Dictionary = flow.apply_reward_pick_chosik_socket(
+		SKILL, 2, ChosikSocketCatalog.BRANCH_SEOMYEONG, 4,
+		func() -> bool:
+			effect_calls.append(99)
+			return true
+	)
+	var history: Array = flow.get_reward_pick_history()
+	var record: Dictionary = history[history.size() - 1] if not history.is_empty() else {}
+	_expect(
+		bool(first.get("applied", false))
+		and str(record.get("choice_kind", "")) == "chosik_socket"
+		and str(record.get("node_resolution_id", "")).ends_with(":reward_pick:chosik_socket:shadow_step:tier_2")
+		and int(record.get("target_level", 0)) == 2
+		and int(flow.get_run_state_snapshot().get("muhon", -1)) == 16,
+		"the production economy owner must debit four Muhon under a form-and-tier transaction id"
+	)
+	_expect(
+		not bool(replay.get("applied", true)) and effect_calls == [2]
+		and int(flow.get_run_state_snapshot().get("muhon", -1)) == 16,
+		"replaying the same tier purchase must be idempotent"
+	)
+	var denied: Dictionary = flow.apply_reward_pick_chosik_socket(
+		SKILL, 3, ChosikSocketCatalog.BRANCH_SEOMYEONG, 50,
+		func() -> bool:
+			effect_calls.append(3)
+			return true
+	)
+	_expect(
+		not bool(denied.get("accepted", true)) and effect_calls == [2],
+		"an unaffordable tier must be rejected before its effect runs"
+	)
+	owner.free()
+
+
+func _verify_orb_layer_draw_receipts() -> void:
+	var fx := _build_fixture("viper")
+	var slot := _find_orb_slot(fx, SKILL)
+	var harness := OrbLayerHarness.new()
+	harness.state = fx.state
+	get_root().add_child(harness)
+	harness.queue_redraw()
+	await process_frame
+	var receipt: Dictionary = fx.renderer.get_tower_reward_chosik_orb_receipt()
+	var title_rect: Rect2 = receipt.get("title_rect", Rect2())
+	var bounds: Rect2 = fx.state.build_chosik_orb_overlay_model().get("cluster_bounds", Rect2())
+	_expect(
+		harness.draw_count >= 1
+		and int(receipt.get("inner_light_count", 0)) == 1
+		and int(receipt.get("cost_count", 0)) == 1
+		and title_rect.has_area()
+		and title_rect.end.y <= bounds.position.y + 0.5
+		and not (receipt.get("tooltip_rect", Rect2()) as Rect2).has_area(),
+		"the over layer must light the socket form, print its cost and place the entry label above the cluster"
+	)
+	if not slot.is_empty():
+		_move(fx, slot.get("center", Vector2.ZERO))
+		harness.queue_redraw()
+		await process_frame
+		receipt = fx.renderer.get_tower_reward_chosik_orb_receipt()
+		_expect(
+			(receipt.get("tooltip_rect", Rect2()) as Rect2).has_area(),
+			"hovering the orb must draw the entry tooltip"
+		)
+	_tap(fx, slot.get("center", Vector2.ZERO) if not slot.is_empty() else Vector2.ZERO)
+	_expect(
+		not bool(fx.state.is_chosik_entry_visible()) and fx.state.build_chosik_orb_overlay_model().is_empty(),
+		"the orb entry must hide while the chosik modal is open"
+	)
+	harness.queue_free()
+	_teardown(fx)
+
+
+func _build_fixture(character: String) -> Fixture:
+	var fx := Fixture.new()
+	fx.owner = OwnerNode.new()
+	fx.owner.values["selected_character_type"] = character
+	get_root().add_child(fx.owner)
+	fx.view_size = fx.owner.get_viewport_rect().size
+	fx.runtime = RuntimePerkState.new()
+	fx.flow = FakeFlowOwner.new()
+	fx.renderer = RuntimePerkOverlayRenderer.new()
+	fx.hover_state = SkillOrbTooltipHoverState.new()
+	fx.registry = FakeRegistry.new()
+	fx.registry.instances = {
+		"runtime_perk_state": fx.runtime,
+		"runtime_perk_catalog": RuntimePerkCatalog.new(),
+		"runtime_perk_overlay_renderer": fx.renderer,
+		"runtime_perk_icon_renderer": RuntimePerkIconRenderer.new(),
+		"tower_ascent_flow_owner": fx.flow,
+		"skill_orb_tooltip_hover_state": fx.hover_state,
+		"battle_view_layout": BattleViewLayout.new(),
+		"battle_scene_config": BattleSceneConfig.new(),
+		"viper_skill_config": ViperSkillConfig.new(),
+		"smasher_skill_config": SmasherSkillConfig.new(),
+	}
+	var builder := FixedOfferBuilder.new()
+	builder.offer = {
+		"accepted": true,
+		"boss_slot_id": BOSS_SLOT_ID,
+		"offer_generation": 0,
+		"choices": [{
+			"id": "tower_bag_expansion",
+			"name": "tower_bag_expansion",
+			"reward_pick_kind": "bag_expansion",
+			"reward_pick_cost": 99,
+			"is_instant": true,
+		}],
+	}
+	fx.state = TowerRewardPickState.new()
+	fx.state.set("_offer_builder", builder)
+	_expect(fx.state.start(fx.owner, fx.registry, Callable()), "the chosik fixture must start the production reward-pick state")
+	fx.state.update(0.5)
+	return fx
+
+
+func _teardown(fx: Fixture) -> void:
+	if fx.state != null:
+		fx.state.reset()
+	if fx.owner != null and is_instance_valid(fx.owner):
+		fx.owner.free()
+
+
+func _find_orb_slot(fx: Fixture, skill_id: String) -> Dictionary:
+	var slots: Array = fx.hover_state.get_skill_orb_slots(fx.owner, fx.registry)
+	for slot_value: Variant in slots:
+		if slot_value is Dictionary and str((slot_value as Dictionary).get("skill_name", "")) == skill_id:
+			return (slot_value as Dictionary).duplicate(true)
+	return {}
+
+
+func _overlay_orb(overlay: Dictionary, skill_id: String) -> Dictionary:
+	for orb_value: Variant in overlay.get("orbs", []) as Array:
+		if orb_value is Dictionary and str((orb_value as Dictionary).get("skill_id", "")) == skill_id:
+			return orb_value as Dictionary
+	return {}
+
+
+func _inline_modal(fx: Fixture) -> Dictionary:
+	var value: Variant = fx.state.build_view_model(fx.view_size).get("inline_modal", {})
+	return (value as Dictionary).duplicate(true) if value is Dictionary else {}
+
+
+func _move(fx: Fixture, position: Vector2) -> void:
+	var event := InputEventMouseMotion.new()
+	event.position = position
+	fx.state.handle_input(event, fx.view_size)
+
+
+func _press(fx: Fixture, position: Vector2, pressed: bool) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = pressed
+	event.position = position
+	fx.state.handle_input(event, fx.view_size)
+
+
+func _tap(fx: Fixture, position: Vector2) -> void:
+	_press(fx, position, true)
+	_press(fx, position, false)
+
+
+func _press_key(fx: Fixture, keycode: Key) -> void:
+	var event := InputEventKey.new()
+	event.keycode = keycode
+	event.physical_keycode = keycode
+	event.pressed = true
+	fx.state.handle_input(event, fx.view_size)
+
+
+func _row_deltas(card: Dictionary) -> Array:
+	var deltas: Array = []
+	for row_value: Variant in card.get("stat_rows", []) as Array:
+		deltas.append(str((row_value as Dictionary).get("delta", "")))
+	return deltas
+
+
+func _count_kind(offer: Array, kind: String) -> int:
+	var count := 0
+	for card_value: Variant in offer:
+		if card_value is Dictionary and str((card_value as Dictionary).get("kind", "")) == kind:
+			count += 1
+	return count
+
+
+func _expect(condition: bool, message: String) -> void:
+	if not condition:
+		_failures.append(message)

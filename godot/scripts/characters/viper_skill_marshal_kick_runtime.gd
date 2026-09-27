@@ -250,6 +250,11 @@ static func mark_kick_skill_knockback_pending(runtime: Object, deps: Dictionary,
 	runtime.kick_skill_knockback_pending_pct = fixed_pct if chance_pct > 0 and randf() * 100.0 < float(chance_pct) else 0
 
 
+# 초식 소켓 강화(염암계)처럼 확률·고정 넉백을 호출자가 정하는 경로. 굴림 규칙은 위와 같다.
+static func mark_kick_skill_knockback_pending_with(runtime: Object, chance_pct: int, fixed_pct: int) -> void:
+	runtime.kick_skill_knockback_pending_pct = fixed_pct if chance_pct > 0 and randf() * 100.0 < float(chance_pct) else 0
+
+
 static func mark_kick_guard_speed_reduction_pending(runtime: Object, constants: Dictionary) -> void:
 	runtime.kick_guard_speed_reduction_pending_pct = max(0, int(constants.get("kick_guard_speed_reduction_pct", 50)))
 

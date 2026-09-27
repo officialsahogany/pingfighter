@@ -183,6 +183,7 @@ func build_skill_orb_context(context: Dictionary, orb_drawer: Object, game_size:
 		"cluster_frame_slots": int(context.get("cluster_frame_slots", max_slots)),
 		"skill_orb_frame_texture": context.get("skill_orb_frame_texture", null),
 		"skill_icons": context.get("skill_icons", {}),
+		"skill_icon_tints": context.get("skill_icon_tints", {}),
 		"skill_state": context.get("skill_state", null),
 		"pillar_drawer": orb_drawer,
 		"pillar_hud_static_lod": bool(context.get("pillar_hud_static_lod", false)),

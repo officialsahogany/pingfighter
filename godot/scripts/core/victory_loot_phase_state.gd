@@ -452,6 +452,19 @@ func handle_input(event: InputEvent, view_size: Vector2 = Vector2(FIELD_WIDTH, F
 	return bool(_reward_pick_state.handle_input(event, view_size))
 
 
+func is_reward_pick_chosik_entry_visible() -> bool:
+	return (
+		is_reward_pick_active()
+		and _reward_pick_state.has_method("is_chosik_entry_visible")
+		and bool(_reward_pick_state.is_chosik_entry_visible())
+	)
+
+
+func draw_reward_pick_chosik_orb_layer(canvas: CanvasItem, layer: String, cluster: Dictionary = {}) -> void:
+	if canvas != null and is_reward_pick_active() and _reward_pick_state.has_method("draw_chosik_orb_layer"):
+		_reward_pick_state.draw_chosik_orb_layer(canvas, layer, cluster)
+
+
 func is_reward_pick_external_modal_active() -> bool:
 	return (
 		is_reward_pick_active()

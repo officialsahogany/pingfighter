@@ -8,6 +8,7 @@ var _text: OverlayTextRenderer
 const RuntimePerkTooltipCopy := preload("res://scripts/hud/runtime_perk_tooltip_copy.gd")
 
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
+const ChosikSocketLocalization := preload("res://scripts/characters/chosik_socket_localization.gd")
 
 const CharacterInfoOverlayPerkPresenter := preload("res://scripts/hud/character_info_overlay_perk_presenter.gd")
 
@@ -77,6 +78,10 @@ func _level_text(choice: Dictionary) -> String:
 	var override := str(choice.get("level_text", ""))
 	if override != "":
 		return override
+	# 초식 소켓 강화 카드: "섬영계 3단"(1단은 종파 없이 "1단"). next_level 을 읽어 강화 연출의
+	# "이전 ▸ 새 단" 전환이 그대로 돈다.
+	if choice.has("chosik_socket_tier"):
+		return _chosik_socket_level_text(choice)
 	if bool(choice.get("is_physique_training", false)):
 		return LanguageSettings.translate_text("기초 수련")
 	if bool(choice.get("is_gold_conversion", false)):
@@ -96,10 +101,21 @@ func _level_text(choice: Dictionary) -> String:
 	return LanguageSettings.format_mugong_rank(choice, int(choice.get("next_level", 1)))
 
 
+func _chosik_socket_level_text(choice: Dictionary) -> String:
+	var tier := int(choice.get("next_level", choice.get("chosik_socket_tier", 1)))
+	var branch := str(choice.get("chosik_socket_branch", ""))
+	var tier_text := ChosikSocketLocalization.text("tier_short", {"tier": tier})
+	if branch.is_empty() or tier <= 1:
+		return tier_text
+	return "%s %s" % [ChosikSocketLocalization.branch_name(branch), tier_text]
+
+
 func _long_level_text(choice: Dictionary) -> String:
 	var override := str(choice.get("long_level_text", ""))
 	if override != "":
 		return override
+	if choice.has("chosik_socket_tier"):
+		return "  (%s)" % _chosik_socket_level_text(choice)
 	if bool(choice.get("is_physique_training", false)):
 		return "  (%s)" % LanguageSettings.translate_text("기초 수련")
 	if bool(choice.get("is_gold_conversion", false)):

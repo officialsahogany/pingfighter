@@ -490,7 +490,7 @@ func _draw_tower_reward_inline_modal(
 	view_size: Vector2
 ) -> void:
 	match str(modal_model.get("kind", "")):
-		"upgrade":
+		"upgrade", "chosik_socket":
 			_upgrades.draw_tower_reward_upgrade_modal(canvas, modal_model, icon_renderer, view_size)
 		"mugong_replace", "mugong_swap":
 			_swap.draw_tower_reward_mugong_swap_modal(canvas, modal_model, icon_renderer, view_size)

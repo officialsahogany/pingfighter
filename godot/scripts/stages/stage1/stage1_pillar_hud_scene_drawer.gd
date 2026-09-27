@@ -17,6 +17,7 @@ const BossCardSpec := preload("res://scripts/stages/common/boss_skill_card_hud_s
 const BossCardTray := preload("res://scripts/stages/common/boss_skill_card_tray_drawer.gd")
 const BossCardUiLayout := preload("res://scripts/hud/stage1_pillar_ui_layout.gd")
 const BossCardOrbLayout := preload("res://scripts/hud/smasher_skill_orb_layout.gd")
+const ChosikSocketEffects := preload("res://scripts/characters/chosik_socket_effects.gd")
 const SanjeokIdentity := preload("res://scripts/tower_ascent/tower_sanjeok_combat_identity.gd")
 const VISION_STATE_KEYS := {
 	CommonSkillCatalog.DALJI_VISION_CHAIN_TOP_ID: "dalji_vision_chosik_state",
@@ -92,6 +93,13 @@ var _plaza_prewarm_store: RefCounted
 # 은 이 dict를 프레임 안에서 읽기만 하고 저장하지 않는 것을 확인했다.
 # 새 소비자가 이 dict를 보관하거나 수정하면 안 된다.
 var _pillar_ui_render_context: Dictionary = {}
+# 초식 강화 입구(보상 화면)가 같은 프레임에 구슬 무리를 같은 자리에 다시 그리도록 남기는 기하.
+var _pillar_ui_render_geometry := Rect2()
+var _pillar_ui_render_frame := -1
+# 초식 소켓 강화 아이콘 색표. 소켓 상태 revision 이 바뀔 때만 다시 만든다(매 프레임 할당 금지).
+var _chosik_icon_tints: Dictionary = {}
+var _chosik_icon_tints_revision := -2
+var _chosik_icon_tints_character := ""
 var _default_boss_dash_snapshot: Dictionary = {}
 var _boss_card_ui_layout := BossCardUiLayout.new()
 var _boss_card_orb_layout := BossCardOrbLayout.new()
@@ -412,6 +420,7 @@ func _draw_stage1_pillar_ui(
 	ui_context["cluster_frame_slots"] = max_skill_slots
 	ui_context["skill_orb_frame_texture"] = _get_value(textures, "skill_orb_frame_texture")
 	ui_context["skill_icons"] = context.get("skill_icons", {})
+	ui_context["skill_icon_tints"] = _get_chosik_socket_icon_tints(registry, character_type)
 	ui_context["skill_state"] = skill_state
 	ui_context["skill_config_snapshot"] = skill_config_snapshot
 	ui_context["nimbus_ride"] = context.get("nimbus_ride", {})
@@ -488,6 +497,8 @@ func _draw_stage1_pillar_ui(
 	ui_context["boss_dash_snapshot"] = boss_dash_snapshot
 	ui_context["boss_dash_frame_texture"] = null
 	ui_context["boss_dash_frame_spin_angle"] = 0.0
+	_pillar_ui_render_geometry = Rect2(game_offset, game_size)
+	_pillar_ui_render_frame = Engine.get_process_frames()
 	renderer.draw(canvas, game_offset, game_size, time_seconds, ui_context)
 	_perf_end(perf_logger, "stage1.pillar.ui_renderer", renderer_start)
 
@@ -1313,6 +1324,38 @@ func _get_module(module_getter: Callable, key: String) -> Object:
 	if typeof(value) == TYPE_OBJECT and is_instance_valid(value):
 		return value as Object
 	return null
+
+
+func _get_chosik_socket_icon_tints(registry: Object, character_type: String) -> Dictionary:
+	var state: Object = ChosikSocketEffects.get_state(_get_cached_module(registry, "runtime_perk_state"))
+	var revision: int = int(state.get_revision()) if state != null else -1
+	if revision == _chosik_icon_tints_revision and character_type == _chosik_icon_tints_character:
+		return _chosik_icon_tints
+	_chosik_icon_tints = ChosikSocketEffects.build_icon_tints(state, character_type)
+	_chosik_icon_tints_revision = revision
+	_chosik_icon_tints_character = character_type
+	return _chosik_icon_tints
+
+
+# 보상 화면 위에 초식구슬 무리만 다시 그린다(초식 강화 입구). 같은 프레임 기둥 HUD 가 채운 문맥을
+# 읽기만 한다. 문맥이 비어 있으면(기둥 HUD 가 이번 프레임에 안 그렸으면) 그리지 않는다.
+func draw_skill_orb_cluster_over_surface(canvas: CanvasItem, registry: Object) -> Dictionary:
+	if (
+		canvas == null
+		or _pillar_ui_render_context.is_empty()
+		or _pillar_ui_render_frame != Engine.get_process_frames()
+	):
+		return {}
+	var renderer: Object = _get_cached_module(registry, "stage1_pillar_ui_renderer")
+	if renderer == null or not renderer.has_method("draw_skill_orb_cluster_only"):
+		return {}
+	return renderer.draw_skill_orb_cluster_only(
+		canvas,
+		_pillar_ui_render_geometry.position,
+		_pillar_ui_render_geometry.size,
+		float(Time.get_ticks_msec()) / 1000.0,
+		_pillar_ui_render_context
+	)
 
 
 func _get_cached_module(registry: Object, key: String) -> Object:

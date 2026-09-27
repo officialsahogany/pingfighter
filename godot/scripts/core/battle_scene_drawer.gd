@@ -142,6 +142,7 @@ func draw(canvas: CanvasItem, registry: Object, config: Dictionary = {}) -> void
 	sample_start = _perf_begin(perf_logger)
 	preload("res://scripts/core/meta_screen_perf.gd").enter(perf_logger, "draw.reward_pick")
 	_draw_tower_reward_pick(canvas, registry, view_size)
+	_draw_tower_reward_chosik_orbs(canvas, registry, _get_context_owner(canvas, surface))
 	preload("res://scripts/core/meta_screen_perf.gd").leave()
 	_perf_end(perf_logger, "draw.scene.tower_reward_pick", sample_start)
 	if reward_pick_external_modal_active:
@@ -1084,6 +1085,29 @@ func _draw_tower_reward_pick(
 	):
 		return
 	loot_state.draw_reward_pick(canvas, view_size)
+
+
+# 초식 강화 입구(docs/chosik_socket_upgrade_design.md §3.3). 보상 화면 어둠막이 덮은 왼쪽 아래
+# 초식구슬 무리를 이번 프레임 기둥 HUD 가 그린 문맥 그대로 한 번 더 그리고, 그 앞뒤로 강화 표시를
+# 얹는다. 보상 화면이 게시판 상태일 때만(강화 모달·외부 모달·지도 미리보기 중에는 그리지 않음).
+func _draw_tower_reward_chosik_orbs(canvas: CanvasItem, registry: Object, context_owner: Object) -> void:
+	var loot_state: Object = _get_instance(registry, "victory_loot_phase_state")
+	if (
+		loot_state == null
+		or not loot_state.has_method("is_reward_pick_chosik_entry_visible")
+		or not bool(loot_state.is_reward_pick_chosik_entry_visible())
+	):
+		return
+	var current_stage := int(BattleSceneOwnerReader.get_value(context_owner, "current_stage", 1))
+	var pillar_scene_drawer: Object = _get_stage_instance(registry, current_stage, "pillar_scene_drawer", "stage1_pillar_scene_drawer")
+	var hud_scene_drawer: Object = pillar_scene_drawer.get("hud_scene_drawer") if pillar_scene_drawer != null else null
+	if hud_scene_drawer == null or not hud_scene_drawer.has_method("draw_skill_orb_cluster_over_surface"):
+		return
+	loot_state.draw_reward_pick_chosik_orb_layer(canvas, "under")
+	var cluster: Dictionary = hud_scene_drawer.draw_skill_orb_cluster_over_surface(canvas, registry)
+	if cluster.is_empty():
+		return
+	loot_state.draw_reward_pick_chosik_orb_layer(canvas, "over", cluster)
 
 
 # Opaque Tower/reward surfaces precede this immediate pass; the fullscreen
