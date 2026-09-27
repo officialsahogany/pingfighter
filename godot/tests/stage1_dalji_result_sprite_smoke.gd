@@ -290,6 +290,10 @@ func _init() -> void:
 	_expect(int(victory_context.get("player_defeat_frame", -1)) == 6, "Smasher defeat should keep its 0.09s-per-frame cadence")
 
 	var renderer: Object = Stage1BossActorRenderer.new()
+	# The fake scoreboard above sits at 2.0 s to hold the legacy result frame. A lost point's
+	# scoreboard ends at 1.75 s, before the match-only slump, so pin a point-loss moment in
+	# case the result context publishes boss_result_elapsed.
+	defeat_context["boss_result_elapsed"] = 0.5
 	var selected_defeat: Dictionary = renderer._select_sheet(defeat_context)
 	_expect(str(selected_defeat.get("key", "")) == "defeat", "renderer should pick defeat before normal states")
 	_expect(selected_defeat.get("texture", null) == textures.get("boss_defeat_sheet", null), "the Dalji defeat reaction should draw the resident defeat sheet")
