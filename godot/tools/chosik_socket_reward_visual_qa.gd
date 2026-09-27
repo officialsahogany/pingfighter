@@ -13,7 +13,8 @@ const ChosikSocketCatalog := preload("res://scripts/characters/chosik_socket_cat
 
 const OUTPUT_DIR := "res://.godot/codex_captures/chosik_socket_reward"
 const WINDOW_SIZE := Vector2i(2020, 1246)
-const BOOT_TIMEOUT_FRAMES := 3600
+# 부팅 프리웜은 프레임마다 시간 예산으로 나눠 돈다. 디스크가 붐비면 프레임 수가 늘어나므로 벽시계로 기다린다.
+const BOOT_TIMEOUT_MSEC := 300000
 const SKILL := "shadow_step"
 
 var _captures: Array[String] = []
@@ -125,11 +126,14 @@ func _run() -> void:
 	var main_node: Node = MainScene.instantiate()
 	get_root().add_child(main_node)
 	var boot_frames := 0
-	while not bool(main_node.call("_is_boot_warmup_finished")) and boot_frames < BOOT_TIMEOUT_FRAMES:
+	var boot_started := Time.get_ticks_msec()
+	while not bool(main_node.call("_is_boot_warmup_finished")) and Time.get_ticks_msec() - boot_started < BOOT_TIMEOUT_MSEC:
 		await process_frame
 		boot_frames += 1
+		if boot_frames % 600 == 0:
+			print("[ChosikRewardQA] boot_frames=%d elapsed_sec=%.1f" % [boot_frames, float(Time.get_ticks_msec() - boot_started) / 1000.0])
 	if not bool(main_node.call("_is_boot_warmup_finished")):
-		_fail("production boot prewarm timed out")
+		_fail("production boot prewarm timed out after %d frames" % boot_frames)
 		return
 	print("[ChosikRewardQA] boot_ready frames=%d" % boot_frames)
 	_prepare_battle_scene(main_node)
