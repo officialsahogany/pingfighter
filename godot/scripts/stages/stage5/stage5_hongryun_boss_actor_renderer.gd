@@ -146,7 +146,9 @@ func prewarm_assets_step() -> bool:
 		return true
 	if _prewarm_step_index < POSE_KEYS.size():
 		var key := str(POSE_KEYS[_prewarm_step_index])
-		_set_pose_texture(key, ProjectResourceLoader.load_texture(_get_pose_texture_path(key)))
+		# load_texture decodes the source PNG into an uncompressed ImageTexture in
+		# editor runs (about 4x the BPTC VRAM); read the imported resource first.
+		_set_pose_texture(key, ProjectResourceLoader.load_imported_texture(_get_pose_texture_path(key)))
 	elif _prewarm_step_index == POSE_KEYS.size():
 		dragon_head_texture = ProjectResourceLoader.load_texture(DRAGON_HEAD_TEXTURE_PATH)
 	else:

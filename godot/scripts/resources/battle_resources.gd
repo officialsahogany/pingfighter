@@ -702,7 +702,7 @@ func _get_result_texture_specs(character_type: String, current_stage: int, resul
 	elif current_stage == 4:
 		boss_victory_specs.append(_texture_spec(["boss_victory_sheet"], STAGE4_PONK_BOSS_VICTORY_PATH))
 	elif current_stage == 5:
-		boss_victory_specs.append(_texture_spec(["boss_victory_sheet"], STAGE5_HONGRYUN_BOSS_VICTORY_PATH))
+		boss_victory_specs.append(_imported_texture_spec(["boss_victory_sheet"], STAGE5_HONGRYUN_BOSS_VICTORY_PATH))
 	elif current_stage == 6:
 		boss_victory_specs.append(_texture_spec(["boss_victory_sheet"], STAGE6_TETRISER_BOSS_VICTORY_PATH))
 
@@ -1442,11 +1442,13 @@ func _get_stage3_boss_texture_specs(include_result_sheets: bool) -> Array:
 
 func _get_stage5_hongryun_boss_texture_specs() -> Array:
 	return [
-		_texture_spec(["boss_walk_left_sheet", "boss_walk_right_sheet", "boss_sprite_sheet"], STAGE5_HONGRYUN_BOSS_SHEET_PATH),
-		_texture_spec(["boss_hit_sprite_sheet"], STAGE5_HONGRYUN_BOSS_HIT_PATH),
-		_texture_spec(["boss_attack_sheet"], STAGE5_HONGRYUN_BOSS_ATTACK_PATH),
-		_texture_spec(["boss_dash_sheet"], STAGE5_HONGRYUN_BOSS_DASH_PATH),
-		_texture_spec(["boss_turn_sheet"], STAGE5_HONGRYUN_BOSS_TURN_PATH),
+		# Imported BPTC first: the loader cache is shared with the boss renderer, and a
+		# raw PNG decode here would leave uncompressed sheets for both.
+		_imported_texture_spec(["boss_walk_left_sheet", "boss_walk_right_sheet", "boss_sprite_sheet"], STAGE5_HONGRYUN_BOSS_SHEET_PATH),
+		_imported_texture_spec(["boss_hit_sprite_sheet"], STAGE5_HONGRYUN_BOSS_HIT_PATH),
+		_imported_texture_spec(["boss_attack_sheet"], STAGE5_HONGRYUN_BOSS_ATTACK_PATH),
+		_imported_texture_spec(["boss_dash_sheet"], STAGE5_HONGRYUN_BOSS_DASH_PATH),
+		_imported_texture_spec(["boss_turn_sheet"], STAGE5_HONGRYUN_BOSS_TURN_PATH),
 	]
 
 

@@ -315,6 +315,7 @@ func _verify_stage5_boss_high_frame_grids(boss: Object) -> void:
 		_expect(texture != null, "%s high-frame sheet should load" % pose_key)
 		if texture == null:
 			continue
+		_expect(not (texture is ImageTexture), "%s should hold the imported VRAM-compressed sheet, not a raw PNG ImageTexture (%s)" % [pose_key, texture.get_class()])
 		_expect(texture.get_size() == Vector2(grid.x, grid.y) * 320.0, "%s atlas should be its declared %dx%d grid of 320px cells, got %s" % [pose_key, grid.x, grid.y, texture.get_size()])
 		_expect(grid.z > 8 and grid.z <= grid.x * grid.y, "%s should declare more than 8 cells inside its grid, got %s" % [pose_key, grid])
 		var last_rect: Rect2 = boss._get_cell_rect(texture, str(pose_key), grid.z - 1)
@@ -494,6 +495,18 @@ func _verify_stage5_boss_texture_prewarm() -> void:
 	_expect(_texture_path(stage5_cache.get("boss_attack_sheet", null)) == "res://assets/sprites/stage5/stage5_hongryun_boss_attack_lively_v3_4x6.png", "Stage 5 transition prewarm should replace stale attack sheet")
 	_expect(_texture_path(stage5_cache.get("boss_dash_sheet", null)) == "res://assets/sprites/stage5/stage5_hongryun_boss_dash_right_lively_v3_4x4.png", "Stage 5 transition prewarm should replace stale dash sheet")
 	_expect(_texture_path(stage5_cache.get("boss_turn_sheet", null)) == "res://assets/sprites/stage5/stage5_hongryun_boss_turn_lively_v3_4x4.png", "Stage 5 transition prewarm should load turn sheet")
+	# The loader cache is shared with the boss renderer and the first reader wins, so
+	# every Hongryun battle and continue-portal spec must ask for the imported sheet.
+	for spec_value in transition_resources._get_stage5_hongryun_boss_texture_specs():
+		var spec: Dictionary = spec_value
+		_expect(bool(spec.get("prefer_imported", false)), "Stage 5 Hongryun spec %s should read the imported VRAM-compressed sheet" % str(spec.get("keys", [])))
+	var result_specs: Variant = transition_resources._get_result_texture_specs("smasher", 5, {"player_defeat_active": true, "boss_victory_active": true})
+	var portal_specs := 0
+	for spec_value in result_specs if result_specs is Array else []:
+		if spec_value is Dictionary and ((spec_value as Dictionary).get("keys", []) as Array).has("boss_victory_sheet"):
+			portal_specs += 1
+			_expect(bool((spec_value as Dictionary).get("prefer_imported", false)), "Stage 5 continue portal spec should read the imported VRAM-compressed sheet")
+	_expect(portal_specs == 1, "Stage 5 result prewarm should expose one continue portal spec, got %d" % portal_specs)
 	transition_resources.reset_transition_texture_prewarm()
 
 
