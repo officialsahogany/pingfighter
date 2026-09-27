@@ -1,8 +1,83 @@
 extends RefCounted
 
+const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
+
 const CHEST_SIZE := Vector2(46.0, 34.0)
-const GAS_RADIUS := 80.0
 const ELLIPSE_SEGMENTS := 24
+# The smoke is a stack of baked textures (no per-frame triangulated circles,
+# GRT-066). The veil is a round disc with a uniform narrow feather; it is drawn
+# 1/0.975 of the contact radius so its visibility edge (composited alpha
+# SMOKE_VISIBLE_COVERAGE) lands on the contact circle within a fraction of a
+# pixel at every radius and angle. Every other layer stays inside the circle.
+const PUFF_TEXTURE_SIZE := 64
+const VEIL_TEXTURE_SIZE := 128
+const VEIL_EDGE_START := 0.93
+const VEIL_DRAW_SCALE := 1.0 / 0.975
+const SMOKE_VISIBLE_COVERAGE := 0.08
+const QUAD_LOG_CAPACITY := 18
+const QUAD_LOG_STRIDE := 10
+# The rim billows draw the hazard edge, so LOD never thins them (the shipped
+# 72 FPS cap already runs severe LOD); only the interior layers shed puffs.
+const RIM_BILLOW_COUNT := 8
+const RIM_BILLOW_RADIUS_RATIO := 0.44
+const INNER_PUFF_LOD_COUNTS := [4, 3, 2]
+const INNER_PUFF_RADIUS_RATIO := 0.42
+const INNER_PUFF_OFFSET_RATIO := 0.30
+const VENT_PLUME_LOD_COUNTS := [4, 3, 2]
+const VENT_PLUME_PERIOD_SEC := 1.5
+const GOLDEN_ANGLE := 2.39996
+# Mid-tone plum greys: they lift a dark field and veil a bright one, so the cloud
+# reads on every stage without neon violet (docs/art/art_direction.md).
+const SMOKE_VEIL_COLOR := Color(0.40, 0.32, 0.46, 0.30)
+const SMOKE_INNER_COLOR := Color(0.50, 0.42, 0.58, 0.24)
+const SMOKE_BILLOW_COLOR := Color(0.58, 0.48, 0.66, 0.32)
+const SMOKE_PLUME_COLOR := Color(0.78, 0.70, 0.86, 0.30)
+const SMOKE_CORE_COLOR := Color(0.86, 0.80, 0.92, 0.18)
+
+static var _puff_texture: Texture2D = null
+static var _puff_image: Image = null
+static var _veil_texture: Texture2D = null
+static var _veil_image: Image = null
+
+# Draw diagnostics for seals: submitted quad count, the union of the clipped
+# rects, and a preallocated log of every submitted quad (dest, source, alpha,
+# texture kind) so a seal can composite what was really drawn.
+var last_smoke_quad_count := 0
+var last_smoke_drawn_bounds := Rect2()
+var _quad_log := PackedFloat32Array()
+
+
+func _init() -> void:
+	# The owning state builds this renderer during battle loading, so the one-time
+	# bakes never land on the first visible smoke frame.
+	if _puff_texture == null:
+		_puff_image = _bake_puff_image()
+		_puff_texture = _linear_canvas_texture(_puff_image)
+	if _veil_texture == null:
+		_veil_image = _bake_veil_image()
+		_veil_texture = _linear_canvas_texture(_veil_image)
+	_quad_log.resize(QUAD_LOG_CAPACITY * QUAD_LOG_STRIDE)
+
+
+func get_puff_texture() -> Texture2D:
+	return _puff_texture
+
+
+# Seal helper (never called at runtime): composited MIX alpha of the smoke quads
+# submitted by the last draw at a game-space point, sampled like the GPU does
+# (bilinear, clamp-to-edge) from the same baked images.
+func get_smoke_coverage_at(point: Vector2) -> float:
+	var transmitted := 1.0
+	for index in range(mini(last_smoke_quad_count, QUAD_LOG_CAPACITY)):
+		var base := index * QUAD_LOG_STRIDE
+		var dest := Rect2(_quad_log[base], _quad_log[base + 1], _quad_log[base + 2], _quad_log[base + 3])
+		if not dest.has_point(point):
+			continue
+		var source := Rect2(_quad_log[base + 4], _quad_log[base + 5], _quad_log[base + 6], _quad_log[base + 7])
+		var image: Image = _veil_image if int(_quad_log[base + 9]) == 1 else _puff_image
+		var texel := source.position + (point - dest.position) / dest.size * source.size
+		transmitted *= 1.0 - float(_quad_log[base + 8]) * _sample_alpha_bilinear(image, texel)
+	return 1.0 - transmitted
 
 
 func draw(canvas: CanvasItem, snapshot: Dictionary, shake_offset: Vector2 = Vector2.ZERO) -> void:
@@ -23,14 +98,7 @@ func draw(canvas: CanvasItem, snapshot: Dictionary, shake_offset: Vector2 = Vect
 		)
 		return
 	if phase == "open":
-		_draw_gas(
-			canvas,
-			chest_pos,
-			float(snapshot.get("smoke_elapsed", 0.0)),
-			float(snapshot.get("smoke_emit_duration", 3.0)),
-			float(snapshot.get("smoke_fade_duration", 2.0)),
-			float(snapshot.get("visual_time", 0.0))
-		)
+		_draw_smoke(canvas, snapshot, chest_pos, shake_offset)
 	var landing_ratio := clampf(
 		float(snapshot.get("landing_elapsed", 1.0))
 		/ maxf(0.001, float(snapshot.get("landing_settle_duration", 0.34))),
@@ -226,33 +294,202 @@ func _transform_local_point(
 	)
 
 
-func _draw_gas(
+func _draw_smoke(canvas: CanvasItem, snapshot: Dictionary, chest_pos: Vector2, shake_offset: Vector2) -> void:
+	last_smoke_quad_count = 0
+	last_smoke_drawn_bounds = Rect2()
+	var radius := float(snapshot.get("smoke_radius", 0.0))
+	var alpha := clampf(float(snapshot.get("smoke_alpha", 0.0)), 0.0, 1.0)
+	if _puff_texture == null or _veil_texture == null or radius <= 0.0 or alpha <= 0.0:
+		return
+	var center := _as_vector2(snapshot.get("smoke_center", chest_pos), chest_pos) + shake_offset
+	var field_size := _as_vector2(snapshot.get("field_size", Vector2(760.0, 750.0)), Vector2(760.0, 750.0))
+	# Immediate draws are not clipped by a host; keep the cloud inside the field so
+	# a chest near a wall never paints over the pillars or the top HUD band.
+	var clip := Rect2(shake_offset, field_size)
+	var visual_time := float(snapshot.get("visual_time", 0.0))
+	var smoke_elapsed := float(snapshot.get("smoke_elapsed", 0.0))
+	var lod_level := _get_lod_level()
+
+	# Veil: the whole hazard disc as a thin ink wash whose visible edge is the
+	# contact circle.
+	var veil_radius := radius * VEIL_DRAW_SCALE
+	_draw_clipped_quad(canvas, center, Vector2(veil_radius, veil_radius), _with_alpha(SMOKE_VEIL_COLOR, alpha), clip, 1)
+	# Inner body: overlapping puffs fill the disc so it reads as one cloud mass.
+	var inner_count := int(INNER_PUFF_LOD_COUNTS[lod_level])
+	for index in range(inner_count):
+		var inner_radius := radius * INNER_PUFF_RADIUS_RATIO
+		var inner_angle := float(index) * TAU / float(inner_count) + 0.6 + visual_time * 0.05
+		_draw_clipped_quad(
+			canvas,
+			center + Vector2.from_angle(inner_angle) * radius * INNER_PUFF_OFFSET_RATIO,
+			Vector2(inner_radius, inner_radius * 0.90),
+			_with_alpha(SMOKE_INNER_COLOR, alpha),
+			clip,
+			0
+		)
+	# Rim billows: round puffs whose outer edges touch the radius from inside, so
+	# the widening edge reads without pushing the visible boundary outward.
+	for index in range(RIM_BILLOW_COUNT):
+		var breathe := 1.0 + 0.06 * sin(visual_time * 1.7 + float(index) * 1.3)
+		var billow_radius := radius * RIM_BILLOW_RADIUS_RATIO * breathe
+		var angle := float(index) * GOLDEN_ANGLE + visual_time * (0.10 if index % 2 == 0 else -0.08)
+		var billow_center := center + Vector2.from_angle(angle) * (radius - billow_radius)
+		_draw_clipped_quad(
+			canvas,
+			billow_center,
+			Vector2(billow_radius, billow_radius),
+			_with_alpha(SMOKE_BILLOW_COLOR, alpha),
+			clip,
+			0
+		)
+	# Vent plumes: cyclic puffs rising out of the chest mouth while it vents.
+	var plume_count := int(VENT_PLUME_LOD_COUNTS[lod_level])
+	for index in range(plume_count):
+		var stagger := VENT_PLUME_PERIOD_SEC * float(index) / float(plume_count)
+		var age := fmod(smoke_elapsed + stagger, VENT_PLUME_PERIOD_SEC) / VENT_PLUME_PERIOD_SEC
+		var plume_radius := lerpf(8.0, radius * 0.34, age)
+		var drift := Vector2(sin(float(index) * 1.9) * radius * 0.20 * age, -radius * 0.50 * age)
+		_draw_clipped_quad(
+			canvas,
+			center + drift,
+			Vector2(plume_radius, plume_radius),
+			_with_alpha(SMOKE_PLUME_COLOR, alpha * sin(age * PI)),
+			clip,
+			0
+		)
+	_draw_clipped_quad(
+		canvas,
+		center,
+		Vector2(radius * 0.30, radius * 0.26),
+		_with_alpha(SMOKE_CORE_COLOR, alpha),
+		clip,
+		0
+	)
+
+
+# kind 0 = ink puff, 1 = round veil.
+func _draw_clipped_quad(
 	canvas: CanvasItem,
-	pos: Vector2,
-	smoke_elapsed: float,
-	emit_duration: float,
-	fade_duration: float,
-	visual_time: float
+	quad_center: Vector2,
+	quad_radius: Vector2,
+	color: Color,
+	clip: Rect2,
+	kind: int
 ) -> void:
-	var fade := 1.0
-	if smoke_elapsed > emit_duration:
-		fade = clampf(1.0 - (smoke_elapsed - emit_duration) / maxf(0.001, fade_duration), 0.0, 1.0)
-	var pulse := 0.5 + 0.5 * sin(visual_time * 3.8)
-	canvas.draw_circle(pos, GAS_RADIUS, Color(0.30, 0.08, 0.42, (0.045 + pulse * 0.025) * fade))
-	for index in range(14):
-		var delay := float(index) * 0.16
-		var age := smoke_elapsed - delay
-		if age < 0.0:
-			continue
-		age = fmod(age, 2.25)
-		var direction_angle := float(index) * 2.399 + sin(float(index) * 1.7) * 0.3
-		var spread := minf(GAS_RADIUS - 8.0, age * (25.0 + float(index % 4) * 3.0))
-		var rise := minf(30.0, age * 18.0)
-		var puff_pos := pos + Vector2(cos(direction_angle) * spread, sin(direction_angle) * spread * 0.48 - 18.0 - rise)
-		var puff_radius := 6.0 + age * 6.0 + float(index % 3)
-		var life_alpha := clampf(1.0 - age / 2.25, 0.0, 1.0) * fade
-		canvas.draw_circle(puff_pos, puff_radius, Color(0.55, 0.17, 0.70, 0.16 * life_alpha))
-		canvas.draw_circle(puff_pos + Vector2(-puff_radius * 0.25, -puff_radius * 0.22), puff_radius * 0.58, Color(0.78, 0.39, 0.90, 0.10 * life_alpha))
+	if color.a <= 0.002 or quad_radius.x <= 0.5 or quad_radius.y <= 0.5:
+		return
+	var dest := Rect2(quad_center - quad_radius, quad_radius * 2.0)
+	var visible := dest.intersection(clip)
+	if visible.size.x <= 0.5 or visible.size.y <= 0.5:
+		return
+	# Crop the source region with the destination so clipped quads keep their
+	# texel mapping instead of squashing the whole texture into the visible part.
+	var texture_side := float(VEIL_TEXTURE_SIZE if kind == 1 else PUFF_TEXTURE_SIZE)
+	var texture_size := Vector2(texture_side, texture_side)
+	var source := Rect2(
+		(visible.position - dest.position) / dest.size * texture_size,
+		visible.size / dest.size * texture_size
+	)
+	canvas.draw_texture_rect_region(_veil_texture if kind == 1 else _puff_texture, visible, source, color)
+	if last_smoke_quad_count < QUAD_LOG_CAPACITY:
+		var base := last_smoke_quad_count * QUAD_LOG_STRIDE
+		_quad_log[base] = visible.position.x
+		_quad_log[base + 1] = visible.position.y
+		_quad_log[base + 2] = visible.size.x
+		_quad_log[base + 3] = visible.size.y
+		_quad_log[base + 4] = source.position.x
+		_quad_log[base + 5] = source.position.y
+		_quad_log[base + 6] = source.size.x
+		_quad_log[base + 7] = source.size.y
+		_quad_log[base + 8] = color.a
+		_quad_log[base + 9] = float(kind)
+	last_smoke_drawn_bounds = visible if last_smoke_quad_count == 0 else last_smoke_drawn_bounds.merge(visible)
+	last_smoke_quad_count += 1
+
+
+func _get_lod_level() -> int:
+	var quality := BattleRenderQuality.effect_scale()
+	if quality < 0.66:
+		return 2
+	if quality < 0.85:
+		return 1
+	return 0
+
+
+static func _with_alpha(color: Color, alpha_scale: float) -> Color:
+	return Color(color.r, color.g, color.b, color.a * clampf(alpha_scale, 0.0, 1.0))
+
+
+static func _sample_alpha_bilinear(image: Image, texel: Vector2) -> float:
+	var size := image.get_size()
+	var x := texel.x - 0.5
+	var y := texel.y - 0.5
+	var x0 := int(floor(x))
+	var y0 := int(floor(y))
+	var fx := x - float(x0)
+	var fy := y - float(y0)
+	var a00 := image.get_pixel(clampi(x0, 0, size.x - 1), clampi(y0, 0, size.y - 1)).a
+	var a10 := image.get_pixel(clampi(x0 + 1, 0, size.x - 1), clampi(y0, 0, size.y - 1)).a
+	var a01 := image.get_pixel(clampi(x0, 0, size.x - 1), clampi(y0 + 1, 0, size.y - 1)).a
+	var a11 := image.get_pixel(clampi(x0 + 1, 0, size.x - 1), clampi(y0 + 1, 0, size.y - 1)).a
+	return lerpf(lerpf(a00, a10, fx), lerpf(a01, a11, fx), fy)
+
+
+static func _linear_canvas_texture(image: Image) -> Texture2D:
+	var texture := CanvasTexture.new()
+	texture.diffuse_texture = ImageTexture.create_from_image(image)
+	# The battle shell draws with a NEAREST filter and these textures are magnified
+	# up to ~13 screen px per texel; filter on the CanvasTexture so the feather
+	# stays smooth without touching the shared CanvasItem filter.
+	texture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	return texture
+
+
+# Round veil disc: a faint interior wash that fades out before the edge band, so
+# the narrow feather (VEIL_EDGE_START..1.0) is identical in every direction.
+static func _bake_veil_image() -> Image:
+	var image := Image.create(VEIL_TEXTURE_SIZE, VEIL_TEXTURE_SIZE, false, Image.FORMAT_RGBA8)
+	var half := float(VEIL_TEXTURE_SIZE) * 0.5
+	for y in range(VEIL_TEXTURE_SIZE):
+		for x in range(VEIL_TEXTURE_SIZE):
+			var offset := (Vector2(float(x) + 0.5, float(y) + 0.5) - Vector2(half, half)) / half
+			var distance := offset.length()
+			var alpha := 0.0
+			if distance < 1.0:
+				var wash := (
+					0.5
+					+ 0.25 * sin(offset.x * 4.3 + offset.y * 1.9 + 0.4)
+					+ 0.25 * sin(offset.y * 5.1 - offset.x * 2.2 + 1.3)
+				)
+				var interior := lerpf(0.78 + 0.22 * wash, 1.0, smoothstep(0.80, VEIL_EDGE_START, distance))
+				alpha = (1.0 - smoothstep(VEIL_EDGE_START, 1.0, distance)) * interior
+			image.set_pixel(x, y, Color(1.0, 1.0, 1.0, alpha))
+	return image
+
+
+# White ink-wash puff: a soft body with low-frequency cartesian turbulence (no
+# angular term, so repeated puffs show no pinwheel seams) whose wispy edge
+# feathers to zero exactly at the quad radius. Tinted per layer by the draw colour.
+static func _bake_puff_image() -> Image:
+	var image := Image.create(PUFF_TEXTURE_SIZE, PUFF_TEXTURE_SIZE, false, Image.FORMAT_RGBA8)
+	var half := float(PUFF_TEXTURE_SIZE) * 0.5
+	for y in range(PUFF_TEXTURE_SIZE):
+		for x in range(PUFF_TEXTURE_SIZE):
+			var offset := (Vector2(float(x) + 0.5, float(y) + 0.5) - Vector2(half, half)) / half
+			var distance := offset.length()
+			var alpha := 0.0
+			if distance < 1.0:
+				var billow := (
+					0.5
+					+ 0.25 * sin(offset.x * 6.1 + offset.y * 2.3 + 1.7)
+					+ 0.25 * sin(offset.y * 7.4 - offset.x * 3.1 + 0.6)
+				)
+				var grain := 0.5 + 0.5 * sin((offset.x + offset.y) * 9.3 + billow * 3.0)
+				var edge := 1.0 - smoothstep(0.62 + 0.14 * billow, 1.0, distance)
+				var body := 0.55 + 0.30 * billow + 0.15 * grain
+				alpha = clampf(edge * body * (1.0 - distance * 0.25), 0.0, 1.0)
+			image.set_pixel(x, y, Color(1.0, 1.0, 1.0, alpha))
+	return image
 
 
 func _as_vector2(value: Variant, fallback: Vector2) -> Vector2:

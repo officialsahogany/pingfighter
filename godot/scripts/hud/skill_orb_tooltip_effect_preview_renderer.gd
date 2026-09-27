@@ -1186,24 +1186,56 @@ func _draw_cheongringwi_vision_dragon_torrent_preview(canvas: CanvasItem, rect: 
 func _draw_yeonmyo_vision_bonghongwe_preview(canvas: CanvasItem, rect: Rect2, color: Color) -> void:
 	var metrics: Dictionary = _preview_metrics(rect)
 	var time_ms: int = Time.get_ticks_msec()
-	var cycle := float(time_ms % 2600) / 2600.0
+	var cycle := float(time_ms % 3600) / 3600.0
 	var left := float(metrics["left"])
 	var right := float(metrics["right"])
 	var top := float(metrics["top"])
 	var bottom := float(metrics["bottom"])
 	var boss_y := top + 13.0
-	var chest_center := Vector2(lerpf(left + 42.0, right - 42.0, 0.52), top + 43.0)
-	var dash_x := lerpf(left + 12.0, right - 12.0, cycle)
-	canvas.draw_rect(Rect2(Vector2(dash_x - 21.0, boss_y - 3.0), Vector2(42.0, 6.0)), Color(0.72, 0.58, 0.82, 0.86), true)
-	for trail_index in range(4):
-		var trail_x := dash_x - float(trail_index + 1) * 12.0
-		canvas.draw_line(Vector2(trail_x, boss_y), Vector2(trail_x + 8.0, boss_y), Color(color.r, color.g, color.b, 0.34), 2.0)
-	canvas.draw_circle(chest_center, 30.0, Color(color.r, color.g, color.b, 0.10))
-	canvas.draw_arc(chest_center, 30.0, 0.0, TAU, 28, Color(color.r, color.g, color.b, 0.34), 1.5, true)
+	var chest_center := Vector2(lerpf(left + 42.0, right - 42.0, 0.34), top + 43.0)
+	# The boss simply walks its lane (no dash). Crossing the chest column opens
+	# the lid, the smoke widens, and the "?" marks show only while it touches.
+	var walk_start := left + 22.0
+	var walk_end := right - 22.0
+	var boss_x := lerpf(walk_start, walk_end, cycle)
+	var open_cycle := clampf(inverse_lerp(walk_start, walk_end, chest_center.x - 30.0), 0.0, 1.0)
+	var opened := cycle >= open_cycle
+	var open_seconds := (cycle - open_cycle) * 3.6 if opened else 0.0
+	var smoke_fade := clampf((1.0 - cycle) / 0.07, 0.0, 1.0)
+	var smoke_center := chest_center - Vector2(0.0, 4.0)
+	var smoke_growth := 1.0 - pow(1.0 - clampf(open_seconds / 2.4, 0.0, 1.0), 1.6)
+	var smoke_radius := lerpf(9.0, 40.0, smoke_growth)
+	if opened:
+		canvas.draw_circle(smoke_center, smoke_radius, Color(0.30, 0.20, 0.36, 0.26 * smoke_fade))
+		for puff_index in range(6):
+			var puff_radius := smoke_radius * 0.36
+			var puff_angle := float(puff_index) * 2.39996 + open_seconds * 0.4
+			canvas.draw_circle(
+				smoke_center + Vector2.from_angle(puff_angle) * (smoke_radius - puff_radius),
+				puff_radius,
+				Color(0.52, 0.40, 0.62, 0.30 * smoke_fade)
+			)
+	var boss_rect := Rect2(Vector2(boss_x - 21.0, boss_y - 3.0), Vector2(42.0, 6.0))
+	var nearest := Vector2(
+		clampf(smoke_center.x, boss_rect.position.x, boss_rect.end.x),
+		clampf(smoke_center.y, boss_rect.position.y, boss_rect.end.y)
+	)
+	var confused := opened and smoke_fade >= 1.0 and nearest.distance_to(smoke_center) <= smoke_radius
+	if confused:
+		boss_rect.position.x += sin(float(time_ms) * 0.03) * 2.5
+	canvas.draw_rect(boss_rect, Color(0.72, 0.58, 0.82, 0.86), true)
+	if confused:
+		for mark_index in range(3):
+			var mark_angle := float(time_ms) * 0.004 + float(mark_index) * TAU / 3.0
+			var mark_pos := Vector2(boss_x + cos(mark_angle) * 15.0 - 3.0, boss_y - 7.0 + sin(mark_angle) * 3.0)
+			canvas.draw_string(ThemeDB.fallback_font, mark_pos, "?", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 11, Color(1.0, 0.86, 0.46, 0.95))
 	var body := Rect2(chest_center + Vector2(-17.0, -8.0), Vector2(34.0, 22.0))
 	canvas.draw_rect(body, Color(0.18, 0.06, 0.24, 0.96), true)
 	canvas.draw_rect(body, color, false, 2.0)
-	canvas.draw_rect(Rect2(chest_center + Vector2(-19.0, -14.0), Vector2(38.0, 9.0)), Color(0.34, 0.10, 0.43, 1.0), true)
+	if opened:
+		canvas.draw_rect(Rect2(chest_center + Vector2(-15.0, -10.0), Vector2(30.0, 4.0)), Color(0.05, 0.01, 0.08, 1.0), true)
+	var lid_lift := 7.0 if opened else 0.0
+	canvas.draw_rect(Rect2(chest_center + Vector2(-19.0, -14.0 - lid_lift), Vector2(38.0, 9.0)), Color(0.34, 0.10, 0.43, 1.0), true)
 	canvas.draw_circle(chest_center + Vector2(0.0, 3.0), 3.0, Color(1.0, 0.78, 0.28, 1.0))
 	canvas.draw_rect(Rect2(Vector2(left + 24.0, bottom - 8.0), Vector2(right - left - 48.0, 5.0)), Color(0.25, 0.18, 0.30, 0.75), true)
 	_draw_preview_keycap_row(canvas, Vector2(right - 37.0, bottom - 13.0), ["S"], "plus", 0, color)

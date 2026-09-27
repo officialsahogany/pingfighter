@@ -13002,12 +13002,18 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
   water-cannon visual owner rather than duplicating that effect family.
 - `scripts/characters/yeonmyo_vision_chosik_state.gd` owns the Stage 3
   `yeonmyo_vision_bonghongwe` Shift+S command, 200-vigor / 35-second cooldown,
-  gravity-arc throw, closed-chest 12-second lifetime, dash-segment opening,
-  three-second smoke emission, smoke-radius exposure, dash cancellation without
-  recovery stun, and owned confusion cleanup. Landing does not apply confusion:
-  the chest must first be opened by dash contact, then the boss center must enter
-  the smoke. The renderer owns the detached moving shadow, tumble/landing impact,
-  open lid, and smoke layers and must not draw a player-to-chest tether. The
+  gravity-arc throw, closed-chest 12-second lifetime, pass-by opening (the swept
+  boss hitbox crossing the chest column, no dash required), the 7-second smoke
+  vent whose radius widens from 36px to 140px, contact-only confusion (a 4-frame
+  owned refresh on every touching frame, cleared by source on exit, vent end,
+  Stage 2 immunity and round reset), dash cancellation without recovery stun on
+  smoke contact, and the single smoke radius shared by the contact test and the
+  renderer. Landing itself does not apply confusion; a boss still over the chest
+  lane when the landing bounce settles counts as passing and opens it. The
+  renderer owns the detached
+  moving shadow, tumble/landing impact, open lid, and the field-clipped baked
+  smoke stack whose round veil puts the visible edge (composited alpha 0.08) on
+  the contact circle, and must not draw a player-to-chest tether. The
   equipped 5-orb HUD and `unlock_*` perk-choice card use the accepted
   `yeonmyo_vision_bonghongwe` orb and dedicated manual-cover PNGs. Only the
   dedicated Stage 3 victory-result box sheet remains an art-track deferral and

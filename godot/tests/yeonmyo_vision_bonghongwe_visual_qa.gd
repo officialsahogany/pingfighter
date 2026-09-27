@@ -5,6 +5,7 @@ const RuntimePerkIconRenderer := preload("res://scripts/hud/runtime_perk_icon_re
 const SmasherSkillOrbSlotRenderer := preload("res://scripts/hud/smasher_skill_orb_slot_renderer.gd")
 const SmasherSkillOrbTooltipRenderer := preload("res://scripts/hud/smasher_skill_orb_tooltip_renderer.gd")
 const YeonmyoVisionChosikRenderer := preload("res://scripts/characters/yeonmyo_vision_chosik_renderer.gd")
+const YeonmyoVisionChosikState := preload("res://scripts/characters/yeonmyo_vision_chosik_state.gd")
 
 const VIEW_SIZE := Vector2i(1100, 750)
 const CAPTURE_PATH := "res://.tmp/yeonmyo_vision_bonghongwe_visual_qa.png"
@@ -14,6 +15,20 @@ const TRANSFORM_SENTINEL_LOCAL_CENTER := Vector2(500.0, 500.0)
 const TRANSFORM_SENTINEL_EXPECTED_PIXEL := Vector2i(680, 640)
 const TRANSFORM_SENTINEL_UNTRANSFORMED_PIXEL := Vector2i(500, 500)
 const TRANSFORM_SENTINEL_COLOR := Color(1.0, 0.02, 0.82, 1.0)
+const FIELD_BG := Color(0.025, 0.018, 0.032)
+const PANEL_BG := Color(0.020, 0.026, 0.045)
+const WALL_CHEST_POS := Vector2(720.0, 330.0)
+const WALL_SMOKE_PROBE := Vector2i(752, 300)
+const WALL_LEAK_BAND := Rect2i(Vector2i(763, 250), Vector2i(16, 130))
+# Isolated cloud for the GPU edge check: clear of every other sample and of the
+# wall cloud, 2 seconds into the vent (radius ~79px).
+const RAY_CHEST_POS := Vector2(430.0, 434.0)
+const RAY_SMOKE_ELAPSED := 2.0
+const RAY_DIRECTIONS := 32
+const RAY_EDGE_OFFSET := 3.0
+const RAY_VISIBLE_DELTA := 0.02
+const RAY_OUTSIDE_MAX_DELTA := 0.008
+const GRID_SPACING := 90.0
 
 
 class VisionProbe:
@@ -24,6 +39,23 @@ class VisionProbe:
 	var perk_icon_renderer: Object = RuntimePerkIconRenderer.new()
 	var draw_completed := false
 	var manual_draw_completed := false
+
+	func _init() -> void:
+		# The battle shell draws the playfield with a NEAREST filter; match it so
+		# the capture shows what a magnified smoke puff really looks like in play.
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	func _open_snapshot(chest_pos: Vector2, smoke_elapsed: float) -> Dictionary:
+		# Real state owns the growing radius, alpha and field clip published to
+		# the renderer; the QA never hand-writes those values.
+		var state: Object = YeonmyoVisionChosikState.new()
+		state.phase = "open"
+		state.chest_opened = true
+		state.chest_pos = chest_pos
+		state.landing_elapsed = YeonmyoVisionChosikState.LANDING_SETTLE_SEC
+		state.smoke_elapsed = smoke_elapsed
+		state.visual_time = smoke_elapsed
+		return state.get_snapshot()
 
 	func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, Vector2(VIEW_SIZE)), Color(0.025, 0.018, 0.032), true)
@@ -43,24 +75,17 @@ class VisionProbe:
 			true
 		)
 
-		var boss_rect := Rect2(Vector2(410.0, 44.0), Vector2(100.0, 40.0))
+		# Production geometry: boss in its lane (y=25), chest 70px in front of the
+		# boss center it targeted, smoke 3.5s into its 7-second vent.
+		var boss_rect := Rect2(Vector2(452.0, 25.0), Vector2(100.0, 40.0))
 		draw_rect(boss_rect, Color(0.20, 0.12, 0.25), true)
 		draw_rect(boss_rect, Color(0.84, 0.62, 0.92), false, 3.0)
-		for trail_index in range(5):
-			var x := 392.0 - float(trail_index) * 28.0
-			draw_line(Vector2(x, 64.0), Vector2(x + 20.0, 64.0), Color(0.72, 0.36, 0.86, 0.58 - float(trail_index) * 0.08), 4.0, true)
-
-		effect_renderer.draw(self, {
-			"phase": "open",
-			"chest_pos": Vector2(380.0, 64.0),
-			"landing_elapsed": 0.34,
-			"landing_settle_duration": 0.34,
-			"smoke_elapsed": 1.4,
-			"smoke_emit_duration": 3.0,
-			"smoke_fade_duration": 2.0,
-			"visual_time": 1.4,
-		}, Vector2.ZERO)
-		draw_string(ThemeDB.fallback_font, Vector2(274.0, 178.0), "대시 교차 → 3초 혼란", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 18, Color(0.93, 0.78, 0.98))
+		effect_renderer.draw(self, _open_snapshot(Vector2(380.0, 115.0), 3.5), Vector2.ZERO)
+		draw_string(ThemeDB.fallback_font, Vector2(236.0, 262.0), "지나가면 열림 · 연기 속에서만 혼란", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 18, Color(0.93, 0.78, 0.98))
+		# Wall-side cloud: must stop at the playfield edge (x=760), never leaking
+		# into the pillar / tooltip panel on the right.
+		effect_renderer.draw(self, _open_snapshot(WALL_CHEST_POS, 5.0), Vector2.ZERO)
+		effect_renderer.draw(self, _open_snapshot(RAY_CHEST_POS, RAY_SMOKE_ELAPSED), Vector2.ZERO)
 
 		# A detached moving shadow plus vertical height/rotation should read as a
 		# thrown heavy prop. There is deliberately no player-to-chest tether.
@@ -155,6 +180,24 @@ func _run() -> void:
 		push_error("Yeonmyo Vision transform sentinel leaked into untransformed coordinates")
 		quit(1)
 		return
+	var wall_smoke_delta := _color_delta(image.get_pixelv(WALL_SMOKE_PROBE), FIELD_BG)
+	if wall_smoke_delta < 0.04:
+		push_error("Yeonmyo Vision wall-side smoke is not visible inside the field (delta=%.3f)" % wall_smoke_delta)
+		quit(1)
+		return
+	var leaked := 0
+	for y in range(WALL_LEAK_BAND.position.y, WALL_LEAK_BAND.end.y, 3):
+		for x in range(WALL_LEAK_BAND.position.x, WALL_LEAK_BAND.end.x):
+			if _color_delta(image.get_pixel(x, y), PANEL_BG) > 0.02:
+				leaked += 1
+	if leaked > 0:
+		push_error("Yeonmyo Vision smoke leaked past the playfield edge (%d pixels)" % leaked)
+		quit(1)
+		return
+	print("yeonmyo_vision_bonghongwe_visual_qa: wall smoke delta=%.3f leaked=%d" % [wall_smoke_delta, leaked])
+	if not _verify_gpu_edge_matches_contact(image):
+		quit(1)
+		return
 	if image.save_png(CAPTURE_PATH) != OK:
 		push_error("Yeonmyo Vision visual QA capture failed")
 		quit(1)
@@ -162,6 +205,46 @@ func _run() -> void:
 	print("yeonmyo_vision_bonghongwe_visual_qa: ok")
 	print(ProjectSettings.globalize_path(CAPTURE_PATH))
 	quit(0)
+
+
+# Real GPU pixels (Vulkan, LINEAR CanvasTexture under a NEAREST canvas): just
+# inside the contact circle the smoke must be visible, just outside it the field
+# must be untouched, in every direction.
+func _verify_gpu_edge_matches_contact(image: Image) -> bool:
+	var state: Object = YeonmyoVisionChosikState.new()
+	state.phase = "open"
+	state.chest_pos = RAY_CHEST_POS
+	state.smoke_elapsed = RAY_SMOKE_ELAPSED
+	var center: Vector2 = state.get_smoke_center()
+	var radius: float = state.get_smoke_radius()
+	var hidden := 0
+	var spilled := 0
+	var checked := 0
+	for index in range(RAY_DIRECTIONS):
+		var direction := Vector2.from_angle(TAU * float(index) / float(RAY_DIRECTIONS))
+		var inside := center + direction * (radius - RAY_EDGE_OFFSET)
+		var outside := center + direction * (radius + RAY_EDGE_OFFSET)
+		if _near_grid_line(inside.y) or _near_grid_line(outside.y):
+			continue
+		checked += 1
+		if _color_delta(image.get_pixel(roundi(inside.x), roundi(inside.y)), FIELD_BG) < RAY_VISIBLE_DELTA:
+			hidden += 1
+		if _color_delta(image.get_pixel(roundi(outside.x), roundi(outside.y)), FIELD_BG) > RAY_OUTSIDE_MAX_DELTA:
+			spilled += 1
+	print("yeonmyo_vision_bonghongwe_visual_qa: gpu edge r=%.1f checked=%d hidden=%d spilled=%d" % [radius, checked, hidden, spilled])
+	if checked < RAY_DIRECTIONS / 2 or hidden > 0 or spilled > 0:
+		push_error("Yeonmyo Vision drawn smoke edge does not match the contact circle (checked=%d hidden=%d spilled=%d)" % [checked, hidden, spilled])
+		return false
+	return true
+
+
+func _near_grid_line(y: float) -> bool:
+	var phase := fposmod(y, GRID_SPACING)
+	return phase < 3.0 or phase > GRID_SPACING - 3.0
+
+
+func _color_delta(a: Color, b: Color) -> float:
+	return maxf(absf(a.r - b.r), maxf(absf(a.g - b.g), absf(a.b - b.b)))
 
 
 func _is_transform_sentinel(color: Color) -> bool:

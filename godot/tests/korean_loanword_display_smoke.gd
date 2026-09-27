@@ -47,6 +47,8 @@ func _run() -> void:
 	for source: String in KOREAN_UNCHANGED:
 		_expect(LanguageSettings.translate_text(source) == source, "ko display must keep %s unchanged" % source)
 	# 원문 교정: 번역 키가 아닌 한국어 원문은 소스에서 바로 활주로 적는다.
+	# 봉혼궤는 2026-09-27부터 활주 없이 보스가 지나가기만 해도 열리므로 문구에
+	# 활주가 없을 수 있다. 외래어(대시·대쉬)가 새지 않는지만 본다.
 	var bonghongwe: Dictionary = CommonSkillCatalog.get_skill_data(CommonSkillCatalog.YEONMYO_VISION_BONGHONGWE_ID)
 	var bonghongwe_unlock: Dictionary = CommonSkillCatalog.get_unlock_perk_data(CommonSkillCatalog.YEONMYO_VISION_BONGHONGWE_UNLOCK_ID)
 	var unlock_descriptions: Dictionary = bonghongwe_unlock.get("descriptions", {})
@@ -58,7 +60,7 @@ func _run() -> void:
 	for field: String in source_texts.keys():
 		var text := str(source_texts[field])
 		_expect(not text.is_empty(), "봉혼궤 %s should exist" % field)
-		_expect(text.find("대시") < 0 and text.find("활주") >= 0, "봉혼궤 %s should read 활주: %s" % [field, text.substr(0, 30)])
+		_expect(text.find("대시") < 0 and text.find("대쉬") < 0, "봉혼궤 %s must not leak the loanword: %s" % [field, text.substr(0, 30)])
 	# 다른 언어는 한국어 키로 기존 번역을 그대로 찾는다.
 	LanguageSettings.set_test_locale_override(LanguageSettings.LANGUAGE_ENGLISH)
 	var english := LanguageSettings.translate_text(POSOK_CARD_KEY)
