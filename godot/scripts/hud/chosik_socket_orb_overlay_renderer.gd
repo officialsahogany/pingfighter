@@ -4,6 +4,7 @@ extends RefCounted
 # 어둠막 위에 다시 그린 초식구슬 무리에 얹는다.
 # - "under" 층(구슬보다 먼저): 강화할 수 있는 구슬 뒤로 번지는 빛.
 # - "over" 층(구슬 다음): 구슬 안쪽 밝힘, 다음 단 비용("5 ●"), 무리 위 표지("◆ 초식 강화하기"), hover 툴팁.
+#   hover 툴팁은 전투 초식구슬 툴팁과 같은 짙은 판·종파 색 테두리이고, 2단부터 지금 단의 효과·완성 보상 줄을 적는다.
 # 상태 표시는 실루엣 안쪽·뒤쪽 빛으로만 하고 사각 테두리를 쓰지 않는다(UI-008).
 # 정적 HUD LOD·고주사율 LOD 에서는 맥동을 멈추고 같은 빛을 그린다(UI-004).
 # 그리기 경로라 텍스처를 만들거나 불러오지 않는다: 테두리 빛 고리는 보상 화면 시작 프리웜(prewarm)에서
@@ -13,6 +14,7 @@ const RuntimePerkTraditionalChrome := preload("res://scripts/hud/runtime_perk_tr
 const MuhonCostGlyph := preload("res://scripts/hud/muhon_cost_glyph.gd")
 const CommonStarpointVisualHost := preload("res://scripts/effects/common_starpoint_visual_host.gd")
 const OverlayTextRenderer := preload("res://scripts/hud/runtime_perk_overlay_text_renderer.gd")
+const ChosikSocketModel := preload("res://scripts/tower_ascent/tower_reward_pick_chosik_socket_model.gd")
 
 const LAYER_UNDER := "under"
 const LAYER_OVER := "over"
@@ -21,6 +23,11 @@ const COST_COLOR := Color(0.96, 0.84, 0.52)
 const COST_DIM_COLOR := Color(0.62, 0.62, 0.62)
 const TOOLTIP_TITLE_COLOR := Color(1.0, 225.0 / 255.0, 142.0 / 255.0)
 const TOOLTIP_BODY_COLOR := Color(235.0 / 255.0, 222.0 / 255.0, 188.0 / 255.0)
+const TOOLTIP_FILL := Color(20.0 / 255.0, 25.0 / 255.0, 35.0 / 255.0, 0.94)
+const TOOLTIP_ROW_COLOR := Color(236.0 / 255.0, 228.0 / 255.0, 210.0 / 255.0)
+const TOOLTIP_COMPLETION_COLOR := Color(1.0, 222.0 / 255.0, 140.0 / 255.0)
+const TOOLTIP_DEFAULT_ACCENT := Color(1.0, 0.86, 0.52)
+const TOOLTIP_BULLET := "◆ "
 const PULSE_SPEED := 3.2
 const UNDERGLOW_EXTENT := 1.8
 const FALLBACK_DISC_COUNT := 6
@@ -35,10 +42,16 @@ static var _ring_texture: Texture2D = null
 
 var _text: OverlayTextRenderer
 var _last_receipt: Dictionary = {}
+# 툴팁 판·머리띠(색만 매번 바꿔 쓴다. 그리기 중에 새로 만들지 않음).
+var _tooltip_panel_style := StyleBoxFlat.new()
+var _tooltip_header_style := StyleBoxFlat.new()
 
 
 func _init(text: OverlayTextRenderer) -> void:
 	_text = text
+	_tooltip_panel_style.set_border_width_all(2)
+	_tooltip_panel_style.set_corner_radius_all(8)
+	_tooltip_header_style.set_corner_radius_all(6)
 
 
 func get_last_receipt() -> Dictionary:
@@ -90,6 +103,7 @@ func draw_layer(canvas: CanvasItem, model: Dictionary, layer: String, cluster: D
 	var inner_light_count := 0
 	var cost_count := 0
 	var tooltip_rect := Rect2()
+	var tooltip_row_count := 0
 	for orb_value: Variant in orbs:
 		if not (orb_value is Dictionary):
 			continue
@@ -107,6 +121,8 @@ func draw_layer(canvas: CanvasItem, model: Dictionary, layer: String, cluster: D
 	for orb_value: Variant in orbs:
 		if orb_value is Dictionary and bool((orb_value as Dictionary).get("hovered", false)):
 			tooltip_rect = _draw_tooltip(canvas, orb_value as Dictionary, scale_factor)
+			var rows_value: Variant = (orb_value as Dictionary).get("tooltip_rows", [])
+			tooltip_row_count = (rows_value as Array).size() if rows_value is Array else 0
 			break
 	_last_receipt = {
 		"layer": LAYER_OVER,
@@ -115,6 +131,7 @@ func draw_layer(canvas: CanvasItem, model: Dictionary, layer: String, cluster: D
 		"title_rect": title_rect,
 		"title_dimmed": not any_actionable,
 		"tooltip_rect": tooltip_rect,
+		"tooltip_row_count": tooltip_row_count,
 		"static_lod": static_lod,
 	}
 
@@ -243,19 +260,34 @@ func _draw_title(canvas: CanvasItem, title: String, bounds: Rect2, scale_factor:
 	return ribbon
 
 
+# 제목(머리띠) → 효과·완성 보상 줄(◆, 2단부터) → 본문(누르면 무엇이 되는지). 구슬 오른쪽에 띄우고 화면 안으로 민다.
 func _draw_tooltip(canvas: CanvasItem, orb: Dictionary, scale_factor: float) -> Rect2:
 	var font := _text._get_font()
 	if font == null:
 		return Rect2()
 	var title := str(orb.get("tooltip_title", ""))
 	var body := str(orb.get("tooltip_body", ""))
+	var rows_value: Variant = orb.get("tooltip_rows", [])
+	var rows: Array = rows_value if rows_value is Array else []
+	var accent: Color = orb.get("glow", TOOLTIP_DEFAULT_ACCENT)
 	var title_size := clampi(int(round(15.0 * scale_factor)), 12, 19)
 	var body_size := clampi(int(round(13.0 * scale_factor)), 11, 17)
-	var title_width := _text._get_text_size(font, title, title_size).x
-	var body_width := _text._get_text_size(font, body, body_size).x
+	var pad := float(body_size)
+	var title_height := font.get_height(title_size)
+	var line_height := font.get_height(body_size) + 2.0
+	var bullet_width := _text._get_text_size(font, TOOLTIP_BULLET, body_size).x
+	var content_width := maxf(
+		_text._get_text_size(font, title, title_size).x,
+		_text._get_text_size(font, body, body_size).x
+	)
+	for row_value: Variant in rows:
+		if row_value is Dictionary:
+			var row_text := str((row_value as Dictionary).get("text", ""))
+			content_width = maxf(content_width, bullet_width + _text._get_text_size(font, row_text, body_size).x)
+	var header_height := title_height + pad * 0.8
 	var size := Vector2(
-		maxf(title_width, body_width) + 64.0,
-		float(title_size + body_size) + 30.0
+		content_width + pad * 2.0,
+		header_height + pad * 0.5 + float(rows.size() + 1) * line_height + pad * 0.6
 	)
 	var center: Vector2 = orb.get("center", Vector2.ZERO)
 	var radius := float(orb.get("radius", 0.0))
@@ -264,10 +296,36 @@ func _draw_tooltip(canvas: CanvasItem, orb: Dictionary, scale_factor: float) -> 
 	position.x = minf(position.x, view_size.x - size.x - 8.0)
 	position.y = clampf(position.y, 8.0, maxf(8.0, view_size.y - size.y - 8.0))
 	var rect := Rect2(position, size)
-	RuntimePerkTraditionalChrome.draw_hint_ribbon(canvas, rect, 1.0)
-	var left := rect.position.x + 32.0
-	_text._draw_text(canvas, title, Vector2(left, rect.position.y + 11.0 + float(title_size)), title_size, TOOLTIP_TITLE_COLOR)
-	_text._draw_text(canvas, body, Vector2(left, rect.position.y + 17.0 + float(title_size + body_size)), body_size, TOOLTIP_BODY_COLOR)
+	_tooltip_panel_style.bg_color = TOOLTIP_FILL
+	_tooltip_panel_style.border_color = accent
+	canvas.draw_style_box(_tooltip_panel_style, rect)
+	_tooltip_header_style.bg_color = Color(accent.r, accent.g, accent.b, 0.24)
+	canvas.draw_style_box(
+		_tooltip_header_style,
+		Rect2(rect.position + Vector2(2.0, 2.0), Vector2(rect.size.x - 4.0, header_height - 2.0))
+	)
+	var left := rect.position.x + pad
+	_text._draw_text(
+		canvas,
+		title,
+		Vector2(left, rect.position.y + (header_height - title_height) * 0.5 + font.get_ascent(title_size)),
+		title_size,
+		TOOLTIP_TITLE_COLOR
+	)
+	var baseline := rect.position.y + header_height + pad * 0.5 + font.get_ascent(body_size)
+	for row_value: Variant in rows:
+		if not (row_value is Dictionary):
+			continue
+		var row := row_value as Dictionary
+		var row_color := (
+			TOOLTIP_COMPLETION_COLOR
+			if str(row.get("kind", "")) == ChosikSocketModel.TOOLTIP_ROW_COMPLETION
+			else TOOLTIP_ROW_COLOR
+		)
+		_text._draw_text(canvas, TOOLTIP_BULLET, Vector2(left, baseline), body_size, accent)
+		_text._draw_text(canvas, str(row.get("text", "")), Vector2(left + bullet_width, baseline), body_size, row_color)
+		baseline += line_height
+	_text._draw_text(canvas, body, Vector2(left, baseline), body_size, TOOLTIP_BODY_COLOR)
 	return rect
 
 

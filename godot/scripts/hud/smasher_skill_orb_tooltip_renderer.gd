@@ -10,6 +10,8 @@ const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const NimbusSkillRuntime := preload("res://scripts/characters/smasher_nimbus_skill_runtime.gd")
 const RuntimePerkProgression := preload("res://scripts/characters/runtime_perk_progression.gd")
 const CopyNumberValues := preload("res://scripts/characters/runtime_perk_copy_number_values.gd")
+const ChosikSocketEffects := preload("res://scripts/characters/chosik_socket_effects.gd")
+const ChosikSocketModel := preload("res://scripts/tower_ascent/tower_reward_pick_chosik_socket_model.gd")
 const TowerCardAbsorptionTargetResolver := preload(
 	"res://scripts/tower_ascent/tower_card_absorption_target_resolver.gd"
 )
@@ -22,6 +24,17 @@ const CONTROL_ROW_HEIGHT := 20.0
 # 제목과 오른쪽 "초식" 표지 사이 최소 간격. 긴 번역 제목은 이 폭 안에 들 때까지 글자를 줄인다(리뷰 P2 2026-09-26).
 const TITLE_LABEL_GAP := 8.0
 const TITLE_MIN_FONT_SIZE := 11
+# 초식 소켓 강화(docs/chosik_socket_upgrade_design.md §5.3). 2단부터 제목이 "선풍각 · 염암계 3단"이 되고,
+# 설명 아래 종파 색 상자에 지금 단의 효과와 완성 보상을 적는다. 합친 제목이 원래 글자 크기의 85% 아래로
+# 줄어야 들어가는 언어는 초식 이름 아래 줄에 종파·단을 따로 적는다(머리띠가 그 줄만큼 길어진다).
+const CHOSIK_TITLE_MIN_RATIO := 0.85
+const CHOSIK_SUBTITLE_HEIGHT := 16.0
+const CHOSIK_ROW_HEIGHT := 18.0
+const CHOSIK_BOX_PADDING := 6.0
+const CHOSIK_BULLET := "◆ "
+const CHOSIK_ROW_COLOR := Color(236.0 / 255.0, 228.0 / 255.0, 210.0 / 255.0)
+const CHOSIK_COMPLETION_COLOR := Color(1.0, 222.0 / 255.0, 140.0 / 255.0)
+const CHOSIK_PENDING_COLOR := Color(1.0, 180.0 / 255.0, 80.0 / 255.0)
 const COMMANDO_FIREARM_SELECTOR_OFFSET := Vector2(28.0, -64.0)
 const COMMON_CONTROL_ROWS := {
 	"soul_summon_art": [
@@ -217,6 +230,8 @@ var character_runtime: Object = PlayerCharacterRuntime.new()
 var effect_preview_renderer: Object = SkillOrbTooltipEffectPreviewRenderer.new()
 var tooltip_hover_active := false
 var tooltip_hover_skill_name := ""
+# 마지막으로 그린 툴팁의 초식 소켓 표시(소켓 표시가 없는 툴팁이면 빈 사전). 시험·실창 확인용.
+var _last_chosik_socket_receipt: Dictionary = {}
 
 
 func draw(canvas: CanvasItem, registry: Object, view_size: Vector2, layout: Dictionary, scene_context: Dictionary) -> void:
@@ -842,37 +857,54 @@ func _draw_tooltip(canvas: CanvasItem, hover_context: Dictionary, skill_data: Di
 	var control_lines: Array = _get_array(metrics.get("control_lines", []))
 	var control_box_height := float(metrics.get("control_box_height", 0.0))
 	var preview_height := float(metrics.get("preview_height", 0.0))
+	var title_layout: Dictionary = _get_dictionary(metrics.get("title_layout", {}))
+	var header_height := float(title_layout.get("header_height", HEADER_HEIGHT * scale_factor))
+	var chosik_section: Dictionary = _get_dictionary(metrics.get("chosik_section", {}))
+	var chosik_lines: Array = _get_array(metrics.get("chosik_lines", []))
+	var chosik_box_height := float(metrics.get("chosik_box_height", 0.0))
 	var tooltip_pos: Vector2 = _get_tooltip_position(hover_context, tooltip_width, tooltip_height, scale_factor)
 	var tooltip_rect := Rect2(tooltip_pos, Vector2(tooltip_width, tooltip_height))
+	# 소켓을 강화한 초식은 테두리·머리띠·상자와 이펙트 미리보기 틀을 종파 색으로 칠한다(아이콘이 물든 색과 같은 계열).
 	var skill_color: Color = _get_color(skill_data.get("color", Color.WHITE), Color.WHITE)
+	if not chosik_section.is_empty():
+		skill_color = _get_color(chosik_section.get("accent", skill_color), skill_color)
 
 	_draw_panel(canvas, tooltip_rect, Color(20.0 / 255.0, 25.0 / 255.0, 35.0 / 255.0, 0.92), skill_color, 2.0 * scale_factor, 8.0 * scale_factor)
 	var header_rect := Rect2(
 		tooltip_pos + Vector2(2.0 * scale_factor, 2.0 * scale_factor),
-		Vector2(tooltip_width - 4.0 * scale_factor, HEADER_HEIGHT * scale_factor)
+		Vector2(tooltip_width - 4.0 * scale_factor, header_height)
 	)
 	_draw_panel(canvas, header_rect, Color(skill_color.r, skill_color.g, skill_color.b, 0.24), Color(0.0, 0.0, 0.0, 0.0), 0.0, 6.0 * scale_factor)
 
 	var cursor_y: float = tooltip_pos.y + padding
-	var active_text := LanguageSettings.translate_text("초식")
-	var active_size: Vector2 = font.get_string_size(active_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, title_size)
+	var active_text := str(title_layout.get("active_text", LanguageSettings.translate_text("초식")))
+	var active_width := float(title_layout.get("active_width", font.get_string_size(active_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, title_size).x))
 	# 긴 번역 제목(es "Contraataque del trueno celestial" 등)이 오른쪽 "초식" 표지와 겹치지 않게, 넘칠 때만 제목 글자를
-	# 줄이고 같은 기준선에 맞춘다. 넘치지 않으면 기존 크기·위치 그대로.
-	var title_text := str(skill_data.get("korean", ""))
-	var title_room: float = tooltip_width - padding * 2.0 - active_size.x - TITLE_LABEL_GAP * scale_factor
-	var fitted_title_size := fit_title_font_size(font, title_text, title_size, title_room, maxi(9, int(round(float(TITLE_MIN_FONT_SIZE) * scale_factor))))
+	# 줄이고 같은 기준선에 맞춘다(_build_title_layout). 넘치지 않으면 기존 크기·위치 그대로.
+	var title_text := str(title_layout.get("text", skill_data.get("korean", "")))
+	var fitted_title_size := int(title_layout.get("size", title_size))
 	var title_baseline_shift: float = font.get_ascent(title_size) - font.get_ascent(fitted_title_size)
 	_draw_text(canvas, font, Vector2(tooltip_pos.x + padding, cursor_y + title_baseline_shift), title_text, fitted_title_size, Color.WHITE)
 	_draw_text(
 		canvas,
 		font,
-		Vector2(tooltip_pos.x + tooltip_width - padding - active_size.x, cursor_y),
+		Vector2(tooltip_pos.x + tooltip_width - padding - active_width, cursor_y),
 		active_text,
 		title_size,
 		Color(1.0, 120.0 / 255.0, 80.0 / 255.0)
 	)
+	var subtitle := str(title_layout.get("subtitle", ""))
+	if not subtitle.is_empty():
+		_draw_text(
+			canvas,
+			font,
+			Vector2(tooltip_pos.x + padding, cursor_y + font.get_height(title_size) + scale_factor),
+			subtitle,
+			small_size,
+			skill_color.lerp(Color.WHITE, 0.35)
+		)
 
-	cursor_y += HEADER_HEIGHT * scale_factor + 6.0 * scale_factor
+	cursor_y += header_height + 6.0 * scale_factor
 	_draw_cost_and_cooldown_line(canvas, font, hover_context, skill_data, tooltip_pos, tooltip_width, padding, cursor_y, normal_size, small_size)
 	cursor_y += 22.0 * scale_factor
 
@@ -881,6 +913,15 @@ func _draw_tooltip(canvas: CanvasItem, hover_context: Dictionary, skill_data: Di
 		cursor_y += 18.0 * scale_factor
 
 	cursor_y += 6.0 * scale_factor
+	var chosik_rect := Rect2()
+	if chosik_box_height > 0.0:
+		chosik_rect = Rect2(
+			Vector2(tooltip_pos.x + padding, cursor_y),
+			Vector2(tooltip_width - padding * 2.0, chosik_box_height)
+		)
+		_draw_chosik_socket_box(canvas, font, chosik_rect, chosik_lines, skill_color, normal_size, scale_factor)
+		cursor_y += chosik_box_height + 8.0 * scale_factor
+	_record_chosik_socket_receipt(chosik_section, title_text, fitted_title_size, subtitle, tooltip_rect, header_rect, chosik_rect, chosik_lines)
 	if control_box_height > 0.0:
 		var control_rect := Rect2(
 			Vector2(tooltip_pos.x + padding, cursor_y),
@@ -955,8 +996,20 @@ func _build_tooltip_metrics(hover_context: Dictionary, skill_data: Dictionary) -
 			34.0 * scale_factor,
 			float(control_lines.size()) * 18.0 * scale_factor + 16.0 * scale_factor
 		)
-	var content_bottom_y := padding + HEADER_HEIGHT * scale_factor + 6.0 * scale_factor + 22.0 * scale_factor
+	var chosik_section := _build_chosik_socket_section(hover_context, skill_data)
+	var title_layout := _build_title_layout(font, skill_data, chosik_section, tooltip_width, padding, title_size, scale_factor)
+	var header_height := float(title_layout.get("header_height", HEADER_HEIGHT * scale_factor))
+	var chosik_lines := _build_chosik_socket_lines(chosik_section, font, normal_size, max_text_width - 16.0 * scale_factor)
+	var chosik_box_height := 0.0
+	if not chosik_lines.is_empty():
+		chosik_box_height = (
+			float(chosik_lines.size()) * CHOSIK_ROW_HEIGHT * scale_factor
+			+ CHOSIK_BOX_PADDING * 2.0 * scale_factor
+		)
+	var content_bottom_y := padding + header_height + 6.0 * scale_factor + 22.0 * scale_factor
 	content_bottom_y += float(desc_lines.size()) * 18.0 * scale_factor + 6.0 * scale_factor
+	if chosik_box_height > 0.0:
+		content_bottom_y += chosik_box_height + 8.0 * scale_factor
 	if control_box_height > 0.0:
 		content_bottom_y += control_box_height + 8.0 * scale_factor
 	var preview_height := EFFECT_PREVIEW_HEIGHT * scale_factor
@@ -978,6 +1031,146 @@ func _build_tooltip_metrics(hover_context: Dictionary, skill_data: Dictionary) -
 		"control_lines": control_lines,
 		"control_box_height": control_box_height,
 		"preview_height": preview_height,
+		"title_layout": title_layout,
+		"chosik_section": chosik_section,
+		"chosik_lines": chosik_lines,
+		"chosik_box_height": chosik_box_height,
+	}
+
+
+func get_last_chosik_socket_receipt() -> Dictionary:
+	return _last_chosik_socket_receipt.duplicate(true)
+
+
+func _get_chosik_socket_state(hover_context: Dictionary) -> Object:
+	return ChosikSocketEffects.get_state(hover_context.get("runtime_perk_state", null))
+
+
+# 2단 이상(종파를 고른 뒤)인 소켓 강화 초식만 내용이 있다. 문구·수치는 강화 화면 카드와 같은 모델에서 온다.
+func _build_chosik_socket_section(hover_context: Dictionary, skill_data: Dictionary) -> Dictionary:
+	return ChosikSocketModel.build_tooltip_summary(
+		_get_chosik_socket_state(hover_context),
+		str(skill_data.get("name", "")),
+		str(skill_data.get("korean", ""))
+	)
+
+
+# 제목 한 줄: 오른쪽 "초식" 표지와 겹치지 않을 만큼만 쓴다. 소켓을 강화한 초식은 "선풍각 · 염암계 3단"을 쓰고,
+# 그 제목이 원래 크기의 CHOSIK_TITLE_MIN_RATIO 아래로 줄어야 들어가면 초식 이름 아래 줄에 종파·단을 적는다.
+func _build_title_layout(
+	font: Font,
+	skill_data: Dictionary,
+	chosik_section: Dictionary,
+	tooltip_width: float,
+	padding: float,
+	title_size: int,
+	scale_factor: float
+) -> Dictionary:
+	var active_text := LanguageSettings.translate_text("초식")
+	var active_width := font.get_string_size(active_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, title_size).x
+	var title_room: float = tooltip_width - padding * 2.0 - active_width - TITLE_LABEL_GAP * scale_factor
+	var min_size := maxi(9, int(round(float(TITLE_MIN_FONT_SIZE) * scale_factor)))
+	var title_text := str(skill_data.get("korean", ""))
+	var subtitle := ""
+	var header_height := HEADER_HEIGHT * scale_factor
+	if not chosik_section.is_empty():
+		var combined := str(chosik_section.get("title", title_text))
+		var combined_min := maxi(min_size, int(ceil(float(title_size) * CHOSIK_TITLE_MIN_RATIO)))
+		var combined_size := fit_title_font_size(font, combined, title_size, title_room, combined_min)
+		if font.get_string_size(combined, HORIZONTAL_ALIGNMENT_LEFT, -1.0, combined_size).x <= title_room:
+			title_text = combined
+		else:
+			subtitle = str(chosik_section.get("branch_tier", ""))
+			header_height = (HEADER_HEIGHT + CHOSIK_SUBTITLE_HEIGHT) * scale_factor
+	return {
+		"text": title_text,
+		"size": fit_title_font_size(font, title_text, title_size, title_room, min_size),
+		"room": title_room,
+		"subtitle": subtitle,
+		"header_height": header_height,
+		"active_text": active_text,
+		"active_width": active_width,
+	}
+
+
+# 소켓 줄을 상자 폭에 맞춰 접는다(한 항목 최대 두 줄). 첫 줄에만 ◆ 를 붙인다.
+func _build_chosik_socket_lines(chosik_section: Dictionary, font: Font, font_size: int, max_width: float) -> Array:
+	var lines: Array = []
+	if chosik_section.is_empty():
+		return lines
+	var bullet_width := font.get_string_size(CHOSIK_BULLET, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x
+	for row_value: Variant in _get_array(chosik_section.get("rows", [])):
+		var row := _get_dictionary(row_value)
+		var wrapped := _wrap_text(str(row.get("text", "")), font, font_size, max_width - bullet_width, 2)
+		for index in range(wrapped.size()):
+			lines.append({"text": wrapped[index], "kind": str(row.get("kind", "")), "bullet": index == 0})
+	return lines
+
+
+func _draw_chosik_socket_box(
+	canvas: CanvasItem,
+	font: Font,
+	rect: Rect2,
+	lines: Array,
+	accent: Color,
+	font_size: int,
+	scale_factor: float
+) -> void:
+	_draw_panel(
+		canvas,
+		rect,
+		Color(accent.r * 0.20, accent.g * 0.20, accent.b * 0.20, 0.82),
+		Color(accent.r, accent.g, accent.b, 0.55),
+		1.0 * scale_factor,
+		4.0 * scale_factor
+	)
+	var bullet_width := font.get_string_size(CHOSIK_BULLET, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x
+	var x := rect.position.x + 8.0 * scale_factor
+	var y := rect.position.y + CHOSIK_BOX_PADDING * scale_factor
+	for line_value: Variant in lines:
+		var line := _get_dictionary(line_value)
+		if bool(line.get("bullet", false)):
+			_draw_text(canvas, font, Vector2(x, y), CHOSIK_BULLET, font_size, accent)
+		_draw_text(canvas, font, Vector2(x + bullet_width, y), str(line.get("text", "")), font_size, _get_chosik_row_color(str(line.get("kind", ""))))
+		y += CHOSIK_ROW_HEIGHT * scale_factor
+
+
+func _get_chosik_row_color(kind: String) -> Color:
+	if kind == ChosikSocketModel.TOOLTIP_ROW_COMPLETION:
+		return CHOSIK_COMPLETION_COLOR
+	if kind == ChosikSocketModel.TOOLTIP_ROW_PENDING:
+		return CHOSIK_PENDING_COLOR
+	return CHOSIK_ROW_COLOR
+
+
+func _record_chosik_socket_receipt(
+	chosik_section: Dictionary,
+	title_text: String,
+	title_size: int,
+	subtitle: String,
+	tooltip_rect: Rect2,
+	header_rect: Rect2,
+	box_rect: Rect2,
+	lines: Array
+) -> void:
+	if chosik_section.is_empty():
+		if not _last_chosik_socket_receipt.is_empty():
+			_last_chosik_socket_receipt = {}
+		return
+	var line_texts: Array[String] = []
+	for line_value: Variant in lines:
+		line_texts.append(str(_get_dictionary(line_value).get("text", "")))
+	_last_chosik_socket_receipt = {
+		"skill_id": str(chosik_section.get("skill_id", "")),
+		"tier": int(chosik_section.get("tier", 0)),
+		"branch": str(chosik_section.get("branch", "")),
+		"title_text": title_text,
+		"title_size": title_size,
+		"subtitle": subtitle,
+		"tooltip_rect": tooltip_rect,
+		"header_rect": header_rect,
+		"box_rect": box_rect,
+		"line_texts": line_texts,
 	}
 
 
@@ -1063,6 +1256,9 @@ func _build_description_with_runtime_bonus(skill_data: Dictionary, hover_context
 	if skill_name == "nerve_strike":
 		return _append_nerve_strike_runtime_bonus(description, hover_context)
 	if skill_name in ["shadow_step", "marshal_kick", "phantom_kick", "core_flip"]:
+		# 소켓 강화로 움직이는 초식(선풍각)은 천각심법을 읽지 않는다(chosik_socket_effects). 효과는 소켓 상자가 적는다.
+		if ChosikSocketEffects.is_socket_driven(_get_chosik_socket_state(hover_context), skill_name):
+			return description
 		return _append_viper_kick_runtime_bonus(description, hover_context, skill_name)
 	if not (skill_name in ["blade_rush", "dark_blade"]):
 		return description

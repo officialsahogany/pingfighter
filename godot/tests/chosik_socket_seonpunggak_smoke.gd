@@ -8,6 +8,9 @@ extends SceneTree
 #    예전처럼 완전 no-op 이고, 보너스는 연계 굴림에 붙지 않는다.
 # 4) 선풍각 적중: 소켓이 켜진 선풍각은 천각심법 레벨을 읽지 않는다(반대 레그: 소켓 상태가 없으면 읽는다).
 # 5) 준비 동작: 섬영계는 유도 전개 길이를 줄인다.
+# 6) 전투 초식구슬 툴팁: 2단부터 제목 "선풍각 · 염암계 3단", 종파 색 상자에 지금 단의 효과·완성 보상.
+#    소켓으로 움직이는 선풍각은 천각심법 줄을 적지 않는다(반대 레그: 소켓 상태가 없으면 적는다).
+#    합친 제목이 머리띠에 들지 않는 언어는 이름 아래 줄. 실제 _draw 경로의 그리기 영수증까지 본다.
 
 const ChosikSocketCatalog := preload("res://scripts/characters/chosik_socket_catalog.gd")
 const ChosikSocketState := preload("res://scripts/characters/chosik_socket_state.gd")
@@ -19,6 +22,9 @@ const ViperSkillRuntime := preload("res://scripts/characters/viper_skill_runtime
 const ViperSkillGeometry := preload("res://scripts/characters/viper_skill_geometry.gd")
 const ViperSkillMarshalKickRuntime := preload("res://scripts/characters/viper_skill_marshal_kick_runtime.gd")
 const ViperSkillConfig := preload("res://scripts/characters/viper_skill_config.gd")
+const LanguageSettings := preload("res://scripts/core/language_settings.gd")
+const SmasherSkillOrbTooltipRenderer := preload("res://scripts/hud/smasher_skill_orb_tooltip_renderer.gd")
+const ChosikSocketModel := preload("res://scripts/tower_ascent/tower_reward_pick_chosik_socket_model.gd")
 
 const LIMIT_BOSS_PADDLE_WIDTH: float = 107.0
 const HITBOX_PADDING: float = 5.0
@@ -109,6 +115,22 @@ class FakePerkStateWithSockets:
 		return socket_state
 
 
+# 실제 CanvasItem _draw 에서 툴팁 렌더러가 hover 판정 뒤 부르는 바로 그 함수를 돌린다.
+class TooltipProbe:
+	extends Control
+
+	var renderer: Object = null
+	var hover_context: Dictionary = {}
+	var skill_data: Dictionary = {}
+	var draw_count := 0
+
+	func _draw() -> void:
+		if renderer == null:
+			return
+		renderer.call("_draw_tooltip", self, hover_context, skill_data)
+		draw_count += 1
+
+
 func _init() -> void:
 	call_deferred("_run")
 
@@ -130,6 +152,11 @@ func _run() -> void:
 	_test_shadow_step_hit_reads_sockets_not_kick_enhance()
 	_test_shadow_step_hit_publishes_bonus_event()
 	_test_shadow_step_homing_windup_shortened()
+	_test_orb_tooltip_title_rows_and_legacy_line()
+	_test_orb_tooltip_completion_rows_and_cost_numbers()
+	_test_orb_tooltip_long_title_moves_to_second_line()
+	await _test_orb_tooltip_draw_receipt()
+	LanguageSettings.set_test_locale_override("")
 	if _failures.is_empty():
 		print("chosik_socket_seonpunggak_smoke: ok (%d checks)" % _checks)
 		quit(0)
@@ -436,6 +463,257 @@ func _test_shadow_step_homing_windup_shortened() -> void:
 
 
 # --- 도우미 ------------------------------------------------------------------
+
+
+# --- 6) 전투 초식구슬 툴팁 ------------------------------------------------
+
+
+func _test_orb_tooltip_title_rows_and_legacy_line() -> void:
+	LanguageSettings.set_test_locale_override("ko")
+	var renderer := SmasherSkillOrbTooltipRenderer.new()
+	var skill_data: Dictionary = ViperSkillConfig.new().get_skill_data("shadow_step")
+	var state := ChosikSocketState.new()
+	var context := _tooltip_context(_perk_state_with_sockets(state, 3))
+
+	var metrics: Dictionary = renderer._build_tooltip_metrics(context, skill_data)
+	_expect(
+		_tooltip_title(metrics) == "선풍각"
+		and is_zero_approx(float(metrics.get("chosik_box_height", -1.0)))
+		and is_equal_approx(_tooltip_header_height(metrics), SmasherSkillOrbTooltipRenderer.HEADER_HEIGHT),
+		"1단 툴팁은 초식 이름만 적고 소켓 상자를 그리지 않는다"
+	)
+	_expect(
+		str(renderer._build_description_with_runtime_bonus(skill_data, context)).find("천각심법") < 0,
+		"소켓으로 움직이는 선풍각 툴팁은 천각심법 줄을 적지 않는다(런타임도 읽지 않는다)"
+	)
+	var legacy := FakePerkState.new()
+	legacy.kick_enhance_level = 3
+	_expect(
+		str(renderer._build_description_with_runtime_bonus(skill_data, _tooltip_context(legacy))).find("천각심법") >= 0,
+		"반대 레그: 소켓 상태가 없으면 선풍각 툴팁에 천각심법 줄이 그대로 붙는다"
+	)
+
+	state.advance("shadow_step", ChosikSocketCatalog.BRANCH_YEOMAM)
+	metrics = renderer._build_tooltip_metrics(context, skill_data)
+	_expect(_tooltip_title(metrics) == "선풍각 · 염암계 2단", "염암계 2단 툴팁 제목 = \"선풍각 · 염암계 2단\" (실제 %s)" % _tooltip_title(metrics))
+	_expect(_tooltip_lines(metrics) == ["경직 확률 +4%p", "용광로 넉백볼 17%"], "염암계 2단 상자 = 경직·넉백볼 (실제 %s)" % str(_tooltip_lines(metrics)))
+
+	state.advance("shadow_step")
+	metrics = renderer._build_tooltip_metrics(context, skill_data)
+	_expect(_tooltip_title(metrics) == "선풍각 · 염암계 3단", "염암계 3단 툴팁 제목 = \"선풍각 · 염암계 3단\" (실제 %s)" % _tooltip_title(metrics))
+	_expect(_tooltip_lines(metrics) == ["경직 확률 +7%p", "용광로 넉백볼 30%"], "염암계 3단 상자 값이 한 단 오른다 (실제 %s)" % str(_tooltip_lines(metrics)))
+	_expect(
+		is_equal_approx(
+			float(metrics.get("chosik_box_height", 0.0)),
+			2.0 * SmasherSkillOrbTooltipRenderer.CHOSIK_ROW_HEIGHT + 2.0 * SmasherSkillOrbTooltipRenderer.CHOSIK_BOX_PADDING
+		)
+		and str((metrics.get("title_layout", {}) as Dictionary).get("subtitle", "?")).is_empty()
+		and is_equal_approx(_tooltip_header_height(metrics), SmasherSkillOrbTooltipRenderer.HEADER_HEIGHT),
+		"한국어는 합친 제목이 한 줄에 들어 머리띠 높이가 그대로이고, 상자 높이는 줄 수를 따른다"
+	)
+
+	var seomyeong_metrics: Dictionary = renderer._build_tooltip_metrics(
+		_tooltip_context(_perk_state_with_sockets(_state_at(ChosikSocketCatalog.BRANCH_SEOMYEONG, 2), 0)),
+		skill_data
+	)
+	_expect(
+		_tooltip_title(seomyeong_metrics) == "선풍각 · 섬영계 2단"
+		and _tooltip_lines(seomyeong_metrics) == ["킥 발사 정밀도 +10%", "공속 +15%", "준비 동작 -9%"],
+		"섬영계 2단 툴팁 = 정밀도·공속·준비 동작 (실제 %s %s)" % [_tooltip_title(seomyeong_metrics), str(_tooltip_lines(seomyeong_metrics))]
+	)
+	var accent: Color = (seomyeong_metrics.get("chosik_section", {}) as Dictionary).get("accent", Color.WHITE)
+	_expect(
+		accent.is_equal_approx(ChosikSocketCatalog.get_socket_glow_color(ChosikSocketCatalog.BRANCH_SEOMYEONG)),
+		"툴팁 테두리·머리띠·상자는 종파 색을 쓴다"
+	)
+
+
+func _test_orb_tooltip_completion_rows_and_cost_numbers() -> void:
+	LanguageSettings.set_test_locale_override("ko")
+	var renderer := SmasherSkillOrbTooltipRenderer.new()
+	var config := ViperSkillConfig.new()
+	var state := _state_at(ChosikSocketCatalog.BRANCH_YEOMAM, 5)
+	var context := _tooltip_context(_perk_state_with_sockets(state, 0))
+
+	var metrics: Dictionary = renderer._build_tooltip_metrics(context, config.get_skill_data("shadow_step"))
+	var lines := _tooltip_lines(metrics)
+	var kinds := _tooltip_kinds(metrics)
+	_expect(
+		_tooltip_title(metrics) == "선풍각 · 염암계 5단"
+		and lines == ["경직 확률 +10%p", "용광로 넉백볼 45%", ChosikSocketLocalization.text("completion_pending")]
+		and kinds.back() == ChosikSocketModel.TOOLTIP_ROW_PENDING,
+		"5단(완성 보상 대기) 툴팁 = 4단 값 + 완성 보상 안내 (실제 %s)" % str(lines)
+	)
+
+	_expect(
+		state.choose_completion("shadow_step", {"kind": ChosikSocketCatalog.COMPLETION_KIND_OPTION, "id": ChosikSocketCatalog.OPTION_BRANCH_EFFECT}),
+		"완성 보상(종파 효과 강화)을 고를 수 있어야 한다"
+	)
+	metrics = renderer._build_tooltip_metrics(context, config.get_skill_data("shadow_step"))
+	lines = _tooltip_lines(metrics)
+	_expect(
+		lines == ["경직 확률 +15%p", "용광로 넉백볼 68%", "완성 보상: 염암계 효과 50% 강화"]
+		and _tooltip_kinds(metrics).back() == ChosikSocketModel.TOOLTIP_ROW_COMPLETION,
+		"종파 효과 강화는 효과 값을 1.5배로 적고 완성 보상 줄을 붙인다 (실제 %s)" % str(lines)
+	)
+
+	var cooldown_state := _state_at(ChosikSocketCatalog.BRANCH_YEOMAM, 5)
+	cooldown_state.choose_completion("shadow_step", {"kind": ChosikSocketCatalog.COMPLETION_KIND_OPTION, "id": ChosikSocketCatalog.OPTION_COOLDOWN})
+	var cooldown_context := _tooltip_context(_perk_state_with_sockets(cooldown_state, 0))
+	var modifiers := ChosikSocketEffects.build_skill_config_modifiers(cooldown_state, "viper")
+	config.set_chosik_socket_modifiers(modifiers.get("cooldown_mults", {}), modifiers.get("cost_reductions", {}))
+	var cooldown_data: Dictionary = config.get_skill_data("shadow_step")
+	var cooldown_text := str(renderer._compose_cooldown_text(
+		cooldown_data,
+		cooldown_context,
+		renderer._get_effective_skill_cooldown_seconds(cooldown_data, cooldown_context),
+		0.0
+	))
+	_expect(
+		_tooltip_lines(renderer._build_tooltip_metrics(cooldown_context, cooldown_data)).back() == "완성 보상: 선풍각 쿨타임 30% 감소"
+		and cooldown_text == "쿨타임: 10.5초",
+		"쿨타임 옵션은 완성 보상 줄과 툴팁 쿨타임 숫자(15초 → 10.5초)에 함께 보인다 (실제 %s)" % cooldown_text
+	)
+
+	var cost_state := _state_at(ChosikSocketCatalog.BRANCH_SEOMYEONG, 5)
+	cost_state.choose_completion("shadow_step", {"kind": ChosikSocketCatalog.COMPLETION_KIND_OPTION, "id": ChosikSocketCatalog.OPTION_GAUGE_COST})
+	var cost_context := _tooltip_context(_perk_state_with_sockets(cost_state, 0))
+	modifiers = ChosikSocketEffects.build_skill_config_modifiers(cost_state, "viper")
+	config.set_chosik_socket_modifiers(modifiers.get("cooldown_mults", {}), modifiers.get("cost_reductions", {}))
+	var cost_data: Dictionary = config.get_skill_data("shadow_step")
+	_expect(
+		_tooltip_lines(renderer._build_tooltip_metrics(cost_context, cost_data)).back() == "완성 보상: 선풍각 기력 소모 50 감소"
+		and is_equal_approx(float(renderer._get_effective_skill_cost(cost_data, cost_context)), 50.0),
+		"기력 옵션은 완성 보상 줄과 툴팁 기력 비용(100 → 50)에 함께 보인다"
+	)
+
+
+func _test_orb_tooltip_long_title_moves_to_second_line() -> void:
+	LanguageSettings.set_test_locale_override("en")
+	var renderer := SmasherSkillOrbTooltipRenderer.new()
+	var skill_data: Dictionary = ViperSkillConfig.new().get_skill_data("shadow_step")
+	var metrics: Dictionary = renderer._build_tooltip_metrics(
+		_tooltip_context(_perk_state_with_sockets(_state_at(ChosikSocketCatalog.BRANCH_YEOMAM, 3), 0)),
+		skill_data
+	)
+	var layout: Dictionary = metrics.get("title_layout", {})
+	var font: Font = ThemeDB.fallback_font
+	var branch := ChosikSocketLocalization.branch_name(ChosikSocketCatalog.BRANCH_YEOMAM)
+	var combined := ChosikSocketLocalization.text("tier_branch_label", {"skill": str(skill_data.get("korean", "")), "branch": branch, "tier": 3})
+	var ratio_size := int(ceil(16.0 * SmasherSkillOrbTooltipRenderer.CHOSIK_TITLE_MIN_RATIO))
+	_expect(
+		font.get_string_size(combined, HORIZONTAL_ALIGNMENT_LEFT, -1.0, ratio_size).x > float(layout.get("room", 0.0)),
+		"전제: 영어 합친 제목(%s)은 85%% 크기로도 머리띠 한 줄에 들지 않는다" % combined
+	)
+	_expect(
+		str(layout.get("text", "")) == str(skill_data.get("korean", ""))
+		and str(layout.get("subtitle", "")) == ChosikSocketLocalization.text("branch_tier_label", {"branch": branch, "tier": 3})
+		and is_equal_approx(
+			_tooltip_header_height(metrics),
+			SmasherSkillOrbTooltipRenderer.HEADER_HEIGHT + SmasherSkillOrbTooltipRenderer.CHOSIK_SUBTITLE_HEIGHT
+		),
+		"들지 않는 제목은 초식 이름 아래 줄에 종파·단을 적고 머리띠를 그 줄만큼 늘린다 (실제 %s / %s)" % [str(layout.get("text", "")), str(layout.get("subtitle", ""))]
+	)
+	_expect(
+		font.get_string_size(str(layout.get("text", "")), HORIZONTAL_ALIGNMENT_LEFT, -1.0, int(layout.get("size", 0))).x <= float(layout.get("room", 0.0))
+		and font.get_string_size(str(layout.get("subtitle", "")), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 10).x <= SmasherSkillOrbTooltipRenderer.TOOLTIP_WIDTH - 2.0 * SmasherSkillOrbTooltipRenderer.PADDING,
+		"머리띠의 두 줄은 오른쪽 표지·툴팁 폭 안에 든다(UI-009)"
+	)
+	for line_value: Variant in metrics.get("chosik_lines", []) as Array:
+		var line_text := str((line_value as Dictionary).get("text", ""))
+		_expect(
+			font.get_string_size(SmasherSkillOrbTooltipRenderer.CHOSIK_BULLET + line_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 12).x
+			<= SmasherSkillOrbTooltipRenderer.TOOLTIP_WIDTH - 2.0 * SmasherSkillOrbTooltipRenderer.PADDING - 16.0 + 0.5,
+			"영어 소켓 줄도 상자 폭 안에서 접힌다: %s" % line_text
+		)
+
+
+func _test_orb_tooltip_draw_receipt() -> void:
+	LanguageSettings.set_test_locale_override("ko")
+	var renderer := SmasherSkillOrbTooltipRenderer.new()
+	var config := ViperSkillConfig.new()
+	var probe := TooltipProbe.new()
+	probe.renderer = renderer
+	probe.hover_context = _tooltip_context(_perk_state_with_sockets(_state_at(ChosikSocketCatalog.BRANCH_YEOMAM, 3), 3))
+	probe.skill_data = config.get_skill_data("shadow_step")
+	get_root().add_child(probe)
+	probe.queue_redraw()
+	await process_frame
+	var receipt: Dictionary = renderer.get_last_chosik_socket_receipt()
+	var tooltip_rect: Rect2 = receipt.get("tooltip_rect", Rect2())
+	var header_rect: Rect2 = receipt.get("header_rect", Rect2())
+	var box_rect: Rect2 = receipt.get("box_rect", Rect2())
+	_expect(
+		probe.draw_count >= 1
+		and str(receipt.get("title_text", "")) == "선풍각 · 염암계 3단"
+		and receipt.get("line_texts", []) == ["경직 확률 +7%p", "용광로 넉백볼 30%"],
+		"실제 _draw 경로가 합친 제목과 소켓 줄을 그린다 (영수증 %s)" % str(receipt)
+	)
+	_expect(
+		box_rect.has_area()
+		and tooltip_rect.encloses(box_rect)
+		and box_rect.position.y >= header_rect.end.y
+		and box_rect.end.y <= tooltip_rect.end.y - SmasherSkillOrbTooltipRenderer.EFFECT_PREVIEW_HEIGHT - SmasherSkillOrbTooltipRenderer.PADDING,
+		"소켓 상자는 머리띠 아래·이펙트 미리보기 위·툴팁 안에 그린다"
+	)
+
+	LanguageSettings.set_test_locale_override("en")
+	probe.skill_data = config.get_skill_data("shadow_step")
+	probe.queue_redraw()
+	await process_frame
+	receipt = renderer.get_last_chosik_socket_receipt()
+	header_rect = receipt.get("header_rect", Rect2())
+	_expect(
+		not str(receipt.get("subtitle", "")).is_empty()
+		and is_equal_approx(header_rect.size.y, SmasherSkillOrbTooltipRenderer.HEADER_HEIGHT + SmasherSkillOrbTooltipRenderer.CHOSIK_SUBTITLE_HEIGHT),
+		"영어는 실제 그리기에서도 둘째 줄과 늘어난 머리띠를 쓴다 (영수증 %s)" % str(receipt)
+	)
+
+	LanguageSettings.set_test_locale_override("ko")
+	probe.hover_context = _tooltip_context(_perk_state_with_sockets(ChosikSocketState.new(), 3))
+	probe.skill_data = config.get_skill_data("shadow_step")
+	probe.queue_redraw()
+	await process_frame
+	_expect(
+		probe.draw_count >= 3 and renderer.get_last_chosik_socket_receipt().is_empty(),
+		"1단 툴팁을 그리면 소켓 표시 영수증이 비워진다"
+	)
+	probe.queue_free()
+
+
+func _tooltip_context(perk_state: Object) -> Dictionary:
+	return {
+		"runtime_perk_state": perk_state,
+		"scale_factor": 1.0,
+		"selected_character_type": "viper",
+		"view_size": Vector2(1488.0, 918.0),
+		"game_offset": Vector2(364.0, 84.0),
+		"mouse_pos": Vector2(300.0, 700.0),
+		"special_gauge": 300.0,
+		"skill_context": {},
+	}
+
+
+func _tooltip_title(metrics: Dictionary) -> String:
+	return str((metrics.get("title_layout", {}) as Dictionary).get("text", ""))
+
+
+func _tooltip_header_height(metrics: Dictionary) -> float:
+	return float((metrics.get("title_layout", {}) as Dictionary).get("header_height", 0.0))
+
+
+func _tooltip_lines(metrics: Dictionary) -> Array[String]:
+	var texts: Array[String] = []
+	for line_value: Variant in metrics.get("chosik_lines", []) as Array:
+		texts.append(str((line_value as Dictionary).get("text", "")))
+	return texts
+
+
+func _tooltip_kinds(metrics: Dictionary) -> Array[String]:
+	var kinds: Array[String] = []
+	for line_value: Variant in metrics.get("chosik_lines", []) as Array:
+		kinds.append(str((line_value as Dictionary).get("kind", "")))
+	return kinds
 
 
 func _state_at(branch: String, tier: int) -> Object:

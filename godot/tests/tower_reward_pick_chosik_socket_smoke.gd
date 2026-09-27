@@ -186,6 +186,7 @@ func _run() -> void:
 	_verify_non_viper_loadout_hides_entry()
 	_verify_production_economy_chosik_transaction()
 	await _verify_orb_layer_draw_receipts()
+	await _verify_orb_tooltip_rows_follow_socket_state()
 	PerkConversionFlags.debug_set_enabled(conversion_was_enabled)
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
 	if _failures.is_empty():
@@ -705,6 +706,114 @@ func _verify_orb_layer_draw_receipts() -> void:
 	)
 	harness.queue_free()
 	_teardown(fx)
+
+
+# 보상 화면 구슬 툴팁: 1단은 제목·본문만, 2단부터 지금 단의 효과 줄, 5단 완성 보상을 고른 뒤에는 완성 보상 줄.
+# 완성 보상 대기 안내는 본문이 적으므로 줄로 겹쳐 적지 않는다. 그린 판은 줄 수만큼 커지고 모든 줄을 담는다.
+func _verify_orb_tooltip_rows_follow_socket_state() -> void:
+	var fx := _build_fixture("viper")
+	var slot := _find_orb_slot(fx, SKILL)
+	if slot.is_empty():
+		_expect(false, "the tooltip-row fixture must find the shadow_step orb")
+		_teardown(fx)
+		return
+	var harness := OrbLayerHarness.new()
+	harness.state = fx.state
+	get_root().add_child(harness)
+	_move(fx, slot.get("center", Vector2.ZERO))
+	var orb := _overlay_orb(fx.state.build_chosik_orb_overlay_model(), SKILL)
+	_expect((orb.get("tooltip_rows", [null]) as Array).is_empty(), "a tier-1 orb tooltip must not list effect rows")
+	harness.queue_redraw()
+	await process_frame
+	var receipt: Dictionary = fx.renderer.get_tower_reward_chosik_orb_receipt()
+	var tier1_rect: Rect2 = receipt.get("tooltip_rect", Rect2())
+	_expect(tier1_rect.has_area() and int(receipt.get("tooltip_row_count", -1)) == 0, "the tier-1 hover tooltip must draw with no rows")
+
+	var chosik_state: Object = fx.runtime.get_chosik_socket_state()
+	chosik_state.advance(SKILL, ChosikSocketCatalog.BRANCH_YEOMAM)
+	chosik_state.advance(SKILL)
+	orb = _overlay_orb(fx.state.build_chosik_orb_overlay_model(), SKILL)
+	var expected_rows := ChosikSocketModel.build_tier_rows(ChosikSocketCatalog.BRANCH_YEOMAM, 3)
+	_expect(
+		_row_texts(orb) == expected_rows
+		and _row_kinds(orb) == [ChosikSocketModel.TOOLTIP_ROW_EFFECT, ChosikSocketModel.TOOLTIP_ROW_EFFECT]
+		and str(orb.get("tooltip_title", "")) == ChosikSocketLocalization.text("tier_branch_label", {
+			"skill": str(fx.state.call("_get_chosik_skill_name", SKILL)),
+			"branch": ChosikSocketLocalization.branch_name(ChosikSocketCatalog.BRANCH_YEOMAM),
+			"tier": 3,
+		}),
+		"a yeomam tier-3 orb tooltip must list the tier-3 stagger and knockback rows (got %s)" % str(_row_texts(orb))
+	)
+	harness.queue_redraw()
+	await process_frame
+	receipt = fx.renderer.get_tower_reward_chosik_orb_receipt()
+	var tier3_rect: Rect2 = receipt.get("tooltip_rect", Rect2())
+	var font: Font = ThemeDB.fallback_font
+	var body_size := 13
+	var line_height := font.get_height(body_size) + 2.0
+	_expect(
+		int(receipt.get("tooltip_row_count", -1)) == 2
+		and absf((tier3_rect.size.y - tier1_rect.size.y) - 2.0 * line_height) <= 0.5,
+		"the drawn tooltip must grow by exactly two row lines (tier1 %s, tier3 %s)" % [tier1_rect, tier3_rect]
+	)
+	var bullet_width := font.get_string_size("◆ ", HORIZONTAL_ALIGNMENT_LEFT, -1.0, body_size).x
+	for row_text: String in expected_rows:
+		_expect(
+			bullet_width + font.get_string_size(row_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, body_size).x + 2.0 * float(body_size)
+			<= tier3_rect.size.x + 0.5,
+			"the tooltip panel must be wide enough for the row: %s" % row_text
+		)
+
+	chosik_state.advance(SKILL)
+	chosik_state.advance(SKILL)
+	orb = _overlay_orb(fx.state.build_chosik_orb_overlay_model(), SKILL)
+	_expect(
+		_row_texts(orb) == ChosikSocketModel.build_tier_rows(ChosikSocketCatalog.BRANCH_YEOMAM, 5).slice(0, 2)
+		and str(orb.get("tooltip_body", "")) == ChosikSocketLocalization.text("completion_pending"),
+		"a pending tier-5 tooltip must keep the effect rows and leave the pending notice to the body line"
+	)
+	_expect(
+		chosik_state.choose_completion(SKILL, {
+			"kind": ChosikSocketCatalog.COMPLETION_KIND_OPTION,
+			"id": ChosikSocketCatalog.OPTION_GAUGE_COST,
+		}),
+		"the fixture must be able to pick the gauge-cost completion option"
+	)
+	orb = _overlay_orb(fx.state.build_chosik_orb_overlay_model(), SKILL)
+	var reward_row := ChosikSocketLocalization.text("completion_owned", {
+		"reward": ChosikSocketLocalization.text(ChosikSocketCatalog.OPTION_GAUGE_COST, {
+			"skill": str(fx.state.call("_get_chosik_skill_name", SKILL)),
+		}),
+	})
+	_expect(
+		_row_texts(orb).size() == 3
+		and _row_texts(orb)[2] == reward_row
+		and _row_kinds(orb)[2] == ChosikSocketModel.TOOLTIP_ROW_COMPLETION
+		and str(orb.get("tooltip_body", "")) == ChosikSocketLocalization.text("max_tier"),
+		"after the tier-5 pick the tooltip must add the chosen completion reward row (got %s)" % str(_row_texts(orb))
+	)
+	harness.queue_redraw()
+	await process_frame
+	_expect(
+		int(fx.renderer.get_tower_reward_chosik_orb_receipt().get("tooltip_row_count", -1)) == 3,
+		"the drawn tooltip must carry the completion reward row"
+	)
+	harness.queue_free()
+	_teardown(fx)
+
+
+func _row_texts(orb: Dictionary) -> Array:
+	var texts: Array = []
+	for row_value: Variant in orb.get("tooltip_rows", []) as Array:
+		texts.append(str((row_value as Dictionary).get("text", "")))
+	return texts
+
+
+func _row_kinds(orb: Dictionary) -> Array:
+	var kinds: Array = []
+	for row_value: Variant in orb.get("tooltip_rows", []) as Array:
+		kinds.append(str((row_value as Dictionary).get("kind", "")))
+	return kinds
 
 
 func _build_fixture(character: String) -> Fixture:

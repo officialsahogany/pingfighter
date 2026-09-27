@@ -243,10 +243,36 @@ func _run() -> void:
 	await _capture(main_node, "10_tier5_maxed.png")
 	_key(reward_state, KEY_ESCAPE, view_size)
 	await _capture(main_node, "11_board_after_tier5.png")
+	# 11b: 5단 완성 뒤 구슬 hover 툴팁(효과 줄 + 완성 보상 줄).
+	_move(reward_state, center, view_size)
+	await _capture(main_node, "11b_board_orb_hover_tier5.png")
+	_move(reward_state, center + Vector2(radius * 8.0, 0.0), view_size)
 
 	# 12: 전투 HUD 구슬 색(보상 화면을 닫은 전투 프레임).
 	loot.set("active", false)
 	await _capture(main_node, "12_battle_hud_tint.png")
+
+	# 13~16: 전투 초식구슬 툴팁(제품 툴팁 드라이버 → 오버레이 호스트 → 툴팁 렌더러). 게임패드 툴팁 선택으로 띄운다.
+	var perk_state: Object = registry.get_instance("runtime_perk_state")
+	var socket_state: Object = perk_state.get_chosik_socket_state()
+	var tag_branch := str(socket_state.get_branch(SKILL))
+	var saved_sockets: Dictionary = socket_state.export_state()
+	if not await _show_battle_tooltip(main_node, registry, hover_state):
+		_fail("the production tooltip driver did not select the shadow_step orb")
+		return
+	await _capture_battle_tooltip(main_node, registry, "13_battle_tooltip_tier5.png")
+	for tier in [2, 3]:
+		socket_state.restore_state({"version": 1, "records": {SKILL: {"tier": tier, "branch": tag_branch, "completion": {}}}})
+		perk_state.notify_chosik_socket_changed(main_node, registry)
+		await _capture_battle_tooltip(main_node, registry, "%d_battle_tooltip_tier%d.png" % [12 + tier, tier])
+	LanguageSettings.set_test_locale_override("en")
+	await _capture_battle_tooltip(main_node, registry, "16_battle_tooltip_tier3_en.png")
+	LanguageSettings.set_test_locale_override("ko")
+	socket_state.restore_state(saved_sockets)
+	perk_state.notify_chosik_socket_changed(main_node, registry)
+	var tooltip_driver: Object = _get_module(main_node, "battle_scene_skill_tooltip_driver")
+	if tooltip_driver != null:
+		tooltip_driver.hide_tooltip_overlay(registry)
 
 	var chosik_state: Object = registry.get_instance("runtime_perk_state").get_chosik_socket_state()
 	print("[ChosikRewardQA] final tier=%d branch=%s completion=%s" % [
@@ -289,6 +315,37 @@ func _capture(main_node: Node, file_name: String) -> Image:
 	_captures.append(path)
 	print("[ChosikRewardQA] %s size=%s" % [path, image.get_size()])
 	return image
+
+
+# 게임패드 툴팁 순환(제품 입력 경로와 같은 드라이버)으로 선풍각 구슬을 고른다.
+func _show_battle_tooltip(main_node: Node, registry: Object, hover_state: Object) -> bool:
+	var driver: Object = _get_module(main_node, "battle_scene_skill_tooltip_driver")
+	if driver == null:
+		return false
+	for _attempt in range(8):
+		driver.cycle_gamepad_tooltip(main_node, registry)
+		if str(hover_state.get_gamepad_selected_skill_name()) == SKILL:
+			return true
+	return false
+
+
+# 오버레이 호스트는 부를 때마다 등장 진행도(0.14초)를 갱신하므로, 한 번 부르고 기다린 뒤 다시 불러 다 떠오른 툴팁을 찍는다.
+func _capture_battle_tooltip(main_node: Node, registry: Object, file_name: String) -> void:
+	var driver: Object = _get_module(main_node, "battle_scene_skill_tooltip_driver")
+	driver.queue_tooltip_overlay_redraw(main_node, registry)
+	await create_timer(0.25).timeout
+	driver.queue_tooltip_overlay_redraw(main_node, registry)
+	await _capture(main_node, file_name)
+	var tooltip_renderer: Object = registry.get_instance("smasher_skill_orb_tooltip_renderer")
+	var receipt: Dictionary = tooltip_renderer.get_last_chosik_socket_receipt() if tooltip_renderer != null else {}
+	print("[ChosikRewardQA] tooltip %s title=%s subtitle=%s lines=%s tooltip_rect=%s box_rect=%s" % [
+		file_name,
+		str(receipt.get("title_text", "")),
+		str(receipt.get("subtitle", "")),
+		str(receipt.get("line_texts", [])),
+		str(receipt.get("tooltip_rect", Rect2())),
+		str(receipt.get("box_rect", Rect2())),
+	])
 
 
 # 구슬 실루엣 안 평균 밝기 차이와, 빛이 닿지 않는 바깥 사각 모서리(반지름 2.9배)의 차이(UI-008).

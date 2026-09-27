@@ -42,6 +42,11 @@ const TEXT := {
 		"ko": "{tier}단", "en": "T{tier}", "zh": "{tier}段", "ja": "{tier}段",
 		"es": "N{tier}", "pt-BR": "N{tier}", "ru": "С{tier}",
 	},
+	# 전투 초식구슬 툴팁: "선풍각 · 염암계 3단"이 제목 한 줄에 들지 않는 언어는 초식 이름 아래에 이 줄을 적는다.
+	"branch_tier_label": {
+		"ko": "{branch} {tier}단", "en": "{branch}, Tier {tier}", "zh": "{branch} {tier}段", "ja": "{branch} {tier}段",
+		"es": "{branch}, nivel {tier}", "pt-BR": "{branch}, nível {tier}", "ru": "{branch}, ступень {tier}",
+	},
 	"effect_seomyeong": {
 		"ko": "킥 발사 정밀도 +{precision}%, 공속 +{speed}%, 준비 동작 -{prep}%",
 		"en": "Kick precision +{precision}%, ball speed +{speed}%, wind-up -{prep}%",

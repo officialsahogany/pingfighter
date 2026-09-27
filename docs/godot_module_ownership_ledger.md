@@ -14104,5 +14104,9 @@ D1 rev6 preserves the opt-in gate:
   `stage1_pillar_hud_scene_drawer.draw_skill_orb_cluster_over_surface`(같은 프레임 기둥 HUD 문맥·기하 재사용) 앞뒤로
   `chosik_socket_orb_overlay_renderer` 의 under·over 층을 그린다. 모달은 `runtime_perk_reward_upgrade_renderer`
   (kind `chosik_socket`). 체크박스 자리 안내의 ◆ 는 `tower_reward_pick_upgrade_layout` 의 실측 `checkbox_box_rect` 를 쓴다.
+- 초식구슬 툴팁(9/28): 효과·완성 보상 줄은 `tower_reward_pick_chosik_socket_model.build_tooltip_summary` 한 곳에서 만든다.
+  전투 툴팁 `smasher_skill_orb_tooltip_renderer` 는 2단부터 제목 "선풍각 · 염암계 3단"(들지 않는 언어는 이름 아래 줄)·종파 색
+  테두리·소켓 상자를 그리고, 소켓으로 움직이는 선풍각에는 천각심법 줄을 적지 않는다. 보상 화면 구슬 툴팁은
+  `build_chosik_orb_overlay_model` 의 `tooltip_rows` 를 `chosik_socket_orb_overlay_renderer` 가 그린다.
 - 씰: `chosik_socket_seonpunggak_smoke`, `tower_reward_pick_chosik_socket_smoke`. 실창: `tools/chosik_socket_reward_visual_qa.gd`.
   기획: `docs/chosik_socket_upgrade_design.md` §10.

@@ -2,7 +2,8 @@ extends RefCounted
 
 # 보상 화면 초식 소켓 강화(초식 모드)의 모달 카드 모델. 소켓 상태는 읽기만 하고, 그리기는
 # 무공 강화 모달 렌더러가 같은 카드 규격으로 한다(UI-005).
-# 기획 정본: docs/chosik_socket_upgrade_design.md §3.3(흐름)·§3.8(5단 완성 보상)·§7(선풍각).
+# 초식구슬 툴팁(전투·보상 화면)의 소켓 표시도 여기서 만든다(build_tooltip_summary): 카드와 같은 문구·수치.
+# 기획 정본: docs/chosik_socket_upgrade_design.md §3.3(흐름)·§3.8(5단 완성 보상)·§5.3(툴팁)·§7(선풍각).
 
 const ChosikSocketCatalog := preload("res://scripts/characters/chosik_socket_catalog.gd")
 const ChosikSocketLocalization := preload("res://scripts/characters/chosik_socket_localization.gd")
@@ -13,6 +14,10 @@ const PHASE_BRANCH_PICK := "branch_pick"
 const PHASE_COMPARE := "compare"
 const PHASE_COMPLETION := "completion"
 const PHASE_MAXED := "maxed"
+# 툴팁 소켓 줄의 종류(색이 다르다): 종파 효과 / 고른 완성 보상 / 아직 고르지 않은 완성 보상.
+const TOOLTIP_ROW_EFFECT := "effect"
+const TOOLTIP_ROW_COMPLETION := "completion"
+const TOOLTIP_ROW_PENDING := "pending"
 # 완성 보상 상승무공 후보에서 뺀다. 합일 안정화는 다음 합일 1회에 소모되고, 한계 돌파는 합일 재료
 # 무공에 묶여 있어 초식 기록에 붙이면 효과가 성립하지 않는다.
 const COMPLETION_EXCLUDED_BYPRODUCT_IDS: Array[String] = ["core_stabilize", "limit_break"]
@@ -284,6 +289,51 @@ static func get_completion_reward_name(completion: Dictionary, skill_name: Strin
 			"branch": ChosikSocketLocalization.branch_name(branch),
 		})
 	return ""
+
+
+# 초식구슬 툴팁의 소켓 표시(§5.3). 종파를 고른 2단부터만 내용이 있다(1단은 {}).
+# rows = 지금 단의 종파 효과(완성 옵션 "종파 효과 강화"를 곱한 값) + 완성 보상 한 줄(고른 것 또는 고르라는 안내).
+# 그리기마다 부르므로 상태를 읽기만 하고 캐시·인스턴스를 만들지 않는다.
+static func build_tooltip_summary(state: Object, skill_id: String, skill_name: String) -> Dictionary:
+	if state == null or not ChosikSocketCatalog.is_supported_skill(skill_id):
+		return {}
+	var tier := int(state.call("get_tier", skill_id))
+	var branch := str(state.call("get_branch", skill_id))
+	if tier <= ChosikSocketCatalog.MIN_TIER or branch.is_empty():
+		return {}
+	var completion_value: Variant = state.call("get_completion", skill_id)
+	var completion: Dictionary = completion_value if completion_value is Dictionary else {}
+	var rows: Array[Dictionary] = []
+	for row: Dictionary in build_tier_stat_rows(
+		branch,
+		tier,
+		ChosikSocketCatalog.get_branch_effect_mult(completion),
+		-1,
+		false
+	):
+		rows.append({"text": str(row.get("text", "")), "kind": TOOLTIP_ROW_EFFECT})
+	var reward_name := get_completion_reward_name(completion, skill_name, branch)
+	if not reward_name.is_empty():
+		rows.append({
+			"text": ChosikSocketLocalization.text("completion_owned", {"reward": reward_name}),
+			"kind": TOOLTIP_ROW_COMPLETION,
+		})
+	elif bool(state.call("needs_completion_choice", skill_id)):
+		rows.append({"text": ChosikSocketLocalization.text("completion_pending"), "kind": TOOLTIP_ROW_PENDING})
+	var branch_name := ChosikSocketLocalization.branch_name(branch)
+	return {
+		"skill_id": skill_id,
+		"tier": tier,
+		"branch": branch,
+		"title": ChosikSocketLocalization.text("tier_branch_label", {
+			"skill": skill_name,
+			"branch": branch_name,
+			"tier": tier,
+		}),
+		"branch_tier": ChosikSocketLocalization.text("branch_tier_label", {"branch": branch_name, "tier": tier}),
+		"accent": ChosikSocketCatalog.get_socket_glow_color(branch),
+		"rows": rows,
+	}
 
 
 # 5단 완성 보상 세 장: 상승무공 2장(보유 제외) + 초식 강화 옵션 1장. 상승무공 후보가 모자라면 옵션으로

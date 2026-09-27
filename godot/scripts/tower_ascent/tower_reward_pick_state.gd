@@ -1574,6 +1574,11 @@ func build_chosik_orb_overlay_model() -> Dictionary:
 			body = ChosikSocketLocalization.text("completion_pending")
 		elif base_cost <= 0:
 			body = ChosikSocketLocalization.text("max_tier")
+		# 지금 단의 종파 효과와 완성 보상(전투 초식구슬 툴팁과 같은 줄). 완성 보상 대기 안내는 본문이 이미 적는다.
+		var tooltip_rows: Array[Dictionary] = []
+		for row_value: Variant in ChosikSocketModel.build_tooltip_summary(state, skill_id, skill_name).get("rows", []):
+			if row_value is Dictionary and str((row_value as Dictionary).get("kind", "")) != ChosikSocketModel.TOOLTIP_ROW_PENDING:
+				tooltip_rows.append(row_value as Dictionary)
 		orbs.append({
 			"skill_id": skill_id,
 			"center": slot.get("center", Vector2.ZERO),
@@ -1588,6 +1593,7 @@ func build_chosik_orb_overlay_model() -> Dictionary:
 			"glow": ChosikSocketCatalog.get_socket_glow_color(branch),
 			"tooltip_title": title,
 			"tooltip_body": body,
+			"tooltip_rows": tooltip_rows,
 		})
 	return {
 		"title": ChosikSocketLocalization.text("entry_title"),
