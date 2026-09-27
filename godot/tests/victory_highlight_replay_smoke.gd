@@ -12,6 +12,7 @@ const MatchScoreState := preload("res://scripts/core/match_score_state.gd")
 const ScoreboardState := preload("res://scripts/hud/scoreboard_state.gd")
 const TowerAscentFeatureFlags := preload("res://scripts/tower_ascent/tower_ascent_feature_flags.gd")
 const VictoryHighlightActorResolver := preload("res://scripts/core/victory_highlight_actor_resolver.gd")
+const HongryunActor := preload("res://scripts/stages/stage5/stage5_hongryun_boss_actor_renderer.gd")
 const VictoryHighlightPlaybackState := preload("res://scripts/core/victory_highlight_playback_state.gd")
 const VictoryHighlightRecorder := preload("res://scripts/core/victory_highlight_recorder.gd")
 const VictoryHighlightRenderer := preload("res://scripts/core/victory_highlight_renderer.gd")
@@ -228,6 +229,7 @@ func _run() -> void:
 	_test_catalog_and_owner_schema()
 	_test_localization_lockstep()
 	_test_fail_closed_actor_contracts()
+	_test_hongryun_declared_walk_grid()
 	_test_uniform_content_transform()
 	var fixture := _make_actor_fixture()
 	var actor_context: Dictionary = fixture["actor_context"]
@@ -835,6 +837,54 @@ func _make_actor_fixture() -> Dictionary:
 		"actor_context": BattleDrawActorContext.new().build(context, {}),
 		"texture": texture,
 	}
+
+
+# 홍련 고프레임 걷기(4x6, 24칸)는 공용 걷기 계약(16칸·4열)으로 자르면 칸이 세로 1.5배로 잘린다.
+# 승리 하이라이트는 홍련이 선언한 격자와 전투와 같은 발 앵커·상자로 그려야 한다(2026-09-27 HF-D 보고).
+func _test_hongryun_declared_walk_grid() -> void:
+	var grid: Vector3i = HongryunActor.MOTION_GRIDS["walk"]
+	_expect(grid == Vector3i(4, 6, 24), "fixture assumes the Hongryun v3 4x6 walk grid, got %s" % str(grid))
+	var sheet := _make_test_texture(Vector2i(grid.x * 16, grid.y * 16), Color(0.9, 0.2, 0.1, 1.0))
+	var slot: Dictionary = {}
+	var walk := _resolver_actor_context()
+	walk["current_stage"] = 5
+	walk["stage_boss_variant"] = "hongryun"
+	walk["boss_is_walking"] = true
+	walk["boss_facing"] = 1
+	walk["boss_walk_right_sheet"] = sheet
+	walk["boss_walk_frame_count"] = 16
+	walk["boss_walk_grid_cols"] = 4
+	walk["boss_sprite_frame"] = 10
+	VictoryHighlightActorResolver.resolve_into(walk, slot)
+	_expect(slot.get("boss_texture", null) == sheet, "Hongryun walk must replay her own walk sheet")
+	# Shared counter 10 of 16 -> cell 15 of 24 -> column 3, row 3 of the 4x6 grid.
+	_expect((slot.get("boss_src", Rect2()) as Rect2) == Rect2(48.0, 48.0, 16.0, 16.0), "Hongryun walk must slice her declared 4x6 grid, got %s" % str(slot.get("boss_src", Rect2())))
+	var scale := HongryunActor.CELL_DRAW_SIZE / HongryunActor.SOURCE_CELL_SIZE
+	var feet := Vector2(380.0, 20.0 + 20.0 + HongryunActor.VISUAL_CENTER_Y_OFFSET + HongryunActor.FOOT_BELOW_CENTER)
+	var expected_dest := Rect2(feet - HongryunActor.SOURCE_GROUND_ANCHOR * scale, Vector2(HongryunActor.CELL_DRAW_SIZE, HongryunActor.CELL_DRAW_SIZE))
+	_expect((slot.get("boss_dest", Rect2()) as Rect2).is_equal_approx(expected_dest), "Hongryun replay must use her battle box and feet anchor, got %s" % str(slot.get("boss_dest", Rect2())))
+	_expect(str(slot.get("boss_resolution", "")) == "sheet", "Hongryun walk replay must report an exact sheet resolution")
+	walk["boss_sprite_frame"] = 15
+	VictoryHighlightActorResolver.resolve_into(walk, slot)
+	_expect((slot.get("boss_src", Rect2()) as Rect2) == Rect2(32.0, 80.0, 16.0, 16.0), "the last shared step must reach the last row of her stride")
+	# The default Stage 5 variant id is empty in some contexts; it is still Hongryun.
+	walk.erase("stage_boss_variant")
+	walk["boss_sprite_frame"] = 0
+	VictoryHighlightActorResolver.resolve_into(walk, slot)
+	_expect((slot.get("boss_src", Rect2()) as Rect2) == Rect2(0.0, 0.0, 16.0, 16.0), "an unset Stage 5 variant must still take the Hongryun grid")
+	# Non-walk poses stay silhouettes, as on the shared path.
+	walk["boss_dash_active"] = true
+	VictoryHighlightActorResolver.resolve_into(walk, slot)
+	_expect(slot.get("boss_texture", null) == null, "Hongryun dash must fail closed to a silhouette")
+	_expect(str(slot.get("boss_resolution", "")) == "silhouette_unsupported_pose", "Hongryun dash must report an unsupported-pose silhouette")
+	_expect((slot.get("boss_dest", Rect2()) as Rect2).size == Vector2(HongryunActor.CELL_DRAW_SIZE, HongryunActor.CELL_DRAW_SIZE), "the silhouette keeps her battle box")
+	# Other Stage 5 variants keep their own resolvers.
+	var mukhyeon := walk.duplicate()
+	mukhyeon["boss_dash_active"] = false
+	mukhyeon["stage_boss_variant"] = "mukhyeon"
+	VictoryHighlightActorResolver.resolve_into(mukhyeon, slot)
+	_expect(slot.get("boss_texture", null) != sheet, "Mukhyeon must not be drawn with the Hongryun walk path")
+	sheet = null
 
 
 func _resolver_actor_context() -> Dictionary:

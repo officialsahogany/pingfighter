@@ -8,6 +8,7 @@ const UreActor := preload("res://scripts/stages/stage4/stage4_ure_actor_renderer
 const MukhyeonAssets := preload("res://scripts/stages/stage5/stage5_mukhyeon_assets.gd")
 const MukhyeonActor := preload("res://scripts/stages/stage5/stage5_mukhyeon_actor_renderer.gd")
 const DanhongActor := preload("res://scripts/stages/stage5/stage5_danhong_actor_renderer.gd")
+const HongryunActor := preload("res://scripts/stages/stage5/stage5_hongryun_boss_actor_renderer.gd")
 
 # Converts the final renderer-facing BattleDrawActorContext dictionary into a
 # flat replay slot. The destination slot is preallocated by the recorder and is
@@ -226,6 +227,10 @@ static func _resolve_boss(context: Dictionary, slot: Dictionary) -> bool:
 		return _resolve_danhong(context, slot)
 	if int(context.get("current_stage", 0)) == 4 and str(context.get("stage_boss_variant", "")) == "biyeon":
 		return _resolve_biyeon(context, slot)
+	if int(context.get("current_stage", 0)) == 5:
+		var stage5_variant := str(context.get("stage_boss_variant", ""))
+		if stage5_variant == "" or stage5_variant == "hongryun":
+			return _resolve_hongryun(context, slot)
 	var texture: Texture2D = null
 	var frame := 0
 	var frame_count := 1
@@ -380,6 +385,57 @@ static func _resolve_mukhyeon(context: Dictionary, slot: Dictionary) -> bool:
 	slot["boss_flip"] = false
 	slot["boss_modulate"] = Color.WHITE
 	slot["boss_resolution"] = BOSS_RESOLUTION_SHEET if texture != null else BOSS_RESOLUTION_SILHOUETTE_MISSING_TEXTURE
+	return texture != null
+
+
+# Hongryun draws her own high-frame sheets on a declared grid (MOTION_GRIDS) from a
+# feet anchor. The shared 16-frame / 4-column walk contract would cut her 4x6 walk
+# sheet into 320x480 cells, so her walk replays on her own grid and battle box. Other
+# poses stay silhouettes, as on the shared path.
+static func _resolve_hongryun(context: Dictionary, slot: Dictionary) -> bool:
+	var non_walk_pose_active: bool = (
+		bool(context.get("boss_dash_active", false))
+		or bool(context.get("boss_quake_stomp_active", false))
+		or bool(context.get("boss_hit_active", false))
+	)
+	var walking: bool = not non_walk_pose_active and bool(context.get("boss_is_walking", false))
+	var texture: Texture2D = null
+	if walking:
+		texture = _get_texture(context, "boss_walk_left_sheet" if int(context.get("boss_facing", 1)) < 0 else "boss_walk_right_sheet")
+	var grid: Vector3i = HongryunActor.MOTION_GRIDS.get("walk", Vector3i(1, 1, 1))
+	# boss_sprite_frame runs the shared walk counter; spread it over her whole stride.
+	var shared_count: int = maxi(1, int(context.get("boss_walk_frame_count", 16)))
+	var shared_frame: int = posmod(int(context.get("boss_sprite_frame", 0)), shared_count)
+	var frame: int = int(floor(float(shared_frame) * float(grid.z) / float(shared_count)))
+	var pos := _get_vector2(context, "boss_pos", Vector2.ZERO)
+	var size := _get_vector2(context, "boss_paddle_size", Vector2(100.0, 40.0))
+	var feet := Vector2(
+		pos.x + size.x * 0.5,
+		pos.y
+		+ float(context.get("boss_hitbox_height", size.y)) * 0.5
+		+ HongryunActor.VISUAL_CENTER_Y_OFFSET
+		+ HongryunActor.FOOT_BELOW_CENTER
+	)
+	var scale: float = HongryunActor.CELL_DRAW_SIZE / HongryunActor.SOURCE_CELL_SIZE
+	var observed_pose: Variant = slot.get("boss_pose", BOSS_POSE_IDLE_OR_INTERNAL)
+	if texture != null:
+		slot["boss_resolution"] = (
+			BOSS_RESOLUTION_SHEET
+			if observed_pose == BOSS_POSE_WALK
+			else BOSS_RESOLUTION_SHEET_POSE_MISMATCH
+		)
+	elif walking:
+		slot["boss_resolution"] = BOSS_RESOLUTION_SILHOUETTE_MISSING_TEXTURE
+	else:
+		slot["boss_resolution"] = BOSS_RESOLUTION_SILHOUETTE_UNSUPPORTED_POSE
+	slot["boss_texture"] = texture
+	slot["boss_src"] = _cell_region(texture, frame, grid.z, grid.x, grid.y, 0.0, 0.0) if texture != null else Rect2()
+	slot["boss_dest"] = Rect2(
+		feet - HongryunActor.SOURCE_GROUND_ANCHOR * scale,
+		Vector2(HongryunActor.CELL_DRAW_SIZE, HongryunActor.CELL_DRAW_SIZE)
+	)
+	slot["boss_flip"] = false
+	slot["boss_modulate"] = _get_color(context, "boss_sprite_modulate", Color.WHITE)
 	return texture != null
 
 
