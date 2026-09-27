@@ -502,6 +502,14 @@ func _prewarm_selected_stage_modules(owner: Object, registry: Object, stage_id: 
 	if stage_id == 1:
 		_prewarm_stage1_selected_modules(owner, registry)
 		return
+	if stage_id == 3:
+		# F5 skips the normal stage-entry warmup. Prepare the actor-owned floor,
+		# variant presentation and HUD before the first visible Stage 3 frame.
+		for key in ["stage3_pillar_background", "stage3_actor_renderer", "stage3_boss_skill_hud_renderer"]:
+			var stage_module: Object = _get_instance(registry, str(key))
+			if stage_module != null and stage_module.has_method("prewarm_assets"):
+				stage_module.prewarm_assets()
+		return
 	if stage_id == 5:
 		_prewarm_stage5_selected_modules(owner, registry)
 		return

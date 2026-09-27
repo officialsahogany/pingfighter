@@ -55,6 +55,13 @@ const RABBIT_HOMING_PER_FRAME := 0.02
 const RABBIT_GOLDEN_CHANCE := 0.30
 const PARRY_ELIGIBLE_SKILL_IDS: Array[String] = ["size_shift"]
 const PARRY_EXCLUDED_SKILL_IDS: Array[String] = ["mirror_world", "rabbit_projectile"]
+# 옥토선자 스프라이트 시계. 물리 update 가 경과 시간과 진행도만 공개하고,
+# 렌더러가 시트마다 선언된 칸 수로 바꾼다(렌더러에는 시계가 없다).
+const SPRITE_CLOCK_WRAP_SEC := 3600.0
+const SPRITE_TURN_DURATION_SEC := 0.44
+# A reversal must hold this long before the twirl plays, so ball-tracking
+# jitter does not spin her every few frames.
+const SPRITE_TURN_HOLD_SEC := 0.08
 const RABBIT_NORMAL_BURST_COLORS: Array[Color] = [Color("ffffff"), Color("ffdcdc"), Color("ffc8c8")]
 const RABBIT_GOLDEN_BURST_COLORS: Array[Color] = [Color("ffeb8c"), Color("ffd750"), Color("f0c83c")]
 
@@ -63,6 +70,13 @@ var presentation_rng := RandomNumberGenerator.new()
 var _kuromi_awakening_state: Object = Stage3KuromiAwakeningState.new(rng)
 var hit_timer := 0.0
 var status := "charging"
+var _sprite_loop_motion := "idle"
+var _sprite_loop_elapsed := 0.0
+var _sprite_elapsed := 0.0
+var _sprite_facing := 0
+var _sprite_pending_facing := 0
+var _sprite_pending_time := 0.0
+var _sprite_turn_time := -1.0
 
 var mirror_active := false
 var mirror_timer := 0.0
@@ -112,6 +126,13 @@ func _reset_round_effects(deps: Dictionary = {}) -> void:
 	_kuromi_awakening_state.reset_round_effects()
 	hit_timer = 0.0
 	status = "charging"
+	_sprite_loop_motion = "idle"
+	_sprite_loop_elapsed = 0.0
+	_sprite_elapsed = 0.0
+	_sprite_facing = 0
+	_sprite_pending_facing = 0
+	_sprite_pending_time = 0.0
+	_sprite_turn_time = -1.0
 	mirror_active = false
 	mirror_timer = 0.0
 	mirror_elapsed = 0.0
@@ -144,6 +165,7 @@ func update(delta: float, context: Dictionary, deps: Dictionary = {}) -> Diction
 		return {}
 	_kuromi_awakening_state.configure_playfield(context)
 	var step := clampf(delta, 0.0, 0.05)
+	_update_sprite_clock(step, context)
 	_kuromi_awakening_state.maybe_start(MatchScoreRules.boss_phase_trigger_score(context), deps)
 	_kuromi_awakening_state.update(step, deps)
 	hit_timer = maxf(0.0, hit_timer - step)
@@ -166,6 +188,44 @@ func update(delta: float, context: Dictionary, deps: Dictionary = {}) -> Diction
 	result["stage3_alice_mirror_active"] = mirror_active
 	result["stage3_alice_mirror_ratio"] = _get_mirror_fade_ratio()
 	return result
+
+
+func _update_sprite_clock(step: float, context: Dictionary) -> void:
+	var velocity := float(context.get("boss_vel", 0.0))
+	var motion := "idle" if absf(velocity) < 0.2 else ("walk_left" if velocity < 0.0 else "walk_right")
+	if motion != _sprite_loop_motion:
+		_sprite_loop_motion = motion
+		_sprite_loop_elapsed = 0.0
+	else:
+		_sprite_loop_elapsed = fmod(_sprite_loop_elapsed + step, SPRITE_CLOCK_WRAP_SEC)
+	_sprite_elapsed = fmod(_sprite_elapsed + step, SPRITE_CLOCK_WRAP_SEC)
+	_update_sprite_turn(step, motion)
+
+
+func _update_sprite_turn(step: float, motion: String) -> void:
+	if _sprite_turn_time >= 0.0:
+		_sprite_turn_time += step
+		if _sprite_turn_time >= SPRITE_TURN_DURATION_SEC:
+			_sprite_turn_time = -1.0
+	var direction := -1 if motion == "walk_left" else (1 if motion == "walk_right" else 0)
+	if direction == 0 or direction == _sprite_facing:
+		_sprite_pending_facing = 0
+		_sprite_pending_time = 0.0
+		return
+	if _sprite_facing == 0:
+		# The first step after a round reset only picks a facing.
+		_sprite_facing = direction
+		return
+	if _sprite_pending_facing != direction:
+		_sprite_pending_facing = direction
+		_sprite_pending_time = 0.0
+	_sprite_pending_time += step
+	if _sprite_pending_time >= SPRITE_TURN_HOLD_SEC:
+		_sprite_facing = direction
+		_sprite_pending_facing = 0
+		_sprite_pending_time = 0.0
+		if _sprite_turn_time < 0.0:
+			_sprite_turn_time = 0.0
 
 
 func can_trigger_mirror_world() -> bool:
@@ -487,6 +547,17 @@ func get_hud_context(_stage_background: Object = null, _context: Dictionary = {}
 func get_actor_draw_context(copy_arrays: bool = false) -> Dictionary:
 	var actor_context := {
 		"stage_boss_variant": VARIANT_ID,
+		"oktoseonja_loop_motion": _sprite_loop_motion,
+		"oktoseonja_loop_elapsed": _sprite_loop_elapsed,
+		"oktoseonja_stun_elapsed": _sprite_elapsed,
+		"oktoseonja_facing": _sprite_facing,
+		"oktoseonja_turn_active": _sprite_turn_time >= 0.0,
+		"oktoseonja_turn_progress": clampf(maxf(0.0, _sprite_turn_time) / SPRITE_TURN_DURATION_SEC, 0.0, 1.0),
+		"oktoseonja_mirror_cast_progress": (
+			clampf(1.0 - mirror_banner_timer / MIRROR_BANNER_DURATION_SEC, 0.0, 1.0)
+			if mirror_active and mirror_banner_timer > 0.0
+			else -1.0
+		),
 		"stage3_alice_hit_ratio": hit_timer / 0.35,
 		"stage3_alice_mirror_active": mirror_active,
 		"stage3_alice_mirror_ratio": _get_mirror_fade_ratio(),

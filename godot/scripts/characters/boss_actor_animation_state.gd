@@ -48,6 +48,10 @@ var hit_active := false
 var hit_timer := 0.0
 var hit_frame := 0
 var hit_frame_timer := 0.0
+# The step length and count the hit clock last ran with (they come from the
+# per-frame context), so a high-frame sheet can read a continuous progress.
+var hit_frame_speed_used := HIT_FRAME_SPEED
+var hit_frame_count_used := HIT_FRAME_COUNT
 var hit_facing := 1
 var attack_anticipation_latched := false
 # -1 = 플래시 없음. 그 외에는 DAMAGE_FLASH_TIER_* 단계.
@@ -172,6 +176,7 @@ func get_draw_context() -> Dictionary:
 		"boss_idle_frame": idle_frame,
 		"boss_hit_active": hit_active,
 		"boss_hit_frame": hit_frame,
+		"boss_hit_progress": get_hit_progress(),
 		"boss_hit_facing": hit_facing,
 		"boss_hit_flash_active": damage_flash_tier >= 0,
 		"boss_hit_flash_strength": get_damage_flash_strength(),
@@ -262,11 +267,22 @@ func _get_anticipatory_start_frame(frames_to_contact: float) -> int:
 	return -1
 
 
+## 0..1 through the whole contact swing, continuous between the integer frames.
+func get_hit_progress() -> float:
+	if not hit_active:
+		return 0.0
+	var speed := maxf(0.0001, hit_frame_speed_used)
+	var count := maxi(1, hit_frame_count_used)
+	return clampf((float(hit_frame) + clampf(hit_frame_timer / speed, 0.0, 1.0)) / float(count), 0.0, 1.0)
+
+
 func _update_hit_animation(delta: float, context: Dictionary) -> void:
 	if not hit_active:
 		return
 	hit_frame_timer += delta
 	var hit_frame_speed: float = float(context.get("boss_hit_frame_speed", HIT_FRAME_SPEED))
+	hit_frame_speed_used = hit_frame_speed
+	hit_frame_count_used = max(1, int(context.get("boss_hit_frame_count", HIT_FRAME_COUNT)))
 	if hit_frame_timer >= hit_frame_speed:
 		hit_frame_timer -= hit_frame_speed
 		hit_frame += 1

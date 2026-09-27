@@ -4,6 +4,7 @@ const Geometry := preload("res://scripts/stages/stage3/stage3_playfield_geometry
 const StatusEffectOverlayRenderer := preload("res://scripts/status/status_effect_overlay_renderer.gd")
 const BattleDetachedFxHostRegistry := preload("res://scripts/core/battle_detached_fx_host_registry.gd")
 const PounguiTextureCache := preload("res://scripts/stages/stage3/stage3_poungui_fx_texture_cache.gd")
+const OktoseonjaSpriteRenderer := preload("res://scripts/stages/stage3/stage3_oktoseonja_sprite_renderer.gd")
 const Stage3TeddySkillFxHost := preload(
 	"res://scripts/stages/stage3/stage3_teddy_skill_fx_host.gd"
 )
@@ -16,6 +17,8 @@ const ELLIPSE_SEGMENTS := 32
 const ALICE_ELLIPSE_SEGMENTS := 24
 
 var status_overlay_renderer: Object = StatusEffectOverlayRenderer.new()
+var oktoseonja_sprite_renderer: Object = OktoseonjaSpriteRenderer.new()
+var _oktoseonja_sprites_prewarmed := false
 var _teddy_skill_fx_host: Node2D = Stage3TeddySkillFxHost.new()
 var _teddy_skill_fx_host_attachment_pending := false
 var _teddy_skill_fx_prewarmed := false
@@ -49,6 +52,9 @@ func prewarm_assets_step() -> bool:
 			return false
 		_teddy_skill_fx_host.prewarm_node_pipeline()
 		_teddy_skill_fx_prewarmed = true
+	if not _oktoseonja_sprites_prewarmed:
+		_oktoseonja_sprites_prewarmed = oktoseonja_sprite_renderer.prewarm_assets_step()
+		return false
 	return true
 
 
@@ -120,6 +126,10 @@ func draw_status_overlays(
 		Vector2(100.0, 40.0)
 	)
 	var hitbox_height := float(context.get("boss_hitbox_height", boss_size.y))
+	var overlay_y_offset := -26.0 if variant == "alice" else -12.0
+	if variant == "alice" and oktoseonja_sprite_renderer.is_ready():
+		# Put the status rings on the rabbit's crown, below the top scoreboard band.
+		overlay_y_offset = oktoseonja_sprite_renderer.status_overlay_y_offset()
 	status_overlay_renderer.draw_boss_status_overlays(
 		canvas,
 		context,
@@ -127,7 +137,7 @@ func draw_status_overlays(
 		boss_size,
 		hitbox_height,
 		shake_offset,
-		{"extra_y_offset": -26.0 if variant == "alice" else -12.0}
+		{"extra_y_offset": overlay_y_offset}
 	)
 
 
@@ -271,6 +281,8 @@ func _draw_legacy_heart_beam_fallback(
 
 
 func _draw_alice(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> void:
+	if oktoseonja_sprite_renderer.draw(canvas, context, shake_offset):
+		return
 	# Alice's authored full-body silhouette is taller than the 40px collision
 	# paddle, so anchor her below it instead of clipping the head at playfield Y0.
 	var center := Geometry.variant_body_center(context, "alice") + shake_offset

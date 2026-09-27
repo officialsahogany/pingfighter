@@ -26,6 +26,31 @@
   `tools/run_stage1_hud_dash_pocket_alert_vulkan_qa.ps1`(제품 스트레치 실창 픽셀: 문구·붉은 헤드라인·후광·화살,
   전장 밖 누출 0, 맥동, 정적 LOD 멈춤, 구출 피어남).
 
+## Stage 3 옥토선자 painted high-frame body (2026-09-28, HF-O)
+
+- `stages/stage3/stage3_oktoseonja_sprite_renderer`: new owner of the Alice
+  body atlases (v4 painted chibi, 14 sheets / 361 cells, declared
+  `MOTION_GRIDS`, 320 px cells, loaded through
+  `ProjectResourceLoader.load_imported_texture`), pose priority, the one fixed
+  draw transform, the crown status-ring offset and the result-reaction
+  fallback clock (used while no owner publishes `boss_result_elapsed`;
+  soul-snapshot draws never move it). No loads, scans or allocation in
+  `draw()`.
+- `stages/stage3/stage3_alice_boss_state`: walk/idle/stun loop clocks, the held
+  reversal twirl (0.08 s hold, 0.44 s turn), facing and the mirror-cast
+  progress, advanced in the existing physics update and reset at round
+  cleanup; published through the variant proxy draw context.
+- `characters/boss_actor_animation_state`: `boss_hit_progress`, a continuous
+  0..1 through the shared contact swing (step length and count as last run).
+- `stages/stage3/stage3_variant_boss_renderer`: prewarms one Oktoseonja sheet
+  per existing loading step and delegates the Alice body once `is_ready()`;
+  the legacy ellipse body stays the missing-resource fallback.
+- `core/stage_debug_picker`: the F5 Stage 3 selection prewarms the actor,
+  pillar background and skill HUD owners, because F5 skips the stage-entry
+  warmup.
+- Atlas contract, result reactions and focused gates:
+  `docs/sprites/stage3_oktoseonja.md`.
+
 ## Menu shader loading gate (2026-09-26)
 
 - `core/menu_shader_prewarmer`: temporary boot child; owns the title and plate

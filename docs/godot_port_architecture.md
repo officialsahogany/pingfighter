@@ -1,5 +1,19 @@
 # Godot Port Architecture
 
+## Stage 3 옥토선자 painted high-frame body (2026-09-28, HF-O)
+
+The `alice` compatibility route draws 옥토선자 from AutoSprite painted chibi
+atlases through `stage3_oktoseonja_sprite_renderer.gd`. Physics owners publish
+elapsed time or progress only: the Alice state for loops, twirl and casts, the
+shared boss animation state for `boss_hit_progress`, the AI for dash progress.
+The renderer converts them into the cells each sheet declares and keeps one
+scale and one feet anchor for every pose, so nothing is mirrored or resized at
+runtime. Result reactions follow the Stage 5 Hongryun v3 contract (a lost point
+stays standing within the scoreboard; only the match-end loot phase sits down).
+The variant renderer prewarms the sheets step by step during stage entry; the
+F5 debug picker prewarms the same owners before its first Stage 3 frame. See
+`docs/sprites/stage3_oktoseonja.md`.
+
 ## Menu shader loading gate (2026-09-26)
 
 `core/menu_shader_prewarmer` owns the title reveal and character-select plate
