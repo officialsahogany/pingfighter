@@ -82,7 +82,7 @@ func _run() -> void:
 	_expect(str(optimus.get("class_name", "")) == "옵티머스", "Optimus select card should keep Optimus as the class name")
 	_expect(bool(smasher.get("unlocked", false)), "Smasher should remain playable from a fresh character-select state")
 	_expect(bool(commando.get("unlocked", false)), "Commando should remain playable from a fresh character-select state")
-	_expect(not bool(baltor.get("unlocked", true)), "Kohaku should start locked until explicitly unlocked (2026-07-04)")
+	_expect(bool(baltor.get("unlocked", false)), "벼리 should be playable from a fresh character-select state (unlocked 2026-09-27)")
 	_expect(not bool(optimus.get("unlocked", true)), "Io should start locked until explicitly unlocked")
 	_expect(bool(viper.get("unlocked", false)), "Viper should remain playable from a fresh character-select state")
 	var rena_cutline_ratio: float = float(commando.get("live2d_card_cutline_ratio", -1.0))
@@ -629,21 +629,30 @@ func _run() -> void:
 	_expect_click_motion_voice(screen, commando, "commando", "voice/commandoselect.mp3", 0.10, -5.0)
 	var baltor_index: int = _find_character_index(screen.characters, "blacksmith")
 	_expect(baltor_index >= 0, "character select screen should expose the baltor card")
-	# 2026-07-04: Kohaku ships locked (like Io) — visible on the roster, but
-	# confirm must be blocked with the unlock-required feedback armed.
-	_expect(screen.visible_indices.has(baltor_index), "locked Kohaku should stay visible in character select")
+	# 2026-09-27: 벼리 is unlocked for the original-Kohaku re-implementation.
+	# No visible roster entry ships locked any more, so the locked-confirm gate
+	# keeps its negative leg by locking this screen's copy of 벼리 in place.
+	_expect(screen.visible_indices.has(baltor_index), "벼리 should stay visible in character select")
 	_expect_face_card_crop(screen, baltor_index, "baltor")
 	_expect(screen.full_body_live2d_textures.has(baltor_index), "restored full-body rail should preload the baltor Live2D sheet")
 	screen._select_index(baltor_index)
+	_expect(int(screen.selected_index) == baltor_index, "selecting the 벼리 card should select 벼리")
+	var baltor_entry: Dictionary = screen.characters[baltor_index]
+	baltor_entry["unlocked"] = false
 	var before_locked_confirm: Dictionary = state.get_selection()
 	screen._confirm_selection()
 	var after_locked_confirm: Dictionary = state.get_selection()
 	_expect(
 		str(after_locked_confirm.get("character_id", "")) == str(before_locked_confirm.get("character_id", "")),
-		"locked Kohaku confirm must not change the stored selection"
+		"a locked character confirm must not change the stored selection"
 	)
-	_expect(str(after_locked_confirm.get("character_id", "")) != "blacksmith", "locked Kohaku confirm must not store Blacksmith")
-	_expect(float(screen.get("locked_character_feedback_timer")) > 0.0, "locked Kohaku confirm should arm unlock-required feedback")
+	_expect(str(after_locked_confirm.get("character_id", "")) != "blacksmith", "a locked 벼리 confirm must not store Blacksmith")
+	_expect(float(screen.get("locked_character_feedback_timer")) > 0.0, "a locked character confirm should arm unlock-required feedback")
+	baltor_entry["unlocked"] = true
+	screen._confirm_selection()
+	var baltor_selection: Dictionary = state.get_selection()
+	_expect(str(baltor_selection.get("character_id", "")) == "blacksmith", "confirming the unlocked 벼리 should store the blacksmith character id")
+	_expect(str(baltor_selection.get("runtime_character_id", "")) == "blacksmith", "confirming the unlocked 벼리 should store the blacksmith runtime id")
 	if preview_node != null:
 		var baltor_one_shot_config := _confirm_intro_config(screen.characters[baltor_index])
 		_expect(bool(preview_node.call("play_fullframe_one_shot", baltor_one_shot_config)), "baltor confirm intro should play through the Live2D preview one-shot path")

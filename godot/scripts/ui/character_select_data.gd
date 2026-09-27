@@ -1665,8 +1665,9 @@ static func get_characters() -> Array:
 			"description": "아담한 체구로 낮게 버티며 화로빛 해머와 벼락방패로 거리를 잡고 공수를 함께 끌어올린다.",
 			"special": "벼락방패·화차 연계",
 			"stats": {"속도": 5, "파워": 7, "방어": 5},
-			"unlocked": false,
-			"unlock_hint": "해금 후 플레이 가능",
+			# 2026-09-27 user: unlock 벼리 in character select ahead of the
+			# original-Kohaku re-implementation (was locked since 2026-07-04).
+			"unlocked": true,
 			"card_color": Color8(190, 137, 76),
 			"glow_color": Color8(235, 180, 95),
 			"portrait_path": PlayerCharacterPortraitCatalog.get_portrait_path("blacksmith"),

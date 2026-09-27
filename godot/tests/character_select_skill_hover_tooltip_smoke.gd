@@ -49,11 +49,10 @@ func _init() -> void:
 		_expect(viper_skill_ids[2] == "blade_rush", "Serin third representative skill should be Moon Shadow Slash")
 
 	var blacksmith := _get_character_by_runtime_id(characters, "blacksmith")
-	_expect(not blacksmith.is_empty(), "Kohaku / Baltor character data should be present")
+	_expect(not blacksmith.is_empty(), "벼리 (blacksmith) character data should be present")
 	if not blacksmith.is_empty():
-		# 2026-07-05 데이터 계약: 코하쿠/발토르는 잠금 시작(unlock_hint 노출).
-		_expect(not bool(blacksmith.get("unlocked", true)), "Kohaku / Baltor should start locked in character select")
-		_expect(str(blacksmith.get("unlock_hint", "")) != "", "locked Kohaku / Baltor should expose an unlock hint")
+		# 2026-09-27 데이터 계약: 벼리(원본 코하쿠) 재구현을 위해 선택 화면 잠금 해제.
+		_expect(bool(blacksmith.get("unlocked", false)), "벼리 should be playable in character select")
 
 	screen.set("skill_icon_rects", {0: Rect2(Vector2(10.0, 10.0), Vector2(50.0, 50.0))})
 	screen.call("_update_hover_from_mouse", Vector2(20.0, 20.0))
