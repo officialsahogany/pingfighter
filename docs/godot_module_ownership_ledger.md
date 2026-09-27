@@ -1,5 +1,29 @@
 # Godot Module Ownership Ledger
 
+## 활주구슬 주머니 경고 (2026-09-27)
+
+- `scripts/effects/hud_dash_pocket_alert_presentation.gd`: 판정·연출 시계 소유자(레지스트리 모듈
+  `hud_dash_pocket_alert_presentation`). 공이 플레이어 활주구슬(`player_dash`)과 오른쪽 벽 사이 주머니
+  (`HudBumperDwellState.is_in_orb_wall_pocket`, 물리와 같은 식)에서 떨어지는 중이면 경고를 켠다. 자유 공은
+  vel.y ≥ -0.25, 이 구슬 눌림 중이면 보관된 방출 속도로 보고, 반동 테두리 굴림·다른 소유자·전투 국면 밖·760 레거시는
+  제외한다. 30ms 무장 뒤 110ms 페이드 인, 풀리면 170ms 페이드 아웃. 활주 반동 요청 소비(`get_recoil_serial_seen`)와
+  함께 풀리면 420ms 구출 피어남. 입력은 드로어 컨텍스트의 물리 공 위치·속도·소유 플래그와 물리가 이미 만든 HUD 장애물
+  목록 peek(공이 오른쪽 아래 사분면일 때만). 게임플레이 상태·RNG·오디오 무접촉.
+- `scripts/effects/hud_dash_pocket_alert_fx_host.gd`: 스크린 스코프 battle FX host(경화수월 반전 없음, 전장 클립
+  Control, 보간 OFF). 위험 빛 z 936(구슬 눌림 호스트 940 아래), 신호 z 952: 구슬 광대 후광·들뜸, 구슬로 흘러드는
+  빛 화살 셋과 그 줄 앞 "활주!"(구슬 가운데 남은 횟수 글자는 비움), 구슬 위 오른쪽 정렬 경고 두 줄(키캡 → ↓).
+  텍스처·글꼴·키캡 스타일은 프리웜, 글자
+  배치는 문구·배율이 바뀔 때만 다시 잰다. 명시적 정적 HUD 플래그·고주사율 LOD(120fps 이상)면 맥동·진행파·미끄럼 없이
+  그린다. FPS 상한 LOD(출시 기본 72·60fps)에서 기둥 HUD 는 정적이지만 이 경고는 드물고 짧은 긴급 신호라 움직임을 유지한다.
+- 배선: 부트 7단계 `get_selected_character_runtime_module_keys` 목록 끝(5캐릭터 공통, 공통 머리에 끼우면 형제 씰이
+  고정한 모듈 번호가 밀린다 GRT-035), 카탈로그
+  `gameplay_effect_audio_module_catalog`, `battle_playfield_ball_drawer.draw_ball` 이 구슬 눌림 동기화 뒤 peek·sync,
+  `ball_round_cleanup._reset_hud_obstacles`(득점·서브·라운드 재시작)가 reset, 전투 경계 tear_down 은 레지스트리.
+  문구 3종은 `battle_ui_localization`(7개 언어).
+- Checks: `hud_dash_pocket_alert_smoke`(판정, 실 틱 구출·걷기 반증, 시계, 호스트 배치, 배선, 문구),
+  `tools/run_stage1_hud_dash_pocket_alert_vulkan_qa.ps1`(제품 스트레치 실창 픽셀: 문구·붉은 헤드라인·후광·화살,
+  전장 밖 누출 0, 맥동, 정적 LOD 멈춤, 구출 피어남).
+
 ## Menu shader loading gate (2026-09-26)
 
 - `core/menu_shader_prewarmer`: temporary boot child; owns the title and plate

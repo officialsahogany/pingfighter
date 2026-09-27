@@ -53,7 +53,9 @@ const Queue := preload("res://scripts/resources/boot_script_request_queue.gd")
 #   콘텐츠 증가분이라 실측 233 으로 맞춘다(사용자 청감 선택 A안, 597303481 기준 228 + 5).
 # 2026-09-27 audio 233 -> 234: 합성 큐 대신 사용자 지정 구매음(tower_reward_upgrade_press)과
 #   강화 카드 등장음(tower_reward_upgrade_reveal) 2종, 띵 4 유지. 순증 +1, 실측 234.
-const MAX_CONFIRM_SCRIPTS := 364
+# 2026-09-27 scripts +1: 활주구슬 주머니 경고 연출 모듈(hud_dash_pocket_alert_presentation)이 부트 7단계
+#   get_selected_character_runtime_module_keys 목록 끝에 들어가 확정 경로가 1 늘었다(호스트는 preload 라 세지 않는다). 364 -> 365.
+const MAX_CONFIRM_SCRIPTS := 365
 const MAX_CONFIRM_AUDIO := 234
 const MAX_TRANSITION_TEXTURES := 71
 const MAX_SYNTHETIC_FRAMES := 4

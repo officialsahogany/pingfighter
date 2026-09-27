@@ -66,6 +66,10 @@ func _reset_hud_obstacles(deps: Dictionary) -> void:
 	var dent: Object = registry.get_cached_instance("hud_orb_dent_presentation") if registry != null and registry.has_method("get_cached_instance") else null
 	if dent != null and dent.has_method("reset"):
 		dent.reset()
+	# 활주구슬 주머니 경고(2026-09-27): 득점·서브·라운드 재시작 경계에서 문구·구슬 신호를 즉시 내린다.
+	var pocket_alert: Object = registry.get_cached_instance("hud_dash_pocket_alert_presentation") if registry != null and registry.has_method("get_cached_instance") else null
+	if pocket_alert != null and pocket_alert.has_method("reset"):
+		pocket_alert.reset()
 	# 피드백28 D2: 획득 솟구침 연출도 서브/리셋 경계에서 지운다.
 	var rise: Object = registry.get_cached_instance("currency_gain_rise_state") if registry != null and registry.has_method("get_cached_instance") else null
 	if rise != null and rise.has_method("reset"):

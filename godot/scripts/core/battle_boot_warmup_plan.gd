@@ -262,6 +262,9 @@ static func get_selected_character_runtime_module_keys(character_type: String) -
 				"blacksmith_skill_config",
 				"smasher_dash_state",
 			])
+	# 활주구슬 주머니 경고(2026-09-27): 모든 캐릭터 공통이지만 목록 끝에 붙인다. 공통 머리에 끼우면 형제 씰이 고정한
+	# 캐릭터 모듈 번호(예: 06_skill_cutin_overlay_host 계측 라벨)가 밀린다(GRT-035). 프리웜 순서 의존은 없다.
+	keys.append("hud_dash_pocket_alert_presentation")
 	return keys
 
 

@@ -59,6 +59,10 @@ const TEXT := {
 	"게임 선택 상태를 찾을 수 없습니다.": ["The game setup is unavailable.", "无法获取游戏设置。", "ゲーム設定を取得できません。", "La configuración de la partida no está disponible.", "A configuração da partida está indisponível.", "Настройки игры недоступны."],
 	"온라인 전투를 준비합니다…": ["Preparing online match…", "正在准备在线对战…", "オンライン対戦を準備中…", "Preparando partida en línea…", "Preparando partida online…", "Подготовка сетевого матча…"],
 	"전투 씬을 열지 못했습니다. 오류 %d": ["Could not start the match. Error %d", "无法开始对战。错误%d", "対戦を開始できませんでした。エラー%d", "No se pudo iniciar la partida. Error %d", "Não foi possível iniciar a partida. Erro %d", "Не удалось начать матч. Ошибка %d"],
+	# 활주구슬 주머니 경고(2026-09-27, hud_dash_pocket_alert_presentation). → ↓ 는 키캡 토큰이라 공백으로 떨어뜨려 둔다.
+	"공이 갇혔습니다!": ["Ball trapped!", "球被卡住了！", "球が挟まった！", "¡Pelota atrapada!", "Bola presa!", "Мяч застрял!"],
+	"→ + ↓ 활주구슬에 활주하세요": ["→ + ↓ Glide into the Glide Orb", "→ + ↓ 滑步撞向滑步珠", "→ + ↓ 滑走珠へ滑走！", "→ + ↓ ¡Deslízate contra el Orbe!", "→ + ↓ Deslize contra o Orbe!", "→ + ↓ Скользите в Сферу скольжения"],
+	"활주!": ["Glide!", "滑步！", "滑走！", "¡Desliza!", "Deslize!", "Скольжение!"],
 }
 
 

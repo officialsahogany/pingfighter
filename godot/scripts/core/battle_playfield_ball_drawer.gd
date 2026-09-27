@@ -121,6 +121,23 @@ func draw_ball(
 			paddle_hits
 		)
 		_perf_end(perf_logger, "ball.hud_orb_dent", sample_start)
+	# 활주구슬 주머니 경고(Claude FX 레인, 2026-09-27): 공이 활주구슬~오른쪽 벽 주머니에 갇혀 떨어지는 중이면 오른쪽
+	# 경고 문구와 구슬 활주 신호를 켠다. 판정은 물리 공 위치·속도·소유 플래그(표시≠물리)이고, 쉬는 프레임은 스칼라
+	# 비교만 한다(장애물 목록·국면은 공이 오른쪽 아래일 때만 peek).
+	var pocket_alert: Object = _get_cached_instance(registry, "hud_dash_pocket_alert_presentation")
+	if pocket_alert != null and pocket_alert.has_method("sync"):
+		sample_start = _perf_begin(perf_logger)
+		pocket_alert.sync(
+			canvas,
+			registry,
+			dwell,
+			draw_context,
+			width,
+			height,
+			_get_dict(ball_renderer_context.get("node_fx_layout", {})),
+			Time.get_ticks_msec()
+		)
+		_perf_end(perf_logger, "ball.hud_dash_pocket_alert", sample_start)
 	BallRenderInterpolation.consume_reset_on_owner(canvas)
 	# Return the exact context consumed by BallRenderer so deception copies cannot
 	# drift from skill colors, ground shadows, status overlays, or ball-owned trails.
