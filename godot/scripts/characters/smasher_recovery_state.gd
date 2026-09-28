@@ -21,6 +21,8 @@ const LIGHT_PARTICLE_SPAWN_CHANCE := 0.72
 const DUST_PUFF_SPAWN_CHANCE := 0.22
 
 var up_key_released := true
+# 활주 비행 중 누른 W 를 후딜 첫 프레임까지 미루는 예약(GRT-050, smasher_recovery_dash_press_buffer_smoke).
+var dash_press_pending := false
 var effect_timer_frames := 0.0
 var effect_center := Vector2.ZERO
 var flash_alpha := 0.0
@@ -48,6 +50,7 @@ func prewarm_assets_step() -> bool:
 
 func reset() -> void:
 	up_key_released = true
+	dash_press_pending = false
 	effect_timer_frames = 0.0
 	effect_center = Vector2.ZERO
 	flash_alpha = 0.0
@@ -80,12 +83,16 @@ func update_input(
 	}
 
 	var up_pressed: bool = bool(input_snapshot.get("up_pressed", false))
-	if not up_pressed:
-		up_key_released = true
+	var press_edge: bool = up_pressed and up_key_released
+	up_key_released = not up_pressed
+	if not press_edge and not dash_press_pending:
 		return result
-	if not up_key_released:
+	# 비행 중 W 는 미룬다(끝 무렵은 감속으로 멈춰 보여 "활주 직후" 입력이 온다. 떼도 유지, 연쇄면 마지막 후딜).
+	# 그 밖의 닫힌 조건(후딜 없는 비행·기력·쿨·미장착·동결)은 버린다. 예약은 비행이 끝나면 한 번만 소비한다.
+	var dash_state: Object = deps.get("dash_state", null)
+	dash_press_pending = dash_state != null and dash_state.has_method("is_active") and bool(dash_state.is_active())
+	if dash_press_pending:
 		return result
-	up_key_released = false
 
 	if not _can_activate(current_msec, special_gauge, config, deps):
 		return result
