@@ -889,11 +889,11 @@ func _test_hongryun_declared_walk_grid() -> void:
 	sheet = null
 
 
-# 달지 고프레임 달리기(6x6, 36칸)도 공용 걷기 계약(16칸·4열)으로 자르면 칸이 어긋난다(HF-D 2026-09-28).
+# 달지 고프레임 달리기(6x8, 47칸)도 공용 걷기 계약(16칸·4열)으로 자르면 칸이 어긋난다(HF-D 2026-09-28, HF-D2 도트 시트).
 # 승리 하이라이트는 달지 렌더러가 선언한 좌우 격자와 전투와 같은 발 앵커·상자로 그려야 한다.
 func _test_dalji_declared_walk_grid() -> void:
 	var grid: Vector3i = DaljiHighframe.MOTION_GRIDS["walk_right"]
-	_expect(grid == Vector3i(6, 6, 36), "fixture assumes the Dalji high-frame 6x6 run grid, got %s" % str(grid))
+	_expect(grid == Vector3i(6, 8, 47), "fixture assumes the Dalji high-frame 6x8 run grid, got %s" % str(grid))
 	_expect(DaljiHighframe.MOTION_GRIDS["walk_left"] == grid, "the left run is the per-cell mirror on the same grid")
 	var right_sheet := _make_test_texture(Vector2i(grid.x * 16, grid.y * 16), Color(0.9, 0.2, 0.1, 1.0))
 	var left_sheet := _make_test_texture(Vector2i(grid.x * 16, grid.y * 16), Color(0.1, 0.2, 0.9, 1.0))
@@ -909,14 +909,15 @@ func _test_dalji_declared_walk_grid() -> void:
 	walk["boss_sprite_frame"] = 10
 	VictoryHighlightActorResolver.resolve_into(walk, slot)
 	_expect(slot.get("boss_texture", null) == right_sheet, "Dalji running right must replay her right run sheet")
-	# Shared counter 10 of 16 -> cell 22 of 36 -> column 4, row 3 of the 6x6 grid.
-	_expect((slot.get("boss_src", Rect2()) as Rect2) == Rect2(64.0, 48.0, 16.0, 16.0), "Dalji run must slice her declared 6x6 grid, got %s" % str(slot.get("boss_src", Rect2())))
+	# Shared counter 10 of 16 -> cell 29 of 47 -> column 5, row 4 of the 6x8 grid.
+	_expect((slot.get("boss_src", Rect2()) as Rect2) == Rect2(80.0, 64.0, 16.0, 16.0), "Dalji run must slice her declared 6x8 grid, got %s" % str(slot.get("boss_src", Rect2())))
 	var expected_dest := DaljiHighframe.cell_target_rect(DaljiHighframe.feet_from_visual_center(Vector2(380.0, 20.0 + 20.0 + 25.0)))
 	_expect((slot.get("boss_dest", Rect2()) as Rect2).is_equal_approx(expected_dest), "Dalji replay must use her battle box and feet anchor, got %s" % str(slot.get("boss_dest", Rect2())))
 	_expect(str(slot.get("boss_resolution", "")) == "sheet", "Dalji run replay must report an exact sheet resolution")
 	walk["boss_sprite_frame"] = 15
 	VictoryHighlightActorResolver.resolve_into(walk, slot)
-	_expect((slot.get("boss_src", Rect2()) as Rect2) == Rect2(48.0, 80.0, 16.0, 16.0), "the last shared step must reach the last row of her stride")
+	# Shared counter 15 of 16 -> cell 44 of 47 -> column 2, row 7.
+	_expect((slot.get("boss_src", Rect2()) as Rect2) == Rect2(32.0, 112.0, 16.0, 16.0), "the last shared step must reach the last row of her stride")
 	walk["boss_facing"] = -1
 	VictoryHighlightActorResolver.resolve_into(walk, slot)
 	_expect(slot.get("boss_texture", null) == left_sheet, "Dalji running left must replay her own left run sheet, not a flip")
@@ -945,7 +946,8 @@ func _test_dalji_declared_walk_grid() -> void:
 	gaksital["boss_sprite_frame"] = 5
 	VictoryHighlightActorResolver.resolve_into(gaksital, slot)
 	_expect(slot.get("boss_texture", null) == right_sheet, "Gaksital keeps the shared walk path")
-	_expect((slot.get("boss_src", Rect2()) as Rect2) == Rect2(24.0, 24.0, 24.0, 24.0), "Gaksital must keep the shared 4x4 walk slicing, got %s" % str(slot.get("boss_src", Rect2())))
+	# The 96x128 fixture sheet cut by the shared 4 columns x 4 rows contract: frame 5 = column 1, row 1.
+	_expect((slot.get("boss_src", Rect2()) as Rect2) == Rect2(24.0, 32.0, 24.0, 32.0), "Gaksital must keep the shared 4x4 walk slicing, got %s" % str(slot.get("boss_src", Rect2())))
 	right_sheet = null
 	left_sheet = null
 

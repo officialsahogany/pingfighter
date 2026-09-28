@@ -4,7 +4,7 @@ const BattleResources := preload("res://scripts/resources/battle_resources.gd")
 const DefeatChanceGemsContinueScreen := preload("res://scripts/core/defeat_chance_gems_continue_screen.gd")
 
 const EXPECTED_BOSS_VICTORY_PATHS := {
-	1: "res://assets/sprites/stage1/dalji/dalji_boss_victory_portal_hf_v1_4x2.png",
+	1: "res://assets/sprites/stage1/dalji/dalji_boss_victory_portal_hf_v2_4x2.png",
 	2: "res://assets/sprites/stage2/stage2_boss_victory_hop_autosprite_v1_64f.png",
 	3: "res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_victory_portal_highframe_v1_4x2.png",
 	4: "res://assets/sprites/stage4/stage4_ponk_boss_victory.png",

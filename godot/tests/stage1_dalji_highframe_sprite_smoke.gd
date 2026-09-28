@@ -3,11 +3,13 @@ extends SceneTree
 # Stage 1 Dalji high-frame battle sprites (HF-D, 2026-09-28): declared grids,
 # imported (VRAM-compressed) residency, the resource keys other owners read,
 # pose priority, clocks and progress, result reactions, the turn twirl, one draw
-# geometry, the paengi cord anchor, variant isolation and no loading during draw.
+# geometry, the paengi cord anchor and its face clearance, variant isolation and no
+# loading during draw.
 
 const DaljiHighframe := preload("res://scripts/stages/stage1/stage1_dalji_highframe_renderer.gd")
 const Stage1BossActorRenderer := preload("res://scripts/stages/stage1/stage1_boss_actor_renderer.gd")
 const Stage1DaljiSpinningTopRenderer := preload("res://scripts/stages/stage1/stage1_dalji_spinning_top_renderer.gd")
+const DaljiSpinningTopState := preload("res://scripts/stages/stage1/stage1_dalji_spinning_top_skill_state.gd")
 const BattleResources := preload("res://scripts/resources/battle_resources.gd")
 const BattleBossSpritePaths := preload("res://scripts/resources/battle_boss_sprite_paths.gd")
 const SpriteContextBuilder := preload("res://scripts/core/battle_update_effects_sprite_context_builder.gd")
@@ -24,6 +26,21 @@ const DALJI_ONLY_KEYS := [
 	"boss_dalji_defeat_slump_sheet",
 	"boss_dalji_defeat_loop_sheet",
 ]
+# Face outlines of the paengi cells in 320 px runtime-cell coords: the convex hull of the skin
+# of every cell of a phase, read off the packed sheet (windup cells 0-4, swing and strike 5-7,
+# the stick held across the chest 8-23).
+const PAENGI_FACE_WINDUP := [
+	Vector2(142, 125), Vector2(146, 121), Vector2(163, 111), Vector2(194, 125), Vector2(195, 133), Vector2(189, 149),
+	Vector2(177, 154), Vector2(165, 155), Vector2(159, 154), Vector2(149, 149), Vector2(144, 144), Vector2(142, 137),
+]
+const PAENGI_FACE_SWING := [
+	Vector2(150, 130), Vector2(171, 114), Vector2(200, 127), Vector2(199, 145), Vector2(196, 150), Vector2(192, 153),
+	Vector2(183, 156), Vector2(169, 156), Vector2(155, 150), Vector2(151, 146),
+]
+const PAENGI_FACE_HELD := [
+	Vector2(158, 153), Vector2(143, 146), Vector2(138, 135), Vector2(138, 125), Vector2(149, 109), Vector2(158, 109),
+	Vector2(190, 126), Vector2(186, 146), Vector2(172, 153),
+]
 
 var _failures: Array[String] = []
 
@@ -36,6 +53,7 @@ func _init() -> void:
 	_verify_results()
 	_verify_turn()
 	_verify_geometry_and_cord()
+	_verify_paengi_cord_clears_face()
 	_verify_variant_isolation()
 	_verify_no_load_in_draw()
 	if _failures.is_empty():
@@ -69,7 +87,8 @@ func _verify_grids() -> void:
 			continue
 		_expect(not (texture is ImageTexture), "%s should hold the imported VRAM-compressed sheet, not a raw PNG ImageTexture (%s)" % [key, texture.get_class()])
 		_expect(grid.x > 0 and grid.y > 0 and grid.z > grid.x * (grid.y - 1) and grid.z <= grid.x * grid.y, "%s grid %s should have no empty trailing row" % [key, grid])
-		_expect(grid.z > 8, "%s should carry more than the old 8 cells, got %d" % [key, grid.z])
+		# Every distinct native frame of the span; the slump keeps 8 (the rest are holds).
+		_expect(grid.z >= 8, "%s should carry at least 8 distinct cells, got %d" % [key, grid.z])
 		_expect(texture.get_size() == Vector2(grid.x, grid.y) * DaljiHighframe.SOURCE_CELL_SIZE, "%s sheet should be its declared grid of 320 px cells, got %s" % [key, texture.get_size()])
 		_expect(path.ends_with("_%dx%d.png" % [grid.x, grid.y]), "%s file name should carry its grid" % key)
 		var last_rect: Rect2 = renderer._get_cell_rect(texture, str(key), grid.z - 1)
@@ -276,18 +295,20 @@ func _verify_resource_contract() -> void:
 	_expect(attack != null and attack.get_width() != attack.get_height(), "boss_attack_sheet should stay non-square")
 	_expect(attack == textures.get("boss_hit_sprite_sheet", null), "the legacy contact alias should point at the same sheet")
 	_expect(textures.get("boss_hit_sprite_sheet", null) != textures.get("boss_stun_sheet", null), "ball contact must not alias stun")
+	var run_grid: Vector3i = DaljiHighframe.MOTION_GRIDS["walk_right"]
+	_expect(DaljiHighframe.MOTION_GRIDS["walk_left"] == run_grid, "the left run should share the right run's grid")
 	for side in ["left", "right"]:
 		var walk: Texture2D = textures.get("boss_walk_%s_sheet" % side, null)
 		var expected_path := BattleBossSpritePaths.DALJI_BOSS_WALK_LEFT_PATH if side == "left" else BattleBossSpritePaths.DALJI_BOSS_WALK_RIGHT_PATH
 		_expect(walk != null and walk.resource_path == expected_path, "boss_walk_%s_sheet should hold the Dalji high-frame run (the victory highlight replays it on the Dalji grid)" % side)
-		_expect(walk != null and walk.get_size() == Vector2(6.0, 6.0) * DaljiHighframe.SOURCE_CELL_SIZE, "boss_walk_%s_sheet should be the 6x6 run of 320 px cells" % side)
+		_expect(walk != null and walk.get_size() == Vector2(run_grid.x, run_grid.y) * DaljiHighframe.SOURCE_CELL_SIZE, "boss_walk_%s_sheet should be the declared run grid of 320 px cells" % side)
 	# The left run is the per-cell mirror of the right run, baked, never a runtime flip.
 	var left_image := Image.load_from_file(ProjectSettings.globalize_path(BattleBossSpritePaths.DALJI_BOSS_WALK_LEFT_PATH))
 	var right_image := Image.load_from_file(ProjectSettings.globalize_path(BattleBossSpritePaths.DALJI_BOSS_WALK_RIGHT_PATH))
 	_expect(left_image != null and right_image != null and not left_image.is_empty() and not right_image.is_empty(), "the run source sheets should decode")
 	if left_image != null and right_image != null and not left_image.is_empty() and not right_image.is_empty():
-		for cell: int in [0, 7, 14, 21, 28, 35]:
-			var rect := Rect2i(Vector2i(cell % 6, floori(float(cell) / 6.0)) * 320, Vector2i(320, 320))
+		for cell: int in [0, floori(run_grid.z / 5.0), floori(run_grid.z * 2 / 5.0), floori(run_grid.z * 3 / 5.0), floori(run_grid.z * 4 / 5.0), run_grid.z - 1]:
+			var rect := Rect2i(Vector2i(cell % run_grid.x, floori(float(cell) / float(run_grid.x))) * 320, Vector2i(320, 320))
 			var left_cell := left_image.get_region(rect)
 			var right_cell := right_image.get_region(rect)
 			right_cell.flip_x()
@@ -358,6 +379,87 @@ func _verify_geometry_and_cord() -> void:
 		var cell_tip: Vector2 = DaljiHighframe.PAENGI_STICK_TIP_POINTS[int(selection.get("frame", 0))]
 		var expected_tip := DaljiHighframe.feet_from_visual_center(cord_center) + (cell_tip - DaljiHighframe.SOURCE_GROUND_ANCHOR) * scale
 		_expect(tip.distance_to(expected_tip) < 0.01, "the cord tip should follow the drawn paengi cell (timer %.0f)" % timer)
+
+
+# The paengi art always winds up and swings to Dalji's left, so the first whip (the left top)
+# is the one the drawn switch reaches: its cord has to leave the drawn stick end and stay off
+# her face on every tick it is drawn (the cord detaches when the top launches, 27 of the 36
+# ticks left). The QA review shots (whip timers 30, 22 and 12 on the first top) keep the cord
+# drawn past the strike, so those stay clear too. The second whip's windup still crosses her
+# head: the art swings to the left only.
+func _verify_paengi_cord_clears_face() -> void:
+	var state: Object = DaljiSpinningTopState.new()
+	_expect(bool(state.activate(_dalji_context(), {})), "precondition: the spinning-top cast should activate")
+	var tops: Array = state.get("tops")
+	_expect(tops.size() == 2, "precondition: a normal cast should park two tops")
+	if tops.size() != 2:
+		return
+	var first: Dictionary = tops[0]
+	var first_top := Vector2(float(first.get("x", 0.0)), float(first.get("y", 0.0)))
+	var cord: Object = Stage1DaljiSpinningTopRenderer.new()
+	var drawn := _renderer()
+	var scale := DaljiHighframe.CELL_DRAW_SIZE / DaljiHighframe.SOURCE_CELL_SIZE
+	var segments: int = Stage1DaljiSpinningTopRenderer.WHIP_SEGMENTS
+	var launch: float = DaljiSpinningTopState.PER_HIT_WHIP_FRAMES * (1.0 - DaljiSpinningTopState.STRIKE_FRAME_RATIO)
+	var timers: Array[float] = [30.0, 22.0, 12.0]
+	var whip_timer: float = DaljiSpinningTopState.PER_HIT_WHIP_FRAMES
+	while whip_timer > launch:
+		timers.append(whip_timer)
+		whip_timer -= 0.25
+	_expect(timers.size() > 30, "the cord check should cover every drawn tick of the first whip")
+	var first_face := PackedVector2Array()
+	for timer in timers:
+		var context := _dalji_context()
+		context["boss_paengi_top_whip_active"] = true
+		context["stage1_spinning_top_whip_timer"] = timer
+		var cell := int(drawn._select_pose(context).get("frame", -1))
+		var start: Vector2 = cord._get_whip_start(context, Vector2.ZERO)
+		# _draw_whip_line: quadratic start -> control -> top, the control bowed 20 px up and
+		# swaying with the whip timer, drawn as WHIP_SEGMENTS straight 3 px segments.
+		var control := Vector2((start.x + first_top.x) * 0.5 + sin(timer * 0.5) * 30.0, (start.y + first_top.y) * 0.5 - 20.0)
+		var cord_points := PackedVector2Array()
+		for i in range(segments + 1):
+			var point: Vector2 = cord._quadratic_point(start, control, first_top, float(i) / float(segments))
+			cord_points.append(point)
+		var feet := DaljiHighframe.feet_from_visual_center(cord._get_boss_visual_rect(context, Vector2.ZERO).get_center())
+		var face := PackedVector2Array()
+		for outline_point: Vector2 in _paengi_face(cell):
+			face.append(feet + (outline_point - DaljiHighframe.SOURCE_GROUND_ANCHOR) * scale)
+		if first_face.is_empty():
+			first_face = face
+		_expect(_polyline_clearance(cord_points, face) > 1.5, "the first whip's cord should stay off Dalji's face (timer %.2f, cell %d)" % [timer, cell])
+	# The check has to see a cord that does cross: the whip tip through the face centre.
+	var probe_context := _dalji_context()
+	probe_context["boss_paengi_top_whip_active"] = true
+	probe_context["stage1_spinning_top_whip_timer"] = 30.0
+	var probe_start: Vector2 = cord._get_whip_start(probe_context, Vector2.ZERO)
+	var probe_feet := DaljiHighframe.feet_from_visual_center(cord._get_boss_visual_rect(probe_context, Vector2.ZERO).get_center())
+	var probe_face := PackedVector2Array()
+	for outline_point: Vector2 in PAENGI_FACE_SWING:
+		probe_face.append(probe_feet + (outline_point - DaljiHighframe.SOURCE_GROUND_ANCHOR) * scale)
+	var through := PackedVector2Array([probe_start, probe_feet + (Vector2(175.0, 135.0) - DaljiHighframe.SOURCE_GROUND_ANCHOR) * scale, first_top])
+	_expect(_polyline_clearance(through, probe_face) <= 0.0, "precondition: the face check should catch a cord through the face")
+	_expect(not first_face.is_empty(), "precondition: the face outline should be placed on the drawn cell")
+
+
+func _paengi_face(cell: int) -> Array:
+	if cell < 5:
+		return PAENGI_FACE_WINDUP
+	if cell < 8:
+		return PAENGI_FACE_SWING
+	return PAENGI_FACE_HELD
+
+
+# 0 when the polyline enters the polygon, else the smallest segment-to-edge distance.
+func _polyline_clearance(points: PackedVector2Array, polygon: PackedVector2Array) -> float:
+	if not Geometry2D.intersect_polyline_with_polygon(points, polygon).is_empty():
+		return 0.0
+	var best := INF
+	for i in range(points.size() - 1):
+		for j in range(polygon.size()):
+			var closest := Geometry2D.get_closest_points_between_segments(points[i], points[i + 1], polygon[j], polygon[(j + 1) % polygon.size()])
+			best = minf(best, closest[0].distance_to(closest[1]))
+	return best
 
 
 func _verify_variant_isolation() -> void:

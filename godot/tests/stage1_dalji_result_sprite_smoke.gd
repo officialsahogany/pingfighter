@@ -142,10 +142,10 @@ func _init() -> void:
 	# (288x384 cells); battle poses are high-frame sheets of 320 px cells.
 	_expect(_texture_size(textures, "boss_victory_sheet") == Vector2(1152.0, 768.0), "Dalji continue portal should keep the 4x2 / 288x384 portal size")
 	_expect(_texture_path(textures, "boss_victory_sheet") == BattleBossSpritePaths.DALJI_BOSS_VICTORY_PATH, "the continue portal should read the Dalji portal sheet")
-	_expect(_texture_size(textures, "boss_defeat_sheet") == _grid_size("defeat"), "Dalji defeat sheet should be the high-frame 4x7 point-loss reaction")
-	_expect(_texture_size(textures, "boss_walk_left_sheet") == _grid_size("walk_left"), "Dalji left run should be the high-frame 6x6 sheet")
-	_expect(_texture_size(textures, "boss_walk_right_sheet") == _grid_size("walk_right"), "Dalji right run should be the high-frame 6x6 sheet")
-	_expect(_texture_size(textures, "boss_paengi_top_whip_sheet") == _grid_size("paengi"), "Dalji paengi top-whip should be the high-frame 4x6 sheet")
+	_expect(_texture_size(textures, "boss_defeat_sheet") == _grid_size("defeat"), "Dalji defeat sheet should be the declared high-frame point-loss reaction grid")
+	_expect(_texture_size(textures, "boss_walk_left_sheet") == _grid_size("walk_left"), "Dalji left run should be the declared high-frame run grid")
+	_expect(_texture_size(textures, "boss_walk_right_sheet") == _grid_size("walk_right"), "Dalji right run should be the declared high-frame run grid")
+	_expect(_texture_size(textures, "boss_paengi_top_whip_sheet") == _grid_size("paengi"), "Dalji paengi top-whip should be the declared high-frame paengi grid")
 	_expect(_texture_size(textures, "player_victory_sheet") == Vector2(1120.0, 1120.0), "Smasher victory sheet should keep the hanmiryang 7-column 49-frame result-sheet size")
 	_expect(_texture_size(textures, "player_defeat_sheet") == Vector2(640.0, 640.0), "Smasher defeat sheet should keep the 4x4 result-sheet size")
 	_expect(_texture_size(textures, "player_idle_back_sheet") == Vector2(640.0, 320.0), "Smasher idle should use the hanmiryang 4x2 8-frame runtime-sheet size")
@@ -194,7 +194,7 @@ func _init() -> void:
 	_expect(int(update_context.get("player_hit_frame_count", 0)) == 16, "Smasher attack sheets should animate over 16 frames")
 	_expect(bool(update_context.get("player_hit_linear_frames", false)), "Smasher attack sheets should use authored linear frames")
 	# The shared walk counter keeps its 16-step contract; Dalji draws her run from
-	# her own renderer clock and 6x6 grid.
+	# her own renderer clock and declared run grid.
 	_expect(int(update_context.get("boss_sprite_frame_count", 0)) == 16, "the shared boss walk counter should keep 16 steps")
 	_expect(abs(float(update_context.get("boss_sprite_animation_speed", 0.0)) - 0.050) < 0.0001, "the shared boss walk counter should keep its 0.050s cadence")
 
@@ -318,8 +318,8 @@ func _init() -> void:
 	_expect(selected_walk.get("texture", null) == textures.get("boss_walk_right_sheet", null), "the right run should draw the resident right run sheet")
 	var dalji: Object = renderer.get("dalji_highframe_renderer")
 	var walk_texture: Texture2D = textures.get("boss_walk_right_sheet", null)
-	var final_walk_region: Rect2 = dalji._get_cell_rect(walk_texture, "walk_right", 35)
-	_expect(final_walk_region == Rect2(1600.0, 1600.0, 320.0, 320.0), "Dalji run cell 35 should slice from the last 6x6 cell")
+	var final_walk_region: Rect2 = dalji._get_cell_rect(walk_texture, "walk_right", 46)
+	_expect(final_walk_region == Rect2(1280.0, 2240.0, 320.0, 320.0), "Dalji run cell 46 should slice from the last used 6x8 cell")
 
 	var paengi_context: Dictionary = defeat_context.duplicate(true)
 	paengi_context["boss_defeat_active"] = false
@@ -328,8 +328,8 @@ func _init() -> void:
 	paengi_context["boss_paengi_top_whip_frame"] = 31
 	var selected_paengi: Dictionary = renderer._select_sheet(paengi_context)
 	_expect(selected_paengi.get("texture", null) == textures.get("boss_paengi_top_whip_sheet", null), "renderer should pick the Dalji paengi sheet during the spinning-top cast")
-	_expect(str(selected_paengi.get("key", "")) == "paengi" and int(selected_paengi.get("frame", -1)) == 22, "the last of the 32 shared steps should reach the last of the 23 paengi cells")
-	_expect((selected_paengi.get("source_rect", Rect2()) as Rect2) == Rect2(640.0, 1600.0, 320.0, 320.0), "Dalji paengi cell 22 should slice from the last used 4x6 cell")
+	_expect(str(selected_paengi.get("key", "")) == "paengi" and int(selected_paengi.get("frame", -1)) == 31, "the last of the 32 shared steps should reach the last of the 32 v2 paengi cells")
+	_expect((selected_paengi.get("source_rect", Rect2()) as Rect2) == Rect2(960.0, 2240.0, 320.0, 320.0), "Dalji paengi cell 31 should slice from the last 4x8 cell")
 
 	var spinning_top_renderer: Object = Stage1DaljiSpinningTopRenderer.new()
 	var paengi_anchor_context: Dictionary = paengi_context.duplicate(true)
@@ -338,18 +338,19 @@ func _init() -> void:
 	paengi_anchor_context["boss_hitbox_height"] = 18.0
 	paengi_anchor_context["boss_sprite_draw_size"] = Vector2(96.0, 112.0)
 	paengi_anchor_context["boss_visual_center_y_offset"] = 25.0
-	# High-frame paengi: step 0 = cell 0 (switch held across the body to the right),
-	# step 26 = cell 18 (switch raised up-left while the cord settles). The cord must
-	# leave the drawn switch tip through the feet anchor, not the boss hitbox centre.
+	# v2 paengi (HF-D2 re-cut, one cell per shared step): step 0 = cell 0 (the cap on top of
+	# the raised handle), step 26 = cell 26 (the cap at the right end of the stick held across
+	# the chest, where the lash hangs). The cord must leave the drawn stick end through the
+	# feet anchor, not the boss hitbox centre.
 	paengi_anchor_context["boss_paengi_top_whip_frame"] = 0
 	var tip0: Vector2 = spinning_top_renderer._get_whip_start(paengi_anchor_context, Vector2.ZERO)
 	paengi_anchor_context["boss_paengi_top_whip_frame"] = 26
 	var tip26: Vector2 = spinning_top_renderer._get_whip_start(paengi_anchor_context, Vector2.ZERO)
 	var boss_center_start := Vector2(255.0, 109.0)
-	# Visual centre (255, 134) -> feet 70 px lower; PAENGI_STICK_TIP_POINTS[18] =
-	# (93, 130) in 320 px cell coords, anchor (160, 261.25), 150 / 320 scale.
-	var expected_tip26 := Vector2(255.0, 204.0) + (Vector2(93.0, 130.0) - Vector2(160.0, 261.25)) * (150.0 / 320.0)
-	_expect(tip0.distance_to(tip26) > 30.0, "paengi whip line stick tip should be cell-specific (held vs raised differ)")
+	# Visual centre (255, 134) -> feet 70 px lower; PAENGI_STICK_TIP_POINTS[26] =
+	# (222.5, 174.5) in 320 px cell coords, anchor (160, 261.25), 150 / 320 scale.
+	var expected_tip26 := Vector2(255.0, 204.0) + (Vector2(222.5, 174.5) - Vector2(160.0, 261.25)) * (150.0 / 320.0)
+	_expect(tip0.distance_to(tip26) > 30.0, "paengi whip line stick tip should be cell-specific (raised vs held across the chest differ)")
 	_expect(tip26.distance_to(boss_center_start) > 40.0, "paengi whip line should not collapse to the boss hitbox center")
 	_expect(tip26.distance_to(expected_tip26) < 0.01, "paengi whip line should map the cell-specific stick tip through the feet anchor, got %s" % str(tip26))
 

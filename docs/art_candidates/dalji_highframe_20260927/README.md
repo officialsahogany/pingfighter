@@ -3,6 +3,8 @@
 지시문: `docs/boss_highframe_claude_directive_2026_09_27.md` §0 공통 계약, §1 HF-D.
 사용자 요청(2026-09-27): "달지 , 옥토선자 ,환묘연묘 이렇게 3명의 시트프레임을 고프레임으로 바꾸게 해보자".
 
+> 시트 대체(HF-D2, 2026-09-28): 사용자가 칠한 치비보다 예전 도트풍을 더 좋아해서, 이 폴더의 칠한 치비 시트 16장(`*_hf_v1_*`)은 HF-D2 에서 지우고 도트 1안 시트(`*_hf_v2_*`)로 바꿨다. 렌더러 구조, 로더, 하이라이트 분기, 발 위치는 이 README 대로 남아 있다. 지금 시트의 제작·검증 기록은 `docs/art_candidates/dalji_highframe_pixel_20260928/README.md`.
+
 ## 게이트 A: 기준 자세 화풍
 
 - 보드: `dalji_gate_a_style_board_v1.png`, 실창 `gate_a/dalji_gate_a_stage1_walk_1920x1080_vulkan.png`(F5 1층 실진입, 옛 v15 걷기와 두 안을 같은 발선·몸 높이로).

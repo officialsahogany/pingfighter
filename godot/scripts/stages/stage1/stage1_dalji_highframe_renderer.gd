@@ -1,13 +1,14 @@
 extends RefCounted
 
-# Stage 1 Dalji high-frame battle sprites (HF-D, 2026-09-28).
+# Stage 1 Dalji high-frame battle sprites (HF-D2 pixel sheets, 2026-09-28).
 #
-# Every pose comes from AutoSprite takes of the painted-chibi Dalji that start
-# from key poses in one 512 px camera. prepare_stage1_dalji_highframe_sprites.py
-# keeps every distinct native frame of each motion's chosen span and packs them
-# into 320 px cells (the same camera at 5/8 scale), so the feet of the anchor
-# pose sit on SOURCE_GROUND_ANCHOR in every cell of every sheet and one scale
-# draws every pose at the same body size. MOTION_GRIDS declares each atlas grid
+# Every pose is the pixel Dalji from native AutoSprite frames: the shipped v15
+# run take, the shipped v2 paengi video, and new takes from the gate A option 1
+# front-step pose. prepare_stage1_dalji_highframe_sprites.py keeps every
+# distinct native frame of each motion's chosen span and draws each source into
+# 320 px cells with one scale and one feet point per source, so the feet sit on
+# SOURCE_GROUND_ANCHOR in every cell of every sheet and every pose has the same
+# body size (the old in-game 96 px). MOTION_GRIDS declares each atlas grid
 # (columns, rows, frames) and matches the packing manifest.
 #
 # Loops pick a cell from loop time, one-shots from motion progress. The shared
@@ -47,30 +48,30 @@ const POSE_PATHS := {
 }
 
 # Declared atlas grids (columns, rows, frames), from
-# docs/art_candidates/dalji_highframe_20260927/dalji_highframe_runtime_manifest_v1.json.
+# docs/art_candidates/dalji_highframe_pixel_20260928/dalji_highframe_runtime_manifest_v2.json.
 # Cells run left to right, top to bottom; trailing cells may be empty.
 const MOTION_GRIDS := {
-	"walk_right": Vector3i(6, 6, 36),
-	"walk_left": Vector3i(6, 6, 36),
-	"idle": Vector3i(3, 4, 12),
-	"hit": Vector3i(4, 3, 9),
-	"dash_right": Vector3i(3, 6, 18),
-	"dash_left": Vector3i(4, 6, 21),
-	"turn": Vector3i(4, 6, 23),
-	"stun": Vector3i(5, 5, 25),
-	"whip": Vector3i(4, 5, 19),
-	"paengi": Vector3i(4, 6, 23),
-	"victory": Vector3i(4, 6, 24),
-	"victory_loop": Vector3i(4, 6, 23),
-	"defeat": Vector3i(4, 7, 26),
-	"defeat_slump": Vector3i(4, 4, 16),
-	"defeat_loop": Vector3i(3, 6, 17),
+	"walk_right": Vector3i(6, 8, 47),
+	"walk_left": Vector3i(6, 8, 47),
+	"idle": Vector3i(4, 6, 24),
+	"hit": Vector3i(3, 6, 18),
+	"dash_right": Vector3i(4, 5, 20),
+	"dash_left": Vector3i(4, 5, 20),
+	"turn": Vector3i(5, 7, 33),
+	"stun": Vector3i(4, 6, 24),
+	"whip": Vector3i(4, 6, 21),
+	"paengi": Vector3i(4, 8, 32),
+	"victory": Vector3i(4, 5, 19),
+	"victory_loop": Vector3i(4, 7, 28),
+	"defeat": Vector3i(3, 4, 10),
+	"defeat_slump": Vector3i(2, 4, 8),
+	"defeat_loop": Vector3i(4, 5, 19),
 }
 const SOURCE_CELL_SIZE := 320.0
-# The anchor pose's feet, (256, 418) in the 512 px camera, in the 320 px cell.
+# Every source's feet point lands here in the 320 px cell.
 const SOURCE_GROUND_ANCHOR := Vector2(160.0, 261.25)
-# One camera cell -> 150 canvas px keeps the standing body about 96 px tall,
-# the same read as the previous run sheet.
+# One cell -> 150 canvas px draws the 204.8 px packed body 96 px tall, the size
+# of the old in-game sheets.
 const CELL_DRAW_SIZE := 150.0
 # The feet sit this far below the legacy 96x112 visual centre. Lower than the
 # old run sheet so the head clears the top mini scoreboard when Dalji is centred.
@@ -82,20 +83,20 @@ const BODY_RECT_TOP_ABOVE_FEET := 100.0
 const STUN_STAR_ABOVE_FEET := 92.0
 
 # Loops play at the speed AutoSprite rendered them (24 fps native spans).
-const WALK_CYCLE_SEC := 38.0 / 24.0
-const IDLE_CYCLE_SEC := 27.0 / 24.0
+const WALK_CYCLE_SEC := 48.0 / 24.0
+const IDLE_CYCLE_SEC := 55.0 / 24.0
 const HIT_STEP_COUNT := 8
 const HIT_STEP_SEC := 0.075
 const DASH_FALLBACK_CYCLE_SEC := 0.48
 const TURN_DURATION_SEC := 0.44
 const TURN_HOLD_SEC := 0.08
 const TURN_HOP_PX := 4.0
-const STUN_CYCLE_SEC := 27.0 / 24.0
+const STUN_CYCLE_SEC := 55.0 / 24.0
 # The shared result context runs 8 steps of 0.18 s and then holds; each
 # one-shot reaction spans that same time.
 const RESULT_ONCE_SEC := 1.44
-const VICTORY_LOOP_CYCLE_SEC := 46.0 / 24.0
-const DEFEAT_LOOP_CYCLE_SEC := 49.0 / 24.0
+const VICTORY_LOOP_CYCLE_SEC := 55.0 / 24.0
+const DEFEAT_LOOP_CYCLE_SEC := 55.0 / 24.0
 # A lost point's result ends with the scoreboard, so only the match-end loot
 # phase lasts long enough to reach the sit-down slump.
 const MATCH_DEFEAT_SLUMP_DELAY_SEC := ScoreboardState.SCOREBOARD_TOTAL_DURATION + 0.05
@@ -103,17 +104,19 @@ const SKILL_FRAMES_PER_SEC := 60.0
 const POST_STUN_STEP_SEC := DaljiWhipState.WHIP_POST_STUN_FRAMES / SKILL_FRAMES_PER_SEC / DaljiWhipState.WHIP_FRAME_COUNT
 const MOVING_THRESHOLD := 0.16
 const MOVE_RELEASE_SEC := 0.12
-# Switch tip (whip-cord origin) per paengi cell, in 320 px runtime-cell coords,
-# read from the packed cells by phase (about +/-10 px): held across the body to
-# the right (0-1), swung down and left through the crack (2-7), then raised to
-# the upper left while the cord settles (8-22).
+# Switch tip (whip-cord origin) per paengi cell, in 320 px runtime-cell coords: where the
+# drawn lash leaves the switch (the raised handle's cap, then where the lash meets her body,
+# then the stick end on the chest line), so the cord starts at the drawn stick end and the
+# first whip's cord stays off her face (packing tool PAENGI_STICK_END_TIPS, manifest v2).
 const PAENGI_STICK_TIP_POINTS := [
-	Vector2(218.0, 158.0), Vector2(207.0, 192.0), Vector2(154.0, 222.0), Vector2(120.0, 226.0),
-	Vector2(107.0, 210.0), Vector2(85.0, 212.0), Vector2(68.0, 168.0), Vector2(62.0, 168.0),
-	Vector2(78.0, 148.0), Vector2(80.0, 143.0), Vector2(83.0, 133.0), Vector2(80.0, 130.0),
-	Vector2(90.0, 130.0), Vector2(97.0, 127.0), Vector2(93.0, 128.0), Vector2(93.0, 130.0),
-	Vector2(97.0, 130.0), Vector2(97.0, 130.0), Vector2(93.0, 130.0), Vector2(93.0, 130.0),
-	Vector2(93.0, 130.0), Vector2(97.0, 130.0), Vector2(97.0, 130.0),
+	Vector2(112.5, 84.5), Vector2(110.0, 86.0), Vector2(107.0, 88.0), Vector2(96.5, 98.0),
+	Vector2(91.0, 118.5), Vector2(130.0, 192.0), Vector2(140.0, 205.0), Vector2(188.0, 252.0),
+	Vector2(149.0, 182.0), Vector2(147.0, 182.0), Vector2(146.0, 182.0), Vector2(146.0, 182.0),
+	Vector2(146.0, 182.0), Vector2(146.0, 182.0), Vector2(146.0, 182.0), Vector2(146.0, 182.0),
+	Vector2(146.0, 182.0), Vector2(146.0, 182.0), Vector2(146.0, 182.0), Vector2(146.0, 182.0),
+	Vector2(146.0, 182.0), Vector2(146.0, 182.0), Vector2(146.0, 182.0), Vector2(146.0, 182.0),
+	Vector2(222.5, 174.5), Vector2(222.5, 174.5), Vector2(222.5, 174.5), Vector2(222.5, 174.5),
+	Vector2(222.5, 174.5), Vector2(222.5, 173.5), Vector2(222.5, 173.5), Vector2(222.5, 173.5),
 ]
 
 var _textures: Dictionary = {}

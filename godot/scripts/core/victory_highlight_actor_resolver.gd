@@ -444,7 +444,7 @@ static func _resolve_hongryun(context: Dictionary, slot: Dictionary) -> bool:
 	return texture != null
 
 
-# Dalji's run keys hold her high-frame run sheets (6x6), which the shared
+# Dalji's run keys hold her high-frame run sheets (6x8), which the shared
 # 16-frame / 4-column walk contract would cut across cells. Like Hongryun, her
 # run replays on its declared grid with the battle renderer's feet and box;
 # other poses stay silhouettes, as on the shared path.
