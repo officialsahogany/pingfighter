@@ -4,7 +4,9 @@ extends SceneTree
 # moe cel idle / click / chest built from the approved v2 still. Each state keeps
 # all 97 native frames at 0.021 s in four 5x5 pages that share one fixed crop and
 # one trim. Confirm, click and chest stay silent (user 2026-09-28) and the
-# select-confirm intro replays the click pages.
+# select-confirm intro replays the click pages. The idle (v3) keeps the approved
+# still's own pixels and takes only the smoothed video motion; click and chest are
+# still the AutoSprite video frames (v2).
 
 const CharacterLivePreview := preload("res://scripts/ui/character_live_preview.gd")
 const CharacterSelectAudioController := preload("res://scripts/audio/character_select_audio_controller.gd")
@@ -15,15 +17,20 @@ const CharacterSelectScreen := preload("res://scripts/ui/character_select_screen
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 
 const LIVE2D_ROOT := "res://assets/ui/character_live2d/"
-const STILL_PATH := LIVE2D_ROOT + "byeori_moe_upperbody_idle_max97_v2_still.png"
-const STILL_SHA256 := "1c5e785ded411e1a87565f8e17223d1b915008907d57494d574adccb1718ca26"
+const STILL_PATH := LIVE2D_ROOT + "byeori_moe_upperbody_idle_stillmotion97_v3_still.png"
+const STILL_SHA256 := "14722b0acf05e17af43036481442e091ac7cdde7117000a8e2785ba83e83b004"
+const PAGE_PREFIX := {
+	"idle": "byeori_moe_upperbody_idle_stillmotion97_v3",
+	"click": "byeori_moe_upperbody_click_max97_v2",
+	"chest": "byeori_moe_upperbody_chest_max97_v2",
+}
 const STATES := ["idle", "click", "chest"]
 const PAGE_SHA256 := {
 	"idle": [
-		"2806d5cbf2e3d6b1c4511324da31f115545b03ba71c7e0546eaf6576bda12d6e",
-		"c1a065bbb9d7d629e82beb51f6fbedd70c4cc69a796de2004e39c893a117efdd",
-		"99e9bbd08ef113363f7e9b69e0ba885a0f6b33aa135964f92e4bd7ab62a8b4d7",
-		"f55c88f41872fa9095693d49791530c85d07c9a95d76ad4d78e242d0562e5ba0",
+		"703f68f0433e1c1f3d497b7f08d889079608e7aad61e920dd80d2163df6d8eca",
+		"19040db7e4f38d3b6c547bd58fddeabd8bbdbda350999dcec974f9dd2ea81d24",
+		"af144895774054d25b487326e7124172e3f48e17bad62e9f97579377397347cd",
+		"a784666f59a37cbf090bc193cb1dcab776bd94d26750422a08feb530e1acb0bf",
 	],
 	"click": [
 		"73b660e50b52c1f8c0ca921a889b171075e9ca18a2808ec93e7ba6df313b99eb",
@@ -259,8 +266,12 @@ func _check_page_pixels() -> void:
 	_expect(idle_peak_band <= idle_band * 2, "control: the idle loop should keep the hammer head low")
 	_expect(click_peak_band >= idle_band * 5, "벼리 click peak should raise the hammer overhead")
 	_expect(click_last_band * 2 <= idle_band * 3, "벼리 click should lower the hammer again before handing back")
+	# The still-based idle loop is much smoother than the video reactions, so the joins are
+	# judged by silhouette overlap plus an absolute rendering-difference bound (measured
+	# 2026-09-28) instead of a ratio to the idle loop seam.
+	_expect(loop_seam.x <= 1.0 and loop_seam.y >= 0.99, "벼리 idle should loop without a visible seam")
 	for seam in [click_entry, click_return, chest_entry, chest_return]:
-		_expect(seam.x <= loop_seam.x * 1.25, "벼리 idle and reaction seams should stay within the idle loop's own seam")
+		_expect(seam.x <= 4.0, "벼리 idle and reaction joins should stay within the measured rendering difference")
 		_expect(seam.y >= 0.985, "벼리 idle and reaction seams should keep the silhouette")
 
 
@@ -380,7 +391,7 @@ func _check_prewarm_and_imports() -> void:
 
 
 func _page_path(state: String, index: int) -> String:
-	return LIVE2D_ROOT + "byeori_moe_upperbody_%s_max97_v2_page%02d.png" % [state, index]
+	return LIVE2D_ROOT + "%s_page%02d.png" % [str(PAGE_PREFIX[state]), index]
 
 
 func _png_size(path: String) -> Vector2i:
@@ -424,7 +435,8 @@ func _count_alpha(image: Image, region: Rect2i, threshold: int) -> int:
 	return count
 
 
-# Returns (mean absolute RGBA delta in 0-255 units, alpha IoU at 16/255) on a quarter-size copy.
+# Returns (mean absolute premultiplied RGBA delta in 0-255 units, alpha IoU at 16/255) on a
+# quarter-size copy. Premultiplied, so colour hidden under transparent pixels never counts.
 func _seam(before: Image, after: Image) -> Vector2:
 	var a := before.duplicate() as Image
 	var b := after.duplicate() as Image
@@ -438,7 +450,7 @@ func _seam(before: Image, after: Image) -> Vector2:
 		for x in range(SEAM_SIZE.x):
 			var ca := a.get_pixel(x, y)
 			var cb := b.get_pixel(x, y)
-			total += absf(ca.r - cb.r) + absf(ca.g - cb.g) + absf(ca.b - cb.b) + absf(ca.a - cb.a)
+			total += absf(ca.r * ca.a - cb.r * cb.a) + absf(ca.g * ca.a - cb.g * cb.a) + absf(ca.b * ca.a - cb.b * cb.a) + absf(ca.a - cb.a)
 			var used_a := ca.a > alpha_threshold
 			var used_b := cb.a > alpha_threshold
 			if used_a and used_b:

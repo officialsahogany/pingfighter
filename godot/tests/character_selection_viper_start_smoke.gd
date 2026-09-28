@@ -314,11 +314,11 @@ func _run() -> void:
 		"baltor portrait should use the compact 4.5-head Kohaku Live2D still"
 	)
 	_expect(
-		str(baltor.get("live2d_fullframe_sheet_path", "")).ends_with("byeori_moe_upperbody_idle_max97_v2_page00.png"),
+		str(baltor.get("live2d_fullframe_sheet_path", "")).ends_with("byeori_moe_upperbody_idle_stillmotion97_v3_page00.png"),
 		"벼리 preview should use page00 of the accepted moe cel 97-frame idle as its one-sheet fallback"
 	)
 	_expect(
-		str(baltor.get("live2d_preview_still_path", "")).ends_with("byeori_moe_upperbody_idle_max97_v2_still.png"),
+		str(baltor.get("live2d_preview_still_path", "")).ends_with("byeori_moe_upperbody_idle_stillmotion97_v3_still.png"),
 		"벼리 preview still should be frame 0 of the accepted moe cel idle"
 	)
 	_expect(int(baltor.get("live2d_fullframe_cols", 0)) == 5, "벼리 idle pages should use five columns")
@@ -352,7 +352,7 @@ func _run() -> void:
 	if not baltor_idle_candidates.is_empty():
 		var first_baltor_idle_candidate: Dictionary = baltor_idle_candidates[0]
 		_expect(
-			str(first_baltor_idle_candidate.get("path", "")).ends_with("byeori_moe_upperbody_idle_max97_v2_page00.png"),
+			str(first_baltor_idle_candidate.get("path", "")).ends_with("byeori_moe_upperbody_idle_stillmotion97_v3_page00.png"),
 			"벼리 idle candidate order should prefer the accepted moe cel 97-frame pages"
 		)
 		var first_baltor_idle_pages: Array = first_baltor_idle_candidate.get("pages", [])

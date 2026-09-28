@@ -413,24 +413,24 @@
  "files": {
   "idle": [
    {
-    "path": "godot/assets/ui/character_live2d/byeori_moe_upperbody_idle_max97_v2_page00.png",
-    "sha256": "2806d5cbf2e3d6b1c4511324da31f115545b03ba71c7e0546eaf6576bda12d6e",
-    "bytes": 20599680
+    "path": "godot/assets/ui/character_live2d/byeori_moe_upperbody_idle_stillmotion97_v3_page00.png",
+    "sha256": "703f68f0433e1c1f3d497b7f08d889079608e7aad61e920dd80d2163df6d8eca",
+    "bytes": 22077894
    },
    {
-    "path": "godot/assets/ui/character_live2d/byeori_moe_upperbody_idle_max97_v2_page01.png",
-    "sha256": "c1a065bbb9d7d629e82beb51f6fbedd70c4cc69a796de2004e39c893a117efdd",
-    "bytes": 20755114
+    "path": "godot/assets/ui/character_live2d/byeori_moe_upperbody_idle_stillmotion97_v3_page01.png",
+    "sha256": "19040db7e4f38d3b6c547bd58fddeabd8bbdbda350999dcec974f9dd2ea81d24",
+    "bytes": 22191944
    },
    {
-    "path": "godot/assets/ui/character_live2d/byeori_moe_upperbody_idle_max97_v2_page02.png",
-    "sha256": "99e9bbd08ef113363f7e9b69e0ba885a0f6b33aa135964f92e4bd7ab62a8b4d7",
-    "bytes": 20413798
+    "path": "godot/assets/ui/character_live2d/byeori_moe_upperbody_idle_stillmotion97_v3_page02.png",
+    "sha256": "af144895774054d25b487326e7124172e3f48e17bad62e9f97579377397347cd",
+    "bytes": 21192266
    },
    {
-    "path": "godot/assets/ui/character_live2d/byeori_moe_upperbody_idle_max97_v2_page03.png",
-    "sha256": "f55c88f41872fa9095693d49791530c85d07c9a95d76ad4d78e242d0562e5ba0",
-    "bytes": 18167437
+    "path": "godot/assets/ui/character_live2d/byeori_moe_upperbody_idle_stillmotion97_v3_page03.png",
+    "sha256": "a784666f59a37cbf090bc193cb1dcab776bd94d26750422a08feb530e1acb0bf",
+    "bytes": 19518304
    }
   ],
   "click": [
@@ -478,9 +478,9 @@
    }
   ],
   "still": {
-   "path": "godot/assets/ui/character_live2d/byeori_moe_upperbody_idle_max97_v2_still.png",
-   "sha256": "1c5e785ded411e1a87565f8e17223d1b915008907d57494d574adccb1718ca26",
-   "bytes": 822042
+   "path": "godot/assets/ui/character_live2d/byeori_moe_upperbody_idle_stillmotion97_v3_still.png",
+   "sha256": "14722b0acf05e17af43036481442e091ac7cdde7117000a8e2785ba83e83b004",
+   "bytes": 905383
   }
  },
  "measurements": {
@@ -796,5 +796,120 @@
  "unverified": [
   "user judgement of temporal crawl at normal playback in the running game",
   "character_select_large_sheet_import_smoke is RED at HEAD for 41 Lossless large sheets; this promotion removes the two old 7168 blacksmith sheets (41 -> 39) and adds none"
- ]
+ ],
+ "superseded_idle_v2": {
+  "files": [
+   {
+    "path": "godot/assets/ui/character_live2d/byeori_moe_upperbody_idle_max97_v2_page00.png",
+    "sha256": "2806d5cbf2e3d6b1c4511324da31f115545b03ba71c7e0546eaf6576bda12d6e",
+    "bytes": 20599680
+   },
+   {
+    "path": "godot/assets/ui/character_live2d/byeori_moe_upperbody_idle_max97_v2_page01.png",
+    "sha256": "c1a065bbb9d7d629e82beb51f6fbedd70c4cc69a796de2004e39c893a117efdd",
+    "bytes": 20755114
+   },
+   {
+    "path": "godot/assets/ui/character_live2d/byeori_moe_upperbody_idle_max97_v2_page02.png",
+    "sha256": "99e9bbd08ef113363f7e9b69e0ba885a0f6b33aa135964f92e4bd7ab62a8b4d7",
+    "bytes": 20413798
+   },
+   {
+    "path": "godot/assets/ui/character_live2d/byeori_moe_upperbody_idle_max97_v2_page03.png",
+    "sha256": "f55c88f41872fa9095693d49791530c85d07c9a95d76ad4d78e242d0562e5ba0",
+    "bytes": 18167437
+   }
+  ],
+  "still": {
+   "path": "godot/assets/ui/character_live2d/byeori_moe_upperbody_idle_max97_v2_still.png",
+   "sha256": "1c5e785ded411e1a87565f8e17223d1b915008907d57494d574adccb1718ca26",
+   "bytes": 822042
+  },
+  "reason": "video-frame idle: the AutoSprite Max video redraws small parts every frame at 640x640, so the outline crawls at the 4K display size"
+ },
+ "idle_v3_still_motion": {
+  "user_decision": "2026-09-28 after the 4K side-by-side: \"오른쪽이 훨씬 깔끔하네 ;;; 충격적으로\" (the still-based idle on the right)",
+  "method": "every idle frame = the approved still warped by the idle_v3 video motion; optical flow F_n -> F_0 on the promoted v2 cells (Farneback), spatial Gaussian sigma 6 cell px, circular temporal sigma 1.5 frames, F0 pinned to identity; premultiplied cubic warp from a source canvas 64 rows taller than the cell so breathing never opens the cutline; invisible pixels carry the nearest solid colour",
+  "blink": "the video eye region (318,288,160,88) feathered (sigma 5) in only at F39-F46 (F41-F44 full); the blink was located by visible amber iris pixels (about 115 -> 22), the earlier F26-27 note was wrong",
+  "scripts": "session scratchpad byeori_promote/still_transfer.py (idle), pack_idle_v3.py, edge_boil.py, make_compare_videos.py",
+  "diagnosis": {
+   "cause": "the video AI redraws small parts every frame (the shield corner piece, braid bumps, ribbon fringes); Byeori is about 580 px tall inside the 640x640 video and is shown about 1286 px tall at 3840x2160 (2.2x)",
+   "not_the_cause": "upscaler: realesr-animevideov3 x2 measured the same as x4plus-anime x4 (outline residual 5.07 vs 4.84); the old Ringpia-era Kohaku sheet was not steadier per frame (8.5 residual, 1.18% alpha flips) but changed half as often (49 x 0.042 s)",
+   "collection_cards": "1024x1536 opaque paintings; motion cards are 768x1152 .ogv with the background baked in; no cut-out edge and shown smaller"
+  },
+  "metrics_4k_display_scale": {
+   "promoted_v2_video": {
+    "outline_residual": 4.842,
+    "outline_residual_p95": 16.32,
+    "alpha_flip_fraction": 0.00308
+   },
+   "still_motion_v3": {
+    "outline_residual": 2.319,
+    "outline_residual_p95": 7.3,
+    "alpha_flip_fraction": 1e-05,
+    "source": "final v3 cells (padded source, bled invisible RGB)"
+   },
+   "pil_quarter_scale_seams": {
+    "loop_96_to_0": [
+     1.146,
+     0.9976
+    ],
+    "idle0_to_click0": [
+     4.94,
+     0.99
+    ],
+    "click96_to_idle0": [
+     5.096,
+     0.9899
+    ],
+    "idle0_to_chest0": [
+     4.979,
+     0.9904
+    ],
+    "chest96_to_idle0": [
+     5.085,
+     0.9894
+    ],
+    "adjacent_mean": 1.084,
+    "note": "joins to the still-video reactions differ in rendering (crisp vs soft); the 0.10/0.12 s blend covers them until the reactions are rebuilt"
+   },
+   "contract_checks": "all 97 frames inside the shared trim, cutline row 1022 in every frame, cell edge alpha 0, enclosed gaps as v2 (about 26k px), still == F0",
+   "godot_smoke_quarter_scale_premultiplied": {
+    "loop_96_to_0": [
+     0.602,
+     0.9977
+    ],
+    "idle_to_click": [
+     3.073,
+     0.9904
+    ],
+    "click_to_idle": [
+     3.191,
+     0.9901
+    ],
+    "idle_to_chest": [
+     3.09,
+     0.9903
+    ],
+    "chest_to_idle": [
+     3.204,
+     0.9895
+    ],
+    "video_idle_v2_same_metric": {
+     "loop": 1.564,
+     "joins": [
+      1.165,
+      1.528
+     ]
+    },
+    "smoke_bounds": {
+     "loop_mad_max": 1.0,
+     "join_mad_max": 4.0,
+     "iou_min": 0.985
+    }
+   }
+  },
+  "comparison_media": "D:/tmp/byeori_outline_compare_20260928 (01 full 4K 1:1, 02 2x zoom, 03 stills)",
+  "reactions": "click and chest remain v2 video frames. Tried: per-pixel appearance agreement (rejects the still almost everywhere because the video redraws even static parts) and forward/backward flow trust (patchy, the hammer flips between crisp and soft); neither is shippable. Next: part-based rigid props or high-res reaction keyframes."
+ }
 }

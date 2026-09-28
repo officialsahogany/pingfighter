@@ -1676,16 +1676,18 @@ static func get_characters() -> Array:
 			# 2026-09-28 user-accepted moe cel upper body built from the approved v2 still
 			# (AutoSprite Max idle_v3 / click_v4 / chest_v4). Each state keeps all 97 native
 			# frames at 0.021 s in four 5x5 pages that share one fixed crop and one trim.
-			"live2d_preview_still_path": LIVE2D_ROOT + "byeori_moe_upperbody_idle_max97_v2_still.png",
-			"live2d_fullframe_sheet_path": LIVE2D_ROOT + "byeori_moe_upperbody_idle_max97_v2_page00.png",
+			# The idle keeps the approved still's own pixels and takes only the smoothed video
+			# motion, so its outline stays as clean as the painting (user 2026-09-28).
+			"live2d_preview_still_path": LIVE2D_ROOT + "byeori_moe_upperbody_idle_stillmotion97_v3_still.png",
+			"live2d_fullframe_sheet_path": LIVE2D_ROOT + "byeori_moe_upperbody_idle_stillmotion97_v3_page00.png",
 			"live2d_fullframe_sheet_candidates": [
 				{
-					"path": LIVE2D_ROOT + "byeori_moe_upperbody_idle_max97_v2_page00.png",
+					"path": LIVE2D_ROOT + "byeori_moe_upperbody_idle_stillmotion97_v3_page00.png",
 					"pages": [
-						{"path": LIVE2D_ROOT + "byeori_moe_upperbody_idle_max97_v2_page00.png", "cols": 5, "rows": 5, "count": 25},
-						{"path": LIVE2D_ROOT + "byeori_moe_upperbody_idle_max97_v2_page01.png", "cols": 5, "rows": 5, "count": 25},
-						{"path": LIVE2D_ROOT + "byeori_moe_upperbody_idle_max97_v2_page02.png", "cols": 5, "rows": 5, "count": 25},
-						{"path": LIVE2D_ROOT + "byeori_moe_upperbody_idle_max97_v2_page03.png", "cols": 5, "rows": 5, "count": 22},
+						{"path": LIVE2D_ROOT + "byeori_moe_upperbody_idle_stillmotion97_v3_page00.png", "cols": 5, "rows": 5, "count": 25},
+						{"path": LIVE2D_ROOT + "byeori_moe_upperbody_idle_stillmotion97_v3_page01.png", "cols": 5, "rows": 5, "count": 25},
+						{"path": LIVE2D_ROOT + "byeori_moe_upperbody_idle_stillmotion97_v3_page02.png", "cols": 5, "rows": 5, "count": 25},
+						{"path": LIVE2D_ROOT + "byeori_moe_upperbody_idle_stillmotion97_v3_page03.png", "cols": 5, "rows": 5, "count": 22},
 					],
 					"cols": 5,
 					"rows": 5,
