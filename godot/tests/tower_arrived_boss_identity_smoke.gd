@@ -40,6 +40,7 @@ const TowerAscentRouteArrivalFlashState := preload(
 const TowerAscentTuning := preload(
 	"res://scripts/tower_ascent/tower_ascent_tuning.gd"
 )
+const BattleSceneState := preload("res://scripts/core/battle_scene_state.gd")
 
 const MAP_SEED := 475523
 const RESEED_SWEEP_SEED_COUNT := 128
@@ -64,6 +65,7 @@ class FakeOwner:
 	var stage_boss_variant := "dalji"
 	var boss_paddle_width := 100.0
 	var boss_hitbox_height := 40.0
+	var enraged_boss_active := false
 	var redraw_requests := 0
 
 	func _init(value: Object) -> void:
@@ -156,8 +158,9 @@ func _run() -> void:
 	_verify_gatekeeper_reseed_preserves_terminal_reachability()
 	_verify_zero_target_route_aim_lands_once()
 	_verify_alias_and_seed_zero_boundary()
+	_verify_enraged_node_arrival_sets_battle_flag()
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
-	_expect(_leg_count == 10, "all ten arrived-boss identity legs must execute")
+	_expect(_leg_count == 11, "all eleven arrived-boss identity legs must execute")
 	if _failures.is_empty():
 		print("tower_arrived_boss_identity_smoke: legs=%d" % _leg_count)
 		print("tower_arrived_boss_identity_smoke: ok")
@@ -236,6 +239,76 @@ func _verify_production_arrival(case: Dictionary) -> void:
 	)
 	_release_fixture(flow, module_registry, owner)
 	selection.free()
+
+
+# 분노 전투 노드: 지도 노드의 enraged 가 실제 전투 진입(begin_tower_boss_transition)까지
+# 와서 전투 오너의 enraged_boss_active 를 켜야 한다. 일반 노드와 F5 피커 진입은 끈다.
+func _verify_enraged_node_arrival_sets_battle_flag() -> void:
+	_leg_count += 1
+	var schema := BattleSceneState.new()
+	schema.set_value("enraged_boss_active", true)
+	_expect(
+		schema.has_key("enraged_boss_active") and bool(schema.get_value("enraged_boss_active")),
+		"battle owner schema must declare enraged_boss_active so owner.set is not a silent no-op"
+	)
+	for forced_enraged in [true, false]:
+		var selection := GameSelectionState.new()
+		var owner := FakeOwner.new(selection)
+		owner.enraged_boss_active = not forced_enraged
+		var boss_registry := TowerAscentBossRegistry.new()
+		var opening_slot: Dictionary = boss_registry.get_seeded_floor_slots(1, MAP_SEED)[0]
+		owner.stage1_boss_variant = str(opening_slot.get("variant", "dalji"))
+		var flow := TowerAscentFlowOwner.new()
+		var event_driver := BattleSceneMatchEventDriver.new()
+		var match_driver := BattleSceneMatchFlowDriver.new()
+		var module_registry := FakeRegistry.new()
+		module_registry.instances = {
+			"battle_scene_match_event_driver": event_driver,
+			"runtime_perk_state": FakeModalRuntime.new(),
+			"tower_ascent_flow_owner": flow,
+		}
+		_expect(flow.prepare_vertical_slice_combat(owner, {
+			"run_id": "arrived-enraged-%s" % str(forced_enraged),
+			"map_seed": MAP_SEED,
+			"current_stage": 1,
+			"registry": module_registry,
+		}), "enraged arrival flow must prepare")
+		var node := _find_node_for_slot(flow, "floor_01_gaksital")
+		_expect(not node.is_empty(), "enraged arrival flow must expose Gaksital")
+		if node.is_empty():
+			_release_fixture(flow, module_registry, owner)
+			selection.free()
+			continue
+		node["enraged"] = forced_enraged
+		flow.set("_active", true)
+		flow.set("_active_owner", owner)
+		flow.set("_active_registry", module_registry)
+		flow.set(
+			"_finish_callback",
+			Callable(match_driver, "_finish_tower_boss_route").bind(
+				module_registry,
+				owner,
+				Callable(self, "_on_reset")
+			)
+		)
+		flow.set("_selected_target_id", str(node.get("id", "")))
+		flow.call("_complete_map_transition")
+		_expect(
+			owner.stage1_boss_variant == "gaksi"
+			and bool(event_driver.get("_stage_transition_loading_active")),
+			"enraged arrival must still enter the real Gaksital transition"
+		)
+		_expect(
+			owner.enraged_boss_active == forced_enraged,
+			"arrived node enraged=%s must reach the battle owner flag" % str(forced_enraged)
+		)
+		_release_fixture(flow, module_registry, owner)
+		selection.free()
+	var picker_driver := BattleSceneMatchEventDriver.new()
+	var picker_owner := FakeOwner.new(null)
+	picker_owner.enraged_boss_active = true
+	picker_driver.apply_tower_encounter_identity(picker_owner, {"stage": 1, "variant": "dalji"})
+	_expect(not picker_owner.enraged_boss_active, "F5 picker entry must clear a stale enraged flag")
 
 
 func _verify_corrupted_standin_prefers_visible_identity() -> void:

@@ -611,6 +611,9 @@ func _apply_tower_encounter_identity(owner: Object, encounter: Dictionary) -> vo
 	owner.set("stage_boss_variant", stage_variant)
 	owner.set("boss_paddle_width", 100.0 * paddle_scale)
 	owner.set("boss_hitbox_height", 40.0 * paddle_scale)
+	# 분노 노드 여부는 노드 encounter 가 싣는다. 키가 없는 진입(F5 피커, 이벤트 전투,
+	# 관문 재개)은 일반 전투로 되돌린다. 이전 분노 전투의 플래그가 다음 노드로 새면 안 된다.
+	owner.set("enraged_boss_active", bool(encounter.get("enraged", false)))
 
 
 # 스테이지 2/3 변형 보스 스킬 상태는 `update()` 안에서만 오너의

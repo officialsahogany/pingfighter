@@ -84,6 +84,10 @@ var boss_dash_active := false
 # 함정). 이 미러는 dash 분기 진입 시에만 갱신되는 스테일 값이므로 아이템측
 # 게이트 소스로 쓰면 안 된다(runtime은 stage7 state를 직접 peek).
 var _stage7_superspeed_was_active := false
+# 대시 발동 굴림의 접근당 래치(_resolve_boss_dash_roll_opportunity 참조). 상승 랠리가
+# 없는 프레임(하강, 공 비활성, 서브 대기)과 reset 에서만 풀린다.
+var _boss_dash_roll_consumed := false
+var _boss_dash_roll_won := false
 var boss_dash_timer_frames := 0.0
 var boss_dash_duration_frames := 0.0
 var boss_dash_direction := 0
@@ -422,6 +426,9 @@ func _update_motion(delta: float, boss_pos: Vector2, boss_vel: float, context: D
 		or bool(context.get("waiting_for_serve", true))
 	):
 		prediction_state.acknowledge_kick_read_events(context)
+		# 대시 발동 굴림도 같은 '상승 접근 1회' 기회다. 조기 return 아래에서 풀면 동결/스턴
+		# 프레임에 끝난 접근의 래치가 다음 접근으로 샌다(킥 이벤트 만료와 같은 이유).
+		_clear_boss_dash_roll_opportunity()
 
 	if bool(context.get("active_item_stopwatch_freeze_active", false)):
 		return {
@@ -803,6 +810,7 @@ func _is_stage1_stationary_skill_motion_active(context: Dictionary) -> bool:
 
 func _reset_boss_dash() -> void:
 	_stage7_superspeed_was_active = false
+	_clear_boss_dash_roll_opportunity()
 	boss_dash_max_tokens = BOSS_DASH_STAGE1_MAX_TOKENS
 	boss_dash_tokens = boss_dash_max_tokens
 	boss_dash_charge_timer_frames = 0.0
@@ -819,6 +827,23 @@ func _reset_boss_dash() -> void:
 func _clear_boss_dash_stun() -> void:
 	boss_dash_stun_timer_frames = 0.0
 	boss_dash_stun_total_frames = 0.0
+
+
+# 대시 발동 확률은 '상승 접근 1회'에 한 번만 굴린다(GRT-011). 매 프레임 굴리면 게이트가
+# 열린 4~13프레임 동안 누적돼 리그별 확률 차이가 사라진다(챔피언 표기 30%가 실측 대시
+# 시작 60%대). 결과는 접근이 끝날 때까지 유지해, 굴림 뒤 시작이 미뤄진 프레임도 다시
+# 굴리지 않는다.
+func _resolve_boss_dash_roll_opportunity(context: Dictionary) -> bool:
+	if not _boss_dash_roll_consumed:
+		_boss_dash_roll_consumed = true
+		var trigger_chance: float = clamp(float(context.get("boss_dash_trigger_chance", BOSS_DASH_STAGE1_TRIGGER_CHANCE)), 0.0, 1.0)
+		_boss_dash_roll_won = randf() < trigger_chance
+	return _boss_dash_roll_won
+
+
+func _clear_boss_dash_roll_opportunity() -> void:
+	_boss_dash_roll_consumed = false
+	_boss_dash_roll_won = false
 
 
 func _try_start_boss_dash(
@@ -892,10 +917,8 @@ func _try_start_boss_dash(
 	if dash_distance < BOSS_DASH_MIN_DISTANCE:
 		return false
 
-	if not force_trigger:
-		var trigger_chance: float = clamp(float(context.get("boss_dash_trigger_chance", BOSS_DASH_STAGE1_TRIGGER_CHANCE)), 0.0, 1.0)
-		if randf() >= trigger_chance:
-			return false
+	if not force_trigger and not _resolve_boss_dash_roll_opportunity(context):
+		return false
 
 	_start_boss_dash(direction, target_center_x, dash_distance, context)
 	return true

@@ -7,7 +7,8 @@ const ROUTE_TARGET_CENTER_FRACTION := 0.5
 const ROUTE_PICKUP_LEFT_FRACTION := 70.0 / PlayfieldWidthPolicy.DEFAULT_PLAYFIELD_WIDTH
 const ROUTE_PICKUP_WIDTH_FRACTION := 620.0 / PlayfieldWidthPolicy.DEFAULT_PLAYFIELD_WIDTH
 
-const EMBER_ENRAGED_BONUS_RESERVED := 1 # Combat enraged mode is not implemented.
+# Reserved and unused. Combat enrage itself is enraged_boss_active (2026-10-03).
+const EMBER_ENRAGED_BONUS_RESERVED := 1
 const EMBER_FLOOR_GRANT_BASE := 1
 const EMBER_FLOOR_GRANT_MIN := 2
 const EMBER_FLOOR_GRANT_MAX := 4

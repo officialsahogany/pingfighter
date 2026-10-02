@@ -27,6 +27,10 @@ const DEFAULT_BOSS_MISTAKE_CHANCE: float = 0.10
 const STAGE2_BOSS_MISTAKE_CHANCE: float = 0.09
 const STAGE3_MENHERA_MISTAKE_CHANCE: float = 0.08
 const STAGE4_PONK_MISTAKE_CHANCE: float = 0.07
+# 챔피언 5~8층은 4층 값을 유지한다. 원본 스테이지 표가 4층에서 끝나 5층부터 기본 10%로
+# 되돌아가던 역전을 고쳤다(2026-10-03, 사용자 결정).
+const CHAMPION_LATE_FLOOR_BOSS_MISTAKE_CHANCE: float = 0.07
+const CHAMPION_LATE_FLOOR_LAST_STAGE: int = 8
 const JUNIOR_DEFAULT_BOSS_MISTAKE_CHANCE: float = 0.15
 const JUNIOR_STAGE1_DALJI_BOSS_MISTAKE_CHANCE: float = 0.20
 const JUNIOR_BOSS_MISTAKE_STAGE_RATE: float = 0.01
@@ -71,8 +75,12 @@ const CHAMPION_BOSS_SPEED_MULTIPLIER: float = 1.5
 const JUNIOR_BOSS_MOVEMENT_MULTIPLIER: float = 0.90
 const LIMIT_BOSS_MOVEMENT_MULTIPLIER: float = 1.11
 const MYTHIC_BOSS_MOVEMENT_MULTIPLIER: float = 1.2307692308
-const DEFAULT_BOSS_DASH_TRIGGER_CHANCE: float = 0.30
-const LIMIT_BOSS_DASH_TRIGGER_CHANCE: float = 0.60
+# 2026-10-03: 대시 발동은 상승 접근 1회에 한 번 굴린다(boss_ai_state 래치). 매 프레임
+# 굴리던 때의 30%/60%는 누적돼 실효 76~99%/97~100%였다. 체감은 크게 깎지 않으면서 리그
+# 차이가 실제로 나도록 다시 잡았다(사용자 결정).
+const JUNIOR_BOSS_DASH_TRIGGER_CHANCE: float = 0.40
+const DEFAULT_BOSS_DASH_TRIGGER_CHANCE: float = 0.70
+const LIMIT_BOSS_DASH_TRIGGER_CHANCE: float = 0.90
 const MYTHIC_BOSS_DASH_TRIGGER_CHANCE: float = 1.0
 const DEFAULT_BOSS_DASH_MAX_TOKENS: int = 1
 const MYTHIC_BOSS_DASH_MAX_TOKENS: int = 2
@@ -313,6 +321,8 @@ func _get_stage_boss_mistake_chance(current_stage: int, ai_mode: String) -> floa
 		return STAGE3_MENHERA_MISTAKE_CHANCE
 	if current_stage == 4:
 		return STAGE4_PONK_MISTAKE_CHANCE
+	if current_stage >= 5 and current_stage <= CHAMPION_LATE_FLOOR_LAST_STAGE:
+		return CHAMPION_LATE_FLOOR_BOSS_MISTAKE_CHANCE
 	return DEFAULT_BOSS_MISTAKE_CHANCE
 
 
@@ -419,6 +429,8 @@ func _get_boss_dash_trigger_chance(ai_mode: String) -> float:
 			return MYTHIC_BOSS_DASH_TRIGGER_CHANCE
 		"limit":
 			return LIMIT_BOSS_DASH_TRIGGER_CHANCE
+		"junior":
+			return JUNIOR_BOSS_DASH_TRIGGER_CHANCE
 		_:
 			return DEFAULT_BOSS_DASH_TRIGGER_CHANCE
 

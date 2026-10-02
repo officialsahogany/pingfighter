@@ -106,6 +106,10 @@ const DEFAULT_VALUES: Dictionary = {
 	"stage_boss_variant": "",
 	"selected_character_type": "smasher",
 	"ai_mode": "champion",
+	# 탑 분노 전투 노드에서만 true. 전투 진입 정체성 적용
+	# (battle_scene_match_event_driver._apply_tower_encounter_identity)이 매 전투 다시 쓴다.
+	# 보스 스킬의 분노 변형과 분노 골드 배율이 읽는다(GRT-017: 선언 없으면 set 이 무시된다).
+	"enraged_boss_active": false,
 	"starting_dash_tokens": BattleSceneConfig.DEFAULT_STARTING_DASH_TOKENS,
 	"arena_mode_enabled": false,
 	"weather_type": "",

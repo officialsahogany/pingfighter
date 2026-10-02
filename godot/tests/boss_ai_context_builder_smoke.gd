@@ -197,8 +197,8 @@ func _init() -> void:
 	_expect(abs(float(stage3_context.get("boss_movement_max_speed", 0.0)) - 6.3175 * 1.5 * 1.06) <= 0.001, "Stage 3 actual boss max speed should use the +3% per-stage ramp")
 	_expect(int(stage3_context.get("boss_dash_max_tokens", 0)) == 1, "Champion boss should keep one base dash token")
 	_expect(not bool(stage3_context.get("boss_dash_chain_enabled", true)), "Champion boss should not enable chained boss dash")
-	_expect(abs(float(stage3_context.get("boss_dash_trigger_chance", 0.0)) - 0.30) <= 0.001, "Champion boss dash trigger chance should stay at 30%")
-	_expect(abs(float(stage3_context.get("boss_dash_chain_trigger_chance", 0.0)) - 0.30) <= 0.001, "Champion boss dash chain chance should be explicit")
+	_expect(abs(float(stage3_context.get("boss_dash_trigger_chance", 0.0)) - 0.70) <= 0.001, "Champion boss dash trigger chance should be 70% per rising approach")
+	_expect(abs(float(stage3_context.get("boss_dash_chain_trigger_chance", 0.0)) - 0.70) <= 0.001, "Champion boss dash chain chance should be explicit")
 	_expect(abs(float(stage3_context.get("boss_dash_stage_distance_multiplier", 0.0)) - 1.10) <= 0.001, "Stage 3 boss dash distance should be +10% over Stage 1")
 	_expect(abs(float(stage3_context.get("boss_dash_stage_cooldown_multiplier", 0.0)) - 0.90) <= 0.001, "Stage 3 boss dash cooldown should be -10% from Stage 1")
 	_expect(abs(float(stage3_context.get("boss_dash_max_distance", 0.0)) - 380.16 * 1.10) <= 0.001, "Stage 3 boss dash distance should use the +5% per-stage ramp")
@@ -233,6 +233,7 @@ func _init() -> void:
 	_expect(abs(float(junior_stage3_context.get("boss_movement_max_speed", 0.0)) - 6.3175 * 1.5 * 1.06 * 0.90) <= 0.001, "Junior boss actual max speed should be 10% slower")
 	_expect(int(junior_stage3_context.get("boss_dash_max_tokens", 0)) == 1, "Junior boss should keep one base dash token")
 	_expect(not bool(junior_stage3_context.get("boss_dash_chain_enabled", true)), "Junior boss should not enable chained boss dash")
+	_expect(abs(float(junior_stage3_context.get("boss_dash_trigger_chance", 0.0)) - 0.40) <= 0.001, "Junior boss dash trigger chance should be 40% per rising approach")
 	owner.ai_mode = "champion"
 
 	owner.current_stage = 4
@@ -245,12 +246,23 @@ func _init() -> void:
 	_expect(not bool(stage5_context.get("stage2_skill_marker", false)), "Stage 5 boss context should skip Stage 2 skill context")
 	_expect(int(stage5_context.get("boss_dash_max_tokens", 0)) == 1, "Champion Stage 5 boss should keep one dash token")
 	_expect(not bool(stage5_context.get("boss_dash_chain_enabled", true)), "Champion Stage 5 boss should not enable chained boss dash")
+	_expect(abs(float(stage5_context.get("boss_mistake_chance", 0.0)) - 0.07) <= 0.001, "Champion Stage 5 boss mistake chance should hold the Stage 4 7% floor")
 	owner.ai_mode = "mythic league"
 	var mythic_stage5_context: Dictionary = builder.build_context(owner, registry)
 	_expect(int(mythic_stage5_context.get("boss_dash_max_tokens", 0)) == 3, "Mythic Stage 5 boss should start from three dash tokens")
 	_expect(bool(mythic_stage5_context.get("boss_dash_chain_enabled", false)), "Mythic Stage 5 boss should explicitly enable chained boss dash")
 	_expect(abs(float(mythic_stage5_context.get("boss_mistake_chance", 0.0)) - 0.03) <= 0.001, "Mythic Stage 5 boss mistake chance should be 3%")
 	_expect(abs(float(mythic_stage5_context.get("boss_dash_trigger_chance", 0.0)) - 1.0) <= 0.001, "Mythic Stage 5 emergency boss dash should always trigger when gated")
+
+	# 챔피언 5~8층 실수율은 4층 7%를 유지한다(5층부터 10%로 되돌아가던 역전). 특수 스테이지는 기본 10%.
+	owner.ai_mode = "champion"
+	for late_stage in [6, 7, 8]:
+		owner.current_stage = late_stage
+		var late_context: Dictionary = builder.build_context(owner, registry)
+		_expect(abs(float(late_context.get("boss_mistake_chance", 0.0)) - 0.07) <= 0.001, "Champion Stage %d boss mistake chance should hold the Stage 4 7%% floor" % int(late_stage))
+	owner.current_stage = 50
+	var special_stage_context: Dictionary = builder.build_context(owner, registry)
+	_expect(abs(float(special_stage_context.get("boss_mistake_chance", 0.0)) - 0.10) <= 0.001, "Special stage 50 should keep the default 10% boss mistake chance")
 
 	if _failures.is_empty():
 		print("boss_ai_context_builder_smoke: ok")

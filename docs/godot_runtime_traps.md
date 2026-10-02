@@ -704,8 +704,10 @@ immediate 드로우는 "안 그리면 사라진다"가 공짜지만, **분리 �
    하고 해제-플래그 생명주기까지 떠안는다.
 6. 너무 강해지는 걸 막는 자기균형 레버가 이미 있다: 변위가
    `boss_max_speed × 1.5 × frames_to_contact`를 넘고 ≥80px이며 잔여 ≤18프레임 +
-   수직갭 ≤100px이면 **보스 대쉬 구조**가 무장한다(챔피언 30% / 리미트 60% /
-   신화 100%). 변위를 이 위로 두면 상위 난이도에 자동으로 카운터가 생긴다.
+   수직갭 ≤100px이면 **보스 대쉬 구조**가 무장한다. 발동은 상승 접근 1회당 1굴림이다
+   (주니어 40% / 챔피언 70% / 극한 90% / 초월 100%, 2026-10-03). 그 전에는 매 프레임
+   굴려서 30%/60% 표기가 실효 76~100%로 누적됐다(GRT-011). 변위를 이 위로 두면 상위
+   난이도에 자동으로 카운터가 생긴다.
 
 **씰 규칙.** 상태 모듈 메서드 직접 호출은 공허-GREEN이다. 발동/종료 레그는
 `BallMotionEventProcessor.step_motion`을 관통해야 하고, 궤도 레그는 플래그가 아니라
@@ -955,6 +957,15 @@ Standing rules for chance-gated per-frame gameplay effects:
   gate, check the call cadence first: if the roll site is reached from
   `_process` / `_physics_process` / a per-frame `advance()`, assume per-frame
   compounding until proven per-opportunity.
+  Boss dash reference (2026-10-03): `boss_ai_state._try_start_boss_dash`
+  rolled `boss_dash_trigger_chance` on every frame of the 4-13 frame
+  close-approach gate, so Champion 30% / Limit 60% / Mythic 100% all measured
+  about 55-60% dash starts on the same shots
+  (`docs/ghost_shot_read_failure_report.md`, pre-tuning table). It now rolls
+  once per rising approach (`_resolve_boss_dash_roll_opportunity`), and the
+  latch clears beside the kick-read event expiry, above every early return.
+  Seal: `boss_ai_stage_dash_smoke` (a failed roll holds for the approach, a
+  new approach re-arms one roll, 0.70 stays about 0.70 at 60 Hz and 72 Hz).
 - **Before "fixing" a displayed-stat-vs-felt-behavior gap by buffing power,
   confirm the stat's INTENDED SCOPE with the design owner — the gap is often a
   scope/labeling issue, not a reach deficiency.** Reference saga: `lingpet`

@@ -42,6 +42,11 @@ func _init() -> void:
 	_verify_two_token_boss_chains_dash_when_ball_stays_far()
 	_verify_two_token_boss_recovers_when_ball_is_close_after_dash()
 	_verify_inactive_grenade_knockback_does_not_move_boss()
+	_verify_failed_dash_roll_holds_for_the_whole_approach()
+	_verify_new_approach_rearms_one_dash_roll()
+	_verify_reset_clears_dash_roll_latch()
+	_verify_dash_trigger_chance_is_per_approach(1.0 / 60.0, 600, 7100)
+	_verify_dash_trigger_chance_is_per_approach(1.0 / 72.0, 600, 8100)
 
 	if _failures.is_empty():
 		print("boss_ai_stage_dash_smoke: ok")
@@ -50,6 +55,72 @@ func _init() -> void:
 		for failure in _failures:
 			push_error(failure)
 		quit(1)
+
+
+# GRT-011: 대시 발동 확률은 상승 접근 1회에 한 번만 굴린다. 첫 굴림이 실패하면 같은 접근의
+# 남은 프레임은 확률이 1.0 이어도 다시 굴리지 않는다(매 프레임 굴림이면 다음 프레임에 대시).
+func _verify_failed_dash_roll_holds_for_the_whole_approach() -> void:
+	var context: Dictionary = _build_stage3_context()
+	context["boss_dash_trigger_chance"] = 0.0
+	var state: Object = BossAiState.new()
+	var result: Dictionary = state.update(1.0 / 60.0, Vector2(40.0, 25.0), 0.0, context)
+	_expect(not bool(state.get_dash_token_snapshot().get("active", true)), "a failed dash roll must not start a dash")
+	context["boss_dash_trigger_chance"] = 1.0
+	var dashed := false
+	for _frame in range(8):
+		result = state.update(1.0 / 60.0, result.get("boss_pos", Vector2.ZERO), float(result.get("boss_vel", 0.0)), context)
+		if bool(state.get_dash_token_snapshot().get("active", false)):
+			dashed = true
+			break
+	_expect(not dashed, "a failed dash roll must hold for the rest of the same rising approach")
+
+
+func _verify_new_approach_rearms_one_dash_roll() -> void:
+	var context: Dictionary = _build_stage3_context()
+	context["boss_dash_trigger_chance"] = 0.0
+	var state: Object = BossAiState.new()
+	var result: Dictionary = state.update(1.0 / 60.0, Vector2(40.0, 25.0), 0.0, context)
+	# 공이 한 프레임 내려가면 그 접근은 끝났다. 다음 상승 접근은 새 굴림 1회를 받는다.
+	context["ball_vel"] = Vector2(0.0, 8.0)
+	result = state.update(1.0 / 60.0, result.get("boss_pos", Vector2.ZERO), float(result.get("boss_vel", 0.0)), context)
+	context["ball_vel"] = Vector2(0.0, -8.0)
+	context["boss_dash_trigger_chance"] = 1.0
+	state.update(1.0 / 60.0, result.get("boss_pos", Vector2.ZERO), float(result.get("boss_vel", 0.0)), context)
+	_expect(bool(state.get_dash_token_snapshot().get("active", false)), "a new rising approach must re-arm exactly one dash roll")
+
+
+func _verify_reset_clears_dash_roll_latch() -> void:
+	var context: Dictionary = _build_stage3_context()
+	context["boss_dash_trigger_chance"] = 0.0
+	var state: Object = BossAiState.new()
+	state.update(1.0 / 60.0, Vector2(40.0, 25.0), 0.0, context)
+	state.reset()
+	context["boss_dash_trigger_chance"] = 1.0
+	state.update(1.0 / 60.0, Vector2(40.0, 25.0), 0.0, context)
+	_expect(bool(state.get_dash_token_snapshot().get("active", false)), "reset must clear the per-approach dash roll latch")
+
+
+# 표시 확률 = 접근당 실제 대시 확률. 게이트가 열린 프레임이 12개여도 0.70 은 0.70 으로
+# 남아야 한다(매 프레임 굴림이면 1 - 0.3^12, 거의 1.0). 72Hz 물리도 같은 비율이어야 한다.
+func _verify_dash_trigger_chance_is_per_approach(delta: float, trials: int, seed_base: int) -> void:
+	var context: Dictionary = _build_stage3_context()
+	context["boss_dash_trigger_chance"] = 0.70
+	var dashes := 0
+	for trial in range(trials):
+		seed(seed_base + trial)
+		var state: Object = BossAiState.new()
+		var result: Dictionary = state.update(delta, Vector2(40.0, 25.0), 0.0, context)
+		var dashed: bool = bool(state.get_dash_token_snapshot().get("active", false))
+		for _frame in range(11):
+			if dashed:
+				break
+			result = state.update(delta, result.get("boss_pos", Vector2.ZERO), float(result.get("boss_vel", 0.0)), context)
+			dashed = bool(state.get_dash_token_snapshot().get("active", false))
+		if dashed:
+			dashes += 1
+	var rate: float = float(dashes) / float(trials)
+	print("boss_ai_stage_dash_smoke: per_approach delta=%.4f rate=%.3f" % [delta, rate])
+	_expect(absf(rate - 0.70) <= 0.06, "dash trigger chance must hold per approach (delta=%.4f rate=%.3f)" % [delta, rate])
 
 
 func _verify_inactive_grenade_knockback_does_not_move_boss() -> void:

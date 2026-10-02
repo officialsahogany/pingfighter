@@ -337,6 +337,8 @@ func resolve_battle_encounter_for_node(node: Dictionary) -> Dictionary:
 		"fallback_used": str(slot.get("status", "")) != STATUS_PORTED,
 		"source_status": str(slot.get("status", "")),
 		"node_id": str(node.get("id", "")),
+		# 지도의 분노 노드(10% 굴림 또는 고정 enraged 종류)를 전투가 받아 쓴다.
+		"enraged": bool(node.get("enraged", false)),
 		"canonical_key": standin_key,
 		"icon_boss_id": icon_boss_id,
 		"identity_corrected": (

@@ -92,7 +92,7 @@ func _verify_boss_ai_limit_profile() -> void:
 	_expect(float(champion_context.get("boss_movement_max_speed", 0.0)) < float(context.get("boss_movement_max_speed", 0.0)), "limit boss max speed should exceed champion")
 	_expect(float(context.get("boss_movement_max_speed", 0.0)) < float(mythic_context.get("boss_movement_max_speed", 0.0)), "limit boss max speed should stay below mythic")
 	_expect_close(float(context.get("boss_paddle_width", 0.0)), 107.0, "limit boss hitbox should widen to 107px")
-	_expect_close(float(context.get("boss_dash_trigger_chance", 0.0)), 0.60, "limit dash trigger chance should be 60 percent")
+	_expect_close(float(context.get("boss_dash_trigger_chance", 0.0)), 0.90, "limit dash trigger chance should be 90 percent per rising approach")
 	_expect(int(context.get("boss_dash_max_tokens", 0)) == 1, "limit should keep one dash token")
 	_expect(not bool(context.get("boss_dash_chain_enabled", true)), "limit should not enable chained boss dash")
 	_expect_close(float(context.get("boss_mistake_chance", 0.0)), 0.07, "limit mistake chance should be flat 7 percent")
