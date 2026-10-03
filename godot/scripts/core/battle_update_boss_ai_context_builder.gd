@@ -11,6 +11,7 @@ const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_r
 const BattleSceneConfig := preload("res://scripts/core/battle_scene_config.gd")
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
 const StageBossVariantCatalog := preload("res://scripts/stages/common/stage_boss_variant_catalog.gd")
+const BossEnragedPolicy := preload("res://scripts/stages/common/boss_enraged_policy.gd")
 
 const WIDTH: float = 760.0
 const PLAY_LEFT: float = 0.0
@@ -117,6 +118,9 @@ func _build_base_context(owner: Object, registry: Object, current_stage: int, ch
 	var boss_movement_profile: Dictionary = _build_boss_movement_profile(owner, current_stage, ai_mode)
 	var boss_dash_profile: Dictionary = _build_boss_dash_profile(current_stage)
 	var boss_mistake_profile: Dictionary = _build_boss_mistake_profile(current_stage, ai_mode)
+	var enraged_generic_boost: bool = _is_enraged_generic_boost_active(owner, current_stage)
+	if enraged_generic_boost:
+		_apply_enraged_generic_boost(boss_movement_profile, boss_dash_profile, boss_mistake_profile)
 	return {
 		"width": PlayfieldWidthPolicy.get_width(owner),
 		"play_left": PLAY_LEFT,
@@ -138,6 +142,7 @@ func _build_base_context(owner: Object, registry: Object, current_stage: int, ch
 		"boss_movement_accel": boss_movement_profile["boss_movement_accel"],
 		"boss_movement_decel": boss_movement_profile["boss_movement_decel"],
 		"boss_movement_max_speed": boss_movement_profile["boss_movement_max_speed"],
+		"boss_enraged_generic_boost": enraged_generic_boost,
 		"boss_dash_enabled": _is_boss_dash_enabled(current_stage),
 		"boss_dash_max_tokens": _get_boss_dash_max_tokens(ai_mode, current_stage),
 		"boss_dash_stage_distance_multiplier": boss_dash_profile["boss_dash_stage_distance_multiplier"],
@@ -376,6 +381,25 @@ func _get_junior_stage_boss_mistake_chance(current_stage: int) -> float:
 		0.0,
 		1.0
 	)
+
+
+func _is_enraged_generic_boost_active(owner: Object, current_stage: int) -> bool:
+	var variant_key := "stage1_boss_variant" if current_stage == 1 else "stage_boss_variant"
+	return BossEnragedPolicy.is_generic_boost_active(
+		bool(_get_owner_value(owner, "enraged_boss_active", false)),
+		current_stage,
+		_get_owner_value(owner, variant_key, StageBossVariantCatalog.get_default_variant(current_stage))
+	)
+
+
+# 분노 공통 강화(기획서 결정 1): 이동 1.1배, 일반 실수율 0.7배, 대시 쿨타임 0.8배.
+# 대시 거리와 보스 패들 폭은 그대로 둔다.
+func _apply_enraged_generic_boost(movement_profile: Dictionary, dash_profile: Dictionary, mistake_profile: Dictionary) -> void:
+	for movement_key in ["boss_max_speed", "boss_movement_accel", "boss_movement_decel", "boss_movement_max_speed"]:
+		movement_profile[movement_key] = float(movement_profile[movement_key]) * BossEnragedPolicy.MOVEMENT_MULTIPLIER
+	mistake_profile["boss_mistake_chance"] = float(mistake_profile["boss_mistake_chance"]) * BossEnragedPolicy.MISTAKE_MULTIPLIER
+	for dash_key in ["boss_dash_cooldown_min_seconds", "boss_dash_cooldown_max_seconds"]:
+		dash_profile[dash_key] = float(dash_profile[dash_key]) * BossEnragedPolicy.DASH_COOLDOWN_MULTIPLIER
 
 
 func _build_boss_movement_profile(owner: Object, current_stage: int, ai_mode: String) -> Dictionary:

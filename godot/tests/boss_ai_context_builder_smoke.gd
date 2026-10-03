@@ -23,6 +23,7 @@ class FakeOwner:
 	var ball_boost_decay_rate := 0.97
 	var ball_min_boost := 0.65
 	var selected_character_type := "viper"
+	var enraged_boss_active := false
 
 
 class FakeRoundState:
@@ -263,6 +264,35 @@ func _init() -> void:
 	owner.current_stage = 50
 	var special_stage_context: Dictionary = builder.build_context(owner, registry)
 	_expect(abs(float(special_stage_context.get("boss_mistake_chance", 0.0)) - 0.10) <= 0.001, "Special stage 50 should keep the default 10% boss mistake chance")
+
+	# 기획서 결정 1(분노 공통 강화): 원본 분노 변형이 없는 보스만 이동 1.1배, 실수 0.7배, 대시 쿨타임 0.8배.
+	owner.current_stage = 5
+	owner.stage_boss_variant = "hongryun"
+	owner.enraged_boss_active = false
+	var calm_hongryun: Dictionary = builder.build_context(owner, registry)
+	owner.enraged_boss_active = true
+	var enraged_hongryun: Dictionary = builder.build_context(owner, registry)
+	_expect(not bool(calm_hongryun.get("boss_enraged_generic_boost", true)), "A calm Stage 5 battle must not get the enraged boost")
+	_expect(bool(enraged_hongryun.get("boss_enraged_generic_boost", false)), "An enraged Hongryun battle should get the generic enraged boost")
+	for movement_key in ["boss_max_speed", "boss_movement_accel", "boss_movement_decel", "boss_movement_max_speed"]:
+		_expect(abs(float(enraged_hongryun.get(movement_key, 0.0)) - float(calm_hongryun.get(movement_key, 0.0)) * 1.1) <= 0.0001, "Enraged boost should raise %s 1.1x" % movement_key)
+	_expect(abs(float(enraged_hongryun.get("boss_mistake_chance", 0.0)) - float(calm_hongryun.get("boss_mistake_chance", 0.0)) * 0.7) <= 0.0001, "Enraged boost should cut the mistake chance to 0.7x")
+	for dash_key in ["boss_dash_cooldown_min_seconds", "boss_dash_cooldown_max_seconds"]:
+		_expect(abs(float(enraged_hongryun.get(dash_key, 0.0)) - float(calm_hongryun.get(dash_key, 0.0)) * 0.8) <= 0.0001, "Enraged boost should shorten %s to 0.8x" % dash_key)
+	_expect(abs(float(enraged_hongryun.get("boss_dash_max_distance", 0.0)) - float(calm_hongryun.get("boss_dash_max_distance", 0.0))) <= 0.0001, "Enraged boost must not change the dash distance")
+	owner.current_stage = 1
+	owner.stage1_boss_variant = "dalji"
+	var enraged_dalji: Dictionary = builder.build_context(owner, registry)
+	_expect(not bool(enraged_dalji.get("boss_enraged_generic_boost", true)), "Enraged Dalji keeps only its native enraged variant")
+	owner.stage1_boss_variant = "podo"
+	var enraged_podo: Dictionary = builder.build_context(owner, registry)
+	_expect(bool(enraged_podo.get("boss_enraged_generic_boost", false)), "Enraged Podo has no native variant and should get the generic boost")
+	owner.current_stage = 50
+	var enraged_special_stage: Dictionary = builder.build_context(owner, registry)
+	_expect(not bool(enraged_special_stage.get("boss_enraged_generic_boost", true)), "The enraged boost covers tower Stages 1-8 only, not special stage 50")
+	owner.current_stage = 1
+	owner.stage1_boss_variant = "dalji"
+	owner.enraged_boss_active = false
 
 	if _failures.is_empty():
 		print("boss_ai_context_builder_smoke: ok")

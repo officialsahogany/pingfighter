@@ -88,6 +88,14 @@ func set_enraged_mode(enraged: bool) -> void:
 	max_fire_zones = 2 if enraged else 1
 
 
+# 탑 분노 전투(enraged_boss_active)에서는 용 2마리·불길 2곳으로 돈다(원본 광폭화 파리티,
+# 기획서 결정 1 '홍련 분노 연결'). 효과 컨텍스트가 매 전투 값을 주므로 바뀔 때만 다시 쓴다.
+func _sync_enraged_mode(context: Dictionary) -> void:
+	var enraged := bool(context.get("enraged_boss_active", false))
+	if enraged != enraged_mode:
+		set_enraged_mode(enraged)
+
+
 func update(delta: float, context: Dictionary, deps: Dictionary = {}) -> Dictionary:
 	var result := {}
 	var fps_scale: float = clampf(delta, 0.0, 0.1) * 60.0
@@ -96,6 +104,7 @@ func update(delta: float, context: Dictionary, deps: Dictionary = {}) -> Diction
 			_clear_all_state()
 		return result
 
+	_sync_enraged_mode(context)
 	_sync_geometry(context)
 	_update_lingering_effects(fps_scale)
 	fire_zone_hit_cooldown = max(0.0, fire_zone_hit_cooldown - fps_scale)

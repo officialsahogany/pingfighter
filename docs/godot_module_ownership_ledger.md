@@ -5275,6 +5275,13 @@ This section is intentionally long; use search to find the nearest owner.
   canonical variant id, stage membership, player-facing Korean name, codex
   key, default headline boss, and fail-closed normalization. It does not own
   Tower Ascent slot or stand-in mapping.
+- `scripts/stages/common/boss_enraged_policy.gd`
+  Owns the Tower Ascent enraged-battle generic boost policy (plan decision 1,
+  2026-10-03): the six bosses with a wired native enraged variant keep only
+  that variant; other Stage 1-8 bosses get movement 1.1x, regular mistake
+  0.7x and dash cooldown 0.8x through `battle_update_boss_ai_context_builder`
+  (`boss_enraged_generic_boost`). Boss paddle width is unchanged. The skill
+  cooldown multiplier is reserved for the boss skill owners.
 - `scripts/stages/stage2/stage2_boss_variant_skill_state.gd`
   Owns Stage 2 boss-variant dispatch while preserving
   `stage2_boss_skill_state.gd` as the unchanged Cheongringwi implementation.
@@ -6695,6 +6702,8 @@ This section is intentionally long; use search to find the nearest owner.
   snapshots. Initial dragon, stream, zone, flame, stream-particle, and smoke
   payload construction is delegated to
   `stage5_hongryun_fire_machine_payload_factory.gd`.
+  Each update syncs `enraged_boss_active` from the effects context: enraged
+  battles run two dragons and two fire zones (plan decision 1, 2026-10-03).
 - `scripts/stages/stage5/stage5_hongryun_boss_skill_hud_renderer.gd`
   Owns Stage 5 Hongryun's boss skill-card HUD presentation: fireball /
   inferno card stacking, fallback skill-card textures, tooltip copy,
