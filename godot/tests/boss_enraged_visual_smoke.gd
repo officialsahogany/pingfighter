@@ -13,6 +13,13 @@ const BattleDrawActorContext := preload("res://scripts/core/battle_draw_actor_co
 const BattleDrawPlayfieldSceneContext := preload("res://scripts/core/battle_draw_playfield_scene_context.gd")
 const HongryunState := preload("res://scripts/stages/stage5/stage5_hongryun_state.gd")
 const ElectricStunVisual := preload("res://scripts/status/boss_electric_stun_visual.gd")
+# 지굴왕·거미각시·포웅귀의 새 스프라이트 렌더러(다른 레인 작업이라 아직 미커밋일 수 있음). 파일이 있으면
+# 몸통 틴트 경로를 따라야 한다. 거미각시·포웅귀는 공용 몸통 색조 함수, 지굴왕은 직접 곱한다.
+const OPTIONAL_SPRITE_TINT_ROUTES := {
+	"res://scripts/stages/stage2/stage2_molewang_sprite_renderer.gd": "BossEnragedVisual.body_modulate(context)",
+	"res://scripts/stages/stage2/stage2_geomigaksi_sprite_renderer.gd": "ElectricStunVisual.body_modulate(context)",
+	"res://scripts/stages/stage3/stage3_poungui_sprite_renderer.gd": "ElectricStunVisual.body_modulate(context)",
+}
 # 몸통 색조 계약(ElectricStunVisual.body_modulate)이 없던 보스 렌더러. 몸통 그리기에 붉은 기운을 직접 곱한다.
 const BODY_TINT_RENDERERS := [
 	"res://scripts/stages/stage4/stage4_biyeon_actor_renderer.gd",
@@ -179,6 +186,9 @@ func _verify_body_tint() -> void:
 		var source := FileAccess.get_file_as_string(path)
 		_expect(source.contains("BossEnragedVisual.body_modulate(context)"), "%s should multiply the enraged body flush into its body draw" % path)
 	# 돌무지 장군은 _draw_frame 이 컨텍스트를 받지 않아 멤버로 넘긴다. 대입만 남고 그리기에서 빠지면 안 된다.
+	for path in OPTIONAL_SPRITE_TINT_ROUTES:
+		if FileAccess.file_exists(path):
+			_expect(FileAccess.get_file_as_string(path).contains(str(OPTIONAL_SPRITE_TINT_ROUTES[path])), "%s should carry the enraged body tint" % path)
 	var tetriser_source := FileAccess.get_file_as_string("res://scripts/stages/stage6/stage6_tetriser_boss_actor_renderer.gd")
 	_expect(tetriser_source.contains("src, _enraged_body_modulate)"), "Tetriser should draw its body frame with the enraged flush member")
 
