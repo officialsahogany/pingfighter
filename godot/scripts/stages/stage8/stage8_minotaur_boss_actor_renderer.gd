@@ -300,13 +300,13 @@ func _draw_sprite_pose(
 	var alpha: float = 0.44 if intangible else 1.0
 	var modulate := Color(1.0, 1.0, 1.0, alpha)
 	var target_rect := _sheet_target_rect(center, draw_size)
-	canvas.draw_texture_rect_region(
+	BossEnragedVisual.draw_body_region(
+		canvas,
+		BossEnragedVisual.glow_modulate(context),
 		texture_value as Texture2D,
 		target_rect,
 		_get_source_rect(texture_value as Texture2D, int(pose.get("frame", 0))),
-		modulate * BossEnragedVisual.body_modulate(context),
-		false,
-		true
+		modulate * BossEnragedVisual.body_modulate(context)
 	)
 
 

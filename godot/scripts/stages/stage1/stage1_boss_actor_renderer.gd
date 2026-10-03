@@ -144,9 +144,9 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 		elif paddle_hologram_active:
 			_draw_boss_with_hologram_passes(canvas, sheet, region, sprite_rect, emp_modulate, flip_h, paddle_hologram_plan)
 		elif flip_h:
-			_draw_flipped_texture_region(canvas, sheet, region, sprite_rect, emp_modulate)
+			_draw_flipped_body_with_glow(canvas, sheet, region, sprite_rect, emp_modulate, BossEnragedVisual.glow_modulate(context))
 		else:
-			canvas.draw_texture_rect_region(sheet, sprite_rect, region, emp_modulate, false, true)
+			BossEnragedVisual.draw_body_region(canvas, BossEnragedVisual.glow_modulate(context), sheet, sprite_rect, region, emp_modulate)
 		HitFlashVisual.end_body_flash(canvas, flash_token)
 		_draw_boss_emp_status_overlay(canvas, boss_visual_rect, context)
 		if paddle_hologram_active:
@@ -860,6 +860,20 @@ func _draw_rotated_texture_region(
 	])
 	var colors := PackedColorArray([modulate, modulate, modulate, modulate])
 	canvas.draw_polygon(points, colors, uvs, texture)
+
+
+# 탑 분노 전투 몸통 덧칠(기획서 결정 1 보강): 뒤집힌 몸통도 같은 쿼드를 덧칠 색으로 한 번 더 그린다.
+func _draw_flipped_body_with_glow(
+	canvas: CanvasItem,
+	texture: Texture2D,
+	source_rect: Rect2,
+	target_rect: Rect2,
+	modulate: Color,
+	enraged_glow: Color
+) -> void:
+	_draw_flipped_texture_region(canvas, texture, source_rect, target_rect, modulate)
+	if enraged_glow.a > 0.0:
+		_draw_flipped_texture_region(canvas, texture, source_rect, target_rect, BossEnragedVisual.glow_pass_color(modulate, enraged_glow))
 
 
 func _draw_flipped_texture_region(

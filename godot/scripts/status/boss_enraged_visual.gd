@@ -9,6 +9,9 @@ extends RefCounted
 # 입자 위치는 시간과 슬롯 번호의 해시로만 정해 상태·할당·난수 소비가 없고, 보스 렌더러가 오버레이를
 # 그리지 않는 프레임(숨김·혼 승천 스냅샷)에는 같이 사라진다. 텍스처는 전투 부팅이 굽는 불씨 연출 조각만
 # 읽고, 아직 없으면 그리지 않는다(그리기 경로 로드 금지).
+# 3) 원본 가산 틴트처럼 어두운 몸도 붉게 달아오르게 하는 몸통 덧칠 - draw_body_region 이 몸통 프레임을
+#    바탕 modulate 로 그린 뒤, 분노면 같은 자리에 glow_modulate 덧칠 색으로 한 번 더 그린다
+#    (사용자 2026-10-04 "보강혀라").
 
 const Pieces := preload("res://scripts/hud/ember_presentation_texture_cache.gd")
 
@@ -29,9 +32,19 @@ const FLAME_COLORS := [
 const BODY_TINT_PEAK := Color(1.40, 1.02, 1.20, 1.0)
 # 입자 생성 높이: 패들 중심(머리선)보다 조금 아래, 몸에서 흘러내리게.
 const SPAWN_BELOW_PADDLE_CENTER := 14.0
+# 몸통 덧칠(원본 가산 틴트의 붉은빛). 곱셈 틴트만으로는 검은 몸(거미각시·묵현 등)이 그대로라 같은 프레임을
+# 한 번 더 겹쳐 그린다. 덧칠 색 = 바탕 modulate x GLOW_GAIN: 빨강만 크게 키워 거의 모든 픽셀에서 1로
+# 포화시키고(어두울수록 많이 밝아지는 스크린 합성), 초록·파랑은 바탕과 같아 명암과 색이 그대로 남는다.
+# 원본처럼 파랑까지 올리면 밝은 몸이 분홍으로 바래서 빨강만 올린다(보랏빛은 BODY_TINT_PEAK 의 파랑이 맡는다).
+# 알파(맥동 0.72~1배) 0.29~0.40 은 원본 빨강 가산량(+60~90 = 0.24~0.35)보다 조금 강하다.
+const GLOW_GAIN := Color(12.0, 1.0, 1.0, 1.0)
+const GLOW_ALPHA_PEAK := 0.40
 
 # 씰 훅: 마지막 draw_aura 가 실제로 그린 쿼드 수.
 static var debug_last_quad_count := -1
+# 씰 훅: draw_body_region 이 그린 덧칠 횟수와 마지막 덧칠의 바탕 modulate.
+static var debug_glow_pass_count := 0
+static var debug_last_glow_base := Color.WHITE
 
 
 static func is_active(context: Dictionary) -> bool:
@@ -46,9 +59,36 @@ static func is_active(context: Dictionary) -> bool:
 static func body_modulate(context: Dictionary, time_sec: float = -1.0) -> Color:
 	if not is_active(context):
 		return Color.WHITE
+	return Color.WHITE.lerp(BODY_TINT_PEAK, _pulse_strength(time_sec))
+
+
+# 몸통 덧칠 색: 배율(GLOW_GAIN)과 맥동 알파. 분노가 아니거나 숨김·혼 승천 스냅샷이면 알파 0(덧칠 안 함).
+static func glow_modulate(context: Dictionary, time_sec: float = -1.0) -> Color:
+	if not is_active(context):
+		return Color(GLOW_GAIN.r, GLOW_GAIN.g, GLOW_GAIN.b, 0.0)
+	return Color(GLOW_GAIN.r, GLOW_GAIN.g, GLOW_GAIN.b, GLOW_ALPHA_PEAK * _pulse_strength(time_sec))
+
+
+# 바탕 modulate(분노 틴트·투명도·감전 색 포함)에 덧칠 배율을 곱한 덧칠 그리기 색.
+static func glow_pass_color(modulate: Color, glow: Color) -> Color:
+	return Color(modulate.r * glow.r, modulate.g * glow.g, modulate.b * glow.b, modulate.a * glow.a)
+
+
+# 보스 몸통 한 프레임: 바탕을 그리고, 분노면(glow.a > 0) 같은 자리에 덧칠을 한 번 더 그린다.
+# glow = glow_modulate(context). 평시에는 바탕만 한 번 그려 그리기 비용이 그대로다.
+static func draw_body_region(canvas: Object, glow: Color, texture: Texture2D, rect: Rect2, region: Rect2, modulate: Color = Color.WHITE) -> void:
+	canvas.draw_texture_rect_region(texture, rect, region, modulate, false, true)
+	if glow.a <= 0.0:
+		return
+	canvas.draw_texture_rect_region(texture, rect, region, glow_pass_color(modulate, glow), false, true)
+	debug_glow_pass_count += 1
+	debug_last_glow_base = modulate
+
+
+# 원본 sin(timer * 0.08) 맥동을 0.72~1.0 세기로 바꾼다(몸통 틴트·덧칠 공용).
+static func _pulse_strength(time_sec: float) -> float:
 	var t: float = time_sec if time_sec >= 0.0 else float(Time.get_ticks_msec()) / 1000.0
-	var strength: float = 0.72 + 0.28 * (0.5 + 0.5 * sin(TAU * PULSE_HZ * t))
-	return Color.WHITE.lerp(BODY_TINT_PEAK, strength)
+	return 0.72 + 0.28 * (0.5 + 0.5 * sin(TAU * PULSE_HZ * t))
 
 
 # 원본 광폭화 어두운 화염 입자. 반환값 = 그린 쿼드 수(입자 하나에 글로우 + 심). options.time_sec = 씰 전용 고정 시각.

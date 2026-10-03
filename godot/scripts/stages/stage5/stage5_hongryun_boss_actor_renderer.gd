@@ -7,6 +7,7 @@ const StatusEffectOverlayRenderer := preload("res://scripts/status/status_effect
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 const ElectricStunVisual := preload("res://scripts/status/boss_electric_stun_visual.gd")
 const HitFlashVisual := preload("res://scripts/status/boss_hit_flash_visual.gd")
+const BossEnragedVisual := preload("res://scripts/status/boss_enraged_visual.gd")
 const ElectrocutionFieldHost := preload("res://scripts/effects/boss_electrocution_field_fx_host.gd")
 const ScoreboardState := preload("res://scripts/hud/scoreboard_state.gd")
 
@@ -212,7 +213,7 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 	if inferno_active and inferno_phase == 1 and not bool(context.get("boss_soul_snapshot", false)):
 		_draw_inferno_aura(canvas, center, inferno_phase)
 	var flash_token: Variant = HitFlashVisual.begin_body_flash(canvas, context)
-	var drawn := _draw_pose(canvas, pose, feet, ElectricStunVisual.body_modulate(context))
+	var drawn := _draw_pose(canvas, pose, feet, ElectricStunVisual.body_modulate(context), BossEnragedVisual.glow_modulate(context))
 	if drawn and (hit_active or bool(context.get("stage5_hongryun_boss_throwing", false))):
 		_draw_pose(canvas, pose, feet, Color(1.0, 0.24, 0.12, 0.28))
 	if not drawn:
@@ -381,7 +382,7 @@ func _dash_frame(key: String, context: Dictionary) -> int:
 	return _loop_cell(key, time_sec, DASH_FALLBACK_CYCLE_SEC)
 
 
-func _draw_pose(canvas: CanvasItem, pose: Dictionary, feet: Vector2, modulate: Color) -> bool:
+func _draw_pose(canvas: CanvasItem, pose: Dictionary, feet: Vector2, modulate: Color, enraged_glow: Color = Color(1.0, 1.0, 1.0, 0.0)) -> bool:
 	var key := str(pose.get("key", "walk"))
 	var texture := _get_pose_texture(key)
 	if texture == null:
@@ -391,7 +392,7 @@ func _draw_pose(canvas: CanvasItem, pose: Dictionary, feet: Vector2, modulate: C
 		return false
 	var scale := CELL_DRAW_SIZE / SOURCE_CELL_SIZE
 	var target_rect := Rect2(feet - SOURCE_GROUND_ANCHOR * scale, Vector2(CELL_DRAW_SIZE, CELL_DRAW_SIZE))
-	canvas.draw_texture_rect_region(texture, target_rect, source_rect, modulate, false, true)
+	BossEnragedVisual.draw_body_region(canvas, enraged_glow, texture, target_rect, source_rect, modulate)
 	return true
 
 

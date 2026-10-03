@@ -318,13 +318,13 @@ func _draw_sprite_pose(
 			alpha
 		)
 	var target_rect := _sheet_target_rect(center, draw_size)
-	canvas.draw_texture_rect_region(
+	BossEnragedVisual.draw_body_region(
+		canvas,
+		BossEnragedVisual.glow_modulate(context),
 		texture_value as Texture2D,
 		target_rect,
 		_get_source_rect(texture_value as Texture2D, int(pose.get("frame", 0))),
-		modulate * BossEnragedVisual.body_modulate(context),
-		false,
-		true
+		modulate * BossEnragedVisual.body_modulate(context)
 	)
 	# 원본 파리티(2026-07-11): 무형은 판정 전용 — 파란 펄스 사각 아웃라인은
 	# 128 셀 기준이라 몸보다 큰 "사각 그리드"로 읽혀 제거(분신/구름 시전 중

@@ -5,6 +5,7 @@ const StatusEffectOverlayRenderer := preload("res://scripts/status/status_effect
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 const ElectricStunVisual := preload("res://scripts/status/boss_electric_stun_visual.gd")
 const HitFlashVisual := preload("res://scripts/status/boss_hit_flash_visual.gd")
+const BossEnragedVisual := preload("res://scripts/status/boss_enraged_visual.gd")
 const ElectrocutionFieldHost := preload("res://scripts/effects/boss_electrocution_field_fx_host.gd")
 const ScoreboardState := preload("res://scripts/hud/scoreboard_state.gd")
 
@@ -217,7 +218,7 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 		_draw_ready_aura(canvas, center, DEFAULT_DRAW_SIZE, overdrive_active)
 
 	var flash_token: Variant = HitFlashVisual.begin_body_flash(canvas, context)
-	var drawn: bool = _draw_pose(canvas, pose, feet, ElectricStunVisual.body_modulate(context))
+	var drawn: bool = _draw_pose(canvas, pose, feet, ElectricStunVisual.body_modulate(context), BossEnragedVisual.glow_modulate(context))
 	if drawn and red_ratio > 0.0:
 		_draw_pose(canvas, pose, feet, Color(1.0, 0.08, 0.16, 0.12 + red_ratio * 0.45))
 	if not drawn:
@@ -337,7 +338,7 @@ func _segmented_cell(key: String, progress: float) -> int:
 	return 0
 
 
-func _draw_pose(canvas: CanvasItem, pose: Dictionary, feet: Vector2, modulate: Color) -> bool:
+func _draw_pose(canvas: CanvasItem, pose: Dictionary, feet: Vector2, modulate: Color, enraged_glow: Color = Color(1.0, 1.0, 1.0, 0.0)) -> bool:
 	var key: String = str(pose.get("key", "walk_right"))
 	var texture: Texture2D = _get_texture(key)
 	if texture == null:
@@ -347,7 +348,7 @@ func _draw_pose(canvas: CanvasItem, pose: Dictionary, feet: Vector2, modulate: C
 		return false
 	var scale := CELL_DRAW_SIZE / SOURCE_CELL_SIZE
 	var target_rect := Rect2(feet - SOURCE_GROUND_ANCHOR * scale, Vector2(CELL_DRAW_SIZE, CELL_DRAW_SIZE))
-	canvas.draw_texture_rect_region(texture, target_rect, source_rect, modulate, false, true)
+	BossEnragedVisual.draw_body_region(canvas, enraged_glow, texture, target_rect, source_rect, modulate)
 	return true
 
 

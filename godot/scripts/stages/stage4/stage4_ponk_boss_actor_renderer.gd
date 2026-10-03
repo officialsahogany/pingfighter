@@ -4,6 +4,7 @@ const Geometry := preload("res://scripts/stages/stage4/stage4_playfield_geometry
 
 const ElectricStunVisual := preload("res://scripts/status/boss_electric_stun_visual.gd")
 const HitFlashVisual := preload("res://scripts/status/boss_hit_flash_visual.gd")
+const BossEnragedVisual := preload("res://scripts/status/boss_enraged_visual.gd")
 const ElectrocutionFieldHost := preload("res://scripts/effects/boss_electrocution_field_fx_host.gd")
 
 const SHEET_PATH := "res://assets/sprites/stage4/stage4_ponk_idle_sheet_imagegen_v1.png"
@@ -70,7 +71,7 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 	var has_sprite_sheet := _sheet != null and _cell_size_px != Vector2.ZERO
 	var flash_token: Variant = HitFlashVisual.begin_body_flash(canvas, context)
 	if has_sprite_sheet:
-		_draw_body_sheet(canvas, center, hit_active, red, ElectricStunVisual.body_modulate(context))
+		_draw_body_sheet(canvas, center, hit_active, red, ElectricStunVisual.body_modulate(context), BossEnragedVisual.glow_modulate(context))
 	else:
 		_draw_robes_fallback(canvas, center, hit_active, red)
 		_draw_head_fallback(canvas, center, hit_active, red)
@@ -199,7 +200,7 @@ func _draw_chi_orbit(canvas: CanvasItem, center: Vector2, red: float, meditation
 		canvas.draw_circle(orb_pos, 2.2 + aura_boost * 0.8, Color(1.0, 0.92 - aura_boost * 0.12, 0.55 + aura_boost * 0.35, 0.80))
 
 
-func _draw_body_sheet(canvas: CanvasItem, center: Vector2, hit_active: bool, red: float, electric_modulate: Color = Color.WHITE) -> void:
+func _draw_body_sheet(canvas: CanvasItem, center: Vector2, hit_active: bool, red: float, electric_modulate: Color = Color.WHITE, enraged_glow: Color = Color(1.0, 1.0, 1.0, 0.0)) -> void:
 	@warning_ignore("integer_division")
 	var frame_idx := int(Time.get_ticks_msec() / FRAME_DURATION_MS) % FRAME_COUNT
 	var col := frame_idx % SHEET_COLS
@@ -218,7 +219,7 @@ func _draw_body_sheet(canvas: CanvasItem, center: Vector2, hit_active: bool, red
 	if hit_active or red > 0.5:
 		var tint: float = 1.0 if hit_active else red
 		modulate = Color(1.0, 1.0 - 0.35 * tint, 1.0 - 0.45 * tint, 1.0)
-	canvas.draw_texture_rect_region(_sheet, dest_rect, src_rect, modulate * electric_modulate)
+	BossEnragedVisual.draw_body_region(canvas, enraged_glow, _sheet, dest_rect, src_rect, modulate * electric_modulate)
 
 
 func _draw_paddle(canvas: CanvasItem, boss_pos: Vector2, boss_size: Vector2, shake_offset: Vector2, red: float) -> void:

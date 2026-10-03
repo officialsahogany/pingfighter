@@ -2,12 +2,15 @@ extends RefCounted
 
 const LoadingCursor := preload("res://scripts/resources/loading_prewarm_cursor.gd")
 var _loading_cursor := LoadingCursor.new()
+# 탑 분노 전투 몸통 덧칠 색(_draw_grid_frame 이 매 그리기 갱신). 몸통 그리기 콜백은 컨텍스트 없이 불릴 수 있다.
+var _enraged_glow := Color(1.0, 1.0, 1.0, 0.0)
 
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const BattleBossSpritePaths := preload("res://scripts/resources/battle_boss_sprite_paths.gd")
 const StatusEffectOverlayRenderer := preload("res://scripts/status/status_effect_overlay_renderer.gd")
 const ElectricStunVisual := preload("res://scripts/status/boss_electric_stun_visual.gd")
 const HitFlashVisual := preload("res://scripts/status/boss_hit_flash_visual.gd")
+const BossEnragedVisual := preload("res://scripts/status/boss_enraged_visual.gd")
 const ElectrocutionFieldHost := preload("res://scripts/effects/boss_electrocution_field_fx_host.gd")
 
 const SPEED_DEFENSE_TEXTURE_PATH := BattleBossSpritePaths.STAGE2_BOSS_SCALE_WARD_PATH
@@ -555,6 +558,7 @@ func _draw_grid_frame(
 		cell_width,
 		cell_height
 	)
+	_enraged_glow = BossEnragedVisual.glow_modulate(context)
 	# Event skins (Monkey Forest) declare their own body scale against the Stage 2
 	# 512px-cell contract; ordinary Stage 2 never sets the key.
 	var identity_scale: float = clampf(float(context.get("boss_sprite_draw_scale", 1.0)), 0.2, 1.0)
@@ -563,7 +567,7 @@ func _draw_grid_frame(
 		draw_size * identity_scale
 	)
 	var flash_token: Variant = HitFlashVisual.begin_body_flash(canvas, context)
-	canvas.draw_texture_rect_region(texture, draw_rect, source_rect, modulate, false, true)
+	BossEnragedVisual.draw_body_region(canvas, _enraged_glow, texture, draw_rect, source_rect, modulate)
 	HitFlashVisual.end_body_flash(canvas, flash_token)
 	return true
 

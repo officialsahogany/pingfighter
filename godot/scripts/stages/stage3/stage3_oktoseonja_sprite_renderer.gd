@@ -7,6 +7,7 @@ extends RefCounted
 
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const ElectricStunVisual := preload("res://scripts/status/boss_electric_stun_visual.gd")
+const BossEnragedVisual := preload("res://scripts/status/boss_enraged_visual.gd")
 const ScoreboardState := preload("res://scripts/hud/scoreboard_state.gd")
 const ASSET_ROOT := "res://assets/sprites/stage3/oktoseonja/v4_painted/"
 const MOTIONS: Array[String] = [
@@ -248,10 +249,11 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2 = Vecto
 	if texture == null or cells.size() != frame_count(motion):
 		return false
 	var destination := destination_rect(context, shake_offset)
-	var modulate := Color.WHITE
+	# 탑 분노 전투 몸통 틴트는 모든 모션에 건다(기절은 공용 감전 색조가 분노 틴트를 이미 곱한다).
+	var modulate := BossEnragedVisual.body_modulate(context)
 	if motion == "stun":
 		destination.position += ElectricStunVisual.body_jitter(context)
 		modulate = ElectricStunVisual.body_modulate(context)
 	# All motions reuse one transform. No scan/load/trim or mirroring here.
-	canvas.draw_texture_rect_region(texture, destination, cells[resolve_frame(context, motion)], modulate, false, true)
+	BossEnragedVisual.draw_body_region(canvas, BossEnragedVisual.glow_modulate(context), texture, destination, cells[resolve_frame(context, motion)], modulate)
 	return true

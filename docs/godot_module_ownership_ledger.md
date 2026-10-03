@@ -5299,6 +5299,13 @@ This section is intentionally long; use search to find the nearest owner.
   no body-tint contract (Biyeon, Ure, Danhong, Mukhyeon, Tetriser, Akamu,
   Minotaur). Both draw contexts carry `enraged_boss_active`; Hongryun
   publishes `stage5_hongryun_inferno_enraged` from the same flag.
+  Because a multiply flush cannot lift dark bodies, `draw_body_region`
+  draws each boss body frame a second time with `glow_modulate` while
+  enraged: only red is lifted (its gain saturates while green and blue
+  follow the base, so shading stays and light bodies keep the flush), at
+  a pulsing alpha a little above the original additive red +60~90.
+  Calm battles keep one body draw. Oktoseonja takes the flush in every
+  motion, not only stun.
 - `scripts/stages/stage2/stage2_boss_variant_skill_state.gd`
   Owns Stage 2 boss-variant dispatch while preserving
   `stage2_boss_skill_state.gd` as the unchanged Cheongringwi implementation.

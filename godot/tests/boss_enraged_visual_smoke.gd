@@ -4,6 +4,8 @@ extends SceneTree
 # 상태 없는 분노 오라와 홍련 인페르노 분노 연출 연결. 그리기 컨텍스트가 분노 값을 싣고, 공용 상태
 # 오버레이(2~8층)와 1층 보스 렌더러가 실제 그리기 콜백에서 오라를 그리며, 숨김·혼 승천 스냅샷·조각 미베이크
 # 프레임에는 그리지 않는다. 위치는 시간과 번호의 해시라 같은 시각이면 같은 쿼드가 나온다.
+# 보강(사용자 2026-10-04 "보강혀라"): 분노면 보스 몸통 프레임을 덧칠 색으로 한 번 더 그려 어두운 몸도
+# 원본 가산 틴트처럼 붉게 달아오른다. 평시는 한 번만 그리고, 옥토선자는 기절 밖 모션에도 틴트를 받는다.
 
 const BossEnragedVisual := preload("res://scripts/status/boss_enraged_visual.gd")
 const Pieces := preload("res://scripts/hud/ember_presentation_texture_cache.gd")
@@ -13,12 +15,50 @@ const BattleDrawActorContext := preload("res://scripts/core/battle_draw_actor_co
 const BattleDrawPlayfieldSceneContext := preload("res://scripts/core/battle_draw_playfield_scene_context.gd")
 const HongryunState := preload("res://scripts/stages/stage5/stage5_hongryun_state.gd")
 const ElectricStunVisual := preload("res://scripts/status/boss_electric_stun_visual.gd")
+const OktoseonjaRenderer := preload("res://scripts/stages/stage3/stage3_oktoseonja_sprite_renderer.gd")
 # 지굴왕·거미각시·포웅귀의 새 스프라이트 렌더러(다른 레인 작업이라 아직 미커밋일 수 있음). 파일이 있으면
-# 몸통 틴트 경로를 따라야 한다. 거미각시·포웅귀는 공용 몸통 색조 함수, 지굴왕은 직접 곱한다.
+# 모든 모션에서 몸통 틴트와 덧칠을 받아야 한다(기절 모션만 공용 감전 색조를 곱하던 자리는 틴트가 빠진다).
 const OPTIONAL_SPRITE_TINT_ROUTES := {
-	"res://scripts/stages/stage2/stage2_molewang_sprite_renderer.gd": "BossEnragedVisual.body_modulate(context)",
-	"res://scripts/stages/stage2/stage2_geomigaksi_sprite_renderer.gd": "ElectricStunVisual.body_modulate(context)",
-	"res://scripts/stages/stage3/stage3_poungui_sprite_renderer.gd": "ElectricStunVisual.body_modulate(context)",
+	"res://scripts/stages/stage2/stage2_molewang_sprite_renderer.gd": ["BossEnragedVisual.body_modulate(context)", "BossEnragedVisual.glow_modulate(context)"],
+	"res://scripts/stages/stage2/stage2_geomigaksi_sprite_renderer.gd": ["modulate *= BossEnragedVisual.body_modulate(context)", "BossEnragedVisual.glow_modulate(context)"],
+	"res://scripts/stages/stage3/stage3_poungui_sprite_renderer.gd": ["var modulate := BossEnragedVisual.body_modulate(context)", "BossEnragedVisual.glow_modulate(context)"],
+}
+# 분노 몸통 덧칠(보강, 사용자 2026-10-04 "보강혀라"): 보스 몸통 그리기가 덧칠 경로를 거쳐야 한다.
+const BODY_GLOW_ROUTES := {
+	"res://scripts/stages/stage1/stage1_boss_actor_renderer.gd": [
+		"BossEnragedVisual.draw_body_region(canvas, BossEnragedVisual.glow_modulate(context), sheet, sprite_rect, region, emp_modulate)",
+		"_draw_flipped_body_with_glow(canvas, sheet, region, sprite_rect, emp_modulate, BossEnragedVisual.glow_modulate(context))",
+	],
+	"res://scripts/stages/stage2/stage2_boss_actor_renderer.gd": [
+		"_enraged_glow = BossEnragedVisual.glow_modulate(context)",
+		"BossEnragedVisual.draw_body_region(canvas, _enraged_glow, texture, draw_rect, source_rect, modulate)",
+	],
+	"res://scripts/stages/stage3/stage3_menhera_boss_actor_renderer.gd": [
+		"_draw_pose(canvas, pose, feet, ElectricStunVisual.body_modulate(context), BossEnragedVisual.glow_modulate(context))",
+		"BossEnragedVisual.draw_body_region(canvas, enraged_glow, texture, target_rect, source_rect, modulate)",
+	],
+	"res://scripts/stages/stage3/stage3_oktoseonja_sprite_renderer.gd": [
+		"var modulate := BossEnragedVisual.body_modulate(context)",
+		"BossEnragedVisual.draw_body_region(canvas, BossEnragedVisual.glow_modulate(context), texture, destination,",
+	],
+	"res://scripts/stages/stage4/stage4_ponk_boss_actor_renderer.gd": [
+		"_draw_body_sheet(canvas, center, hit_active, red, ElectricStunVisual.body_modulate(context), BossEnragedVisual.glow_modulate(context))",
+		"BossEnragedVisual.draw_body_region(canvas, enraged_glow, _sheet, dest_rect, src_rect, modulate * electric_modulate)",
+	],
+	"res://scripts/stages/stage4/stage4_biyeon_actor_renderer.gd": ["BossEnragedVisual.draw_body_region(canvas, BossEnragedVisual.glow_modulate(context), texture,"],
+	"res://scripts/stages/stage4/stage4_ure_actor_renderer.gd": ["BossEnragedVisual.draw_body_region(canvas, BossEnragedVisual.glow_modulate(context), texture,"],
+	"res://scripts/stages/stage5/stage5_hongryun_boss_actor_renderer.gd": [
+		"_draw_pose(canvas, pose, feet, ElectricStunVisual.body_modulate(context), BossEnragedVisual.glow_modulate(context))",
+		"BossEnragedVisual.draw_body_region(canvas, enraged_glow, texture, target_rect, source_rect, modulate)",
+	],
+	"res://scripts/stages/stage5/stage5_danhong_actor_renderer.gd": ["BossEnragedVisual.draw_body_region(canvas, BossEnragedVisual.glow_modulate(context), texture,"],
+	"res://scripts/stages/stage5/stage5_mukhyeon_actor_renderer.gd": ["BossEnragedVisual.draw_body_region(canvas, BossEnragedVisual.glow_modulate(context), texture,"],
+	"res://scripts/stages/stage6/stage6_tetriser_boss_actor_renderer.gd": [
+		"_enraged_glow = BossEnragedVisual.glow_modulate(context)",
+		"BossEnragedVisual.draw_body_region(canvas, _enraged_glow, texture, _sheet_target_rect(center, draw_size), src, _enraged_body_modulate)",
+	],
+	"res://scripts/stages/stage7/stage7_akamu_boss_actor_renderer.gd": ["BossEnragedVisual.draw_body_region(\n\t\tcanvas,\n\t\tBossEnragedVisual.glow_modulate(context),"],
+	"res://scripts/stages/stage8/stage8_minotaur_boss_actor_renderer.gd": ["BossEnragedVisual.draw_body_region(\n\t\tcanvas,\n\t\tBossEnragedVisual.glow_modulate(context),"],
 }
 # 몸통 색조 계약(ElectricStunVisual.body_modulate)이 없던 보스 렌더러. 몸통 그리기에 붉은 기운을 직접 곱한다.
 const BODY_TINT_RENDERERS := [
@@ -53,6 +93,15 @@ class FakeCanvas:
 		points.append(p.duplicate())
 
 
+class RectCanvas:
+	extends RefCounted
+
+	var draws: Array = []
+
+	func draw_texture_rect_region(texture: Texture2D, rect: Rect2, src_rect: Rect2, modulate: Color = Color.WHITE, transpose: bool = false, clip_uv: bool = true) -> void:
+		draws.append({"texture": texture, "rect": rect, "src": src_rect, "modulate": modulate, "transpose": transpose, "clip_uv": clip_uv})
+
+
 class FakeOwner:
 	extends RefCounted
 
@@ -77,6 +126,9 @@ func _run() -> void:
 	_verify_draw_contexts_carry_enraged_flag()
 	_verify_hongryun_inferno_enraged_key()
 	_verify_body_tint()
+	_verify_body_glow()
+	_verify_body_glow_sources()
+	await _verify_body_glow_routes()
 	await _verify_status_overlay_route()
 	await _verify_stage1_route()
 
@@ -188,9 +240,102 @@ func _verify_body_tint() -> void:
 	# 돌무지 장군은 _draw_frame 이 컨텍스트를 받지 않아 멤버로 넘긴다. 대입만 남고 그리기에서 빠지면 안 된다.
 	for path in OPTIONAL_SPRITE_TINT_ROUTES:
 		if FileAccess.file_exists(path):
-			_expect(FileAccess.get_file_as_string(path).contains(str(OPTIONAL_SPRITE_TINT_ROUTES[path])), "%s should carry the enraged body tint" % path)
+			var sprite_source := FileAccess.get_file_as_string(path)
+			for needle in OPTIONAL_SPRITE_TINT_ROUTES[path]:
+				_expect(sprite_source.contains(str(needle)), "%s should carry the enraged body tint and glow in every motion (%s)" % [path, str(needle)])
 	var tetriser_source := FileAccess.get_file_as_string("res://scripts/stages/stage6/stage6_tetriser_boss_actor_renderer.gd")
 	_expect(tetriser_source.contains("src, _enraged_body_modulate)"), "Tetriser should draw its body frame with the enraged flush member")
+
+
+# 덧칠 색과 그리기: 평시·스냅샷은 덧칠 없음, 분노면 원본보다 조금 강한 알파로 어두운 몸에 붉은빛만 더하고
+# 초록·파랑(명암과 색)은 그대로, 밝은 몸은 몸통 틴트 그대로(분홍으로 바래지 않음).
+func _verify_body_glow() -> void:
+	_expect(BossEnragedVisual.glow_modulate({"enraged_boss_active": false}, 1.0).a == 0.0, "A calm battle must not glow the boss body")
+	_expect(BossEnragedVisual.glow_modulate(_enraged_context({"boss_soul_snapshot": true}), 1.0).a == 0.0, "The soul snapshot must not glow the boss body")
+	for time_sec in [0.0, 0.33, 0.66, 1.0]:
+		var glow: Color = BossEnragedVisual.glow_modulate(_enraged_context(), time_sec)
+		var tint: Color = BossEnragedVisual.body_modulate(_enraged_context(), time_sec)
+		var no_glow := Color(1.0, 1.0, 1.0, 0.0)
+		_expect(glow.a >= 0.28 and glow.a <= 0.41, "The enraged body glow alpha should sit a little above the original additive red (+60~90) at t=%.2f (%.3f)" % [time_sec, glow.a])
+		var dark := Color(0.10, 0.10, 0.12)
+		var base := _lit(dark, tint, no_glow)
+		var lit := _lit(dark, tint, glow)
+		_expect(lit.r - base.r >= 0.2, "A dark boss body should flush red under the enraged glow at t=%.2f (R %.3f -> %.3f)" % [time_sec, base.r, lit.r])
+		_expect(absf(lit.g - base.g) < 0.01, "The enraged glow must keep the body light and shade (green) at t=%.2f (G %.3f -> %.3f)" % [time_sec, base.g, lit.g])
+		_expect(absf(lit.b - base.b) < 0.01 and lit.r > lit.b, "The enraged glow should add red light only (blue unchanged) at t=%.2f (%s)" % [time_sec, str(lit)])
+		var stone := Color(0.72, 0.70, 0.66)
+		var stone_flush := _lit(stone, tint, no_glow)
+		var stone_lit := _lit(stone, tint, glow)
+		_expect(stone_lit.r >= stone_flush.r and absf(stone_lit.g - stone_flush.g) < 0.01 and absf(stone_lit.b - stone_flush.b) < 0.01, "Light boss bodies should keep the accepted body tint (no extra pink) under the glow at t=%.2f (%s -> %s)" % [time_sec, str(stone_flush), str(stone_lit)])
+		var white := _lit(Color(1.0, 1.0, 1.0), tint, glow)
+		_expect(white.g > 0.99 and white.b > 0.99, "White highlights should stay white under the enraged glow (%s)" % str(white))
+	var texture := ImageTexture.create_from_image(Image.create(8, 8, false, Image.FORMAT_RGBA8))
+	var rect := Rect2(10.0, 20.0, 30.0, 40.0)
+	var region := Rect2(1.0, 2.0, 3.0, 4.0)
+	var base_modulate := Color(1.3, 1.01, 1.15, 0.8)
+	var calm := RectCanvas.new()
+	BossEnragedVisual.draw_body_region(calm, BossEnragedVisual.glow_modulate({"enraged_boss_active": false}), texture, rect, region, base_modulate)
+	_expect(calm.draws.size() == 1 and calm.draws[0]["modulate"] == base_modulate, "A calm boss body must be drawn once with its own modulate")
+	var enraged_glow: Color = BossEnragedVisual.glow_modulate(_enraged_context(), 0.5)
+	var canvas := RectCanvas.new()
+	BossEnragedVisual.draw_body_region(canvas, enraged_glow, texture, rect, region, base_modulate)
+	_expect(canvas.draws.size() == 2, "An enraged boss body should be drawn twice (body + glow), drew %d" % canvas.draws.size())
+	if canvas.draws.size() == 2:
+		var body: Dictionary = canvas.draws[0]
+		var glow_draw: Dictionary = canvas.draws[1]
+		_expect(body["modulate"] == base_modulate, "The body pass must keep the caller modulate")
+		_expect(glow_draw["texture"] == texture and glow_draw["rect"] == rect and glow_draw["src"] == region and glow_draw["clip_uv"], "The glow pass must cover the exact same frame")
+		var expected := BossEnragedVisual.glow_pass_color(base_modulate, enraged_glow)
+		_expect(glow_draw["modulate"] == expected and is_equal_approx(expected.a, base_modulate.a * enraged_glow.a) and is_equal_approx(expected.g, base_modulate.g) and is_equal_approx(expected.b, base_modulate.b), "The glow pass colour should be the caller modulate times the glow gain (%s)" % str(glow_draw["modulate"]))
+
+
+func _verify_body_glow_sources() -> void:
+	for path in BODY_GLOW_ROUTES:
+		var source := FileAccess.get_file_as_string(path)
+		for needle in BODY_GLOW_ROUTES[path]:
+			_expect(source.contains(str(needle)), "%s should draw its boss body through the enraged glow (%s)" % [path, str(needle)])
+
+
+# 실제 그리기 콜백 경로: 1층(포도대장 돌진 시트, 컨텍스트 텍스처)과 옥토선자(대기·기절 모두).
+func _verify_body_glow_routes() -> void:
+	var texture := ImageTexture.create_from_image(Image.create(16, 16, false, Image.FORMAT_RGBA8))
+	var stage1: Object = Stage1BossActorRenderer.new()
+	for enraged in [true, false]:
+		var stage1_context := _enraged_context({"enraged_boss_active": enraged, "current_stage": 1, "stage1_boss_variant": "podo", "boss_pos": BOSS_POS, "boss_paddle_size": BOSS_PADDLE, "boss_hitbox_height": BOSS_HITBOX, "boss_dash_active": true, "boss_dash_sheet": texture, "boss_dash_frame": 0})
+		var passes: int = await _count_glow_passes(stage1, stage1_context)
+		_expect(passes == (1 if enraged else 0), "Stage 1 boss body should glow once only in an enraged battle (enraged=%s, passes=%d)" % [str(enraged), passes])
+	var okto: Object = OktoseonjaRenderer.new()
+	for motion in OktoseonjaRenderer.MOTIONS:
+		okto.textures[motion] = texture
+		var cells: Array = []
+		for _cell in range(okto.frame_count(motion)):
+			cells.append(Rect2(0.0, 0.0, 16.0, 16.0))
+		okto.regions[motion] = cells
+	for case in [[true, false], [true, true], [false, false]]:
+		var okto_context := _enraged_context({"enraged_boss_active": case[0], "stage_boss_variant": "alice", "boss_pos": BOSS_POS, "boss_paddle_size": BOSS_PADDLE, "boss_hitbox_height": BOSS_HITBOX, "active_item_boss_stun_active": case[1]})
+		BossEnragedVisual.debug_last_glow_base = Color.WHITE
+		var okto_passes: int = await _count_glow_passes(okto, okto_context)
+		var motion_label := "stun" if bool(case[1]) else "idle"
+		if bool(case[0]):
+			_expect(okto_passes == 1, "Oktoseonja body should glow in an enraged battle (%s, passes=%d)" % [motion_label, okto_passes])
+			_expect(BossEnragedVisual.debug_last_glow_base.r > 1.2, "Oktoseonja body should take the enraged flush in the %s motion, not only stun (%s)" % [motion_label, str(BossEnragedVisual.debug_last_glow_base)])
+		else:
+			_expect(okto_passes == 0, "Oktoseonja body must not glow in a calm battle (passes=%d)" % okto_passes)
+
+
+func _count_glow_passes(renderer: Object, context: Dictionary) -> int:
+	_route_context = context
+	_route_mode = "body"
+	await _redraw_route(renderer)
+	return BossEnragedVisual.debug_glow_pass_count
+
+
+# 불투명 픽셀 하나: 바탕(텍스처 x 틴트) 위에 덧칠(텍스처 x 틴트 x 배율, 알파 glow.a)을 일반 합성.
+func _lit(pixel: Color, tint: Color, glow: Color) -> Color:
+	var base := Color(minf(pixel.r * tint.r, 1.0), minf(pixel.g * tint.g, 1.0), minf(pixel.b * tint.b, 1.0))
+	var pass_color := BossEnragedVisual.glow_pass_color(tint, glow)
+	var source := Color(minf(pixel.r * pass_color.r, 1.0), minf(pixel.g * pass_color.g, 1.0), minf(pixel.b * pass_color.b, 1.0))
+	return base.lerp(source, glow.a)
 
 
 func _verify_status_overlay_route() -> void:
@@ -228,6 +373,7 @@ func _redraw_route(renderer: Object) -> void:
 	_route_canvas.set_meta("renderer", renderer)
 	_route_canvas.draw.connect(_on_route_draw)
 	BossEnragedVisual.debug_last_quad_count = -1
+	BossEnragedVisual.debug_glow_pass_count = 0
 	_route_canvas.queue_redraw()
 	await process_frame
 	await process_frame
