@@ -32,9 +32,12 @@ const VISUAL_FORWARD_OPEN_BONUS := 48.0
 const VISUAL_FOLDED_BACK_OFFSET := 5.0
 const VISUAL_CLOSED_TILT_DEGREES := 75.0
 const INTEGRATED_STRETCH_FOLDED_WIDTH := 96.0
-const INTEGRATED_STRETCH_OPEN_WIDTH := 310.0
+# 2026-10-04 user: shorter and wider open shield with a really larger judged area. Open plate
+# 310x122 (visible 310x84) -> 420x100 (visible 420x68.8): +35% wide, -18% tall, +11% area.
+# The judged rect comes from these same metrics (_get_shield_rect), so art and hitbox move together.
+const INTEGRATED_STRETCH_OPEN_WIDTH := 420.0
 const INTEGRATED_STRETCH_FOLDED_HEIGHT := 92.0
-const INTEGRATED_STRETCH_OPEN_HEIGHT := 122.0
+const INTEGRATED_STRETCH_OPEN_HEIGHT := 100.0
 const INTEGRATED_STRETCH_HAND_CLOSED := Vector2(-58.0, -20.0)
 # Open-state hand lift. The player sprite (BLACKSMITH_PLAYER_DRAW_SIZE) is drawn
 # with its top at ~player_pos.y - 66 and Kohaku's raised shield/hand sits ~25-30%
@@ -53,6 +56,14 @@ const INTEGRATED_STRETCH_CENTER_OPEN := Vector2(12.0, -20.0)
 # byeori_thor_plate_autosprite_v1_512x192_clean.png (10,30,502,162) on a 512x192
 # canvas -> 132/192 = 0.688.
 const INTEGRATED_STRETCH_VISIBLE_HEIGHT_RATIO := 0.688
+# Plate slices along the long axis, as texture u of the 512x192 plate (per-column detail of
+# byeori_thor_plate_autosprite_v1 shows plain teal bands at x144-184 and x328-368, symmetric about
+# the emblem). The pointed ends with their ornaments and the centre emblem keep the art's aspect;
+# only the two plain bands stretch when the plate is drawn wider than the art, so the triskelion
+# stays round on the wide open plate.
+const PLATE_TEXTURE_SIZE := Vector2(512.0, 192.0)
+const PLATE_SLICE_U := [0.0, 0.28125, 0.359375, 0.640625, 0.71875, 1.0]
+const PLATE_STRETCH_SLICES := [1, 3]
 const SHIELD_OUTLINE_SEGMENTS := 20
 # Deploy-sheet pose profiles: where the PAINTED shield sits in each deploy
 # frame, in cell pixels. The Thor Shield starts on that painted shield and
@@ -142,6 +153,10 @@ static var _swing_motion_frames: PackedFloat32Array = PackedFloat32Array()
 static var _swing_motion_cumulative: PackedFloat32Array = PackedFloat32Array()
 static var _swing_slide_start_frame: int = 0
 static var _swing_slide_end_frame: int = 0
+# Reused 4-point buffers for the sliced plate draw (no per-frame allocation, GRT-066).
+static var _plate_slice_points := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+static var _plate_slice_uvs := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+static var _plate_slice_colors := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE])
 
 var umbrella_open := false
 var umbrella_anim_timer := 0.0
@@ -973,6 +988,22 @@ func _get_integrated_thor_shield_overlay_metrics(shake_offset: Vector2 = Vector2
 	}
 
 
+## Edges (from the plate's left end, along its long axis) of the five plate slices for a
+## plate drawn w x h. Ends and emblem scale with the height (the art's aspect) and the two
+## plain bands absorb any extra width; at or under the art's aspect it is one uniform stretch.
+static func get_plate_slice_edges(w: float, h: float) -> PackedFloat32Array:
+	var edges := PackedFloat32Array([0.0])
+	var native_width: float = PLATE_TEXTURE_SIZE.x * h / PLATE_TEXTURE_SIZE.y
+	var band_extra: float = maxf(0.0, w - native_width) * 0.5
+	var scale_width: float = minf(w, native_width)
+	for i in range(PLATE_SLICE_U.size() - 1):
+		var width: float = (float(PLATE_SLICE_U[i + 1]) - float(PLATE_SLICE_U[i])) * scale_width
+		if i in PLATE_STRETCH_SLICES:
+			width += band_extra
+		edges.append(edges[i] + width)
+	return edges
+
+
 func _draw_integrated_thor_shield_stretch_texture(
 	canvas: CanvasItem,
 	metrics: Dictionary,
@@ -992,24 +1023,28 @@ func _draw_integrated_thor_shield_stretch_texture(
 	var tint := Color(1.0, 1.0, 1.0, draw_alpha).lerp(Color(1.0, 0.92, 0.62, draw_alpha), flash * 0.32)
 	# Draw the shield PNG along the metrics tilt axes so the folded / closing
 	# pose actually leans (VISUAL_CLOSED_TILT_DEGREES) instead of staying an
-	# axis-aligned rectangle. UVs are the full normalized [0,1] quad.
+	# axis-aligned rectangle. Five slices along the long axis (PLATE_SLICE_U): the
+	# emblem and pointed ends keep the art's aspect, the plain bands take the extra
+	# width; neighbouring slices share their edge points and u, so there is no seam.
 	var half_right: Vector2 = axis_right * shield_width * 0.5
 	var half_down: Vector2 = axis_down * shield_height * 0.5
-	var quad := PackedVector2Array([
-		shield_center - half_right - half_down,
-		shield_center + half_right - half_down,
-		shield_center + half_right + half_down,
-		shield_center - half_right + half_down,
-	])
-	var uvs := PackedVector2Array([
-		Vector2(0.0, 0.0),
-		Vector2(1.0, 0.0),
-		Vector2(1.0, 1.0),
-		Vector2(0.0, 1.0),
-	])
-	var colors := PackedColorArray([tint, tint, tint, tint])
 	_draw_integrated_thor_shield_handle(canvas, metrics, false)
-	canvas.draw_polygon(quad, colors, uvs, stretch_texture)
+	var left_end: Vector2 = shield_center - half_right
+	var edges: PackedFloat32Array = get_plate_slice_edges(shield_width, shield_height)
+	for corner in range(4):
+		_plate_slice_colors[corner] = tint
+	for i in range(PLATE_SLICE_U.size() - 1):
+		var u0: float = float(PLATE_SLICE_U[i])
+		var u1: float = float(PLATE_SLICE_U[i + 1])
+		_plate_slice_points[0] = left_end + axis_right * edges[i] - half_down
+		_plate_slice_points[1] = left_end + axis_right * edges[i + 1] - half_down
+		_plate_slice_points[2] = left_end + axis_right * edges[i + 1] + half_down
+		_plate_slice_points[3] = left_end + axis_right * edges[i] + half_down
+		_plate_slice_uvs[0] = Vector2(u0, 0.0)
+		_plate_slice_uvs[1] = Vector2(u1, 0.0)
+		_plate_slice_uvs[2] = Vector2(u1, 1.0)
+		_plate_slice_uvs[3] = Vector2(u0, 1.0)
+		canvas.draw_primitive(_plate_slice_points, _plate_slice_colors, _plate_slice_uvs, stretch_texture)
 	_draw_shield_damage_cracks(
 		canvas,
 		shield_center,

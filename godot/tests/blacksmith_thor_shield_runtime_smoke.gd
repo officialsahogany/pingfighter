@@ -67,6 +67,8 @@ func _init() -> void:
 	_verify_guard_pose_outranks_paddle_hit_sheet()
 	_verify_deploy_pose_profile_rides_painted_shield()
 	_verify_folded_plate_leans_with_painted_shield()
+	_verify_open_plate_is_wider_and_flatter()
+	_verify_plate_slices_keep_emblem_round()
 
 	if _failures.is_empty():
 		print("blacksmith_thor_shield_runtime_smoke: ok")
@@ -211,8 +213,9 @@ func _verify_shield_open_close_visual_states() -> void:
 	var grip_value: Variant = integrated_metrics.get("grip_anchor", Vector2.ZERO)
 	var hand_anchor: Vector2 = hand_value if hand_value is Vector2 else Vector2.ZERO
 	var grip_anchor: Vector2 = grip_value if grip_value is Vector2 else Vector2.ZERO
-	_expect(visual_width >= 290.0 and visual_width <= 330.0, "Integrated Thor Shield should lengthen the Kohaku shield without becoming screen-sized")
-	_expect(visual_height >= 110.0 and visual_height <= 135.0, "Integrated Thor Shield should keep a compact imagegen shield height")
+	# 2026-10-04: the open plate is wider and flatter (420x100 draw, see _verify_open_plate_is_wider_and_flatter).
+	_expect(visual_width >= 400.0 and visual_width <= 440.0, "Integrated Thor Shield should widen the plate without becoming screen-sized")
+	_expect(visual_height >= 90.0 and visual_height <= 110.0, "Integrated Thor Shield should keep the flatter compact plate height")
 	# hand_anchor must seat ONTO Kohaku's raised hand, not float ~66px overhead like
 	# the first pass did. With player_pos.y=700 the sprite top is ~634 and her raised
 	# shield/hand sits ~666; the anchor should land in that band, above the paddle
@@ -985,6 +988,32 @@ func _verify_folded_plate_leans_with_painted_shield() -> void:
 	state.update_input(0.60, _idle_input(), 1780, 75.0, pos, _default_config(), {})
 	var open_axis: Vector2 = state.call("_get_integrated_thor_shield_overlay_metrics", Vector2.ZERO).get("axis_right", Vector2.ZERO)
 	_expect(absf(open_axis.y) <= 0.01 and open_axis.x > 0.99, "Fully spread plate should sit level, got axis %s" % str(open_axis))
+
+
+func _verify_open_plate_is_wider_and_flatter() -> void:
+	# 2026-10-04 user: shorter, wider open shield with a really larger judged area.
+	var state: Object = BlacksmithThorShieldState.new()
+	var pos := Vector2(302.5, 700.0)
+	state.update_input(0.0, _up_input(), 1000, 75.0, pos, _default_config(), {})
+	state.update_input(0.80, _idle_input(), 1800, 75.0, pos, _default_config(), {})
+	var rect: Rect2 = state.get_ball_collision_context({"player_pos": pos, "player_paddle_size": Vector2(155.0, 50.0)}).get("blacksmith_thor_shield_rect", Rect2())
+	_expect(absf(rect.size.x - 420.0) <= 1.0, "Open Thor Shield should judge 420px wide, got %.1f" % rect.size.x)
+	_expect(absf(rect.size.y - 68.8) <= 1.0, "Open Thor Shield should judge 68.8px tall, got %.1f" % rect.size.y)
+	_expect(rect.size.x * rect.size.y > 310.0 * 84.0 * 1.05, "Open Thor Shield judged area should grow over the old 310x84 plate, got %.0f" % (rect.size.x * rect.size.y))
+
+
+func _verify_plate_slices_keep_emblem_round() -> void:
+	# The wide plate stretches only the two plain bands; the pointed ends and the emblem keep
+	# the art's aspect (144/192 of the height each), so the triskelion stays round.
+	var edges: PackedFloat32Array = BlacksmithThorShieldState.get_plate_slice_edges(420.0, 100.0)
+	_expect(edges.size() == 6 and absf(edges[5] - 420.0) <= 0.05, "Plate slices should span the whole plate, got %s" % str(edges))
+	var keep_width: float = 100.0 * 144.0 / 192.0
+	for index in [0, 2, 4]:
+		var got: float = edges[index + 1] - edges[index]
+		_expect(absf(got - keep_width) <= 0.05, "Plate slice %d should keep the art aspect (%.2f wide), got %.2f" % [index, keep_width, got])
+	_expect(absf((edges[2] - edges[1]) - (edges[4] - edges[3])) <= 0.05, "The two stretched plain bands should stay symmetric")
+	var narrow: PackedFloat32Array = BlacksmithThorShieldState.get_plate_slice_edges(96.0, 92.0)
+	_expect(absf(narrow[2] - 96.0 * 0.359375) <= 0.05, "A plate narrower than the art should stay one uniform stretch, got %.2f" % narrow[2])
 
 func _expect(condition: bool, message: String) -> void:
 	if not condition:
