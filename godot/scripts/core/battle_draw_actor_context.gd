@@ -300,6 +300,8 @@ func build(context: Dictionary, deps: Dictionary, perf_logger: Object = null) ->
 	var has_blacksmith_thor_shield_deploy_sheet: bool = blacksmith_thor_shield_deploy_sheet is Texture2D
 	var blacksmith_thor_shield_stretch_texture: Variant = _get_value(textures, "blacksmith_thor_shield_stretch_texture") if is_blacksmith else null
 	var has_blacksmith_thor_shield_stretch_texture: bool = blacksmith_thor_shield_stretch_texture is Texture2D
+	var blacksmith_stun_sheet: Variant = _get_value(textures, "blacksmith_player_stun_sheet") if is_blacksmith else null
+	var has_blacksmith_stun_sheet: bool = blacksmith_stun_sheet is Texture2D
 	var blacksmith_thor_shield_open_ratio: float = _get_blacksmith_thor_shield_open_ratio(context)
 	var blacksmith_thor_shield_deploy_active: bool = (
 		is_blacksmith
@@ -625,6 +627,12 @@ func build(context: Dictionary, deps: Dictionary, perf_logger: Object = null) ->
 		"has_blacksmith_thor_shield_deploy_sheet": has_blacksmith_thor_shield_deploy_sheet,
 		"blacksmith_thor_shield_stretch_texture": blacksmith_thor_shield_stretch_texture,
 		"has_blacksmith_thor_shield_stretch_texture": has_blacksmith_thor_shield_stretch_texture,
+		"blacksmith_stun_sheet": blacksmith_stun_sheet,
+		"has_blacksmith_stun_sheet": has_blacksmith_stun_sheet,
+		"blacksmith_stun_frame_count": 8,
+		"blacksmith_stun_grid_cols": 4,
+		"blacksmith_stun_cell_width": 160.0,
+		"blacksmith_stun_cell_height": 160.0,
 		"blacksmith_thor_shield_deploy_active": blacksmith_thor_shield_deploy_active,
 		"blacksmith_thor_shield_deploy_frame": blacksmith_thor_shield_deploy_frame,
 		"blacksmith_thor_shield_deploy_frame_count": BLACKSMITH_THOR_SHIELD_DEPLOY_FRAME_COUNT,
@@ -868,6 +876,16 @@ func build(context: Dictionary, deps: Dictionary, perf_logger: Object = null) ->
 	actor_context.merge(active_item_context, true)
 	actor_context.merge(mythic_item_context, true)
 	actor_context.merge(status_effect_context, true)
+	# 벼리 스턴 시트(byeori_stun_v2)는 토르 실드를 펼치지 않았고 승패 화면이 아닐 때만 렌더러가
+	# 고른다. 시트 속 별은 게임 크기에서 점처럼 작아서 공용 스턴 별 오버레이는 다른 캐릭터처럼 그대로 둔다.
+	var blacksmith_stun_sheet_active: bool = (
+		has_blacksmith_stun_sheet
+		and bool(actor_context.get("status_player_stun_active", false))
+		and not blacksmith_thor_shield_deploy_active
+		and not bool(actor_context.get("player_victory_active", false))
+		and not bool(actor_context.get("player_defeat_active", false))
+	)
+	actor_context["blacksmith_stun_sheet_active"] = blacksmith_stun_sheet_active
 	actor_context.merge(warp_gate_context, true)
 	var nimbus_state: Object = deps.get("smasher_nimbus_ride_state", null)
 	if is_smasher and nimbus_state != null:

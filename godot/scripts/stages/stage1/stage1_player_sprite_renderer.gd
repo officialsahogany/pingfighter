@@ -409,6 +409,15 @@ func draw(
 			)
 			return
 
+	# 벼리 스턴(2026-10-04): 문맥 빌더의 blacksmith_stun_sheet_active 하나로 고른다. 토르 실드를
+	# 펼친 동안은 위 가드 분기가 먼저 이긴다.
+	if bool(context.get("blacksmith_stun_sheet_active", false)):
+		var blacksmith_stun_texture = context.get("blacksmith_stun_sheet", null)
+		if blacksmith_stun_texture is Texture2D:
+			var blacksmith_stun_texture_typed: Texture2D = blacksmith_stun_texture
+			_draw_texture_region(canvas, blacksmith_stun_texture_typed, player_visual_rect, _get_blacksmith_stun_sprite_region(context), context)
+			return
+
 	if bool(context.get("player_hit_active", false)) and bool(context.get("player_hit_center", false)) and bool(context.get("has_viper_up_kick_sheet", false)):
 		var up_kick_texture = _get_viper_up_kick_texture(context)
 		if up_kick_texture is Texture2D:
@@ -899,6 +908,21 @@ func _get_viper_stun_sprite_region(context: Dictionary) -> Rect2:
 	var cell_h: float = float(context.get("viper_stun_cell_height", 160.0))
 	var grid_cols: int = max(1, int(context.get("viper_stun_grid_cols", 4)))
 	var frame_count: int = max(1, int(context.get("viper_stun_frame_count", 8)))
+	var time_ms: int = _sample_msec(context)
+	@warning_ignore("integer_division")
+	var frame: int = (time_ms / 80) % frame_count
+	var col: int = frame % grid_cols
+	@warning_ignore("integer_division")
+	var row: int = int(frame / grid_cols)
+	return Rect2(float(col) * cell_w, float(row) * cell_h, cell_w, cell_h)
+
+
+# 벼리 스턴 시트: 8칸 80ms 반복(세린 스턴과 같은 640ms 주기, 후보 미리보기 간격 그대로).
+func _get_blacksmith_stun_sprite_region(context: Dictionary) -> Rect2:
+	var cell_w: float = float(context.get("blacksmith_stun_cell_width", 160.0))
+	var cell_h: float = float(context.get("blacksmith_stun_cell_height", 160.0))
+	var grid_cols: int = max(1, int(context.get("blacksmith_stun_grid_cols", 4)))
+	var frame_count: int = max(1, int(context.get("blacksmith_stun_frame_count", 8)))
 	var time_ms: int = _sample_msec(context)
 	@warning_ignore("integer_division")
 	var frame: int = (time_ms / 80) % frame_count

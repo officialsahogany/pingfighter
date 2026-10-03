@@ -19,6 +19,7 @@ const THOR_SHIELD_DEPLOY_SHEET_PATH := "res://assets/sprites/characters/blacksmi
 const THOR_SHIELD_STRETCH_TEXTURE_PATH := "res://assets/sprites/characters/blacksmith/byeori_thor_plate_autosprite_v1_512x192_clean.png"
 const VICTORY_SHEET_PATH := "res://assets/sprites/characters/blacksmith/byeori_victory_v1_49f_7x7_160_clean.png"
 const DEFEAT_SHEET_PATH := "res://assets/sprites/characters/blacksmith/byeori_defeat_v1_49f_7x7_160_clean.png"
+const STUN_SHEET_PATH := "res://assets/sprites/characters/blacksmith/byeori_stun_v2_8f_4x2_160_clean.png"
 const RUNTIME_SHEET_SIZE := Vector2(640.0, 320.0)
 const RUNTIME_ATTACK_SHEET_SIZE := Vector2(640.0, 640.0)
 const RUNTIME_THOR_SHIELD_STRETCH_SIZE := Vector2(512.0, 192.0)
@@ -242,6 +243,7 @@ func _init() -> void:
 	_expect(renderer.call("_get_player_directional_attack_texture", right_hit_context) == attack_right_texture, "right-of-center ball contact should select the hammer-smash attack sheet")
 	_expect(renderer.call("_get_player_directional_dash_texture", left_dash_context) == dash_left_texture, "left dash should select the Blacksmith shield-side dash sheet")
 	_expect(renderer.call("_get_player_directional_dash_texture", right_dash_context) == dash_right_texture, "right dash should select the Blacksmith hammer-side dash sheet")
+	_verify_blacksmith_stun_sheet(textures, renderer)
 	_verify_dash_hold_sequence(renderer, left_dash_context, right_dash_context)
 	_expect(renderer.call("_get_blacksmith_thor_shield_deploy_sprite_region", shield_open_context) == Rect2(480.0, 480.0, 160.0, 160.0), "open Thor Shield should sample the final 4x4 deploy cell")
 	_expect(renderer.call("_get_blacksmith_thor_shield_deploy_sprite_region", shield_mid_context) == Rect2(0.0, 320.0, 160.0, 160.0), "mid Thor Shield should sample the row-major middle deploy cell")
@@ -310,6 +312,50 @@ func _verify_dash_hold_sequence(renderer: Object, left_dash_context: Dictionary,
 
 func _resource_path_of(texture: Variant) -> String:
 	return (texture as Texture2D).resource_path if texture is Texture2D else ""
+
+
+# Byeori stun (2026-10-04): the sheet is loaded by BattleResources from the promoted file,
+# picked by the renderer only while stunned with the Thor Shield down. Its painted stars shrink
+# to dots at game size, so the shared star overlay stays on as for every other character.
+func _verify_blacksmith_stun_sheet(textures: Dictionary, renderer: Object) -> void:
+	var stun_direct: Texture2D = load(STUN_SHEET_PATH)
+	_expect(_is_runtime_sheet(stun_direct), "Blacksmith stun sheet should load as 4x2 160px runtime cells")
+	var stun_texture: Variant = textures.get("blacksmith_player_stun_sheet", null)
+	_expect(_resource_path_of(stun_texture) == STUN_SHEET_PATH, "BattleResources stun sheet should be %s, got %s" % [STUN_SHEET_PATH, _resource_path_of(stun_texture)])
+	var builder := BattleDrawActorContext.new()
+	var stunned: Dictionary = builder.build({"selected_character_type": "blacksmith", "textures": textures}, {"status_effect_state": FakeStatusEffectState.new(true)})
+	_expect(bool(stunned.get("blacksmith_stun_sheet_active", false)), "Stunned Byeori with the shield down should pick her stun sheet")
+	_expect(not bool(stunned.get("status_player_stun_stars_suppressed", false)), "The shared stun stars must stay on over Byeori's stun sheet (its painted stars are dots at game size)")
+	for step in range(8):
+		var sampled: Dictionary = stunned.merged({"player_sprite_sample_msec": 80 * step + 10}, true)
+		var resolved: Dictionary = renderer.resolve_current_sprite(sampled, Rect2(Vector2(500.0, 600.0), BLACKSMITH_DRAW_SIZE), false, Vector2(500.0, 700.0), Vector2(155.0, 50.0), Vector2.ZERO)
+		_expect(resolved.get("texture", null) == stun_texture, "Stun frame %d should draw the Byeori stun sheet" % step)
+		var expected := Rect2(float(step % 4) * 160.0, floorf(float(step) / 4.0) * 160.0, 160.0, 160.0)
+		_expect(resolved.get("region", Rect2()) == expected, "Stun loop at %dms should sample cell %d (%s), got %s" % [80 * step + 10, step, str(expected), str(resolved.get("region", null))])
+	var guarding: Dictionary = builder.build({
+		"selected_character_type": "blacksmith",
+		"textures": textures,
+		"blacksmith_umbrella_open": true,
+		"blacksmith_umbrella_open_ratio": 1.0,
+	}, {"status_effect_state": FakeStatusEffectState.new(true)})
+	_expect(not bool(guarding.get("blacksmith_stun_sheet_active", true)), "Stunned under a raised Thor Shield should keep the guard pose, not the stun sheet")
+	_expect(not bool(guarding.get("status_player_stun_stars_suppressed", false)), "With the guard pose drawn, the shared stun stars must stay on")
+	var guard_resolved: Dictionary = renderer.resolve_current_sprite(guarding, Rect2(Vector2(500.0, 600.0), BLACKSMITH_DRAW_SIZE), false, Vector2(500.0, 700.0), Vector2(155.0, 50.0), Vector2.ZERO)
+	_expect(guard_resolved.get("texture", null) == textures.get("blacksmith_player_thor_shield_deploy_sheet", null), "Stunned under a raised Thor Shield should draw the deploy sheet")
+	var calm: Dictionary = builder.build({"selected_character_type": "blacksmith", "textures": textures}, {"status_effect_state": FakeStatusEffectState.new(false)})
+	_expect(not bool(calm.get("blacksmith_stun_sheet_active", true)), "Without stun Byeori must not pick the stun sheet")
+	var calm_resolved: Dictionary = renderer.resolve_current_sprite(calm, Rect2(Vector2(500.0, 600.0), BLACKSMITH_DRAW_SIZE), false, Vector2(500.0, 700.0), Vector2(155.0, 50.0), Vector2.ZERO)
+	_expect(calm_resolved.get("texture", null) != stun_texture, "Without stun the renderer must not draw the stun sheet")
+
+
+class FakeStatusEffectState extends RefCounted:
+	var _stunned: bool
+
+	func _init(stunned: bool) -> void:
+		_stunned = stunned
+
+	func get_actor_draw_context() -> Dictionary:
+		return {"status_player_stun_active": true} if _stunned else {}
 
 func _expect(condition: bool, message: String) -> void:
 	if condition:

@@ -204,6 +204,7 @@ const BLACKSMITH_PLAYER_THOR_SHIELD_DEPLOY_SHEET_PATH := BattleBlacksmithSpriteP
 const BLACKSMITH_THOR_SHIELD_STRETCH_TEXTURE_PATH := BattleBlacksmithSpritePaths.BLACKSMITH_THOR_SHIELD_STRETCH_TEXTURE_PATH
 const BLACKSMITH_PLAYER_VICTORY_SHEET_PATH := BattleBlacksmithSpritePaths.BLACKSMITH_PLAYER_VICTORY_SHEET_PATH
 const BLACKSMITH_PLAYER_DEFEAT_SHEET_PATH := BattleBlacksmithSpritePaths.BLACKSMITH_PLAYER_DEFEAT_SHEET_PATH
+const BLACKSMITH_PLAYER_STUN_SHEET_PATH := BattleBlacksmithSpritePaths.BLACKSMITH_PLAYER_STUN_SHEET_PATH
 
 const SMASHER_ATTACK_LEFT_SHEET_PATH := BattleSmasherSpritePaths.SMASHER_ATTACK_LEFT_SHEET_PATH
 const SMASHER_ATTACK_RIGHT_SHEET_PATH := BattleSmasherSpritePaths.SMASHER_ATTACK_RIGHT_SHEET_PATH
@@ -1156,6 +1157,7 @@ func _get_blacksmith_player_texture_specs(
 		_texture_spec(["blacksmith_player_attack_left_sheet"], BLACKSMITH_PLAYER_ATTACK_LEFT_SHEET_PATH),
 		_texture_spec(["blacksmith_player_attack_right_sheet"], BLACKSMITH_PLAYER_ATTACK_RIGHT_SHEET_PATH),
 		_texture_spec(["blacksmith_player_thor_shield_deploy_sheet"], BLACKSMITH_PLAYER_THOR_SHIELD_DEPLOY_SHEET_PATH),
+		_texture_spec(["blacksmith_player_stun_sheet"], BLACKSMITH_PLAYER_STUN_SHEET_PATH),
 		# Stretch-shield overlay PNG (the actual "코하쿠 방패가 길게 늘어난" body).
 		# This MUST stay in the spec list, not only in `_load_blacksmith_player_textures`:
 		# the threaded boot / stage-transition prewarm path

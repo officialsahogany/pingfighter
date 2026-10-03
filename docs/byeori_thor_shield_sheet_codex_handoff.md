@@ -163,5 +163,7 @@ No part of the shield, hammer, hair, or body may touch or cross any cell edge.
 - 재생: 승리는 20ms 간격으로 49칸을 돌고 끝칸(선 자세)을 유지한다. 패배는 점수 하나를 잃을 때
   (일반 점수판 경로) 0~15칸만 쓰므로 선 자세이고, 판이 끝날 때(`defeat_continue_revival_beat_state`)
   90ms 간격 49칸을 돌아 17칸부터 주저앉는다.
-- 스턴 8f는 별 뒤 회색 얼룩을 정리한 stun_v2 뒤에 들어온다. 렌더러 스턴 분기는 지금 세린만 있어
-  벼리용 키·로더·프리웜·그리기 분기를 함께 붙인다.
+- 스턴 8f는 별 뒤 회색 얼룩을 정리한 stun_v2(`b07c1fc27`, 알파만 2,288픽셀 0, RGB 무변경)로 들어왔다.
+  `byeori_stun_v2_8f_4x2_160_clean.png`, 80ms×8 반복. 문맥 빌더의 `blacksmith_stun_sheet_active`
+  (스턴 중이고 토르 실드를 펼치지 않았고 승패 화면이 아님) 하나로 렌더러가 고른다. 시트 속 별은 게임
+  크기에서 점처럼 작아 공용 스턴 별 오버레이는 다른 캐릭터처럼 그대로 둔다. 실드를 펼친 채 스턴되면 가드 자세가 이긴다.

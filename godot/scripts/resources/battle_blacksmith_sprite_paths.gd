@@ -1,8 +1,8 @@
 extends RefCounted
 
 # 2026-09-28 new Byeori battle set (user-accepted Codex candidate
-# art_sources/byeori_battle_20260928, deploy v8); victory/defeat from
-# art_sources/byeori_results_20260928 (accepted 2026-10-04).
+# art_sources/byeori_battle_20260928, deploy v8); victory/defeat/stun from
+# art_sources/byeori_results_20260928 (accepted 2026-10-04, stun = cleaned v2).
 const BLACKSMITH_PLAYER_IDLE_SHEET_PATH := "res://assets/sprites/characters/blacksmith/byeori_idle_v2_4x2_160_clean.png"
 const BLACKSMITH_PLAYER_WALK_LEFT_SHEET_PATH := "res://assets/sprites/characters/blacksmith/byeori_walk_left_dense_4x2_160_clean.png"
 const BLACKSMITH_PLAYER_WALK_RIGHT_SHEET_PATH := "res://assets/sprites/characters/blacksmith/byeori_walk_right_dense_4x2_160_clean.png"
@@ -14,3 +14,4 @@ const BLACKSMITH_PLAYER_THOR_SHIELD_DEPLOY_SHEET_PATH := "res://assets/sprites/c
 const BLACKSMITH_THOR_SHIELD_STRETCH_TEXTURE_PATH := "res://assets/sprites/characters/blacksmith/byeori_thor_plate_autosprite_v1_512x192_clean.png"
 const BLACKSMITH_PLAYER_VICTORY_SHEET_PATH := "res://assets/sprites/characters/blacksmith/byeori_victory_v1_49f_7x7_160_clean.png"
 const BLACKSMITH_PLAYER_DEFEAT_SHEET_PATH := "res://assets/sprites/characters/blacksmith/byeori_defeat_v1_49f_7x7_160_clean.png"
+const BLACKSMITH_PLAYER_STUN_SHEET_PATH := "res://assets/sprites/characters/blacksmith/byeori_stun_v2_8f_4x2_160_clean.png"
