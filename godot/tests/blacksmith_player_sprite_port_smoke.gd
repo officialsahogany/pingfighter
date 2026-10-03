@@ -17,8 +17,8 @@ const ATTACK_LEFT_SHEET_PATH := "res://assets/sprites/characters/blacksmith/byeo
 const ATTACK_RIGHT_SHEET_PATH := "res://assets/sprites/characters/blacksmith/byeori_attack_right_v3_4x4_160_clean.png"
 const THOR_SHIELD_DEPLOY_SHEET_PATH := "res://assets/sprites/characters/blacksmith/byeori_deploy_v8_4x4_160_clean.png"
 const THOR_SHIELD_STRETCH_TEXTURE_PATH := "res://assets/sprites/characters/blacksmith/byeori_thor_plate_autosprite_v1_512x192_clean.png"
-const VICTORY_SHEET_PATH := "res://assets/sprites/characters/blacksmith/blacksmith_victory_rear_autosprite_v1_49f_7x7_160_clean.png"
-const DEFEAT_SHEET_PATH := "res://assets/sprites/characters/blacksmith/blacksmith_defeat_rear_autosprite_v1_49f_7x7_160_clean.png"
+const VICTORY_SHEET_PATH := "res://assets/sprites/characters/blacksmith/byeori_victory_v1_49f_7x7_160_clean.png"
+const DEFEAT_SHEET_PATH := "res://assets/sprites/characters/blacksmith/byeori_defeat_v1_49f_7x7_160_clean.png"
 const RUNTIME_SHEET_SIZE := Vector2(640.0, 320.0)
 const RUNTIME_ATTACK_SHEET_SIZE := Vector2(640.0, 640.0)
 const RUNTIME_THOR_SHIELD_STRETCH_SIZE := Vector2(512.0, 192.0)
@@ -96,6 +96,10 @@ func _init() -> void:
 	var defeat_texture: Variant = result_textures.get("player_defeat_sheet", null)
 	_expect(_is_result_49_runtime_sheet(victory_texture), "BattleResources should load the Blacksmith victory result sheet")
 	_expect(_is_result_49_runtime_sheet(defeat_texture), "BattleResources should load the Blacksmith defeat result sheet")
+	# Old and new result sheets share the 7x7/49f shape, so only the loaded file
+	# proves the promoted Byeori sheets are the ones the battle actually draws.
+	_expect(_resource_path_of(victory_texture) == VICTORY_SHEET_PATH, "BattleResources victory sheet should be %s, got %s" % [VICTORY_SHEET_PATH, _resource_path_of(victory_texture)])
+	_expect(_resource_path_of(defeat_texture) == DEFEAT_SHEET_PATH, "BattleResources defeat sheet should be %s, got %s" % [DEFEAT_SHEET_PATH, _resource_path_of(defeat_texture)])
 
 	var update_builder := BattleUpdateEffectsSpriteContextBuilder.new()
 	var update_context: Dictionary = update_builder.build_context(textures, "kohaku")
@@ -302,6 +306,10 @@ func _verify_dash_hold_sequence(renderer: Object, left_dash_context: Dictionary,
 			}, true)
 			var frame: int = int(renderer.call("_get_player_directional_dash_frame", context))
 			_expect(frame == int(checkpoint[1]), "Blacksmith dash at %.2f progress should show frame %d, got %d (walk clock was 3)" % [progress, int(checkpoint[1]), frame])
+
+
+func _resource_path_of(texture: Variant) -> String:
+	return (texture as Texture2D).resource_path if texture is Texture2D else ""
 
 func _expect(condition: bool, message: String) -> void:
 	if condition:

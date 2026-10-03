@@ -32,14 +32,14 @@ const MAX_PER_FRAME_MOTION_PX := 6
 # Fallback anchor: the sheet's narrowest frame. Used as-is by sheets whose
 # per-frame motion exceeds the budget, and as the safety net everywhere.
 const SHEET_BODY_INSET_RATIOS := {
-	"res://assets/sprites/characters/blacksmith/blacksmith_defeat_rear_autosprite_v1_49f_7x7_160_clean.png": Vector2(0.12500, 0.10000),
-	"res://assets/sprites/characters/blacksmith/blacksmith_victory_rear_autosprite_v1_49f_7x7_160_clean.png": Vector2(0.06250, 0.11875),
 	"res://assets/sprites/characters/blacksmith/byeori_attack_left_v3_4x4_160_clean.png": Vector2(0.04375, 0.06250),
 	"res://assets/sprites/characters/blacksmith/byeori_attack_right_v3_4x4_160_clean.png": Vector2(0.18125, 0.00625),
 	"res://assets/sprites/characters/blacksmith/byeori_dash_left_v1_4x2_160_clean.png": Vector2(0.15000, 0.08125),
 	"res://assets/sprites/characters/blacksmith/byeori_dash_right_v1_4x2_160_clean.png": Vector2(0.08125, 0.12500),
+	"res://assets/sprites/characters/blacksmith/byeori_defeat_v1_49f_7x7_160_clean.png": Vector2(0.18125, 0.20625),
 	"res://assets/sprites/characters/blacksmith/byeori_deploy_v8_4x4_160_clean.png": Vector2(0.12500, 0.02500),
 	"res://assets/sprites/characters/blacksmith/byeori_idle_v2_4x2_160_clean.png": Vector2(0.20625, 0.20625),
+	"res://assets/sprites/characters/blacksmith/byeori_victory_v1_49f_7x7_160_clean.png": Vector2(0.13125, 0.18125),
 	"res://assets/sprites/characters/blacksmith/byeori_walk_left_dense_4x2_160_clean.png": Vector2(0.16250, 0.13125),
 	"res://assets/sprites/characters/blacksmith/byeori_walk_right_dense_4x2_160_clean.png": Vector2(0.15000, 0.08750),
 	"res://assets/sprites/characters/commando/base_grip/commando_base_grip_idle_back_gemini_v1.png": Vector2(0.23125, 0.23125),
@@ -140,14 +140,14 @@ const SHEET_BODY_INSET_RATIOS := {
 # frames. Only the rotation clamp needs these: rotating about the rect centre
 # turns the content's vertical extent into extra horizontal reach.
 const SHEET_VERTICAL_INSET_RATIOS := {
-	"res://assets/sprites/characters/blacksmith/blacksmith_defeat_rear_autosprite_v1_49f_7x7_160_clean.png": Vector2(0.06875, 0.06250),
-	"res://assets/sprites/characters/blacksmith/blacksmith_victory_rear_autosprite_v1_49f_7x7_160_clean.png": Vector2(0.01875, 0.08125),
 	"res://assets/sprites/characters/blacksmith/byeori_attack_left_v3_4x4_160_clean.png": Vector2(0.22500, 0.02500),
 	"res://assets/sprites/characters/blacksmith/byeori_attack_right_v3_4x4_160_clean.png": Vector2(0.19375, 0.03125),
 	"res://assets/sprites/characters/blacksmith/byeori_dash_left_v1_4x2_160_clean.png": Vector2(0.23125, 0.03125),
 	"res://assets/sprites/characters/blacksmith/byeori_dash_right_v1_4x2_160_clean.png": Vector2(0.23125, 0.02500),
+	"res://assets/sprites/characters/blacksmith/byeori_defeat_v1_49f_7x7_160_clean.png": Vector2(0.23125, 0.01250),
 	"res://assets/sprites/characters/blacksmith/byeori_deploy_v8_4x4_160_clean.png": Vector2(0.10000, 0.03125),
 	"res://assets/sprites/characters/blacksmith/byeori_idle_v2_4x2_160_clean.png": Vector2(0.23125, 0.02500),
+	"res://assets/sprites/characters/blacksmith/byeori_victory_v1_49f_7x7_160_clean.png": Vector2(0.11875, 0.03125),
 	"res://assets/sprites/characters/blacksmith/byeori_walk_left_dense_4x2_160_clean.png": Vector2(0.18750, 0.02500),
 	"res://assets/sprites/characters/blacksmith/byeori_walk_right_dense_4x2_160_clean.png": Vector2(0.20000, 0.02500),
 	"res://assets/sprites/characters/commando/base_grip/commando_base_grip_idle_back_gemini_v1.png": Vector2(0.33125, 0.04375),
@@ -242,6 +242,7 @@ const SHEET_VERTICAL_INSET_RATIOS := {
 }
 
 const SHEET_CELL_INSETS := {
+	"res://assets/sprites/characters/blacksmith/byeori_defeat_v1_49f_7x7_160_clean.png": {"cols": 7, "cell": Vector2(160.0, 160.0), "insets": [0.20625, 0.20625, 0.20625, 0.20625, 0.20625, 0.20625, 0.20625, 0.20625, 0.20625, 0.20625, 0.20625, 0.20625, 0.20625, 0.20625, 0.20625, 0.20625, 0.21250, 0.20625, 0.21250, 0.20625, 0.21250, 0.20625, 0.21250, 0.20625, 0.20625, 0.20625, 0.21250, 0.21875, 0.21875, 0.21875, 0.21875, 0.22500, 0.20000, 0.22500, 0.18750, 0.23750, 0.18125, 0.24375, 0.18125, 0.23750, 0.19375, 0.25000, 0.19375, 0.23750, 0.18750, 0.22500, 0.18750, 0.22500, 0.18750, 0.22500, 0.18750, 0.23125, 0.18750, 0.23125, 0.18750, 0.23125, 0.18750, 0.23125, 0.18750, 0.23125, 0.18750, 0.23125, 0.18750, 0.23125, 0.18750, 0.23125, 0.18750, 0.23125, 0.18750, 0.23125, 0.18750, 0.23125, 0.18750, 0.23125, 0.18750, 0.23125, 0.18750, 0.23125, 0.18750, 0.23125, 0.18750, 0.23125, 0.18750, 0.23125, 0.18750, 0.23125, 0.18750, 0.23125, 0.18750, 0.23125, 0.18750, 0.23125, 0.18750, 0.23125, 0.18750, 0.23125, 0.18750, 0.23125]},
 	"res://assets/sprites/characters/blacksmith/byeori_idle_v2_4x2_160_clean.png": {"cols": 4, "cell": Vector2(160.0, 160.0), "insets": [0.20625, 0.20625, 0.20625, 0.21250, 0.20625, 0.20625, 0.20625, 0.20625, 0.20625, 0.20625, 0.20625, 0.20625, 0.20625, 0.20625, 0.20625, 0.20625]},
 	"res://assets/sprites/characters/blacksmith/byeori_walk_left_dense_4x2_160_clean.png": {"cols": 4, "cell": Vector2(160.0, 160.0), "insets": [0.21875, 0.17500, 0.21250, 0.16250, 0.21250, 0.15000, 0.18750, 0.13125, 0.16250, 0.13125, 0.16875, 0.15625, 0.19375, 0.16250, 0.19375, 0.15000]},
 	"res://assets/sprites/characters/commando/base_grip/commando_base_grip_idle_back_gemini_v1.png": {"cols": 4, "cell": Vector2(160.0, 160.0), "insets": [0.23125, 0.23750, 0.23125, 0.23750, 0.23125, 0.23750, 0.23125, 0.23750, 0.23125, 0.23125, 0.23125, 0.23125, 0.23125, 0.23125, 0.23125, 0.23125]},
@@ -285,14 +286,14 @@ const SHEET_CELL_INSETS := {
 # Diagnostics. residual = worst frame-to-anchor gap under the stable anchor;
 # motion = worst adjacent-frame sprite translation under per-frame anchoring.
 const SHEET_RESIDUAL_PX := {
-	"res://assets/sprites/characters/blacksmith/blacksmith_defeat_rear_autosprite_v1_49f_7x7_160_clean.png": 16,
-	"res://assets/sprites/characters/blacksmith/blacksmith_victory_rear_autosprite_v1_49f_7x7_160_clean.png": 33,
 	"res://assets/sprites/characters/blacksmith/byeori_attack_left_v3_4x4_160_clean.png": 37,
 	"res://assets/sprites/characters/blacksmith/byeori_attack_right_v3_4x4_160_clean.png": 41,
 	"res://assets/sprites/characters/blacksmith/byeori_dash_left_v1_4x2_160_clean.png": 21,
 	"res://assets/sprites/characters/blacksmith/byeori_dash_right_v1_4x2_160_clean.png": 26,
+	"res://assets/sprites/characters/blacksmith/byeori_defeat_v1_49f_7x7_160_clean.png": 7,
 	"res://assets/sprites/characters/blacksmith/byeori_deploy_v8_4x4_160_clean.png": 29,
 	"res://assets/sprites/characters/blacksmith/byeori_idle_v2_4x2_160_clean.png": 1,
+	"res://assets/sprites/characters/blacksmith/byeori_victory_v1_49f_7x7_160_clean.png": 18,
 	"res://assets/sprites/characters/blacksmith/byeori_walk_left_dense_4x2_160_clean.png": 9,
 	"res://assets/sprites/characters/blacksmith/byeori_walk_right_dense_4x2_160_clean.png": 14,
 	"res://assets/sprites/characters/commando/base_grip/commando_base_grip_idle_back_gemini_v1.png": 1,
@@ -387,14 +388,14 @@ const SHEET_RESIDUAL_PX := {
 }
 
 const SHEET_MOTION_PX := {
-	"res://assets/sprites/characters/blacksmith/blacksmith_defeat_rear_autosprite_v1_49f_7x7_160_clean.png": 15,
-	"res://assets/sprites/characters/blacksmith/blacksmith_victory_rear_autosprite_v1_49f_7x7_160_clean.png": 22,
 	"res://assets/sprites/characters/blacksmith/byeori_attack_left_v3_4x4_160_clean.png": 37,
 	"res://assets/sprites/characters/blacksmith/byeori_attack_right_v3_4x4_160_clean.png": 35,
 	"res://assets/sprites/characters/blacksmith/byeori_dash_left_v1_4x2_160_clean.png": 21,
 	"res://assets/sprites/characters/blacksmith/byeori_dash_right_v1_4x2_160_clean.png": 26,
+	"res://assets/sprites/characters/blacksmith/byeori_defeat_v1_49f_7x7_160_clean.png": 4,
 	"res://assets/sprites/characters/blacksmith/byeori_deploy_v8_4x4_160_clean.png": 29,
 	"res://assets/sprites/characters/blacksmith/byeori_idle_v2_4x2_160_clean.png": 1,
+	"res://assets/sprites/characters/blacksmith/byeori_victory_v1_49f_7x7_160_clean.png": 12,
 	"res://assets/sprites/characters/blacksmith/byeori_walk_left_dense_4x2_160_clean.png": 4,
 	"res://assets/sprites/characters/blacksmith/byeori_walk_right_dense_4x2_160_clean.png": 10,
 	"res://assets/sprites/characters/commando/base_grip/commando_base_grip_idle_back_gemini_v1.png": 1,

@@ -143,7 +143,7 @@ No part of the shield, hammer, hair, or body may touch or cross any cell edge.
   `byeori_walk_right_dense_4x2_160_clean.png`, `byeori_dash_left_v1_4x2_160_clean.png`,
   `byeori_dash_right_v1_4x2_160_clean.png`, `byeori_attack_left_v3_4x4_160_clean.png`,
   `byeori_attack_right_v3_4x4_160_clean.png`, `byeori_deploy_v8_4x4_160_clean.png`,
-  `byeori_thor_plate_autosprite_v1_512x192_clean.png`. 승리·패배 49f는 아직 옛 코하쿠 시트다(4절 2차 목록).
+  `byeori_thor_plate_autosprite_v1_512x192_clean.png`. 승리·패배 49f는 2026-10-04에 교체했다(9절).
 - 기준표: `DEPLOY_SHEET_POSE_PROFILES`에 v8 행을 추가했다(옛 행 유지). 새 선택 키 `shield_tilts`
   (프레임별 도, 오른쪽 끝이 올라가면 양수)로 접힌 판이 칠한 방패의 기울기를 따른다. 키가 없는 시트는
   예전처럼 고정 75도다. `guard_seat`는 두지 않았다: v8 15칸의 칠한 방패 중심은 패들 윗변 −40px로
@@ -153,3 +153,15 @@ No part of the shield, hammer, hair, or body may touch or cross any cell edge.
   (`stage1_player_sprite_renderer.gd`).
 - 판 텍스처의 보이는 높이는 옛 판과 같은 132/192라 `INTEGRATED_STRETCH_VISIBLE_HEIGHT_RATIO`는 그대로다.
 - 몸 여백 표 `player_sprite_body_insets.gd`를 재생성했고(벼리 행만 바뀜), 생성기 건너뛰기 목록의 판 경로를 바꿨다.
+
+## 9. 승리·패배 승격 기록 (2026-10-04, 사용자 수락)
+
+- 수락: 사용자 "승리·패배 수락, 스턴은 정리 후". Codex 후보 `d2e8d9ad6`(브랜치
+  `codex/byeori-results-stun-20260928`, `art_sources/byeori_results_20260928/`).
+- 배치: `byeori_victory_v1_49f_7x7_160_clean.png`, `byeori_defeat_v1_49f_7x7_160_clean.png`
+  (옛 코하쿠 파일 유지). 49f·7열 계약과 칸 크기는 그대로다.
+- 재생: 승리는 20ms 간격으로 49칸을 돌고 끝칸(선 자세)을 유지한다. 패배는 점수 하나를 잃을 때
+  (일반 점수판 경로) 0~15칸만 쓰므로 선 자세이고, 판이 끝날 때(`defeat_continue_revival_beat_state`)
+  90ms 간격 49칸을 돌아 17칸부터 주저앉는다.
+- 스턴 8f는 별 뒤 회색 얼룩을 정리한 stun_v2 뒤에 들어온다. 렌더러 스턴 분기는 지금 세린만 있어
+  벼리용 키·로더·프리웜·그리기 분기를 함께 붙인다.
