@@ -183,17 +183,17 @@ func update(delta: float, context: Dictionary, deps: Dictionary = {}) -> Diction
 	_update_super_state(clamped_delta)
 	if not _super_state.is_active():
 		_charge_gauge(clamped_delta)   # 초인테트리서 발동 중에는 충전 정지(드레인만)
-	# 분노 공통 강화(기획서 결정 1): 쿨타임이 줄어드는 속도만 효과 컨텍스트 배율로 키운다.
-	var skill_cooldown_delta: float = clamped_delta * float(context.get("boss_skill_cooldown_tick_scale", 1.0))
 	boss_gauge -= _tetromino_state.update_scheduler(
-		skill_cooldown_delta,
+		clamped_delta,
 		context,
 		boss_gauge,
 		_super_state.is_active(),
 		deps
 	)
-	boss_gauge -= _guard_state.update_scheduler(skill_cooldown_delta, context, boss_gauge)
-	var wall_spend: float = _wall_state.update_scheduler(skill_cooldown_delta, boss_gauge)
+	boss_gauge -= _guard_state.update_scheduler(clamped_delta, context, boss_gauge)
+	# 성벽 스케줄러는 컨텍스트를 받지 않아 분노 쿨타임 배율을 먼저 넘긴다(기획서 결정 1).
+	_wall_state.set_cooldown_tick_scale(float(context.get("boss_skill_cooldown_tick_scale", 1.0)))
+	var wall_spend: float = _wall_state.update_scheduler(clamped_delta, boss_gauge)
 	if wall_spend > 0.0:
 		boss_gauge -= wall_spend
 		_combat_feedback.queue_sound(TetriserCombatFeedbackState.SOUND_WALL)

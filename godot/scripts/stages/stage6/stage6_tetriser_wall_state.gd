@@ -30,6 +30,7 @@ var _blocks: Array[Dictionary] = []
 var field_width: float = FIELD_WIDTH
 var _timer_sec: float = INTERVAL_SEC
 var _timer_total_sec: float = INTERVAL_SEC
+var _cooldown_tick_scale: float = 1.0
 var _rng: RandomNumberGenerator
 var _shape_catalog: Dictionary
 var _color_catalog: Dictionary
@@ -58,9 +59,14 @@ func arm_timer() -> void:
 	_timer_total_sec = INTERVAL_SEC
 
 
+# 분노 공통 강화(기획서 결정 1): 호스트가 효과 컨텍스트의 스킬 쿨타임 배율을 매 프레임 넘긴다.
+func set_cooldown_tick_scale(value: float) -> void:
+	_cooldown_tick_scale = maxf(0.0, value)
+
+
 # Returns the exact boss-gauge cost consumed by a successful spawn.
 func update_scheduler(delta: float, available_gauge: float) -> float:
-	_timer_sec -= delta
+	_timer_sec -= delta * _cooldown_tick_scale
 	if _timer_sec > 0.0:
 		return 0.0
 	if available_gauge < COST:

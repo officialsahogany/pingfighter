@@ -53,7 +53,8 @@ func arm_timer() -> void:
 # Returns the exact gauge cost consumed by a spawn. The host applies the cost
 # after this call so boss_gauge remains the public compatibility surface.
 func update_scheduler(delta: float, context: Dictionary, available_gauge: float) -> float:
-	_timer_sec -= delta
+	# 분노 공통 강화(기획서 결정 1): 쿨타임이 줄어드는 속도만 효과 컨텍스트 배율로 키운다.
+	_timer_sec -= delta * float(context.get("boss_skill_cooldown_tick_scale", 1.0))
 	if _timer_sec > 0.0:
 		return 0.0
 	var room: int = MAX_ACTIVE - _blocks.size()

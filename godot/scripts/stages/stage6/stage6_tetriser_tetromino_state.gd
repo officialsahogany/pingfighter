@@ -98,7 +98,8 @@ func update_scheduler(
 	super_active: bool,
 	deps: Dictionary = {}
 ) -> float:
-	_timer_sec -= delta
+	# 분노 공통 강화(기획서 결정 1): 쿨타임이 줄어드는 속도만 효과 컨텍스트 배율로 키운다.
+	_timer_sec -= delta * float(context.get("boss_skill_cooldown_tick_scale", 1.0))
 	if _timer_sec > 0.0:
 		return 0.0
 	if available_gauge < GAUGE_COST or _blocks.size() >= MAX_ACTIVE:
