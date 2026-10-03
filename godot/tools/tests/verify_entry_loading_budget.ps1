@@ -186,6 +186,40 @@ try {
     Assert-EntryLoadingEqual 'pruning keeps newest, current and unmarked folders' 'run1,run4,run5,someone_elses_folder' $left
     Assert-EntryLoadingEqual 'keep 0 removes nothing' 0 @(Remove-EntryLoadingOldRuns -Root $runsRoot -Keep 0).Count
     Write-Host "entry loading run pruning: ok"
+
+    # Read set: only window lines count; an imported source is charged its
+    # .import sidecar, the imported file its real bytes; repeats only count loads.
+    $project = Join-Path $fixtureRoot 'project'
+    New-Item -ItemType Directory -Path (Join-Path $project 'assets') | Out-Null
+    New-Item -ItemType Directory -Path (Join-Path $project '.godot\imported') | Out-Null
+    [IO.File]::WriteAllBytes((Join-Path $project 'assets\sheet.png'), (New-Object byte[] 5000))
+    [IO.File]::WriteAllBytes((Join-Path $project 'assets\sheet.png.import'), (New-Object byte[] 100))
+    $ctex = 'sheet.png-0123456789abcdef0123456789abcdef.bptc.ctex'
+    [IO.File]::WriteAllBytes((Join-Path $project ".godot\imported\$ctex"), (New-Object byte[] 3000))
+    [IO.File]::WriteAllBytes((Join-Path $project 'logic.gd'), (New-Object byte[] 700))
+    [IO.File]::WriteAllBytes((Join-Path $project 'menu_only.tscn'), (New-Object byte[] 9999))
+    $readLines = @(
+        'Loading resource: res://menu_only.tscn',
+        'ENTRY_LOADING_WINDOW confirm',
+        'Loading resource: res://assets/sheet.png',
+        "Loading resource: res://.godot/imported/$ctex",
+        'Loading resource: res://logic.gd',
+        'some other verbose line',
+        'Loading resource: res://logic.gd',
+        'Loading resource: res://missing.tres',
+        'ENTRY_LOADING_WINDOW warmup',
+        'Loading resource: res://menu_only.tscn'
+    )
+    $readSet = Get-EntryLoadingReadSet -Lines $readLines -ProjectPath $project
+    Assert-EntryLoadingEqual 'read set files' 4 $readSet.files
+    Assert-EntryLoadingEqual 'read set bytes (100 import + 3000 ctex + 700 gd + 0 missing)' 3800 $readSet.total_bytes
+    Assert-EntryLoadingEqual 'largest row is the imported data' 'sheet.png' $readSet.rows[0].label
+    Assert-EntryLoadingEqual 'largest row kind' 'ctex' $readSet.rows[0].kind
+    Assert-EntryLoadingEqual 'source line charged as import' 'import' (@($readSet.rows | Where-Object { $_.path -eq 'res://assets/sheet.png' })[0].kind)
+    Assert-EntryLoadingEqual 'repeat loads counted once' 2 (@($readSet.rows | Where-Object { $_.path -eq 'res://logic.gd' })[0].loads)
+    Assert-EntryLoadingEqual 'by kind ctex' 3000 $readSet.by_kind['ctex']
+    Assert-EntryLoadingEqual 'no window means no read set' $null (Get-EntryLoadingReadSet -Lines @('Loading resource: res://logic.gd') -ProjectPath $project)
+    Write-Host "entry loading read set: ok"
 }
 finally {
     if (Test-Path -LiteralPath $fixtureRoot) { Remove-Item -LiteralPath $fixtureRoot -Recurse -Force }

@@ -294,6 +294,58 @@ function Get-EntryLoadingGroupedSubsteps {
         ForEach-Object { [pscustomobject]@{ group = $_.Key; work_ms = [Math]::Round($_.Value, 1) } })
 }
 
+function Get-EntryLoadingReadSet {
+    # Read-set report (-ReadSet runs Godot with --verbose). Keeps the
+    # "Loading resource: <path>" lines between the probe's ENTRY_LOADING_WINDOW
+    # confirm/warmup delimiters and sizes each file on disk. An imported
+    # resource prints its source path (only its small .import is read) and then
+    # the .godot/imported file that carries the data, so the source line is
+    # charged the .import size and the imported line the real bytes.
+    param(
+        [AllowEmptyCollection()][string[]]$Lines,
+        [Parameter(Mandatory = $true)][string]$ProjectPath
+    )
+    $start = -1
+    $end = -1
+    for ($index = 0; $index -lt $Lines.Count; $index++) {
+        $line = [string]$Lines[$index]
+        if ($start -lt 0 -and $line -match '^ENTRY_LOADING_WINDOW confirm\s*$') { $start = $index; continue }
+        if ($start -ge 0 -and $line -match '^ENTRY_LOADING_WINDOW warmup\s*$') { $end = $index; break }
+    }
+    if ($start -lt 0 -or $end -lt 0) { return $null }
+    $rows = [ordered]@{}
+    for ($index = $start + 1; $index -lt $end; $index++) {
+        $match = [regex]::Match([string]$Lines[$index], '^Loading resource: (.+?)\s*$')
+        if (-not $match.Success) { continue }
+        $path = $match.Groups[1].Value
+        if ($rows.Contains($path)) { $rows[$path].loads++; continue }
+        $file = if ($path.StartsWith('res://')) { Join-Path $ProjectPath ($path.Substring(6)) } else { $path }
+        $charged = $file
+        $kind = [IO.Path]::GetExtension($path).TrimStart('.').ToLowerInvariant()
+        if (-not $path.StartsWith('res://.godot/imported/') -and (Test-Path -LiteralPath ($file + '.import') -PathType Leaf)) {
+            $charged = $file + '.import'
+            $kind = 'import'
+        }
+        $bytes = 0
+        if (Test-Path -LiteralPath $charged -PathType Leaf) { $bytes = (Get-Item -LiteralPath $charged).Length }
+        $label = $path
+        $importedName = [regex]::Match($path, '^res://\.godot/imported/(.+?)-[0-9a-f]{32}')
+        if ($importedName.Success) { $label = $importedName.Groups[1].Value }
+        $rows[$path] = [pscustomobject]@{ path = $path; label = $label; kind = $kind; bytes = [long]$bytes; loads = 1 }
+    }
+    $sorted = @($rows.Values | Sort-Object -Property bytes -Descending)
+    $byKind = [ordered]@{}
+    foreach ($group in @($sorted | Group-Object -Property kind | Sort-Object -Property { ($_.Group | Measure-Object -Property bytes -Sum).Sum } -Descending)) {
+        $byKind[$group.Name] = [long](($group.Group | Measure-Object -Property bytes -Sum).Sum)
+    }
+    return [pscustomobject]@{
+        files = $sorted.Count
+        total_bytes = [long](($sorted | Measure-Object -Property bytes -Sum).Sum)
+        by_kind = $byKind
+        rows = $sorted
+    }
+}
+
 $script:EntryLoadingRunMarker = 'entry_loading_run.marker'
 
 function Remove-EntryLoadingOldRuns {

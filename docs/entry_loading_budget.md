@@ -91,6 +91,16 @@ ENTRY_LOADING_BUDGET verdict=GREEN read=1160MiB/1218MiB(95%) quiet_cpu=na quiet_
 
 `ENTRY_LOADING_TOP` 줄은 중앙값 회차에서 메인 스레드 작업을 가장 많이 쓴 단계를 보여 준다.
 
+읽은 바이트가 늘었을 때 어떤 파일 때문인지 보려면 `-ReadSet`을 붙인다. Godot를 `--verbose`로 띄워
+측정 구간에 로드된 파일과 디스크 크기를 회차 폴더의 `read_set.tsv`로 남기고, `ENTRY_LOADING_READ` 줄로
+큰 순서대로 보여 준다. 임포트된 자원은 원본 줄에 `.import` 크기만, `.godot/imported` 줄에 실제 데이터 크기를 붙인다.
+`coverage`는 목록 합계 ÷ 실측 읽기 바이트다. 리소스 로더 밖의 읽기(사용자 데이터, 엔진 내부 파일)는 목록에 없다.
+상세 로그가 시간을 바꾸므로 기록에 `observer=verbose`가 붙고, 일반 측정 이력과 비교하지 않는다.
+
+```powershell
+./tools/run_entry_loading_budget.ps1 -Legs 1 -ReadSet
+```
+
 러너는 표준 래퍼 규칙을 따른다. `-AllowDuringPlay`로 BelowNormal에서 돌고, 측정 레인 플래그를 존중하고,
 회차마다 사용자 데이터를 격리하고, `finally`에서 우선순위를 되돌린다. 본 트리에
 `battle_perf_log.flag` 같은 관측 플래그가 있으면 기록에 `observer=`가 붙는다. 이력 비교는 같은
@@ -126,4 +136,4 @@ py -3 godot/tools/analyze_entry_loading_log.py <로그 경로들>
 | `godot/tools/entry_loading_budget.json` | 고정 조건, 소음 여유, 기준값, 상한, 변경 기록 |
 | `godot/tools/tests/verify_entry_loading_budget.ps1` | 판정 규칙 봉인(Godot 없음) |
 | `godot/tools/analyze_entry_loading_log.py` | 실플레이 로그 분석기(`--self-test` 포함) |
-| `godot/tools/stutter_g_loading_probe.gd` | 생산 경로 프로브(`STUTTER_G_MARKER_HANDSHAKE=1`일 때 신호 파일 교환) |
+| `godot/tools/stutter_g_loading_probe.gd` | 생산 경로 프로브(`STUTTER_G_MARKER_HANDSHAKE=1`일 때 신호 파일 교환과 `ENTRY_LOADING_WINDOW` 구간 표시) |

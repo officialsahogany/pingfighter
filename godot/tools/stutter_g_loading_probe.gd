@@ -278,6 +278,9 @@ func _finish(reason: String, exit_code: int) -> void:
 func _handshake_marker(marker_name: String) -> void:
 	if OS.get_environment(MARKER_HANDSHAKE_ENV) != "1":
 		return
+	# Delimits the measured window in stdout (with --verbose, the runner's
+	# read-set report keeps only "Loading resource:" lines between the two).
+	print("ENTRY_LOADING_WINDOW ", marker_name)
 	var marker := FileAccess.open(_output.path_join(marker_name + ".marker"), FileAccess.WRITE)
 	if marker == null:
 		_boot_diagnostics["marker_error_" + marker_name] = FileAccess.get_open_error()

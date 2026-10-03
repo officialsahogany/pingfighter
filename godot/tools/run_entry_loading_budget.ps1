@@ -39,7 +39,11 @@ param(
     [ValidateRange(60, 3600)][int]$LegTimeoutSec = 900,
     # Run folders are about 50 MB (3 legs); keep the newest N marked runs
     # next to this one. 0 keeps everything.
-    [ValidateRange(0, 100)][int]$KeepRuns = 8
+    [ValidateRange(0, 100)][int]$KeepRuns = 8,
+    # Diagnostic: run Godot with --verbose and report which files the window
+    # loaded and how large they are (read_set.tsv per leg). Verbose output
+    # changes timing, so records carry the "verbose" observer flag.
+    [switch]$ReadSet
 )
 
 $ErrorActionPreference = 'Stop'
@@ -112,6 +116,7 @@ function Invoke-EntryLoadingLeg {
         window_seconds = $null; step_work_seconds = $null; other_cpu_pct = $null; other_io_mib = $null
         other_io_mib_per_sec = $null; disk_idle_pct = $null; disk_queue = $null; contention = 'unknown'
         other_godot = @(); serious_errors = 0; error_samples = @(); top_substeps = @(); grouped_substeps = @(); output = $legRoot
+        read_set_files = $null; read_set_mib = $null; read_set_by_kind = $null; read_set_top = @()
     }
     $psi = New-Object Diagnostics.ProcessStartInfo
     $psi.FileName = $Godot
@@ -127,6 +132,7 @@ function Invoke-EntryLoadingLeg {
     else {
         $nativeArgs = @('--headless') + $nativeArgs
     }
+    if ($ReadSet) { $nativeArgs = @('--verbose') + $nativeArgs }
     foreach ($arg in $nativeArgs) { if ($arg.Contains('"')) { throw 'Embedded native quote is not supported' } }
     $psi.Arguments = ($nativeArgs | ForEach-Object { '"' + $_ + '"' }) -join ' '
     # Presence-based fixtures must be REMOVED, not assigned "0".
@@ -226,6 +232,18 @@ function Invoke-EntryLoadingLeg {
         # recorded, never filtered (GRT-005).
         $scriptErrors = @($outputLines | Where-Object { $_ -match ('SCRIPT ERROR|Parse Error|Invalid call|Invalid access|Nonexistent function|' +
             'Invalid assignment|Failed to load script|Compilation failed|Failed loading resource|Unable to open file') })
+        if ($ReadSet) {
+            $readSetResult = Get-EntryLoadingReadSet -Lines $outputLines -ProjectPath $ProjectPath
+            if ($null -ne $readSetResult) {
+                $leg.read_set_files = $readSetResult.files
+                $leg.read_set_mib = $readSetResult.total_bytes / [double]1MB
+                $leg.read_set_by_kind = $readSetResult.by_kind
+                $leg.read_set_top = @($readSetResult.rows | Select-Object -First 25)
+                $tsv = @("bytes`tloads`tkind`tlabel`tpath") + @($readSetResult.rows | ForEach-Object {
+                        "{0}`t{1}`t{2}`t{3}`t{4}" -f $_.bytes, $_.loads, $_.kind, $_.label, $_.path })
+                [IO.File]::WriteAllLines((Join-Path $legRoot 'read_set.tsv'), [string[]]$tsv)
+            }
+        }
         $loadingPath = Join-Path $legRoot 'loading.json'
         $loading = $null
         if (Test-Path -LiteralPath $loadingPath -PathType Leaf) { $loading = [IO.File]::ReadAllText($loadingPath) | ConvertFrom-Json }
@@ -295,6 +313,7 @@ try {
     $godot = Resolve-GodotConsolePath -GodotExe $GodotExe
     $observerFlags = @(@('battle_perf_log.flag', 'battle_perf_detail.flag', 'battle_perf_samples.flag', 'battle_perf_frame_ring.flag', 'live_gate.flag') |
         Where-Object { Test-Path -LiteralPath (Join-Path $ProjectPath $_) } | ForEach-Object { $_ -replace '\.flag$', '' })
+    if ($ReadSet) { $observerFlags += 'verbose' }
     $drive = ([IO.Path]::GetPathRoot($ProjectPath)).TrimEnd('\')
     $diskIdle = $null; $diskQueue = $null
     try {
@@ -366,6 +385,21 @@ try {
     if ($null -ne $representative) {
         foreach ($group in @($representative.grouped_substeps)) {
             Write-Output ('ENTRY_LOADING_TOP {0} {1}' -f (Format-EntryLoadingNumber -Value ($group.work_ms / 1000.0) -Format '0.00' -Suffix 's'), $group.group)
+        }
+    }
+    $readSetLeg = @($legResults | Where-Object { $null -ne $_.read_set_mib } | Select-Object -First 1)
+    if ($readSetLeg.Count -gt 0) {
+        $leg0 = $readSetLeg[0]
+        $coverage = if ($null -ne $leg0.read_mib -and $leg0.read_mib -gt 0) { 100.0 * $leg0.read_set_mib / $leg0.read_mib } else { $null }
+        Write-Output ('ENTRY_LOADING_READ_SET leg={0} files={1} listed={2} measured_read={3} coverage={4}' -f $leg0.index, $leg0.read_set_files,
+            (Format-EntryLoadingNumber -Value $leg0.read_set_mib -Format '0' -Suffix 'MiB'),
+            (Format-EntryLoadingNumber -Value $leg0.read_mib -Format '0' -Suffix 'MiB'),
+            (Format-EntryLoadingNumber -Value $coverage -Format '0' -Suffix '%'))
+        Write-Output ('ENTRY_LOADING_READ_KIND ' + (@($leg0.read_set_by_kind.GetEnumerator() | ForEach-Object {
+                    '{0}={1}' -f $_.Key, (Format-EntryLoadingNumber -Value ($_.Value / [double]1MB) -Format '0.0' -Suffix 'MiB') }) -join ' '))
+        foreach ($row in @($leg0.read_set_top | Select-Object -First 20)) {
+            Write-Output ('ENTRY_LOADING_READ {0} {1} {2}' -f (Format-EntryLoadingNumber -Value ($row.bytes / [double]1MB) -Format '0.0' -Suffix 'MiB'),
+                $row.kind, $row.label)
         }
     }
     $recordObject | ConvertTo-Json -Depth 8 | Set-Content -Encoding UTF8 -LiteralPath (Join-Path $OutputRoot 'summary.json')
