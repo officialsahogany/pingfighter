@@ -445,7 +445,6 @@ func _verify_blacksmith_and_viper_overrides_are_suppressed() -> void:
 	var horn_shield_state := BlacksmithThorShieldState.new()
 	horn_shield_state.umbrella_open = true
 	horn_shield_state.umbrella_anim_timer = 0.0
-	horn_shield_state.umbrella_gauge = 3
 	horn_shield_state.umbrella_swing_active = true
 	horn_shield_state.umbrella_swing_timer = 0.5
 	var blacksmith_shared := CapturingSharedController.new()
@@ -466,11 +465,9 @@ func _verify_blacksmith_and_viper_overrides_are_suppressed() -> void:
 	)
 	_expect(not horn_shield_state.is_guard_active(), "Horn skill lock should close a pre-existing Blacksmith shield")
 	_expect(not horn_shield_state.has_visible_effects(), "Horn skill lock should clear Blacksmith shield visuals")
-	_expect(horn_shield_state.umbrella_gauge == 3, "Horn skill lock should preserve Blacksmith shield durability")
 	var generic_lock_shield_state := BlacksmithThorShieldState.new()
 	generic_lock_shield_state.umbrella_open = true
 	generic_lock_shield_state.umbrella_anim_timer = 0.0
-	generic_lock_shield_state.umbrella_gauge = 2
 	generic_lock_shield_state.update_input(
 		0.0,
 		{},
@@ -484,7 +481,6 @@ func _verify_blacksmith_and_viper_overrides_are_suppressed() -> void:
 		{}
 	)
 	_expect(generic_lock_shield_state.is_guard_active(), "generic skill lock should preserve an open Blacksmith shield")
-	_expect(generic_lock_shield_state.umbrella_gauge == 2, "generic skill lock should preserve Blacksmith shield durability")
 
 	owner.values["selected_character_type"] = "viper"
 	var viper_config: Dictionary = BattleScenePlayerControlConfigBuilder.new().build_config(

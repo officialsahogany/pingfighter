@@ -6,15 +6,14 @@ const ANIM_SECONDS := 0.70
 const SWING_PREP_SECONDS := 0.50
 const SWING_MAIN_SECONDS := 0.50
 const RETRACT_HIT_GRACE_SECONDS := 2.0 / 60.0
-# Original parity: BLACKSMITH_UMBRELLA_GAUGE_HIT_COOLDOWN_FRAMES = 0.5s — one
-# durability point per half second, so fast balls cannot shred the shield.
+# Impact flash debounce: original BLACKSMITH_UMBRELLA_GAUGE_HIT_COOLDOWN_FRAMES
+# (0.5s). The original spent one durability point per debounced boss ball;
+# 환격전 has no shield gauge (user 2026-10-04), so this only paces the flash.
 const HIT_COOLDOWN_MSEC := 500
-# Original parity: BLACKSMITH_UMBRELLA_RECOVER_INTERVAL_BASE_FRAMES = 6s per
-# durability point, ticking only while the shield stays folded.
-const RECOVER_INTERVAL_SECONDS := 6.0
 const DAMAGE_FLASH_SECONDS := 0.18
 const HIT_PULSE_SECONDS := 0.22
 const MOVE_MULTIPLIER := 0.25
+# Compatibility only: umbrella_gauge stays pinned here (owner fields, tower checkpoint).
 const SHIELD_DURABILITY_MAX := 5
 const SHIELD_GAUGE_GAIN := 60.0
 const BASE_SHIELD_WIDTH := 220.0
@@ -271,7 +270,7 @@ func reset() -> void:
 
 
 func force_close_for_character_skill_lock() -> void:
-	# Transform locks replace the character kit without replenishing durability.
+	# Transform locks replace the character kit.
 	# Clear every transient shield surface so it cannot reappear after detransform.
 	umbrella_open = false
 	umbrella_anim_timer = 0.0
@@ -368,14 +367,9 @@ func update_input(
 				and not is_swing_sequence_active()
 			):
 				_start_close(deps)
-		elif umbrella_gauge <= 0:
-			# Original parity: at 0 durability the deploy is refused with a
-			# damage flash; durability only returns via the folded recharge.
-			umbrella_damage_flash_timer = max(
-				umbrella_damage_flash_timer,
-				DAMAGE_FLASH_SECONDS * 0.75
-			)
 		else:
+			# No shield gauge in 환격전 (user 2026-10-04): the deploy is never
+			# refused. The original refused it at 0 durability with a flash.
 			_start_open(deps)
 			skill_edge_started = true
 
@@ -409,8 +403,9 @@ func needs_effect_update() -> bool:
 
 
 func has_visible_effects() -> bool:
-	# damage_flash included so the 0-durability deploy-refusal flash actually
-	# renders on the folded shield instead of existing only as state.
+	# damage_flash included so an impact flash that outlives the guard (a
+	# block in the fold's last frames) still renders instead of existing only
+	# as state.
 	return (
 		get_open_ratio() > 0.01
 		or umbrella_swing_active
@@ -428,6 +423,14 @@ func is_guard_active() -> bool:
 
 func is_guard_ready() -> bool:
 	return umbrella_open and not umbrella_retracting and umbrella_anim_timer <= 0.0
+
+
+func blocks_dash() -> bool:
+	# Original parity: umbrella_lock_active (deploy / fold animation) and
+	# umbrella_action_block (raised guard, swing) clear down_pressed, so 벼리
+	# cannot dash (활주) from the deploy press to the fold's last tick.
+	# umbrella_open stays true through the whole fold.
+	return umbrella_open
 
 
 func get_player_speed_multiplier() -> float:
@@ -479,24 +482,19 @@ func notify_ball_hit(
 	var current_msec: int = int(context.get("current_msec", Time.get_ticks_msec()))
 	# Original parity (pingfighter.py shield_guarding block): guard FEEDBACK —
 	# block sound, impact pulse, knockback suppression, special-gauge gain —
-	# runs on EVERY shield contact. Only the DURABILITY decrement is gated by
-	# the 0.5s cooldown and by "the ball's previous hitter was not the player"
-	# (last_hit_by != "player"; the frame context captures the pre-contact
-	# hitter, since register_rally_feedback stamps "player" only after this
-	# handler). Early-returning on the cooldown here dropped
+	# runs on EVERY shield contact. Early-returning on a cooldown here dropped
 	# suppress_paddle_hit_knockback too, so rapid re-contacts felt a raw paddle
 	# knockback through the shield.
+	# No shield gauge in 환격전 (user 2026-10-04): the original spent one of 5
+	# durability points per debounced boss ball and force-folded at 0. Only the
+	# impact flash keeps that debounce: 0.5s, and never for a ball the player
+	# hit last (the frame context captures the pre-contact hitter, since
+	# register_rally_feedback stamps "player" only after this handler).
 	umbrella_hit_pulse_timer = HIT_PULSE_SECONDS
 	var last_hit_by: String = str(context.get("last_hit_by", ""))
-	var durability_reduced := false
 	if current_msec - _last_hit_msec >= HIT_COOLDOWN_MSEC and last_hit_by != "player":
 		_last_hit_msec = current_msec
-		durability_reduced = true
 		umbrella_damage_flash_timer = DAMAGE_FLASH_SECONDS
-		umbrella_gauge = max(0, umbrella_gauge - 1)
-		umbrella_recharge_timer = 0.0
-		if umbrella_gauge <= 0:
-			_start_close(deps)
 	var gauge_max: float = max(1.0, float(context.get("gauge_max", context.get("special_gauge_max", 500.0))))
 	var next_special_gauge: float = max(
 		gauge_after_player_hit,
@@ -697,13 +695,11 @@ func _tick_timers(delta: float) -> void:
 		umbrella_damage_flash_timer = max(0.0, umbrella_damage_flash_timer - delta)
 	if umbrella_hit_pulse_timer > 0.0:
 		umbrella_hit_pulse_timer = max(0.0, umbrella_hit_pulse_timer - delta)
-	if umbrella_open or umbrella_retracting or umbrella_gauge >= SHIELD_DURABILITY_MAX:
+	if umbrella_gauge != SHIELD_DURABILITY_MAX:
+		# No shield gauge in 환격전 (user 2026-10-04). A lower value can only
+		# come from an older tower checkpoint; pin it so no stale crack is drawn.
+		umbrella_gauge = SHIELD_DURABILITY_MAX
 		umbrella_recharge_timer = 0.0
-	elif delta > 0.0:
-		umbrella_recharge_timer += delta
-		if umbrella_recharge_timer >= RECOVER_INTERVAL_SECONDS:
-			umbrella_recharge_timer = 0.0
-			umbrella_gauge = min(SHIELD_DURABILITY_MAX, umbrella_gauge + 1)
 
 
 func _start_open(deps: Dictionary = {}) -> void:
@@ -720,9 +716,9 @@ func _start_close(deps: Dictionary = {}) -> void:
 		return
 	# Fold from the CURRENT open ratio: while retracting, get_open_ratio() is
 	# timer / ANIM_SECONDS, so seeding the timer with ratio * ANIM_SECONDS keeps
-	# the pose continuous even on forced closes (durability depletion while the
-	# deploy animation is still running). Seeding the full ANIM_SECONDS here
-	# snapped a partially-open shield to fully-open before folding.
+	# the pose continuous even on a close that lands before the deploy animation
+	# finished (the old durability fold did that). Seeding the full ANIM_SECONDS
+	# here snapped a partially-open shield to fully-open before folding.
 	var close_ratio: float = get_open_ratio()
 	umbrella_swing_active = false
 	umbrella_swing_timer = 0.0

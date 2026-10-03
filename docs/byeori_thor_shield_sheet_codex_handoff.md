@@ -175,3 +175,67 @@ No part of the shield, hammer, hair, or body may touch or cross any cell edge.
   판정 사각형은 같은 계산에서 나오므로 그림과 판정이 함께 바뀐다. 판 중심 높이(패들 윗변 −76px)는 그대로다.
 - 판 그림은 5조각으로 그린다: 양끝 장식(0~144px)과 가운데 삼태극(184~328px)은 그림 비율을 지키고 민무늬 띠
   (144~184px, 328~368px)만 늘어나 문양이 찌그러지지 않는다. 판 그림을 바꾸면 이 경계를 다시 재야 한다.
+
+## 11. 무제한 토르 실드와 가드 중 활주 금지 (2026-10-04, 사용자 요청)
+
+- 요청: "토르쉴드를 활성화 한상태에서는 활주를 사용할 수 없음", "원본은 토르쉴드 게이지가 있고 토르쉴드활성화도중
+  공에 1번맞을때마다 게이지가 1개씩 줄어들고 게이지가없으면 자동으로 토르쉴드가 비활성화가 되는데 환격전에서는
+  그런게이지가 없고 무제한으로 토르쉴드를 사용할 수 있게 해줘".
+- 무제한: 원본은 내구도 5칸이 있어 보스 공을 막을 때마다(0.5초 간격, 플레이어가 마지막으로 친 공은 제외) 1칸씩
+  줄고, 0이 되면 강제로 접히고, 접힌 채 6초마다 1칸 회복하기 전에는 펼치기를 거부했다. 환격전은 이 게이지를 두지
+  않는다. 막기 반응(효과음, 충격 맥동, 넉백 억제, 기력 +60)은 그대로이고 0.5초 간격 섬광은 맞은 느낌으로만 남는다.
+  `umbrella_gauge`는 소유자 필드와 탑 체크포인트 호환용으로 늘 5에 고정된다. 옛 체크포인트가 낮은 값을 되살려도
+  다음 틱에 5로 돌아가 판에 금이 그려지지 않는다.
+- 활주 금지: 원본은 실드를 펼치는 순간부터 접기가 끝날 때까지 `down_pressed`를 지워(`umbrella_lock_active`,
+  `umbrella_action_block`) S+방향 활주가 서지 않는다. 벼리 컨트롤러는 실드가 올라와 있는 동안(`blocks_dash()`,
+  펼치는 중·가드·스윙·접는 중) 공용 컨트롤러에 넘기는 활주 입력 통로(`dash_input_reader`)만 막힌 리더로 바꾼다.
+  호출자 deps는 건드리지 않고 그 호출용 얕은 사본에만 넣는다. 스윙(공격+방향)은 그대로 된다. 센서 자동 활주는 이미
+  실드 상태에서 막혀 있다(`is_sensor_umbrella_blocked`). 접기가 끝난 프레임부터는 누르고 있던 S+방향으로 바로
+  활주한다(원본과 같음).
+
+## 12. 가드 걷기 시트 요청 (2026-10-04, Codex 생성 대기)
+
+- 요청: "토르쉴드를 활성화 한상태에서 벼리의 이동시트가 없음 (벼리는 가만히있는데 움직이는게 어색함) 무거운 방패를
+  위로 짊어진상태에서 천천히 걸음을 옮기는 시트가 필요함".
+- 지금: 가드 중에는 25% 속도로 움직이는데 몸은 들기 v8 15칸 한 장이라 선 채로 미끄러진다.
+- 만들 것(4절 7번): `byeori_guard_walk_left_v1_4x2_160_clean.png`, `byeori_guard_walk_right_v1_4x2_160_clean.png`.
+  각 4×2 8칸, 160×160 칸, 좌에서 우·위에서 아래 순서, 7칸에서 0칸으로 끊김 없이 이어지는 반복.
+- 동작: 뒷모습. 무거운 방패를 양팔로 머리 위에 수평으로 받친 채(망치 자루가 방패 오른쪽 가장자리 밑을 받침, 들기
+  v8 13~15칸과 같은 손·방패 자세) 무릎을 굽히고 무겁고 느리게 게걸음한다. 8칸에 두 걸음: 가는 쪽 발을 옆으로
+  내딛고 반대 발을 끌어 붙이며, 몸무게가 딛는 발 쪽으로 살짝 실린다. 왼쪽 시트는 화면 왼쪽으로, 오른쪽 시트는
+  화면 오른쪽으로 간다. 좌우 반전으로 만들지 않는다(망치는 늘 오른손, 방패는 왼팔).
+- 고정 계약(런타임 판이 칠한 방패 위 가드 자리에 그려지므로, 칠한 방패가 흔들리면 판과 손이 떨어진다):
+  - 모든 칸의 칠한 방패 중심이 들기 v8 15칸과 같은 칸 좌표 (67, 32.5)에서 ±2px, 기울기 1.3°에서 ±3°.
+  - 몸 크기와 발 기준선은 `byeori_idle_v2`와 같다(발 알파 아랫줄 ±1px). 몸이 위아래로 출렁이는 폭은 2px 이하.
+  - 칸 가장자리에 아무것도 닿지 않는다. 얼굴, 검은 땋은 머리, 청록 머리띠, 옷, 등롱 망치, 방패는 기존 벼리와 같다.
+- 기준 그림: 들기 v8 15칸(정체성·자세·크기)과 `byeori_walk_left/right_dense`(발 박자). 화풍은
+  `docs/art/art_direction.md`. 6절 프롬프트의 화풍·인물·시점 문단을 그대로 쓰고 동작 문단만 아래로 바꾼다
+  (오른쪽 시트는 LEFT를 RIGHT로).
+
+```text
+Create exactly 8 equal cells arranged in a 4x2 sprite sheet, read left-to-right and top-to-bottom,
+one seamless looping walk cycle seen from BEHIND: she sidesteps slowly to the LEFT of the screen
+while holding her heavy shield flat and level high above her head with BOTH arms, the hammer shaft
+in her right hand bracing the shield's right rim from below, the same overhead guard pose as the last
+frame of her shield-lift sheet. Heavy, deliberate steps with knees bent: the leading foot steps out
+sideways, the trailing foot drags in, two steps per loop, her weight shifting onto the stepping foot.
+The shield and both hands stay at the same height and position in every frame; only the legs, hips,
+and the hem of her clothes move.
+Leave generous flat chroma-key margin on all four sides of every cell.
+No part of the shield, hammer, hair, or body may touch or cross any cell edge.
+```
+
+### 12.1 완료 조건 (전부 충족해야 끝)
+
+1. 두 시트를 생성하고 원본(크로마)과 누끼본을 버전 파일명으로 격리 브랜치의
+   `art_sources/byeori_guard_walk_20261004/`에 보존한다(이 폴더는 exclude 대상이라 `git add -f`).
+2. 칸마다 칠한 방패 중심·기울기, 발 알파 아랫줄, 몸 알파 상자를 재는 스크립트와 표를 같은 폴더에 남긴다.
+   고정 계약을 벗어나는 칸이 있으면 다시 만든다.
+3. 게임 크기(128px) 비교 보드: 실제 전투 배경 위에 들기 v8 15칸(가드 정지)과 가드 걷기 좌·우 8칸을 나란히 두고,
+   가드 자리(패들 윗변 −76px)에 판(`byeori_thor_plate_autosprite_v1_512x192_clean.png`, 420×100 그리기)을 합성한
+   줄도 둔다. 미리보기 폴더를 탐색기로 연다.
+4. 사용자 수락 전에는 `godot/` 아래에 배치하지 않는다. 격리 브랜치에 커밋해 SHA를 보고하고 본 트리는 편집하지
+   않는다. 수락 뒤 배치, 런타임 분기(가드 중 움직일 때만 이 시트, 멈추면 15칸), 착지는 관제탑이 한다.
+
+막히면 분류(A 생성 품질 / B 정체성 / C 런타임 / D 환경 / E 사용자 결정)해 기록하고 다음 항목으로 넘어간다.
+기록된 막힘은 끝난 항목으로 친다.

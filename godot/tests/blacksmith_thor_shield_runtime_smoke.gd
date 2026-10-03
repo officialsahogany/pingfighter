@@ -6,6 +6,7 @@ const BallMotionCollisionDetector := preload("res://scripts/ball/ball_motion_col
 const BlacksmithThorShieldState := preload("res://scripts/characters/blacksmith_thor_shield_state.gd")
 const BlacksmithPlayerController := preload("res://scripts/characters/blacksmith_player_controller.gd")
 const PlayerMovementState := preload("res://scripts/characters/player_movement_state.gd")
+const SmasherDashState := preload("res://scripts/characters/smasher_dash_state.gd")
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
 const BattleResources := preload("res://scripts/resources/battle_resources.gd")
 const PaddleBouncePlayerPostHitHandler := preload("res://scripts/ball/paddle_bounce_player_post_hit_handler.gd")
@@ -50,8 +51,9 @@ func _init() -> void:
 	_verify_hitbox_tracks_visible_shield()
 	_verify_shield_hit_repositions_to_shield_surface()
 	_verify_single_tick_per_dual_path_frame()
-	_verify_mid_open_input_and_forced_close_continuity()
-	_verify_durability_recharge_and_zero_gauge_refusal()
+	_verify_mid_open_input_and_hits_keep_deploying()
+	_verify_unlimited_shield_never_breaks()
+	_verify_raised_shield_blocks_dash()
 	_verify_deploy_anim_locks_movement()
 	_verify_dedicated_audio_cues()
 	_verify_shield_root_stops_residual_speed()
@@ -310,7 +312,8 @@ func _verify_shield_collision_and_hit_reward() -> void:
 		{}
 	)
 	_expect(is_equal_approx(float(hit_result.get("special_gauge", 0.0)), 160.0), "Thor Shield hit should raise base paddle gauge gain to 60")
-	_expect(int(hit_result.get("blacksmith_umbrella_gauge", 0)) == 4, "Thor Shield hit should consume one shield durability")
+	_expect(int(hit_result.get("blacksmith_umbrella_gauge", 0)) == 5, "Thor Shield hit must not spend durability (no shield gauge, 2026-10-04)")
+	_expect(bool(state.is_guard_active()), "Thor Shield should stay up after a block")
 	_expect(bool(hit_result.get("suppress_paddle_hit_knockback", false)), "Thor Shield hit should suppress normal paddle knockback")
 
 
@@ -445,7 +448,7 @@ func _verify_single_tick_per_dual_path_frame() -> void:
 	_expect(bool(state.is_deployed()), "Thor Shield should finish deploying after ~0.75s of dual-path frames")
 
 
-func _verify_mid_open_input_and_forced_close_continuity() -> void:
+func _verify_mid_open_input_and_hits_keep_deploying() -> void:
 	var state: Object = BlacksmithThorShieldState.new()
 	state.update_input(0.0, _up_input(), 1000, 75.0, Vector2(302.5, 700.0), _default_config(), {})
 	state.update_input(0.20, _idle_input(), 1200, 75.0, Vector2(302.5, 700.0), _default_config(), {})
@@ -455,36 +458,62 @@ func _verify_mid_open_input_and_forced_close_continuity() -> void:
 	state.update_input(0.0, _up_input(), 1250, 75.0, Vector2(302.5, 700.0), _default_config(), {})
 	_expect(not bool(state.get_snapshot().get("blacksmith_umbrella_retracting", true)), "Manual fold input during the deploy animation must be ignored (original anim_timer==0 gate)")
 	_expect(absf(float(state.get_open_ratio()) - ratio_before_press) <= 0.02, "Ignored mid-open fold press must not change the open ratio")
-	# Forced close (durability depletion mid-deploy) must fold from the CURRENT
-	# ratio instead of snapping to fully-open first.
-	state.set("umbrella_gauge", 1)
-	var ratio_before_forced_close: float = float(state.get_open_ratio())
-	state.notify_ball_hit(
-		Vector2(302.5, 620.0),
-		Vector2(0.0, 12.0),
-		75.0,
-		75.0,
-		{"current_msec": 5000, "gauge_max": 500.0},
-		{}
-	)
-	_expect(bool(state.get_snapshot().get("blacksmith_umbrella_retracting", false)), "Durability depletion must start the forced fold")
-	var ratio_after_forced_close: float = float(state.get_open_ratio())
-	_expect(absf(ratio_after_forced_close - ratio_before_forced_close) <= 0.02, "Forced fold must keep the open ratio continuous (got %.2f -> %.2f)" % [ratio_before_forced_close, ratio_after_forced_close])
+	# No shield gauge (user 2026-10-04): boss balls on the half-raised shield never
+	# fold it. The original force-folded it once its 5 durability points ran out.
+	for hit_index in range(6):
+		state.notify_ball_hit(
+			Vector2(302.5, 620.0),
+			Vector2(0.0, 12.0),
+			75.0,
+			75.0,
+			{"current_msec": 5000 + hit_index * 600, "gauge_max": 500.0, "last_hit_by": "boss"},
+			{}
+		)
+	_expect(not bool(state.get_snapshot().get("blacksmith_umbrella_retracting", true)), "Boss balls on the half-raised shield must not force a fold")
+	state.update_input(0.60, _idle_input(), 9000, 75.0, Vector2(302.5, 700.0), _default_config(), {})
+	_expect(bool(state.is_guard_ready()), "The shield should finish deploying after blocking mid-deploy")
 
 
-func _verify_durability_recharge_and_zero_gauge_refusal() -> void:
+func _verify_unlimited_shield_never_breaks() -> void:
+	# User 2026-10-04: "환격전에서는 그런게이지가 없고 무제한으로 토르쉴드를 사용할 수 있게 해줘".
+	# The original spent one of 5 durability points per boss ball (0.5s apart),
+	# force-folded the shield at 0, and refused a deploy until a 6s folded recharge.
 	var state: Object = BlacksmithThorShieldState.new()
-	state.set("umbrella_gauge", 0)
-	var refusal_snapshot: Dictionary = state.update_input(0.0, _up_input(), 1000, 75.0, Vector2(302.5, 700.0), _default_config(), {})
-	_expect(not bool(refusal_snapshot.get("blacksmith_umbrella_open", true)), "Deploy must be refused at 0 durability (original parity)")
-	_expect(float(refusal_snapshot.get("blacksmith_umbrella_damage_flash_timer", 0.0)) > 0.0, "Refused deploy should trigger the damage flash feedback")
-	_expect(int(refusal_snapshot.get("blacksmith_umbrella_gauge", -1)) == 0, "Refused deploy must NOT instantly refill durability")
-	# Folded recharge: 6 seconds per durability point.
-	for _second in range(6):
-		state.update_input(1.0, _idle_input(), 2000, 75.0, Vector2(302.5, 700.0), _default_config(), {})
-	_expect(int(state.get_snapshot().get("blacksmith_umbrella_gauge", 0)) == 1, "Folded shield should recover one durability point after 6 seconds")
-	var reopen_snapshot: Dictionary = state.update_input(0.0, _up_input(), 9000, 75.0, Vector2(302.5, 700.0), _default_config(), {})
-	_expect(bool(reopen_snapshot.get("blacksmith_umbrella_open", false)), "Deploy should be accepted again once durability recovered")
+	var pos := Vector2(302.5, 700.0)
+	state.update_input(0.0, _up_input(), 1000, 75.0, pos, _default_config(), {})
+	state.update_input(0.80, _idle_input(), 1800, 75.0, pos, _default_config(), {})
+	_expect(bool(state.is_guard_ready()), "Fixture: the guard should be fully up before the blocks")
+	var full_blocks := 0
+	for hit_index in range(12):
+		var hit_msec: int = 2000 + hit_index * 600
+		var hit: Dictionary = state.notify_ball_hit(
+			Vector2(380.0, 620.0),
+			Vector2(0.0, 12.0),
+			75.0,
+			75.0,
+			{"current_msec": hit_msec, "gauge_max": 500.0, "last_hit_by": "boss"},
+			{}
+		)
+		if bool(hit.get("suppress_paddle_hit_knockback", false)) and int(hit.get("blacksmith_umbrella_gauge", -1)) == 5:
+			full_blocks += 1
+		state.update_input(0.30, _idle_input(), hit_msec + 300, 75.0, pos, _default_config(), {})
+	_expect(full_blocks == 12, "Every boss ball should get a full block with the gauge pinned at 5, got %d/12" % full_blocks)
+	_expect(bool(state.is_guard_ready()), "Twelve boss balls 0.6s apart must not fold the shield (the original folded at the 5th)")
+	# Fold, then raise it again at once: no refusal and no 6s folded recharge.
+	state.update_input(0.0, _up_input(), 10000, 75.0, pos, _default_config(), {})
+	state.update_input(0.80, _idle_input(), 10800, 75.0, pos, _default_config(), {})
+	_expect(not bool(state.get_snapshot().get("blacksmith_umbrella_open", true)), "Fixture: the manual fold should finish")
+	var reopen: Dictionary = state.update_input(0.0, _up_input(), 10817, 75.0, pos, _default_config(), {})
+	_expect(bool(reopen.get("blacksmith_umbrella_open", false)), "A deploy right after the fold must be accepted with no recharge wait")
+	# A gauge restored from an older tower checkpoint is pinned back to full:
+	# no deploy refusal and no stale crack on the plate.
+	var legacy: Object = BlacksmithThorShieldState.new()
+	legacy.set("umbrella_gauge", 0)
+	_expect(int(legacy.get("umbrella_gauge")) == 0, "Fixture: the restored gauge should start empty")
+	var legacy_open: Dictionary = legacy.update_input(0.0, _up_input(), 20000, 75.0, pos, _default_config(), {})
+	_expect(bool(legacy_open.get("blacksmith_umbrella_open", false)), "A restored empty gauge must not refuse the deploy")
+	var legacy_gauge: int = int(legacy_open.get("blacksmith_umbrella_gauge", -1))
+	_expect(legacy_gauge == 5, "A restored empty gauge should read 5 after one tick, got %d" % legacy_gauge)
 
 
 func _verify_deploy_anim_locks_movement() -> void:
@@ -596,30 +625,24 @@ func _verify_repeat_contact_keeps_block_feedback() -> void:
 		Vector2(302.5, 620.0), Vector2(0.0, 12.0), 75.0, 75.0,
 		{"current_msec": 2000, "gauge_max": 500.0, "last_hit_by": "boss"}, {}
 	)
-	_expect(int(first.get("blacksmith_umbrella_gauge", -1)) == 4, "First boss-ball contact should consume one durability")
-	# Re-contact INSIDE the 0.5s durability cooldown: guard feedback (knockback
-	# suppression, gauge gain) must still process; only durability is protected.
+	_expect(bool(first.get("suppress_paddle_hit_knockback", false)), "First boss-ball contact should get the shield block")
+	_expect(float(state.get_snapshot().get("blacksmith_umbrella_damage_flash_timer", 0.0)) > 0.0, "First boss-ball contact should light the impact flash")
+	# Re-contact INSIDE the 0.5s flash debounce: guard feedback (knockback
+	# suppression, gauge gain) must still process.
 	var second: Dictionary = state.notify_ball_hit(
 		Vector2(302.5, 620.0), Vector2(0.0, 12.0), 75.0, 75.0,
 		{"current_msec": 2100, "gauge_max": 500.0, "last_hit_by": "boss", "blacksmith_umbrella_gauge_gain": 60.0}, {}
 	)
-	_expect(not second.is_empty(), "Re-contact within the durability cooldown must still return a block result")
-	_expect(bool(second.get("suppress_paddle_hit_knockback", false)), "Re-contact within the cooldown must still suppress paddle knockback")
-	_expect(int(second.get("blacksmith_umbrella_gauge", -1)) == 4, "Re-contact within the cooldown must NOT consume extra durability")
-	_expect(is_equal_approx(float(second.get("special_gauge", 0.0)), 135.0), "Re-contact within the cooldown should still grant the shield gauge gain")
-	# A ball whose PREVIOUS hitter was the player never consumes durability
-	# (original last_hit_by != "player" gate), but block feedback remains.
+	_expect(not second.is_empty(), "Re-contact within the flash debounce must still return a block result")
+	_expect(bool(second.get("suppress_paddle_hit_knockback", false)), "Re-contact within the debounce must still suppress paddle knockback")
+	_expect(is_equal_approx(float(second.get("special_gauge", 0.0)), 135.0), "Re-contact within the debounce should still grant the shield gauge gain")
+	# A ball whose PREVIOUS hitter was the player still gets block feedback.
 	var player_ball: Dictionary = state.notify_ball_hit(
 		Vector2(302.5, 620.0), Vector2(0.0, 12.0), 75.0, 75.0,
 		{"current_msec": 3000, "gauge_max": 500.0, "last_hit_by": "player"}, {}
 	)
-	_expect(int(player_ball.get("blacksmith_umbrella_gauge", -1)) == 4, "Player-last-hit ball must not consume durability")
 	_expect(bool(player_ball.get("suppress_paddle_hit_knockback", false)), "Player-last-hit ball still gets shield block feedback")
-	var boss_ball_later: Dictionary = state.notify_ball_hit(
-		Vector2(302.5, 620.0), Vector2(0.0, 12.0), 75.0, 75.0,
-		{"current_msec": 3100, "gauge_max": 500.0, "last_hit_by": "boss"}, {}
-	)
-	_expect(int(boss_ball_later.get("blacksmith_umbrella_gauge", -1)) == 3, "Boss ball after the cooldown should consume durability again")
+	_expect(int(player_ball.get("blacksmith_umbrella_gauge", -1)) == 5, "No contact may spend durability (no shield gauge)")
 
 
 func _verify_folded_hitbox_tracks_tilted_art() -> void:
@@ -1014,6 +1037,86 @@ func _verify_plate_slices_keep_emblem_round() -> void:
 	_expect(absf((edges[2] - edges[1]) - (edges[4] - edges[3])) <= 0.05, "The two stretched plain bands should stay symmetric")
 	var narrow: PackedFloat32Array = BlacksmithThorShieldState.get_plate_slice_edges(96.0, 92.0)
 	_expect(absf(narrow[2] - 96.0 * 0.359375) <= 0.05, "A plate narrower than the art should stay one uniform stretch, got %.2f" % narrow[2])
+
+
+func _dash_rig() -> Dictionary:
+	var reader := InputReaderStub.new()
+	var shield: Object = BlacksmithThorShieldState.new()
+	var dash_state: Object = SmasherDashState.new()
+	dash_state.reset_full(1)
+	return {
+		"controller": BlacksmithPlayerController.new(),
+		"reader": reader,
+		"shield": shield,
+		"dash_state": dash_state,
+		"deps": {
+			"input_reader": reader,
+			"blacksmith_thor_shield_state": shield,
+			"movement_state": PlayerMovementState.new(),
+			"dash_state": dash_state,
+		},
+	}
+
+
+func _dash_chord_input(direction: int, up: bool) -> Dictionary:
+	var snapshot: Dictionary = _controller_input(direction, false, up)
+	snapshot["down_pressed"] = true
+	return snapshot
+
+
+func _verify_raised_shield_blocks_dash() -> void:
+	# User 2026-10-04: "토르쉴드를 활성화 한상태에서는 활주를 사용할 수 없음". Original
+	# parity: umbrella_lock_active / umbrella_action_block clear down_pressed from
+	# the deploy press to the fold's last tick. Drives the real
+	# BlacksmithPlayerController -> SmasherPlayerController -> SmasherDashState
+	# with S + right held the whole time.
+	var config: Dictionary = _swing_controller_config()
+	var start := Vector2(300.0, 700.0)
+	var delta: float = 1.0 / 60.0
+	var control: Dictionary = _dash_rig()
+	var control_controller: Object = control["controller"]
+	var control_reader: InputReaderStub = control["reader"]
+	var control_dash: Object = control["dash_state"]
+	control_reader.snapshot = _dash_chord_input(1, false)
+	control_controller.update(delta, 0, start, 0.0, config, control["deps"])
+	_expect(bool(control_dash.is_active()), "Fixture: S + right should dash at once with the Thor Shield folded")
+	var rig: Dictionary = _dash_rig()
+	var controller: Object = rig["controller"]
+	var reader: InputReaderStub = rig["reader"]
+	var shield: Object = rig["shield"]
+	var dash_state: Object = rig["dash_state"]
+	var deps: Dictionary = rig["deps"]
+	var pos: Vector2 = start
+	var speed := 0.0
+	var frame := 0
+	var dashing_frames := 0
+	var saw_guard := false
+	var saw_fold := false
+	# Frame 0 presses up together with S + right, so the deploy and the dash chord
+	# share a frame; frame 60 presses up again to fold.
+	while frame < 240:
+		reader.snapshot = _dash_chord_input(1, frame == 0 or frame == 60)
+		var result: Dictionary = controller.update(delta, frame, pos, speed, config, deps)
+		pos = result.get("player_pos", pos)
+		speed = float(result.get("player_speed", speed))
+		frame += 1
+		if not bool(shield.blocks_dash()):
+			break
+		saw_guard = saw_guard or bool(shield.is_guard_ready())
+		saw_fold = saw_fold or bool(shield.get_snapshot().get("blacksmith_umbrella_retracting", false))
+		if bool(dash_state.is_active()):
+			dashing_frames += 1
+	_expect(saw_guard and saw_fold, "Fixture: the held chord should span the deploy, the guard and the fold (guard=%s fold=%s)" % [saw_guard, saw_fold])
+	_expect(frame > 90 and frame < 110, "Fixture: the fold should end ~0.7s after the frame-60 press, ended at frame %d" % frame)
+	_expect(dashing_frames == 0, "No dash may start while the Thor Shield is up, got %d dashing frames" % dashing_frames)
+	_expect(not deps.has("dash_input_reader"), "The dash block must swap the lane in a copy, never in the caller's deps")
+	# Reverse leg: the held chord dashes as soon as the fold has ended.
+	var dashed_after_fold: bool = bool(dash_state.is_active())
+	if not dashed_after_fold:
+		reader.snapshot = _dash_chord_input(1, false)
+		controller.update(delta, frame, pos, speed, config, deps)
+		dashed_after_fold = bool(dash_state.is_active())
+	_expect(dashed_after_fold, "The held S + right should dash once the Thor Shield is folded")
 
 func _expect(condition: bool, message: String) -> void:
 	if not condition:

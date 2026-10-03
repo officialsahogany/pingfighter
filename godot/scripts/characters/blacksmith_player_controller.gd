@@ -10,7 +10,19 @@ const MOVEMENT_SPEED_KEYS := [
 	"paddle_turn_decel",
 ]
 
+
+## Dash lane while the Thor Shield is up (see update()). The shared controller
+## reads only down_pressed from dash_input_reader, so this never polls the real
+## input reader a second time (GRT-019).
+class ShieldDashBlockReader:
+	extends RefCounted
+
+	func get_snapshot() -> Dictionary:
+		return {"down_pressed": false, "dash_blocked": true}
+
+
 var shared_controller: Object = SmasherPlayerController.new()
+var _shield_dash_block_reader: Object = ShieldDashBlockReader.new()
 
 
 func update(
@@ -48,6 +60,14 @@ func update(
 			# Swing post-lag: no steering and no dash until it wears off.
 			motion_config["horizontal_input_locked"] = true
 	motion_config["special_gauge"] = next_special_gauge
+	var shared_deps: Dictionary = deps
+	if shield_state != null and shield_state.has_method("blocks_dash") and bool(shield_state.blocks_dash()):
+		# Original parity: no dash (활주) while the Thor Shield is up, from the
+		# deploy press to the fold's last tick (user 2026-10-04). The shared
+		# controller takes its dash trigger only from the dash_input_reader lane;
+		# swap that lane for this call alone and leave the caller's deps untouched.
+		shared_deps = deps.duplicate()
+		shared_deps["dash_input_reader"] = _shield_dash_block_reader
 	var shared_result: Dictionary = shared_controller.update(
 		delta,
 		frame_counter,
@@ -59,7 +79,7 @@ func update(
 		# umbrella_lock_active sets current_speed = 0).
 		0.0 if shield_hard_rooted else player_speed,
 		motion_config,
-		deps
+		shared_deps
 	)
 	_apply_swing_motion(shared_result, motion_config, shield_state, player_pos)
 	if shared_result.has("special_gauge"):
