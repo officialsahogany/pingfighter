@@ -42,8 +42,10 @@ func update(fps_scale: float, context: Dictionary, deps: Dictionary = {}) -> Dic
 	if bool(context.get("active_item_boss_skill_cooldown_paused", false)):
 		_mark_charging_skills_paused()
 		return {}
-	_update_patrol_guards(fps_scale, context, deps)
-	_update_arrest_rope(fps_scale, deps)
+	# 분노 공통 강화(기획서 결정 1): 쿨타임이 줄어드는 속도만 효과 컨텍스트 배율로 키운다.
+	var charge_scale: float = fps_scale * float(context.get("boss_skill_cooldown_tick_scale", 1.0))
+	_update_patrol_guards(charge_scale, context, deps)
+	_update_arrest_rope(charge_scale, deps)
 	return {}
 
 

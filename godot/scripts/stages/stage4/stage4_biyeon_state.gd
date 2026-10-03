@@ -104,9 +104,11 @@ func update(delta: float, context: Dictionary, deps: Dictionary = {}) -> Diction
 		if blades_warning <= 0.0:
 			_spawn_blades(deps)
 	if not _cooldowns_paused:
-		wind_cooldown = maxf(0.0, wind_cooldown - step)
-		blades_cooldown = maxf(0.0, blades_cooldown - step)
-		slash_cooldown = maxf(0.0, slash_cooldown - step)
+		# 분노 공통 강화(기획서 결정 1): 쿨타임이 줄어드는 속도만 효과 컨텍스트 배율로 키운다.
+		var cooldown_step: float = step * float(context.get("boss_skill_cooldown_tick_scale", 1.0))
+		wind_cooldown = maxf(0.0, wind_cooldown - cooldown_step)
+		blades_cooldown = maxf(0.0, blades_cooldown - cooldown_step)
+		slash_cooldown = maxf(0.0, slash_cooldown - cooldown_step)
 		if wind_cooldown <= 0.0 and wind_remaining <= 0.0 and cast_remaining <= 0.0:
 			wind_cooldown = WIND_COOLDOWN
 			if not ParryGate.try_parry("biyeon_crosswind", "횡풍베기", context, deps):

@@ -72,6 +72,7 @@ var friend_moles_triggered := false
 var friend_moles_active := false
 var friend_moles_duration_ticks_remaining := 0
 var friend_moles_cooldown_ticks_remaining := 0
+var _friend_moles_cooldown_tick_carry := 0.0
 var friend_moles_spawn_timer := 0.0
 var friend_moles: Array = []
 var friend_mole_particles: Array = []
@@ -157,8 +158,10 @@ func update(delta: float, context: Dictionary, deps: Dictionary = {}) -> Diction
 		return {}
 	_record_tunnel_activation_context(context)
 	var step := clampf(delta, 0.0, 0.05)
-	tunnel_cooldown = maxf(0.0, tunnel_cooldown - step)
-	spinning_claw_cooldown = maxf(0.0, spinning_claw_cooldown - step)
+	# 분노 공통 강화(기획서 결정 1): 쿨타임이 줄어드는 속도만 효과 컨텍스트 배율로 키운다.
+	var cooldown_step: float = step * float(context.get("boss_skill_cooldown_tick_scale", 1.0))
+	tunnel_cooldown = maxf(0.0, tunnel_cooldown - cooldown_step)
+	spinning_claw_cooldown = maxf(0.0, spinning_claw_cooldown - cooldown_step)
 	spinning_claw_timer = maxf(0.0, spinning_claw_timer - step)
 	hit_emerge_timer = maxf(0.0, hit_emerge_timer - step)
 	tunnel_player_hit_iframes_remaining = maxf(0.0, tunnel_player_hit_iframes_remaining - step * 60.0)
@@ -746,7 +749,11 @@ func _update_friend_moles_cycle(context: Dictionary) -> void:
 	if not bool(context.get("ball_active", false)) or bool(context.get("waiting_for_serve", false)):
 		return
 	if friend_moles_cooldown_ticks_remaining > 0:
-		friend_moles_cooldown_ticks_remaining -= 1
+		# 정수 틱이라 분노 배율의 소수 나머지를 넘겨 평균 감소량을 맞춘다(1.25배 = 4틱에 5틱).
+		_friend_moles_cooldown_tick_carry += float(context.get("boss_skill_cooldown_tick_scale", 1.0))
+		var cooldown_ticks := int(_friend_moles_cooldown_tick_carry)
+		_friend_moles_cooldown_tick_carry -= float(cooldown_ticks)
+		friend_moles_cooldown_ticks_remaining = maxi(0, friend_moles_cooldown_ticks_remaining - cooldown_ticks)
 	if friend_moles_active:
 		friend_moles_duration_ticks_remaining -= 1
 		if friend_moles_duration_ticks_remaining <= 0:

@@ -170,9 +170,11 @@ func update(delta: float, context: Dictionary, deps: Dictionary = {}) -> Diction
 	_kuromi_awakening_state.update(step, deps)
 	hit_timer = maxf(0.0, hit_timer - step)
 	if not _is_cooldown_paused(context):
-		mirror_cooldown = maxf(0.0, mirror_cooldown - step)
-		size_shift_cooldown = maxf(0.0, size_shift_cooldown - step)
-		rabbit_cooldown = maxf(0.0, rabbit_cooldown - step)
+		# 분노 공통 강화(기획서 결정 1): 쿨타임이 줄어드는 속도만 효과 컨텍스트 배율로 키운다.
+		var cooldown_step: float = step * float(context.get("boss_skill_cooldown_tick_scale", 1.0))
+		mirror_cooldown = maxf(0.0, mirror_cooldown - cooldown_step)
+		size_shift_cooldown = maxf(0.0, size_shift_cooldown - cooldown_step)
+		rabbit_cooldown = maxf(0.0, rabbit_cooldown - cooldown_step)
 	var result := {}
 	if can_trigger_mirror_world() and _can_auto_activate_mirror(context):
 		_activate_mirror(deps)

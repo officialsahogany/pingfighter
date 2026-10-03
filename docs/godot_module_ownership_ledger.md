@@ -5280,8 +5280,11 @@ This section is intentionally long; use search to find the nearest owner.
   2026-10-03): the six bosses with a wired native enraged variant keep only
   that variant; other Stage 1-8 bosses get movement 1.1x, regular mistake
   0.7x and dash cooldown 0.8x through `battle_update_boss_ai_context_builder`
-  (`boss_enraged_generic_boost`). Boss paddle width is unchanged. The skill
-  cooldown multiplier is reserved for the boss skill owners.
+  (`boss_enraged_generic_boost`). Boss paddle width is unchanged. Skill
+  cooldown 0.8x: the effects owner context publishes
+  `boss_skill_cooldown_tick_scale` (1.25 when boosted, else 1.0) and eleven
+  boss skill owners multiply only their cooldown decrement by it, so card
+  remaining/total contracts and cast or projectile timing stay unchanged.
 - `scripts/stages/stage2/stage2_boss_variant_skill_state.gd`
   Owns Stage 2 boss-variant dispatch while preserving
   `stage2_boss_skill_state.gd` as the unchanged Cheongringwi implementation.

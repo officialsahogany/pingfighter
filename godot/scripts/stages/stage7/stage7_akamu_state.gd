@@ -692,10 +692,12 @@ func update(delta: float, context: Dictionary, deps: Dictionary = {}) -> Diction
 	_update_shuriken_gauge_drain(frame_scale, context, result)
 
 	if not skill_cooldown_paused:
-		_clone_state.tick_cooldown(clamped_delta)
-		_cloud_state.tick_cooldown(clamped_delta)
+		# 분노 공통 강화(기획서 결정 1): 쿨타임이 줄어드는 속도만 효과 컨텍스트 배율로 키운다.
+		var cooldown_delta: float = clamped_delta * float(context.get("boss_skill_cooldown_tick_scale", 1.0))
+		_clone_state.tick_cooldown(cooldown_delta)
+		_cloud_state.tick_cooldown(cooldown_delta)
 		if not superspeed_was_active:
-			_superspeed_state.tick_cooldown(clamped_delta)
+			_superspeed_state.tick_cooldown(cooldown_delta)
 		_awakening_state.tick_recharge(
 			clamped_delta,
 			_rng,
@@ -714,7 +716,7 @@ func update(delta: float, context: Dictionary, deps: Dictionary = {}) -> Diction
 		elif _shuriken_state.casting:
 			_update_shuriken_cast(clamped_delta, context, deps)
 		else:
-			_update_shuriken_scheduler(clamped_delta, context, deps)
+			_update_shuriken_scheduler(cooldown_delta, context, deps)
 
 	_sync_presentation_status(skill_cooldown_paused)
 	result.merge(_build_result(), true)

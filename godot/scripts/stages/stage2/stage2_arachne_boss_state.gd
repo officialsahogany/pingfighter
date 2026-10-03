@@ -181,9 +181,11 @@ func update(delta: float, context: Dictionary, deps: Dictionary = {}) -> Diction
 	if int(context.get("current_stage", STAGE_ID)) != STAGE_ID or str(context.get("stage_boss_variant", "")) != VARIANT_ID:
 		return {}
 	var step := clampf(delta, 0.0, 0.05)
-	web_trap_cooldown = maxf(0.0, web_trap_cooldown - step)
-	web_rescue_cooldown = maxf(0.0, web_rescue_cooldown - step)
-	rage_cooldown = maxf(0.0, rage_cooldown - step)
+	# 분노 공통 강화(기획서 결정 1): 쿨타임이 줄어드는 속도만 효과 컨텍스트 배율로 키운다.
+	var cooldown_step: float = step * float(context.get("boss_skill_cooldown_tick_scale", 1.0))
+	web_trap_cooldown = maxf(0.0, web_trap_cooldown - cooldown_step)
+	web_rescue_cooldown = maxf(0.0, web_rescue_cooldown - cooldown_step)
+	rage_cooldown = maxf(0.0, rage_cooldown - cooldown_step)
 	hit_timer = maxf(0.0, hit_timer - step)
 	_update_web_rescue_opportunity_lock(context)
 	_update_actor_motion(step, context)

@@ -159,9 +159,11 @@ func update(delta: float, context: Dictionary, deps: Dictionary = {}) -> Diction
 				var pos := Vector2(shard_x(index), SHARD_SPAWN_Y)
 				shards.append({"id": index, "cycle": cycle, "pos": pos, "prev": pos, "player_pending": false})
 	if not cooldowns_paused:
-		portal_cooldown = maxf(0.0, portal_cooldown - step)
-		shard_cooldown = maxf(0.0, shard_cooldown - step)
-		charge_cooldown = maxf(0.0, charge_cooldown - step)
+		# 분노 공통 강화(기획서 결정 1): 쿨타임이 줄어드는 속도만 효과 컨텍스트 배율로 키운다.
+		var cooldown_step: float = step * float(context.get("boss_skill_cooldown_tick_scale", 1.0))
+		portal_cooldown = maxf(0.0, portal_cooldown - cooldown_step)
+		shard_cooldown = maxf(0.0, shard_cooldown - cooldown_step)
+		charge_cooldown = maxf(0.0, charge_cooldown - cooldown_step)
 		if portal_cooldown <= 0.0 and _can_auto():
 			portal_cooldown = PORTAL_COOLDOWN
 			if not Parry.try_parry("mukhyeon_mirror_gate", "쌍경전이", context, deps):

@@ -384,11 +384,11 @@ func _get_junior_stage_boss_mistake_chance(current_stage: int) -> float:
 
 
 func _is_enraged_generic_boost_active(owner: Object, current_stage: int) -> bool:
-	var variant_key := "stage1_boss_variant" if current_stage == 1 else "stage_boss_variant"
-	return BossEnragedPolicy.is_generic_boost_active(
+	return BossEnragedPolicy.is_generic_boost_active_for_variants(
 		bool(_get_owner_value(owner, "enraged_boss_active", false)),
 		current_stage,
-		_get_owner_value(owner, variant_key, StageBossVariantCatalog.get_default_variant(current_stage))
+		_get_owner_value(owner, "stage1_boss_variant", "dalji"),
+		_get_owner_value(owner, "stage_boss_variant", "")
 	)
 
 

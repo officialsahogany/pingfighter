@@ -94,8 +94,10 @@ func update(delta: float, context: Dictionary, deps: Dictionary = {}) -> Diction
 			break_flashes.remove_at(index)
 	var cooldown_paused := bool(context.get("active_item_boss_skill_cooldown_paused", context.get("active_item_tear_gas_cooldown_pause_active", false))) or bool(context.get("lingpet_star_coil_freeze_boss_skill_cd", false))
 	if not cooldown_paused:
-		mark_cooldown = maxf(0.0, mark_cooldown - step)
-		barrier_cooldown = maxf(0.0, barrier_cooldown - step)
+		# 분노 공통 강화(기획서 결정 1): 쿨타임이 줄어드는 속도만 효과 컨텍스트 배율로 키운다.
+		var cooldown_step: float = step * float(context.get("boss_skill_cooldown_tick_scale", 1.0))
+		mark_cooldown = maxf(0.0, mark_cooldown - cooldown_step)
+		barrier_cooldown = maxf(0.0, barrier_cooldown - cooldown_step)
 	if barrier_remaining > 0.0:
 		barrier_remaining = maxf(0.0, barrier_remaining - step)
 		if barrier_remaining <= 0.0:

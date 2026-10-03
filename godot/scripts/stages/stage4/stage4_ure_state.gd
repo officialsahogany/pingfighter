@@ -130,9 +130,11 @@ func update(delta: float, context: Dictionary, deps: Dictionary = {}) -> Diction
 			wave_prev_y = wave_y
 			wave_id += 1
 	if not cooldowns_paused:
-		thunder_cooldown = maxf(0.0, thunder_cooldown - step)
-		wave_cooldown = maxf(0.0, wave_cooldown - step)
-		counter_cooldown = maxf(0.0, counter_cooldown - step)
+		# 분노 공통 강화(기획서 결정 1): 쿨타임이 줄어드는 속도만 효과 컨텍스트 배율로 키운다.
+		var cooldown_step: float = step * float(context.get("boss_skill_cooldown_tick_scale", 1.0))
+		thunder_cooldown = maxf(0.0, thunder_cooldown - cooldown_step)
+		wave_cooldown = maxf(0.0, wave_cooldown - cooldown_step)
+		counter_cooldown = maxf(0.0, counter_cooldown - cooldown_step)
 		if thunder_cooldown <= 0.0 and _can_start():
 			thunder_cooldown = THUNDER_COOLDOWN
 			if not Parry.try_parry("ure_triple_thunder", "삼박낙뢰", context, deps):

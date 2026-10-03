@@ -520,7 +520,8 @@ func _update_fireball_skill(delta: float, context: Dictionary, deps: Dictionary,
 		status = "paused"
 		return
 	status = "charging"
-	fireball_cooldown = max(0.0, fireball_cooldown - delta)
+	# 분노 공통 강화(기획서 결정 1): 쿨타임이 줄어드는 속도만 효과 컨텍스트 배율로 키운다.
+	fireball_cooldown = max(0.0, fireball_cooldown - delta * float(context.get("boss_skill_cooldown_tick_scale", 1.0)))
 	if fireball_cooldown > 0.0001:
 		return
 	_spawn_fireball_volley(context, deps, result)

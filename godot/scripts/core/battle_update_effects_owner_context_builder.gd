@@ -4,6 +4,7 @@ const HudObstacleFrameCache := preload("res://scripts/hud/hud_obstacle_frame_cac
 const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
+const BossEnragedPolicy := preload("res://scripts/stages/common/boss_enraged_policy.gd")
 
 const BALL_SIZE: float = 28.6
 const WIDTH: float = 760.0
@@ -29,6 +30,7 @@ func build_context(owner: Object, registry: Object, character_type: String, dash
 		"stage_boss_variant": str(_get_owner_value(owner, "stage_boss_variant", "")),
 		"ai_mode": str(_get_owner_value(owner, "ai_mode", "champion")),
 		"enraged_boss_active": bool(_get_owner_value(owner, "enraged_boss_active", false)),
+		"boss_skill_cooldown_tick_scale": _get_boss_skill_cooldown_tick_scale(owner),
 		"selected_character_type": character_type,
 		"width": PlayfieldWidthPolicy.get_width(owner),
 		"height": HEIGHT,
@@ -119,6 +121,17 @@ func _player_rope_bounds(registry: Object, paddle_width: float) -> Vector2:
 	if rope_context == null or not rope_context.has_method("get_player_edge_bounds"):
 		return Vector2(-INF, INF)
 	return rope_context.get_player_edge_bounds(paddle_width)
+
+
+# 기획서 결정 1(분노 공통 강화): 원본 분노 변형이 없는 보스는 스킬 쿨타임 0.8배.
+# 보스 스킬 소유자들은 이 배율을 쿨타임 감소 자리에서만 곱한다.
+func _get_boss_skill_cooldown_tick_scale(owner: Object) -> float:
+	return BossEnragedPolicy.get_skill_cooldown_tick_scale(BossEnragedPolicy.is_generic_boost_active_for_variants(
+		bool(_get_owner_value(owner, "enraged_boss_active", false)),
+		int(_get_owner_value(owner, "current_stage", 1)),
+		_get_owner_value(owner, "stage1_boss_variant", "dalji"),
+		_get_owner_value(owner, "stage_boss_variant", "")
+	))
 
 
 func _get_owner_value(owner: Object, key: String, fallback: Variant) -> Variant:
