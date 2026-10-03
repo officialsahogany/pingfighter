@@ -2,6 +2,7 @@ extends RefCounted
 
 const Assets := preload("res://scripts/stages/stage4/stage4_biyeon_assets.gd")
 const FxHost := preload("res://scripts/stages/stage4/stage4_biyeon_fx_host.gd")
+const BossEnragedVisual := preload("res://scripts/status/boss_enraged_visual.gd")
 var fx_host: Node2D
 var _last_x := INF
 var _moving_until := 0.0
@@ -78,7 +79,7 @@ func draw(canvas: CanvasItem, context: Dictionary, shake: Vector2) -> void:
 		var feet := Vector2(pos.x + size.x * 0.5, pos.y + float(context.get("boss_hitbox_height", size.y)) + 48.0) + shake
 		var draw_size := Assets.body_draw_size(_pose_key)
 		var top_left := feet - Vector2(draw_size.x * 0.5, 410.0 / 512.0 * 176.0)
-		canvas.draw_texture_rect_region(texture, Rect2(top_left, draw_size), Assets.body_region(frame, _pose_key))
+		canvas.draw_texture_rect_region(texture, Rect2(top_left, draw_size), Assets.body_region(frame, _pose_key), BossEnragedVisual.body_modulate(context))
 	if is_instance_valid(fx_host):
 		if fx_host.get_parent() == null:
 			fx_host.attach_to_canvas(canvas, true)

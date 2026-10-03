@@ -1,6 +1,7 @@
 extends RefCounted
 
 const HitFlashVisual := preload("res://scripts/status/boss_hit_flash_visual.gd")
+const BossEnragedVisual := preload("res://scripts/status/boss_enraged_visual.gd")
 
 # Stage 8 boss actor renderer (Slice 1 bootable placeholder shell; runtime variant id stays minotaur).
 #
@@ -303,7 +304,7 @@ func _draw_sprite_pose(
 		texture_value as Texture2D,
 		target_rect,
 		_get_source_rect(texture_value as Texture2D, int(pose.get("frame", 0))),
-		modulate,
+		modulate * BossEnragedVisual.body_modulate(context),
 		false,
 		true
 	)

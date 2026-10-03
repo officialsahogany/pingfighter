@@ -458,6 +458,8 @@ func build(context: Dictionary, deps: Dictionary, perf_logger: Object = null) ->
 	var actor_context := {
 		"boss_soul_ascension_hidden": bool(context.get("boss_soul_ascension_hidden", false)),
 		"stage_boss_variant": str(context.get("stage_boss_variant", "")),
+		# 탑 분노 전투 표시(기획서 결정 1): 보스 렌더러와 상태 오버레이가 읽는다.
+		"enraged_boss_active": bool(context.get("enraged_boss_active", false)),
 		"stage3_alice_mirror_active": bool(context.get("stage3_alice_mirror_active", false)),
 		"shake_offset": _get_vector2(context, "shake_offset", Vector2.ZERO),
 		"width": float(context.get("width", 760.0)),

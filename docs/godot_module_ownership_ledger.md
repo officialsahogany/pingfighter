@@ -5285,6 +5285,20 @@ This section is intentionally long; use search to find the nearest owner.
   `boss_skill_cooldown_tick_scale` (1.25 when boosted, else 1.0) and eleven
   boss skill owners multiply only their cooldown decrement by it, so card
   remaining/total contracts and cast or projectile timing stay unchanged.
+- `scripts/status/boss_enraged_visual.gd`
+  Owns the Tower Ascent enraged-battle boss aura (plan decision 1, enraged
+  indicator) ported from the original PingFighter enraged boss: up to 20
+  dark-flame particles drifting down from the boss paddle, drawn from the
+  shared boss status-overlay pass (Stage 1 calls it from its boss renderer)
+  above the body and below markers and the ball, plus the pulsing red-violet
+  body tint `body_modulate`. Positions hash time and slot index only (no
+  state, allocation or RNG); textures come
+  from `ember_presentation_texture_cache` and nothing draws until those
+  pieces are baked. The flush multiplies through the shared
+  `boss_electric_stun_visual.body_modulate` and the seven renderers that had
+  no body-tint contract (Biyeon, Ure, Danhong, Mukhyeon, Tetriser, Akamu,
+  Minotaur). Both draw contexts carry `enraged_boss_active`; Hongryun
+  publishes `stage5_hongryun_inferno_enraged` from the same flag.
 - `scripts/stages/stage2/stage2_boss_variant_skill_state.gd`
   Owns Stage 2 boss-variant dispatch while preserving
   `stage2_boss_skill_state.gd` as the unchanged Cheongringwi implementation.

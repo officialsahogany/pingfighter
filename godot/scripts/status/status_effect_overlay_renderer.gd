@@ -1,6 +1,7 @@
 extends RefCounted
 
 const BossHealthBarRenderer := preload("res://scripts/status/boss_health_bar_renderer.gd")
+const BossEnragedVisual := preload("res://scripts/status/boss_enraged_visual.gd")
 const PlayerStatusIndicatorStripRenderer := preload("res://scripts/status/player_status_indicator_strip_renderer.gd")
 
 const STUN_STAR_FILL := Color(1.0, 1.0, 100.0 / 255.0, 1.0)
@@ -28,6 +29,8 @@ func draw_boss_status_overlays(
 		return
 	if canvas == null:
 		return
+	# 탑 분노 전투 표시(기획서 결정 1): 보스 몸 위, 상태 표식 아래.
+	BossEnragedVisual.draw_aura(canvas, context, boss_pos, boss_paddle_size, boss_hitbox_height, shake_offset, options)
 	if bool(context.get("active_item_boss_stun_active", false)) and not bool(context.get("active_item_boss_stun_stars_suppressed", false)):
 		_draw_boss_stun_stars(canvas, boss_pos, boss_paddle_size, boss_hitbox_height, shake_offset, options)
 	if bool(context.get("active_item_boss_confusion_active", false)):

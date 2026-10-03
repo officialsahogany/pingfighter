@@ -28,6 +28,7 @@ extends RefCounted
 
 const _JITTER_AMP_X := 1.5
 const _JITTER_AMP_Y := 2.0
+const BossEnragedVisual := preload("res://scripts/status/boss_enraged_visual.gd")
 
 
 static func is_active(context: Dictionary) -> bool:
@@ -62,7 +63,13 @@ static func body_jitter(context: Dictionary) -> Vector2:
 ## family as the existing Viper EMP tint (red pulled down, green/blue pushed
 ## past 1.0 to brighten). Multiply this into whatever modulate the renderer
 ## already passes; it is Color.WHITE (identity) when no electric stun is active.
+# 탑 분노 전투 붉은 기운(기획서 결정 1)도 여기서 곱한다. 보스 렌더러들이 이 함수를 몸통 modulate 에
+# 곱하므로 몸통 색조 계약을 이미 따르는 보스(새 스프라이트 렌더러 포함)는 따로 고치지 않는다.
 static func body_modulate(context: Dictionary) -> Color:
+	return _electric_body_modulate(context) * BossEnragedVisual.body_modulate(context)
+
+
+static func _electric_body_modulate(context: Dictionary) -> Color:
 	var strength := intensity(context)
 	if strength <= 0.0:
 		return Color.WHITE

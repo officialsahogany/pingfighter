@@ -3,6 +3,7 @@ extends RefCounted
 const Assets := preload("res://scripts/stages/stage5/stage5_danhong_assets.gd")
 const FxHost := preload("res://scripts/stages/stage5/stage5_danhong_fx_host.gd")
 const StatusOverlay := preload("res://scripts/status/status_effect_overlay_renderer.gd")
+const BossEnragedVisual := preload("res://scripts/status/boss_enraged_visual.gd")
 var status_overlay: Object = StatusOverlay.new()
 var fx_host: Node2D
 var _last_x := INF
@@ -80,7 +81,7 @@ func draw(canvas: CanvasItem, context: Dictionary, shake: Vector2) -> void:
 		var feet := Vector2(pos.x + size.x * 0.5, pos.y + float(context.get("boss_hitbox_height", size.y)) + 48.0) + shake
 		var draw_size := Assets.body_draw_size(_pose_key)
 		var top_left := feet - Vector2(draw_size.x * 0.5, 410.0 / 512.0 * 176.0)
-		canvas.draw_texture_rect_region(texture, Rect2(top_left, draw_size), Assets.body_region(frame, _pose_key))
+		canvas.draw_texture_rect_region(texture, Rect2(top_left, draw_size), Assets.body_region(frame, _pose_key), BossEnragedVisual.body_modulate(context))
 	status_overlay.draw_boss_status_overlays(canvas, context, pos, size, float(context.get("boss_hitbox_height", size.y)), shake)
 	if is_instance_valid(fx_host):
 		if fx_host.get_parent() == null:

@@ -3,6 +3,7 @@ extends RefCounted
 const Geometry := preload("res://scripts/stages/stage6/stage6_tetriser_geometry.gd")
 
 const HitFlashVisual := preload("res://scripts/status/boss_hit_flash_visual.gd")
+const BossEnragedVisual := preload("res://scripts/status/boss_enraged_visual.gd")
 
 # Stage 6 boss actor renderer (runtime variant id stays tetriser; the boss is 돌무지 장군).
 #
@@ -55,6 +56,7 @@ var _attack_timer := 0.0
 var _prev_hit_active := false
 var _last_msec := 0
 var _time := 0.0
+var _enraged_body_modulate := Color.WHITE
 var status_overlay_renderer: Object = StatusEffectOverlayRenderer.new()
 
 
@@ -101,6 +103,8 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 	var super_scale: float = maxf(1.0, float(context.get("stage6_tetriser_super_scale", 1.0)))
 	var draw_size := visual_rect.size
 
+	# 탑 분노 전투 몸통 붉은 기운(기획서 결정 1). _draw_frame 은 컨텍스트를 받지 않아 먼저 담아 둔다.
+	_enraged_body_modulate = BossEnragedVisual.body_modulate(context)
 	var state: String = _select_state(context)
 	var flash_token: Variant = HitFlashVisual.begin_body_flash(canvas, context)
 	_draw_frame(canvas, state, _frame_for_state(state, context), center, draw_size)
@@ -230,7 +234,7 @@ func _draw_frame(canvas: CanvasItem, state: String, frame: int, center: Vector2,
 	var col: int = safe_frame % GRID_COLS
 	var row: int = int(floor(float(safe_frame) / float(GRID_COLS)))
 	var src := Rect2(Vector2(float(col) * cell_w, float(row) * cell_h), Vector2(cell_w, cell_h))
-	canvas.draw_texture_rect_region(texture, _sheet_target_rect(center, draw_size), src)
+	canvas.draw_texture_rect_region(texture, _sheet_target_rect(center, draw_size), src, _enraged_body_modulate)
 
 
 # 몸 사각형(draw_size)을 여백 비율만큼 사방으로 넓힌 시트 그리기 사각형. 몸 중심·크기는 그대로다.

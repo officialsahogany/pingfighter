@@ -7,6 +7,7 @@ const ElectricStunVisual := preload("res://scripts/status/boss_electric_stun_vis
 const HitFlashVisual := preload("res://scripts/status/boss_hit_flash_visual.gd")
 const ElectrocutionFieldHost := preload("res://scripts/effects/boss_electrocution_field_fx_host.gd")
 const Stage1DaljiHighframeRenderer := preload("res://scripts/stages/stage1/stage1_dalji_highframe_renderer.gd")
+const BossEnragedVisual := preload("res://scripts/status/boss_enraged_visual.gd")
 
 # Stage 1 Dalji draws every battle pose from the high-frame renderer
 # (stage1_dalji_highframe_renderer.gd, HF-D 2026-09-28): declared grids,
@@ -164,6 +165,8 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 
 	if bool(context.get("boss_soul_snapshot", false)):
 		return
+	# 탑 분노 전투 표시(기획서 결정 1): 1층은 공용 상태 오버레이를 거치지 않아 여기서 그린다.
+	BossEnragedVisual.draw_aura(canvas, context, boss_pos, boss_paddle_size, boss_hitbox_height, shake_offset)
 	if bool(context.get("active_item_boss_stun_active", false)) and not bool(context.get("active_item_boss_stun_stars_suppressed", false)):
 		_draw_boss_stun_stars(canvas, boss_pos, boss_paddle_size, shake_offset, stun_star_center)
 	if bool(context.get("active_item_boss_confusion_active", false)):

@@ -150,6 +150,7 @@ var inferno_guard_target := Vector2.ZERO
 var inferno_guard_target_locked := false
 var inferno_started_at_ms := 0
 var inferno_trail_elapsed_sec := 0.0
+var inferno_enraged_visual := false
 
 # ----- Ball-physics hijack -----
 # 외부 ball updater가 `should_skip_ball_motion_step()`을 매 프레임 확인.
@@ -254,6 +255,8 @@ func update(delta: float, context: Dictionary, deps: Dictionary = {}) -> Diction
 	var perf_logger: Object = deps.get("perf_logger", null)
 	var clamped_delta: float = clampf(delta, 0.0, 0.1)
 	var fps_scale: float = clamped_delta * 60.0
+	# 탑 분노 전투면 인페르노 차지·궤적·폭발을 뜨거운 분노 연출로 그린다(기획서 결정 1 분노 표시).
+	inferno_enraged_visual = bool(context.get("enraged_boss_active", false))
 	var result := {}
 	var sample_start: int = _perf_begin(perf_logger)
 	fireball_impact_events.clear()
@@ -361,6 +364,7 @@ func get_actor_draw_context() -> Dictionary:
 		"stage5_hongryun_inferno_trail_elapsed_sec": inferno_trail_elapsed_sec,
 		"stage5_hongryun_inferno_burst_pending": pending_inferno_burst_active,
 		"stage5_hongryun_inferno_burst_pos": pending_inferno_burst_pos,
+		"stage5_hongryun_inferno_enraged": inferno_enraged_visual,
 		"stage5_hongryun_dragon_orb_count": dragon_orb_count,
 		"stage5_hongryun_boss_throwing": boss_throwing_windup_active,
 		"stage5_hongryun_boss_throw_progress": _get_boss_throw_progress(),

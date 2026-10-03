@@ -3,6 +3,7 @@ extends RefCounted
 const Geometry := preload("res://scripts/stages/stage7/stage7_akamu_geometry_state.gd")
 
 const HitFlashVisual := preload("res://scripts/status/boss_hit_flash_visual.gd")
+const BossEnragedVisual := preload("res://scripts/status/boss_enraged_visual.gd")
 
 # Stage 7 boss actor renderer (runtime variant id stays akamu_rigo; the boss is 묵선).
 #
@@ -321,7 +322,7 @@ func _draw_sprite_pose(
 		texture_value as Texture2D,
 		target_rect,
 		_get_source_rect(texture_value as Texture2D, int(pose.get("frame", 0))),
-		modulate,
+		modulate * BossEnragedVisual.body_modulate(context),
 		false,
 		true
 	)
