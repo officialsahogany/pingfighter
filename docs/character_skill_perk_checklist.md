@@ -935,6 +935,16 @@ the wrapper's clobbered return value.
 Current Godot-first rule:
 - Current icon rendering belongs in Godot HUD / perk icon renderers such as
   `runtime_perk_icon_renderer.gd` and the relevant skill-orb renderers.
+- `runtime_perk_icon_renderer.gd` has two namespaces. `draw_icon()` is the
+  perk namespace: `MANUAL_ICON_PATHS` / `PERK_ICON_PATHS` win there, and the
+  Viper unlock perks `dark_blade` and `core_flip` reuse their skill ids, so
+  `draw_icon(skill_id)` paints the acquisition book cover plus the unlock
+  badge. Equipped-skill surfaces (character-info skill slots) must call
+  `draw_skill_icon()`, which always uses `SKILL_ICON_PATHS`. Chosik socket
+  consumers (`get_icon_path()`, reward-card `icon_id`,
+  `prewarm_chosik_colorize()`) still use the perk namespace; switch them
+  before adding either skill to `ChosikSocketCatalog.SKILLS`. Seal:
+  `tests/character_info_equipped_skill_icon_namespace_smoke.gd`.
 - Legacy Python names in this section (`draw_skill_icon_mini()`,
   `_MINI_SKILL_ICON_REGISTRY`, etc.) are reference surfaces for parity and
   alias auditing, not default edit targets.

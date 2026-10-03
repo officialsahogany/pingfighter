@@ -533,7 +533,7 @@ func _draw_skill_slots(canvas: CanvasItem, owner: Object, registry: Object, rect
 	var max_slots: int = max(1, int(snapshot.get("max_slots", 5)))
 	var skill_data: Dictionary = CharacterInfoOverlayValueUtils.get_dict(snapshot.get("skill_data", {}))
 	var icon_renderer: Object = icon_renderer_override if icon_renderer_override != null else CharacterInfoOverlayOwnerState.get_instance(registry, "runtime_perk_icon_renderer")
-	var can_draw_skill_icon: bool = icon_renderer != null and icon_renderer.has_method("draw_icon")
+	var can_draw_skill_icon: bool = icon_renderer != null and icon_renderer.has_method("draw_skill_icon")
 	var mouse_in_skill_rect: bool = rect.has_point(mouse_pos)
 
 	# Skill cards: slot_size is the orb-well size; the card adds side pads plus the

@@ -1066,7 +1066,7 @@ func _verify_compact_stats_reuse_frame_sources() -> void:
 		"character info skill presenter should not rebuild icon rects inside the draw loop"
 	)
 	_expect(
-		skill_slot_draw_body.find("icon_renderer.draw_icon(canvas, skill_id, icon_rect_cache[i], 1.0, true)") >= 0,
+		skill_slot_draw_body.find("icon_renderer.draw_skill_icon(canvas, skill_id, icon_rect_cache[i], 1.0, true)") >= 0,
 		"character info skill presenter should reuse cached icon rects"
 	)
 	_expect(
@@ -1082,11 +1082,11 @@ func _verify_compact_stats_reuse_frame_sources() -> void:
 		"character info skill presenter should not allocate grown rects per visible slot"
 	)
 	_expect(
-		source.find("var can_draw_skill_icon: bool = icon_renderer != null and icon_renderer.has_method(\"draw_icon\")") >= 0,
+		source.find("var can_draw_skill_icon: bool = icon_renderer != null and icon_renderer.has_method(\"draw_skill_icon\")") >= 0,
 		"character info skill slots should check icon renderer capability once before slot iteration"
 	)
 	_expect(
-		skill_slot_draw_body.find("if not can_draw_skill_icon or not bool(icon_renderer.draw_icon(canvas, skill_id, icon_rect_cache[i], 1.0, true)):") >= 0,
+		skill_slot_draw_body.find("if not can_draw_skill_icon or not bool(icon_renderer.draw_skill_icon(canvas, skill_id, icon_rect_cache[i], 1.0, true)):") >= 0,
 		"character info skill presenter loop should reuse the cached icon renderer capability"
 	)
 	_expect(

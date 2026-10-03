@@ -391,6 +391,8 @@ const PREWARM_ASSET_TIME_BUDGET_USEC := 4000
 var _texture_cache: Dictionary = {}
 var _sheet_cache: Dictionary = {}
 var _static_source_cache: Dictionary = {}
+# 초식 이름공간 소스(draw_skill_icon). 무공 표가 같은 ID 를 가로채지 않게 _static_source_cache 와 나눈다.
+var _skill_source_cache: Dictionary = {}
 var _sheet_region_cache: Dictionary = {}
 var _prewarm_asset_jobs: Array = []
 var _prewarm_asset_index := 0
@@ -484,7 +486,25 @@ func draw_icon(canvas: CanvasItem, skill_id: String, rect: Rect2, alpha: float =
 	if skill_id.begins_with(FUSION_PAIR_KEY_PREFIX):
 		_draw_perk_fusion_pair_icon(canvas, skill_id, rect, active, alpha)
 		return true
-	var source: Dictionary = _get_icon_source(skill_id)
+	if not _draw_icon_source(canvas, skill_id, _get_icon_source(skill_id), rect, alpha, active, tint):
+		return false
+	if _needs_unlock_badge(skill_id):
+		_draw_unlock_badge(canvas, rect, alpha)
+	return true
+
+
+# 장착 초식 칸(캐릭터 정보창)은 초식 이름공간으로 그린다. 혈영참(dark_blade)·화랑비천각(core_flip)은
+# 비급 무공 ID 가 초식 ID 와 같아서, draw_icon(무공 이름공간)은 그 ID 로 비급 책 표지와 획득 "+" 표식을
+# 고른다. 초식 구슬 그림이 있는 초식은 늘 그 구슬을 그리고, 없는 초식만 draw_icon 조회로 넘긴다.
+func draw_skill_icon(canvas: CanvasItem, skill_id: String, rect: Rect2, alpha: float = 1.0, active: bool = true, tint: Color = Color.WHITE) -> bool:
+	if not SKILL_ICON_PATHS.has(skill_id):
+		return draw_icon(canvas, skill_id, rect, alpha, active, tint)
+	if canvas == null:
+		return false
+	return _draw_icon_source(canvas, skill_id, _get_skill_icon_source(skill_id), rect, alpha, active, tint)
+
+
+func _draw_icon_source(canvas: CanvasItem, skill_id: String, source: Dictionary, rect: Rect2, alpha: float, active: bool, tint: Color) -> bool:
 	var texture: Texture2D = source.get("texture", null)
 	if texture == null:
 		return false
@@ -502,9 +522,6 @@ func draw_icon(canvas: CanvasItem, skill_id: String, rect: Rect2, alpha: float =
 		ChosikSocketIconColorize.draw_texture_rect(canvas, texture, draw_rect, modulate, tint)
 	else:
 		canvas.draw_texture_rect(texture, draw_rect, false, modulate)
-
-	if _needs_unlock_badge(skill_id):
-		_draw_unlock_badge(canvas, rect, alpha)
 	return true
 
 
@@ -848,6 +865,9 @@ func _run_prewarm_asset_job(job_value: Variant) -> bool:
 			var source: Dictionary = _get_icon_source(str(job.get("id", "")))
 			_static_source_cache[str(job.get("id", ""))] = source
 			_prewarm_circular_skill_source(str(job.get("id", "")))
+			# 장착 초식 칸 소스. 구슬 텍스처는 앞선 texture 작업이 이미 읽었다(파일 읽기 없음).
+			if SKILL_ICON_PATHS.has(str(job.get("id", ""))):
+				_get_skill_icon_source(str(job.get("id", "")))
 			_touch_texture(source.get("texture", null))
 		"guardian_portrait":
 			# The imported artifact is preferred, but its terminal ResourceLoader
@@ -934,6 +954,19 @@ func _get_icon_source(skill_id: String) -> Dictionary:
 		texture = SkillOrbTextureNormalizer.normalize(_resolve_skill_icon_id(skill_id), texture)
 	var source := {"texture": texture, "region": Rect2()}
 	_static_source_cache[skill_id] = source
+	return source
+
+
+# SKILL_ICON_PATHS 에 있는 초식만 부른다. 무공·비급 표를 거치지 않고 그 초식의 구슬을 쓴다.
+func _get_skill_icon_source(skill_id: String) -> Dictionary:
+	var cached_source: Variant = _skill_source_cache.get(skill_id, null)
+	if cached_source is Dictionary:
+		return cached_source
+	var texture: Texture2D = _get_texture(str(SKILL_ICON_PATHS[skill_id]))
+	if texture == null:
+		return {}
+	var source := {"texture": SkillOrbTextureNormalizer.normalize(skill_id, texture), "region": Rect2()}
+	_skill_source_cache[skill_id] = source
 	return source
 
 

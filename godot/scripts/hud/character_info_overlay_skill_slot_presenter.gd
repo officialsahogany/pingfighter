@@ -114,7 +114,9 @@ static func draw_slots(
 		# Orb well behind the skill icon, rimmed in the skill accent color.
 		canvas.draw_circle(center_cache[i], icon_rect_cache[i].size.x * 0.54, Color(0.02, 0.04, 0.10, 0.85))
 		canvas.draw_arc(center_cache[i], icon_rect_cache[i].size.x * 0.54, 0.0, TAU, 40, Color(color.r, color.g, color.b, 0.55), 1.6)
-		if not can_draw_skill_icon or not bool(icon_renderer.draw_icon(canvas, skill_id, icon_rect_cache[i], 1.0, true)):
+		# Skill namespace: dark_blade/core_flip share their manual perk ids, so the
+		# perk lookup (draw_icon) would paint the acquisition book cover here.
+		if not can_draw_skill_icon or not bool(icon_renderer.draw_skill_icon(canvas, skill_id, icon_rect_cache[i], 1.0, true)):
 			CharacterInfoOverlayTextureDrawer.draw_fallback_symbol(canvas, fallback_rect_cache[i], color, skill_id, letter_cache, letter_cache_limit, ring_segments, draw_text_centered_xy_callable)
 		# Divider between the orb well and the nameplate row.
 		canvas.draw_line(
