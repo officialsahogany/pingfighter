@@ -1,0 +1,37 @@
+{
+	"schema": 1,
+	"doc": "docs/entry_loading_budget.md",
+	"fixture": {
+		"window": "character select confirm -> boot warmup finished",
+		"character": "smasher",
+		"stage": 1,
+		"league": "champion",
+		"dwell_seconds": 1,
+		"renderer": "headless",
+		"user_data": "fresh"
+	},
+	"noise_margin": {
+		"read_mib": 0.05,
+		"quiet_cpu_seconds": 0.15,
+		"quiet_wall_seconds": 0.2
+	},
+	"baseline": {
+		"read_mib": null,
+		"quiet_cpu_seconds": null,
+		"quiet_wall_seconds": null,
+		"head": "",
+		"measured_utc": ""
+	},
+	"budgets": {
+		"read_mib": null,
+		"quiet_cpu_seconds": null,
+		"quiet_wall_seconds": null
+	},
+	"ledger": [
+		{
+			"date": "2026-10-04",
+			"change": "Gate created. Budgets stay null (UNBUDGETED) until the first HEAD check lane measurement is reviewed.",
+			"approval": "user 2026-10-04 phase 1 start"
+		}
+	]
+}

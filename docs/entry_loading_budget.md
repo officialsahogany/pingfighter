@@ -1,0 +1,129 @@
+# 진입 로딩 예산 (entry loading budget)
+
+전투 진입 로딩이 기능 추가 때마다 늘어나지 않게 막는 검사다. 측정 도구, 판정 규칙, 예산을
+바꾸는 절차를 이 문서가 정한다. 사용자 결정 2026-10-04 "시작하자"(1단계: 진입 시간 자동 측정과
+예산 검사 재정의).
+
+## 왜 필요한가
+
+진입 로딩(캐릭터 선택 확정부터 전투 준비 완료까지)은 6월 최적화 직후 9초, 7/2 19.5초, 9/28 20초였다.
+10/3~10/4 실플레이 4판에서는 55~85초(메인 스레드 작업 42~51초)였다. 구조 원인은 넷이다.
+
+1. 끊김을 없애는 방법(GRT-003, GRT-042)이 사실상 "로딩 화면에서 미리 데우기" 하나뿐이다. 기능이
+   늘면 로딩도 그만큼 는다.
+2. 나중 사건에만 쓰는 것(넘침 선택, 신화 연출, 결과 화면, 디버그 메뉴)도 진입 때 데운다.
+3. 절차 텍스처를 디스크에 저장하지 않고 실행할 때마다 다시 굽는다.
+4. 예전 검사 `loading_i_budget_tripwire_smoke`는 등록 개수 상한이라 기능 커밋마다 상한을 올려 통과시켰다
+   (스크립트 338→365, 오디오 214→234, 텍스처 59→71). 단계 17 대부분의 비용은 아예 세지 않는다.
+
+이 검사는 4번을 고친다. 개수가 아니라 실제 비용을 재고, 상한은 사용자 승인으로만 올린다.
+1~3번(로딩 자체를 줄이는 일)은 2·3단계 작업이다.
+
+## 무엇을 재나
+
+측정 구간은 **캐릭터 선택 확정 → 부팅 워밍업 완료**다. 실제 캐릭터 선택 화면, 실제 확정, 실제 전투
+부팅 경로를 지나는 생산 프로브(`godot/tools/stutter_g_loading_probe.gd`)를 쓴다. 프로브는 확정과
+워밍업 완료 순간에 신호 파일을 쓰고 러너가 확인할 때까지 잠든다. 그래서 러너가 엔진 프로세스의
+계수기를 정확히 그 두 순간에 읽는다.
+
+고정 조건(`godot/tools/entry_loading_budget.json`의 `fixture`): 스매셔, 1층, 챔피언, 메뉴 대기 1초,
+새 저장(빈 사용자 데이터), 헤드리스, 3회.
+
+| 지표 | 뜻 | 판정 |
+|---|---|---|
+| `read_mib` | 엔진 프로세스가 구간 동안 읽은 바이트 | **항상 판정.** 같은 트리면 회차 간 1% 안팎으로 일정하다 |
+| `quiet_cpu_seconds` | 조용한 회차의 엔진 CPU 시간 중앙값 | 조용한 회차가 2번 이상일 때만 판정 |
+| `quiet_wall_seconds` | 조용한 회차의 벽시계 중앙값 | 조용한 회차가 2번 이상일 때만 판정 |
+| `cpu_seconds` (main / workers) | 모든 회차의 CPU, 메인 스레드와 작업 스레드로 분해 | 참고값 |
+| `wall_seconds`, `step_work_seconds`, `frames` | 벽시계, 메인 스레드 단계 작업, 프레임 수 | 참고값 |
+
+조용한 회차란 다른 프로세스 CPU 10% 이하이면서 다른 프로세스 입출력이 초당 10MiB 이하인 회차다.
+이 PC는 여러 세션이 디스크와 CPU를 함께 쓴다. 같은 트리에서도 CPU 총량이 72초와 130초, 메인 스레드
+단계 작업이 28초와 54초로 흔들렸다(2026-10-04 실측). 기다리는 동안 그리는 빈 프레임 비용과 선점이
+섞이기 때문이다. 흔들리는 값으로 판정하면 오탐이 반복되므로, 경합 중 CPU와 벽시계는 기록만 한다.
+
+헤드리스는 GPU 업로드와 셰이더 컴파일을 재지 않는다. 그 비용은 `-Vulkan`으로 따로 잰다.
+큰 텍스처는 파일도 크므로 `read_mib`에는 잡힌다.
+
+## 판정
+
+| 판정 | 뜻 | 러너 종료 코드 |
+|---|---|---|
+| GREEN | 판정한 지표가 모두 상한 안이다 | 0 |
+| WARN | 승인 당시 기준값과 상한 사이 여유의 절반을 넘게 썼다 | 0 |
+| RED | 한 지표라도 상한을 넘었다 | 1 |
+| UNBUDGETED | 상한이 아직 없다. 측정값과 권장 상한을 출력한다 | 0 |
+| INCOMPLETE | 유효 회차가 min(2, 회차 수)보다 적다 | 3 |
+
+WARN은 상한을 채운 착지가 경고를 받게 하려는 장치다. 상한에 딱 붙은 값은 다음 무고한 착지에서
+터진다(예전 오디오 214/214 사례).
+
+GDScript 오류(SCRIPT ERROR, Invalid call 등)가 난 회차는 무효다. 준비 단계 일부가 건너뛰어져 로딩이
+거짓으로 빨라 보일 수 있기 때문이다. 헤드리스 전용 엔진 오류(가짜 렌더러 텍스처 경합 등)는 회차를
+무효로 하지 않고 개수와 첫 줄을 기록한다. 걸러 내지 않는다(GRT-005).
+
+## 예산을 바꾸는 규칙
+
+- **처음 상한:** HEAD 검사 레인의 첫 측정이 나오면 사용자가 확인하고 승인한다. 기준값(`baseline`)은 그
+  측정값, 상한(`budgets`)은 기준값 × (1 + `noise_margin`)이다. 승인 전까지는 UNBUDGETED다.
+- **상한 올리기:** 사용자 승인이 있어야 한다. `ledger`에 날짜, 바뀐 값, 근거 측정(HEAD, 회차),
+  승인 문구를 적는다. 기능 착지 커밋이 이 파일을 함께 고치면 리뷰에서 바로 보인다.
+- **개선 반영:** 판정 줄에 `improved=`가 뜨면 같은 착지에서 기준값과 상한을 내린다. 내리지 않으면
+  나중 작업이 줄인 만큼을 조용히 다시 채운다.
+- **새 기능:** 진입 경로(부팅 워밍업, 단계 17 스테이지 런타임 프리웜)에 일을 더하는 작업은 착지 전에
+  수동 측정을 돌려 `read_mib`와 `quiet_cpu_seconds` 변화를 보고서에 적는다.
+
+## 실행
+
+수동(작업 트리 측정, 헤드리스 3회, 결과는 `%LOCALAPPDATA%\LingpiaEntryLoading\`):
+
+```powershell
+cd godot
+./tools/run_entry_loading_budget.ps1                 # 스매셔, 헤드리스, 3회
+./tools/run_entry_loading_budget.ps1 -Vulkan -Legs 1  # 창을 띄워 렌더러 비용까지
+```
+
+판정 줄 예시:
+
+```text
+ENTRY_LOADING_BUDGET verdict=GREEN read=1160MiB/1218MiB(95%) quiet_cpu=na quiet_wall=na cpu=69.6s(main=41.0s,workers=28.7s) wall=93.6s step_work=26.2s legs=3/3 quiet=0 vs=15da728f1 read+0.4% quiet_cpu+na% ...
+```
+
+`ENTRY_LOADING_TOP` 줄은 중앙값 회차에서 메인 스레드 작업을 가장 많이 쓴 단계를 보여 준다.
+
+러너는 표준 래퍼 규칙을 따른다. `-AllowDuringPlay`로 BelowNormal에서 돌고, 측정 레인 플래그를 존중하고,
+회차마다 사용자 데이터를 격리하고, `finally`에서 우선순위를 되돌린다. 본 트리에
+`battle_perf_log.flag` 같은 관측 플래그가 있으면 기록에 `observer=`가 붙는다. 이력 비교는 같은
+관측 조건끼리만 한다.
+
+자동(HEAD 검사 레인): `run_head_full_check.ps1`이 로드 검사 다음, 스모크 앞에 `entry-loading`
+단계로 미러(HEAD)를 잰다. 결과는 `LAST_RESULT.txt`의 `ENTRY_LOADING=` 필드와
+`%LOCALAPPDATA%\LingpiaNightlySmoke\ENTRY_LOADING_HISTORY.jsonl`에 남는다. 보고 전용이라 RED여도
+스모크 판정은 바뀌지 않는다. 판정 줄의 `vs=`는 직전 HEAD 측정과의 차이다. 직전 HEAD 이후 들어온
+커밋 범위가 원인 후보다.
+
+실플레이 로그(사용자가 실제로 겪은 로딩, 저장 데이터와 경합 포함):
+
+```powershell
+py -3 godot/tools/analyze_entry_loading_log.py              # 가장 최근 godot.log
+py -3 godot/tools/analyze_entry_loading_log.py <로그 경로들>
+```
+
+`battle_perf_log.flag`와 `battle_perf_samples.flag`가 켜진 판에서만 나온다. 진입마다 벽시계(2초 해상도),
+메인 스레드 작업, 원인 단계를 출력한다.
+
+## 예전 등록 개수 검사와의 관계
+
+`loading_i_budget_tripwire_smoke`(스크립트·오디오·전환 텍스처 등록 개수)는 CI에 남는다. 다만 진입 시간의
+판정 근거가 아니다. 그 상한을 올릴 때도 이 검사의 판정 줄을 근거로 함께 적는다.
+
+## 파일
+
+| 파일 | 역할 |
+|---|---|
+| `godot/tools/run_entry_loading_budget.ps1` | 측정 러너(회차 실행, 계수기 읽기, 판정, 이력) |
+| `godot/tools/entry_loading_budget_core.ps1` | 판정 함수와 Win32 계수기(Godot 없이 시험 가능) |
+| `godot/tools/entry_loading_budget.json` | 고정 조건, 소음 여유, 기준값, 상한, 변경 기록 |
+| `godot/tools/tests/verify_entry_loading_budget.ps1` | 판정 규칙 봉인(Godot 없음) |
+| `godot/tools/analyze_entry_loading_log.py` | 실플레이 로그 분석기(`--self-test` 포함) |
+| `godot/tools/stutter_g_loading_probe.gd` | 생산 경로 프로브(`STUTTER_G_MARKER_HANDSHAKE=1`일 때 신호 파일 교환) |

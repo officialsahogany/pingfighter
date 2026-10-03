@@ -739,6 +739,8 @@ function Invoke-HeadCheckRun {
         SMOKE_PASS = 'na'; SMOKE_FAIL = 'na'; SMOKE_TOTAL = 'na'; NEW_RED = 'na'; RECOVERED = 'na'
         LOAD = 'na'; INVENTORY = 'na'; SYMBOL = 'na'; IMPORT = 'na'; SEEDED = 'na'
     }
+    # Entry loading budget verdict (docs/entry_loading_budget.md); report-only.
+    $facts.ENTRY_LOADING = 'na'
     $checkpoint = {
         param([string]$CheckpointStage, [string]$CheckpointResult)
         $elapsedNow = [int]((Get-Date) - $started).TotalSeconds
@@ -817,6 +819,26 @@ function Invoke-HeadCheckRun {
             & (Join-Path $mirrorTools 'run_headless_load_check.ps1') -GodotExe $godot -ProjectPath $MirrorProject
         }
         $facts.LOAD = if ($load.ExitCode -eq 0) { 'PASS' } else { 'FAIL' }
+
+        # Entry loading budget: confirm -> boot warmup, headless, 3 legs, before
+        # the smoke suite loads the machine. Report-only: a RED budget surfaces
+        # as ENTRY_LOADING= and in ENTRY_LOADING_HISTORY.jsonl without changing
+        # the smoke verdict. Older mirrors without the runner report SKIP.
+        $stage = 'entry-loading'
+        & $checkpoint $stage 'INCOMPLETE'
+        $entryRunner = Join-Path $mirrorTools 'run_entry_loading_budget.ps1'
+        if (Test-Path -LiteralPath $entryRunner -PathType Leaf) {
+            $entry = Invoke-HeadCheckStep -Name 'entry loading budget (headless, 3 legs)' -Body {
+                & $entryRunner -GodotExe $godot -ProjectPath $MirrorProject -Source 'head-lane' -Head $CheckHead `
+                    -OutputRoot (Join-Path (Join-Path $LogDirectory 'entry_loading_runs') $stamp) `
+                    -HistoryPath (Join-Path $LogDirectory 'ENTRY_LOADING_HISTORY.jsonl')
+            }
+            $entryMatch = [regex]::Match(($entry.Lines -join "`n"), '(?m)^ENTRY_LOADING_BUDGET verdict=(\S+)')
+            $facts.ENTRY_LOADING = if ($entryMatch.Success) { $entryMatch.Groups[1].Value } else { 'INCOMPLETE' }
+        }
+        else {
+            $facts.ENTRY_LOADING = 'SKIP'
+        }
 
         $stage = 'smoke'
         & $checkpoint $stage 'INCOMPLETE'

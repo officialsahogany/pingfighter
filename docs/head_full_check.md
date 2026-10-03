@@ -23,12 +23,15 @@
    해시는 뜨지 않는다. 본 트리 WIP 로 설정이 다른 자산은 복사하지 않는다.
 3. 사본에서 `--headless --import` 를 돌린다. Godot 가 원본·산출물 md5 를 확인해 낡거나 빠진 자산만 다시 가져온다.
    사본은 자기 `.godot` 를 쓰므로 본 트리 에디터와 부딪히지 않는다.
-4. 사본의 커밋된 도구로 헤드리스 로드 검사와 전체 스모크를 돌린다.
-5. 커밋된 기호 무결성(`-Full`)을 돌린다. 실패해도 스모크 판정을 가리지 않는다.
+4. 사본의 커밋된 도구로 헤드리스 로드 검사를 돌린다.
+5. 진입 로딩 예산을 잰다(`run_entry_loading_budget.ps1`, 헤드리스 3회, 5~15분). 보고 전용이라 RED 여도
+   스모크 판정은 바뀌지 않는다. 기준과 판정은 [진입 로딩 예산](entry_loading_budget.md)이 정한다.
+6. 전체 스모크를 돌린다.
+7. 커밋된 기호 무결성(`-Full`)을 돌린다. 실패해도 스모크 판정을 가리지 않는다.
 
 `APPDATA` 는 실행마다 새 폴더(`D:/LingpiaHeadCheck/appdata`)로 격리한다. HEAD 의 스모크 실행기는 사용자 데이터를
 격리하지 않으므로, 이게 없으면 스모크 2,000개가 플레이어 저장·에디터 설정 폴더에 쓴다.
-옛 야간의 export 단계와 P1 성능 측정은 포함하지 않는다(별도 레인).
+옛 야간의 export 단계와 P1 성능 측정은 포함하지 않는다(별도 레인). 성능 쪽은 5번의 진입 로딩 예산만 잰다.
 
 ## 언제 도나
 
@@ -48,8 +51,10 @@
 
 | 파일 | 내용 |
 |---|---|
-| `LAST_RESULT.txt` | 최신 한 줄. 옛 야간 형식 뒤에 `\| CHECK=head-full SMOKE_PASS= SMOKE_FAIL= SMOKE_TOTAL= NEW_RED= RECOVERED= LOAD= INVENTORY= SYMBOL= IMPORT= SEEDED=` |
+| `LAST_RESULT.txt` | 최신 한 줄. 옛 야간 형식 뒤에 `\| CHECK=head-full SMOKE_PASS= SMOKE_FAIL= SMOKE_TOTAL= NEW_RED= RECOVERED= LOAD= INVENTORY= SYMBOL= IMPORT= SEEDED= ENTRY_LOADING=` |
 | `HEAD_CHECK_HISTORY.txt` | 끝난 검사마다 한 줄 |
+| `ENTRY_LOADING_HISTORY.jsonl` | HEAD 마다 진입 로딩 측정 한 줄(지표 중앙값, 회차, 상위 원인 단계) |
+| `entry_loading_runs\<시각>\` | 진입 로딩 회차별 원본(`leg<n>\loading.json`·`godot.log`·`leg.json`, `summary.json`). 러너가 최근 8개만 남긴다 |
 | `head_check_<시각>.log` | 전체 로그(진행 중에도 계속 쓰인다) |
 | `head_check_<시각>.red.txt` | `RED` 목록과 직전 판정 대비 `NEW`·`RECOVERED` |
 | `HEAD_CHECK_LAST_FAILED.txt` | 다음 비교의 기준이 되는 직전 판정 RED 목록 |
@@ -58,6 +63,8 @@
 
 `RESULT` 는 PASS / FAIL / BLOCKED(측정 레인에 막힘, 판정 아님) / INCOMPLETE(진행 중이거나 중간에 끊김).
 `STAGE` 는 스모크가 실패하면 `smoke`, 아니면 처음 실패한 단계(`load`, `import`, `inventory`, `symbol-integrity`, `mirror`, `cache-seed`).
+`ENTRY_LOADING` 은 GREEN / WARN / RED / UNBUDGETED(상한 미승인) / INCOMPLETE / SKIP(사본에 측정기가 없는 옛 HEAD) 이고,
+`RESULT` 에는 들어가지 않는다.
 
 ## 운영
 

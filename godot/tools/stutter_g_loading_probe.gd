@@ -6,6 +6,11 @@ const ProbePacing := preload("res://tools/battle_perf_probe_pacing.gd")
 const RenderBreakdown := preload("res://tools/stutter_g_render_breakdown.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const CAPACITY := 65536
+# Entry loading budget (docs/entry_loading_budget.md): the runner snapshots this
+# process's CPU time and read bytes at the exact confirm/warmup boundaries. The
+# probe writes <name>.marker, then sleeps (no CPU, no reads) until <name>.ack.
+const MARKER_HANDSHAKE_ENV := "STUTTER_G_MARKER_HANDSHAKE"
+const MARKER_ACK_TIMEOUT_MSEC := 5000
 var _output := ""
 var _started := 0
 var _confirm := 0
@@ -98,6 +103,7 @@ func _run() -> void:
 			paths.append(str(job.get("path", "")))
 		_boot_diagnostics["idle_job_paths"] = paths
 		_boot_diagnostics["idle_completed_jobs"] = idle_owner.get_job_index()
+	_handshake_marker("confirm")
 	_confirm = Time.get_ticks_usec()
 	_previous = _confirm
 	process_frame.connect(_observe_frame)
@@ -186,6 +192,7 @@ func _observe_frame() -> void:
 			_finish("selected_character_mismatch", 1)
 			return
 		_warmup = now
+		_handshake_marker("warmup")
 		if OS.get_environment("STUTTER_G_STOP_AT_WARMUP") == "1":
 			_finish("boot_warmup_finished", 0)
 			return
@@ -266,6 +273,22 @@ func _finish(reason: String, exit_code: int) -> void:
 	await process_frame
 	await process_frame
 	quit(exit_code)
+
+
+func _handshake_marker(marker_name: String) -> void:
+	if OS.get_environment(MARKER_HANDSHAKE_ENV) != "1":
+		return
+	var marker := FileAccess.open(_output.path_join(marker_name + ".marker"), FileAccess.WRITE)
+	if marker == null:
+		_boot_diagnostics["marker_error_" + marker_name] = FileAccess.get_open_error()
+		return
+	marker.store_string(str(Time.get_ticks_usec()))
+	marker.close()
+	var ack_path := _output.path_join(marker_name + ".ack")
+	var deadline_msec := Time.get_ticks_msec() + MARKER_ACK_TIMEOUT_MSEC
+	while not FileAccess.file_exists(ack_path) and Time.get_ticks_msec() < deadline_msec:
+		OS.delay_msec(2)
+	_boot_diagnostics["marker_ack_" + marker_name] = FileAccess.file_exists(ack_path)
 
 
 func _collect_boot_classification(scene: Node) -> void:

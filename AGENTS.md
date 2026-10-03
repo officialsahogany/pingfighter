@@ -107,6 +107,11 @@ failures, or unresolved concerns.
 - Do not allocate, scan images, slice atlases, build large caches, or sync-load
   resources in `_draw`, `_process`, `_physics_process`, or the first visible
   battle frame. Prewarm during boot/loading/stage entry and measure cold entry.
+- Battle entry loading has a budget. Work added to the entry path (boot warmup,
+  stage-runtime prewarm) runs `godot/tools/run_entry_loading_budget.ps1` before
+  landing and reports its `read_mib`/`quiet_cpu_seconds` change. Raising
+  `entry_loading_budget.json` needs user approval recorded in its ledger; lower
+  it when a run reports `improved=` (`docs/entry_loading_budget.md`).
 - Physics code must call `request_battle_redraw()`; never call the shell's
   `queue_redraw()` directly. Catch-up ticks otherwise multiply full draws.
 - Never use live-array index stride as LOD for sparse particles. Use stable IDs
