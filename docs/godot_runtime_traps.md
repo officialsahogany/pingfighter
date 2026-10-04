@@ -2755,6 +2755,21 @@ uniform을 전수 나열 ②각각 "캔버스인가 프레임버퍼인가" 표�
 항등이라 공허 GREEN). 씰: `loading_ink_haze_host_smoke.
 _verify_screen_space_unit_contract`.
 
+**⚠️ 재발 2 (2026-10-04, 퐁크 몽환포영 물결): "넓은 화면에서 왜곡이 약해졌다".**
+와이드 전환(`6f1d7bdb7`)이 `stage4_ponk_illusion_ripple_fx_host`에 플레이필드 클립을
+달면서 클립 rect와 함께 UV 나눗수 `view_size_px`까지 프레임버퍼 px로 바꿨다. 그런데
+나눠지는 진폭 `intensity_px`(27)·`chroma_offset_px`는 캔버스 단위로 남아 물결 변위가
+27 캔버스 단위가 아니라 27 프레임버퍼 px가 됐고, 배율만큼 약해졌다. 실측(Vulkan,
+4K 전체화면 배율 1.7312): 줄무늬 평균 변위 34.4px → 19.9px(0.579배). 1080p 창(0.8668)에선
+반대로 1.15배다. 클립이 없는 모바일(760) 경로는 그대로라 그쪽 QA에 안 걸리고, 클립 픽셀
+QA는 "어디에 그려지나"만 봐서 통과했다. **규칙: 진폭과 그 나눗수는 같은 단위계에 둔다.**
+`SCREEN_UV / SCREEN_PIXEL_SIZE`와 비교하는 값(클립 끝점·페더)만 프레임버퍼 px로 바꾸고,
+`uv + px / view`의 `px`와 `view`는 둘 다 캔버스 단위로(또는 둘 다 변환해) 둔다. 이 호스트까지
+screen-clip 소비자는 3곳이다. 씰: `stage4_wide_geometry_smoke._check_ripple_warp_units`(배율
+2에서 실제 표시 경로 동기화의 변위가 와이드·모바일 모두 27 캔버스 단위, 옛 식 변형은 와이드
+13.5로 RED), `stage4_wide_ripple_clip_qa` 줄무늬 레그(클립 안쪽 와이드/레거시 변위 비
+1±0.03, 옛 식 0.579).
+
 **⚠️ 같이 나온 함정: canvas_item fragment의 `COLOR`는 이미 텍스처가 곱해져 있다.**
 클립 재질이 `vec4 source = texture(TEXTURE, UV); COLOR = source * COLOR;`로 써 있었는데,
 Godot canvas_item `fragment()` 진입 시점의 `COLOR`는 이미

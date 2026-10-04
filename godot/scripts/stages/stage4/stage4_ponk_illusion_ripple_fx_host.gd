@@ -92,9 +92,10 @@ func sync_state(state: Dictionary, enabled: bool) -> void:
 	_material.set_shader_parameter("clip_enabled", clipped)
 	_material.set_shader_parameter("clip_min_px", _clip_rect_px.position)
 	_material.set_shader_parameter("clip_max_px", _clip_rect_px.end)
-	# Mobile keeps the established full-screen effect. Wide clips use actual pixels.
-	var shader_view := (canvas_to_pixels * Rect2(Vector2.ZERO, view_size)).size if clipped else view_size
-	_material.set_shader_parameter("view_size_px", shader_view)
+	# Only the clip is framebuffer px. intensity_px / chroma_offset_px stay canvas
+	# units on every layout, so the UV divisor is the canvas view: a framebuffer
+	# divisor shrank the wide warp by the stretch (58% at 4K, GRT-046).
+	_material.set_shader_parameter("view_size_px", view_size)
 	_material.set_shader_parameter("strength", strength)
 	_material.set_shader_parameter("intensity_px", maxf(0.0, float(state.get("intensity_px", DEFAULT_INTENSITY_PX))))
 	_material.set_shader_parameter("wave_freq_a", maxf(0.1, float(state.get("wave_freq_a", DEFAULT_WAVE_FREQ_A))))
@@ -143,6 +144,7 @@ func get_debug_status() -> Dictionary:
 		"rect_position": _ripple_rect.position if _ripple_rect != null else Vector2.ZERO,
 		"rect_size": _ripple_rect.size if _ripple_rect != null else Vector2.ZERO,
 		"strength": float(_material.get_shader_parameter("strength")) if _material != null else 0.0,
+		"view_size_px": _as_vector2(_material.get_shader_parameter("view_size_px"), Vector2.ZERO) if _material != null else Vector2.ZERO,
 		"intensity_px": float(_material.get_shader_parameter("intensity_px")) if _material != null else 0.0,
 		"wave_freq_a": float(_material.get_shader_parameter("wave_freq_a")) if _material != null else 0.0,
 		"wave_freq_b": float(_material.get_shader_parameter("wave_freq_b")) if _material != null else 0.0,

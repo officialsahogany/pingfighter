@@ -16,9 +16,13 @@ var failures: Array[String] = []
 var assertions := 0
 
 func _init() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
 	for width in [760.0, 1334.0]:
 		_check_runtime(width)
 		_check_hud(width)
+	await _check_ripple_warp_units()
 	if failures.is_empty():
 		print("stage4_wide_geometry_smoke: ok assertions=", assertions)
 	else:
@@ -107,6 +111,46 @@ func _check_hud(width: float) -> void:
 		if width > 760:
 			_expect(Rect2(layout.game_offset, layout.game_size).encloses(CardSpec.get_tray_rect(cards.stack_rect, context)), "wide tray stays inside field")
 	state.reset()
+
+# GRT-046: the wide ripple clip is framebuffer px, but its warp (intensity_px /
+# chroma_offset_px) is canvas units on both layouts. Halving content_scale_size
+# forces a 4K-like stretch so the two spaces differ; the production sync must
+# then put the same 27-unit warp on screen as mobile.
+func _check_ripple_warp_units() -> void:
+	var window := get_root()
+	var restore_scale_size := window.content_scale_size
+	window.content_scale_size = Vector2i(maxi(1, window.size.x / 2), maxi(1, window.size.y / 2))
+	var stretch := window.get_final_transform().get_scale()
+	_expect(stretch.x > 1.5 and stretch.y > 1.5, "ripple warp seal needs a non-unit stretch, got " + str(stretch))
+	for width in [760.0, 1334.0]:
+		var canvas := Node2D.new()
+		window.add_child(canvas)
+		var view := canvas.get_viewport_rect().size
+		var state := Ponk.new()
+		state.force_activate_illusion()
+		state.set("illusion_timer_frames", 270.0)
+		var context := {"current_stage": 4, "width": width, "height": 750.0}
+		context.merge(Layout.new().build_game_layout(view, width, 750.0), true)
+		# The first sync parents the host deferred; the second runs inside the tree.
+		state._presentation_coordinator.sync_illusion_fx_host(canvas, context, true)
+		await process_frame
+		state._presentation_coordinator.sync_illusion_fx_host(canvas, context, true)
+		var host: Node = canvas.get_node_or_null("PonkIllusionRippleFxHost")
+		_expect(host != null and host.is_inside_tree(), "production sync parents the ripple host at width " + str(width))
+		if host != null:
+			var status: Dictionary = host.get_debug_status()
+			# The shader shifts SCREEN_UV by intensity_px / view_size_px, and the
+			# framebuffer is the canvas view stretched, so canvas warp = that * view.
+			var warp: Vector2 = float(status.intensity_px) * view / (status.view_size_px as Vector2)
+			_expect(warp.is_equal_approx(Vector2(27.0, 27.0)), "ripple warp at width %s stays 27 canvas units under stretch %s, got %s" % [str(width), str(stretch), str(warp)])
+			if width > 760.0:
+				var clip: Rect2 = state._presentation_coordinator.build_illusion_fx_context(context, canvas).clip_rect_canvas
+				var clip_px: Rect2 = window.get_final_transform() * canvas.get_canvas_transform() * clip
+				_expect(bool(status.clip_enabled) and (status.clip_rect_px as Rect2).is_equal_approx(clip_px), "wide ripple clip stays in framebuffer px")
+				_expect(not clip_px.is_equal_approx(clip), "stretched clip differs from its canvas rect, so the warp leg is not vacuous")
+		state.reset()
+		canvas.free()
+	window.content_scale_size = restore_scale_size
 
 func _expect(value: bool, message: String) -> void:
 	assertions += 1

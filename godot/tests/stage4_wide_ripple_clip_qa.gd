@@ -5,7 +5,14 @@ const Illusion := preload("res://scripts/stages/stage4/stage4_ponk_illusion_stat
 const Host := preload("res://scripts/stages/stage4/stage4_ponk_illusion_ripple_fx_host.gd")
 
 class Checker extends Node2D:
+	# 0 = checker, 1 = vertical stripes, 2 = horizontal stripes.
+	var pattern := 0
 	func _draw() -> void:
+		if pattern != 0:
+			draw_rect(Rect2(0, 0, 2020, 1246), Color.BLACK)
+			for i in range(80, 2020 if pattern == 1 else 1246, 160):
+				draw_rect(Rect2(i - 3, 0, 6, 1246) if pattern == 1 else Rect2(0, i - 3, 2020, 6), Color.WHITE)
+			return
 		for y in range(0, 1246, 24):
 			for x in range(0, 2020, 24):
 				draw_rect(Rect2(x, y, 24, 24), Color("eb287f") if (x / 24 + y / 24) % 2 else Color("1780b9"))
@@ -72,6 +79,34 @@ func _run() -> void:
 		if enabled:
 			passed = passed and host.get_debug_status().clip_rect_px.is_equal_approx(expected)
 			passed = passed and not expected.is_equal_approx(fx.clip_rect_canvas)
+	# Warp strength parity: inside the clip, the legacy (unclipped) and wide
+	# paths must shift stripes equally. A framebuffer-px divisor on the wide path
+	# made its shift 1 / stretch of legacy (58% at 4K).
+	var px_scale := transform.get_scale()
+	var region := expected.grow(-ceilf(50.0 * maxf(px_scale.x, px_scale.y)) - 2.0)
+	for pattern in [1, 2]:
+		canvas.pattern = pattern
+		canvas.queue_redraw()
+		host.set_active(false)
+		await process_frame
+		await RenderingServer.frame_post_draw
+		var still := root.get_texture().get_image()
+		var shifts: Array[float] = []
+		for enabled in [false, true]:
+			var probe := fx.duplicate()
+			probe.merge({"strength": 1.0, "hue_wave_amp": 0.0, "saturation_boost": 0.0, "chroma_offset_px": 0.0}, true)
+			if not enabled:
+				probe.clip_rect_canvas = Rect2()
+			host.sync_state(probe, true)
+			host.set_process(false)
+			await process_frame
+			await RenderingServer.frame_post_draw
+			var half_window := int(80.0 * (px_scale.x if pattern == 1 else px_scale.y)) - 2
+			shifts.append(_mean_stripe_shift(still, root.get_texture().get_image(), region, pattern == 1, half_window))
+		var ratio := shifts[1] / maxf(0.001, shifts[0])
+		rows.append({"warp_axis": "x" if pattern == 1 else "y", "legacy_mean_shift_px": shifts[0],
+			"wide_mean_shift_px": shifts[1], "wide_over_legacy": ratio, "px_scale": str(px_scale)})
+		passed = passed and shifts[0] > 4.0 and absf(ratio - 1.0) < 0.03
 	var file := FileAccess.open(output.path_join("%dx%d.json" % [view.x, view.y]), FileAccess.WRITE)
 	file.store_string(JSON.stringify(rows, "\t"))
 	print("PW9_STAGE4_CLIP ", JSON.stringify(rows))
@@ -81,5 +116,38 @@ func _run() -> void:
 	if passed:
 		print("stage4_wide_ripple_clip_qa: ok")
 	else:
-		push_error("Stage 4 clip failed pixel or non-unit framebuffer conversion proof")
+		push_error("Stage 4 clip failed pixel, non-unit framebuffer conversion, or warp parity proof")
 	quit(0 if passed else 1)
+
+# Mean |stripe shift| in framebuffer px inside region: x shift of vertical
+# stripes, or y shift of horizontal ones, measured as intensity centroids.
+func _mean_stripe_shift(still: Image, warped: Image, region: Rect2, vertical: bool, half_window: int) -> float:
+	var axis_end := still.get_width() if vertical else still.get_height()
+	var middle := int(region.get_center().y if vertical else region.get_center().x)
+	var centers: Array[int] = []
+	var run_start := -1
+	for i in range(axis_end):
+		var lit := (still.get_pixel(i, middle) if vertical else still.get_pixel(middle, i)).r > 0.5
+		if lit and run_start < 0:
+			run_start = i
+		elif not lit and run_start >= 0:
+			centers.append((run_start + i - 1) >> 1)
+			run_start = -1
+	var low := region.position.x if vertical else region.position.y
+	var high := region.end.x if vertical else region.end.y
+	var total := 0.0
+	var count := 0
+	for across in range(int(region.position.y if vertical else region.position.x), int(region.end.y if vertical else region.end.x), 12):
+		for center in centers:
+			if center - half_window < low or center + half_window > high:
+				continue
+			var mass := 0.0
+			var moment := 0.0
+			for i in range(center - half_window, center + half_window + 1):
+				var value := (warped.get_pixel(i, across) if vertical else warped.get_pixel(across, i)).r
+				mass += value
+				moment += value * i
+			if mass > 0.5:
+				total += absf(moment / mass - center)
+				count += 1
+	return total / maxf(1.0, count)
