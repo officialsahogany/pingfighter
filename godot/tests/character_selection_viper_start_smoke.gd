@@ -125,7 +125,7 @@ func _run() -> void:
 	var smasher_sheet := load(str(smasher.get("live2d_fullframe_sheet_path", ""))) as Texture2D
 	_expect(smasher_sheet != null, "smasher immutable clean-alpha master should load")
 	_expect(
-		str(smasher.get("confirm_intro_sheet_path", "")).ends_with("han_miryang_b_upperbody_click_max193_v19_page00.png"),
+		str(smasher.get("confirm_intro_sheet_path", "")).ends_with("han_miryang_b_upperbody_click_max193_v19b_page00.png"),
 		"Han Miryang confirm should replay the accepted painting-B racket-guard click"
 	)
 	_expect(str(smasher.get("click_motion_sheet_path", "")) == str(smasher.get("confirm_intro_sheet_path", "")), "Han Miryang preview click should share the accepted confirm reaction")
