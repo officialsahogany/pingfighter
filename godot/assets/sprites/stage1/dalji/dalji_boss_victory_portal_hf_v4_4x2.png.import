@@ -2,9 +2,9 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c4kqscppc5pho"
-path.bptc="res://.godot/imported/dalji_boss_idle_hf_v2_4x6.png-41715df879d829b7bf335faef7c8426f.bptc.ctex"
-path.astc="res://.godot/imported/dalji_boss_idle_hf_v2_4x6.png-41715df879d829b7bf335faef7c8426f.astc.ctex"
+uid="uid://bcievt37hhajb"
+path.bptc="res://.godot/imported/dalji_boss_victory_portal_hf_v4_4x2.png-88305076604b8cf83286d01c1eebefb2.bptc.ctex"
+path.astc="res://.godot/imported/dalji_boss_victory_portal_hf_v4_4x2.png-88305076604b8cf83286d01c1eebefb2.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,8 +12,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/sprites/stage1/dalji/dalji_boss_idle_hf_v2_4x6.png"
-dest_files=["res://.godot/imported/dalji_boss_idle_hf_v2_4x6.png-41715df879d829b7bf335faef7c8426f.bptc.ctex", "res://.godot/imported/dalji_boss_idle_hf_v2_4x6.png-41715df879d829b7bf335faef7c8426f.astc.ctex"]
+source_file="res://assets/sprites/stage1/dalji/dalji_boss_victory_portal_hf_v4_4x2.png"
+dest_files=["res://.godot/imported/dalji_boss_victory_portal_hf_v4_4x2.png-88305076604b8cf83286d01c1eebefb2.bptc.ctex", "res://.godot/imported/dalji_boss_victory_portal_hf_v4_4x2.png-88305076604b8cf83286d01c1eebefb2.astc.ctex"]
 
 [params]
 

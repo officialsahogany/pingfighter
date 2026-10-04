@@ -2,9 +2,9 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://biw1gm34cc8hp"
-path.bptc="res://.godot/imported/dalji_boss_victory_loop_hf_v2_4x7.png-21f7e47fb213b3a980b804939894e528.bptc.ctex"
-path.astc="res://.godot/imported/dalji_boss_victory_loop_hf_v2_4x7.png-21f7e47fb213b3a980b804939894e528.astc.ctex"
+uid="uid://dw0ic1s4px1sj"
+path.bptc="res://.godot/imported/dalji_boss_defeat_loop_hf_v4_4x7.png-bb4b38445455c24b708dd1a6362fdba2.bptc.ctex"
+path.astc="res://.godot/imported/dalji_boss_defeat_loop_hf_v4_4x7.png-bb4b38445455c24b708dd1a6362fdba2.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,8 +12,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/sprites/stage1/dalji/dalji_boss_victory_loop_hf_v2_4x7.png"
-dest_files=["res://.godot/imported/dalji_boss_victory_loop_hf_v2_4x7.png-21f7e47fb213b3a980b804939894e528.bptc.ctex", "res://.godot/imported/dalji_boss_victory_loop_hf_v2_4x7.png-21f7e47fb213b3a980b804939894e528.astc.ctex"]
+source_file="res://assets/sprites/stage1/dalji/dalji_boss_defeat_loop_hf_v4_4x7.png"
+dest_files=["res://.godot/imported/dalji_boss_defeat_loop_hf_v4_4x7.png-bb4b38445455c24b708dd1a6362fdba2.bptc.ctex", "res://.godot/imported/dalji_boss_defeat_loop_hf_v4_4x7.png-bb4b38445455c24b708dd1a6362fdba2.astc.ctex"]
 
 [params]
 

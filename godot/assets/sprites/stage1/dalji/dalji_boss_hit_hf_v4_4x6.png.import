@@ -2,9 +2,9 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d1dg0raontoyy"
-path.bptc="res://.godot/imported/dalji_boss_defeat_hf_v2_3x4.png-d9665f1cb2bc9b7620b4104741b8afb4.bptc.ctex"
-path.astc="res://.godot/imported/dalji_boss_defeat_hf_v2_3x4.png-d9665f1cb2bc9b7620b4104741b8afb4.astc.ctex"
+uid="uid://dwv3fdk7lj32k"
+path.bptc="res://.godot/imported/dalji_boss_hit_hf_v4_4x6.png-aa365c467553e7ae7a9dbe7925b7d1d0.bptc.ctex"
+path.astc="res://.godot/imported/dalji_boss_hit_hf_v4_4x6.png-aa365c467553e7ae7a9dbe7925b7d1d0.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,8 +12,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/sprites/stage1/dalji/dalji_boss_defeat_hf_v2_3x4.png"
-dest_files=["res://.godot/imported/dalji_boss_defeat_hf_v2_3x4.png-d9665f1cb2bc9b7620b4104741b8afb4.bptc.ctex", "res://.godot/imported/dalji_boss_defeat_hf_v2_3x4.png-d9665f1cb2bc9b7620b4104741b8afb4.astc.ctex"]
+source_file="res://assets/sprites/stage1/dalji/dalji_boss_hit_hf_v4_4x6.png"
+dest_files=["res://.godot/imported/dalji_boss_hit_hf_v4_4x6.png-aa365c467553e7ae7a9dbe7925b7d1d0.bptc.ctex", "res://.godot/imported/dalji_boss_hit_hf_v4_4x6.png-aa365c467553e7ae7a9dbe7925b7d1d0.astc.ctex"]
 
 [params]
 

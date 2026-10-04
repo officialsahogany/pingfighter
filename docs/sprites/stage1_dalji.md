@@ -13,44 +13,56 @@ directly under `godot/assets/sprites/stage1/dalji/`. Python source assets
 under `assets/` are frozen PingFighter reference / parity inputs, not the
 current runtime target.
 
-### Battle sheets (HF-D2 pixel high-frame, active since 2026-09-28)
+### Battle sheets (HF-D4 run-design high-frame, active since 2026-10-04)
 
-Pixel Dalji (user decision 2026-09-28 after the painted HF-D landed: "달지는 이전 느낌이
-더 좋다"; gate A option 1). `godot/tools/prepare_stage1_dalji_highframe_sprites.py` packs
-native AutoSprite frames from three sources: the shipped v15 run take (character
-`cmosppixk00388czerl48g9uq`), the shipped v2 spinning-top whip video (character
-`cmot12lia0020mi5wdhmra7lk`, the v2 sheet's cells re-cut at native quality through each
-cell's own alpha) and new takes from the gate A option 1 front-step pose (character
-`cmukjybui0015329r19j9ch1j`). Each source has one scale and one feet point, so every cell
-puts the feet on (160, 261.25) of its 320 px cell and draws a 96 px body, the size of the
-old in-game sheets. No colour grade. Grids are declared in
-`stage1_dalji_highframe_renderer.gd` `MOTION_GRIDS`, in the file names and in
-`docs/art_candidates/dalji_highframe_pixel_20260928/dalji_highframe_runtime_manifest_v2.json`.
-Every sheet imports VRAM-compressed (BPTC, no mipmaps) and is read through
-`ProjectResourceLoader.load_imported_texture` / `_imported_texture_spec`.
+One Dalji, the run sheet's (user 2026-10-04: the 9/27 sheets do not agree with each
+other, "옛9/27의 시트 자체가 통일성이없음. 캐릭터의 아이덴티티가 조금씩 달라짐", and "이동할때
+시트 디자인을 기준으로 해야할거같음"): brown top bun, small round black cap, white hair
+ribbons, red hibiscus, black jeogori with a yellow collar and red-yellow sleeve trim, white
+sleeves, red sash, white trousers, brown shoes, hip drum. Every new motion descends from
+the run character's own base image (the walk reference of AutoSprite character
+`cmosppixk00388czerl48g9uq`, the v15 run's source), never from a redrawn pose: that image
+was uploaded unchanged, one take let her stop and stand, and every motion starts from that
+take's last native frame, the standing pose in the same drawing (turbo,
+`turboMode: first_frame`, `raw_prompt`, the uploaded frame as the first and, for loops and
+returns, the last frame). The stun loop, the point-won loop, the match-lost slump and the
+sulk loop start from the previous take's last native frame, so each hand-over stays on one
+pose. The run (v15 take) and the spinning-top whip (v2 paengi video) are kept from HF-D2.
+`godot/tools/prepare_stage1_dalji_highframe_sprites.py` (v4) draws every new take through
+one camera, because every take keeps the standing frame's framing: the walk reference pose
+(450 native px) at the run's in-game body height (96 canvas px), the standing head's centre
+on the feet x and the standing feet line on the ground; every cell puts the feet on
+(160, 261.25) of its 320 px cell. Loops keep every picked frame; one-shots drop render
+holds. No colour grade. Grids are declared in `stage1_dalji_highframe_renderer.gd`
+`MOTION_GRIDS`, in the file names and in
+`docs/art_candidates/dalji_highframe_canon_20261004/dalji_highframe_runtime_manifest_v4.json`
+(the run and paengi rows repeat the v2 manifest). Every sheet imports VRAM-compressed
+(BPTC, no mipmaps) and is read through `ProjectResourceLoader.load_imported_texture` /
+`_imported_texture_spec`.
 
-| Pose | Runtime asset (`godot/assets/sprites/stage1/dalji/`) | Grid (cols x rows, cells) | Native frames kept (24 fps) |
+| Pose | Runtime asset (`godot/assets/sprites/stage1/dalji/`) | Grid (cols x rows, cells) | Start and native frames kept (24 fps) |
 |---|---|---|---|
-| Run right | `dalji_boss_walk_right_hf_v2_6x8.png` | 6x8, 47 | v15 take: 0-2 step 2, 3-47 |
+| Run right | `dalji_boss_walk_right_hf_v2_6x8.png` | 6x8, 47 | kept from HF-D2: v15 take 0-2 step 2, 3-47 |
 | Run left | `dalji_boss_walk_left_hf_v2_6x8.png` | 6x8, 47 | per-cell mirror of the right run |
-| Idle | `dalji_boss_idle_hf_v2_4x6.png` | 4x6, 24 | new take: 0, 4-10 step 2, 14-22 step 2, 26-48 step 2, 52-54 step 2 |
-| Ball contact | `dalji_boss_hit_hf_v2_3x6.png` | 3x6, 18 | new take: 26-28, 30-34 step 2, 35-46 |
-| Dash right | `dalji_boss_dash_right_hf_v2_4x5.png` | 4x5, 20 | new take: 6-44 step 2 |
-| Dash left | `dalji_boss_dash_left_hf_v2_4x5.png` | 4x5, 20 | new take: 11-49 step 2 |
-| Turn | `dalji_boss_turn_hf_v2_5x7.png` | 5x7, 33 | new take: 10-42 |
-| Stun | `dalji_boss_stun_hf_v2_4x6.png` | 4x6, 24 | new take: 0, 6-50 step 2 |
-| Sangmo whip | `dalji_boss_whip_hf_v2_4x6.png` | 4x6, 21 | new take: 8-48 step 2 |
-| Paengi top-whip | `dalji_boss_paengi_hf_v2_4x8.png` | 4x8, 32 | the v2 sheet's 32 cells re-cut from the native video |
-| Point won, reaction | `dalji_boss_victory_hf_v2_4x5.png` | 4x5, 19 | new take: 6-40 step 2, 44 |
-| Point won, loop | `dalji_boss_victory_loop_hf_v2_4x7.png` | 4x7, 28 | new take: 0-54 step 2 |
-| Point lost, reaction | `dalji_boss_defeat_hf_v2_3x4.png` | 3x4, 10 | new take: 0-16 step 2, 42 |
-| Match lost, slump | `dalji_boss_defeat_slump_hf_v2_2x4.png` | 2x4, 8 | new take: 28-42 step 2 |
-| Match lost, sulk loop | `dalji_boss_defeat_loop_hf_v2_4x5.png` | 4x5, 19 | new take: 0-54 step 3 |
-| Continue-screen silhouette | `dalji_boss_victory_portal_hf_v2_4x2.png` | 4x2, cells 288x384 | 8 cells of the point-won loop |
+| Idle | `dalji_boss_idle_hf_v4_4x7.png` | 4x7, 28 | standing frame: 0-54 step 2 |
+| Ball contact | `dalji_boss_hit_hf_v4_4x6.png` | 4x6, 23 | standing frame, picked for timing (holds kept): 6-14 step 2 (raise), 22-30 step 2 (hold), 31-39 (fast swing, shout, burst, sparks), 40-46 step 2 (settle); the HF-D3 power strike the user asked for ("팔을 위로 올렸다가 빠르게 내리치면서 힘차게 공격하는듯한 표정"), burst mid-sheet |
+| Dash right | `dalji_boss_dash_right_hf_v4_3x6.png` | 3x6, 18 | standing frame: 6-40 step 2, heel puffs removed |
+| Dash left | `dalji_boss_dash_left_hf_v4_3x6.png` | 3x6, 18 | standing frame: 10, 12 and 14-31 without holds (the take dashes back right after 31; 13 smears), heel puffs removed |
+| Turn | `dalji_boss_turn_hf_v4_3x4.png` | 3x4, 12 | standing frame: the first of the take's three twirls, 0-13 without holds |
+| Stun | `dalji_boss_stun_hf_v4_4x7.png` | 4x7, 28 | the dizzy take's native 55 (blue face, spiral eyes): 0-54 step 2 |
+| Sangmo whip | `dalji_boss_whip_hf_v4_3x4.png` | 3x4, 12 | standing frame: the second turn (ribbon disk open), 45 down to 24 without holds, so she turns front, right, back, left like the old sheet |
+| Paengi top-whip | `dalji_boss_paengi_hf_v2_4x8.png` | 4x8, 32 | kept from HF-D2: the v2 sheet's 32 cells re-cut from the native video |
+| Point won, reaction | `dalji_boss_victory_hf_v4_4x6.png` | 4x6, 23 | standing frame: 1-55 step 2 without holds, ends on the V-sign |
+| Point won, loop | `dalji_boss_victory_loop_hf_v4_4x7.png` | 4x7, 28 | the reaction's native 55: 0-54 step 2 |
+| Point lost, reaction | `dalji_boss_defeat_hf_v4_3x4.png` | 3x4, 12 | standing frame: 1-55 step 2 without holds (startle with yellow shock marks, pout), ends standing |
+| Match lost, slump | `dalji_boss_defeat_slump_hf_v4_3x5.png` | 3x5, 13 | the reaction's native 55: 1-55 step 2 without holds, kneels crying |
+| Match lost, sulk loop | `dalji_boss_defeat_loop_hf_v4_4x7.png` | 4x7, 28 | the slump's native 55: 0-54 step 2 |
+| Continue-screen silhouette | `dalji_boss_victory_portal_hf_v4_4x2.png` | 4x2, cells 288x384 | 8 cells of the point-won loop |
 
-The 16 sheets hold 39.9 M texels, 38.1 MiB as BPTC. The painted
-HF-D sheets (`*_hf_v1_*`) were removed with this change; the sheets before HF-D stay on disk
-as listed below.
+The 16 sheets hold 39.3 M texels, 37.5 MiB as BPTC. The HF-D3 old-art sheets
+(branch `claude/dalji-highframe-oldart-20261004`) were never landed; this change
+replaces the HF-D2 sheets of the same 12 poses, which HF-D3 had removed in its
+branch. The sheets before HF-D stay on disk as listed below.
 
 ### Legacy battle sheets and result-screen assets
 
@@ -100,12 +112,14 @@ unchanged and still active where they say so.
 - Dalji's run is the current per-boss exception to the default
   front-biased walk policy: she runs sideways. The right run is authored and
   the left run is its baked per-cell mirror; never flip the atlas at runtime.
-- Dalji stays pixel art (user 2026-09-28). The gate A option 1 front-step pose
-  (AutoSprite character `cmukjybui0015329r19j9ch1j`, pose
-  `cmukjybv10017329r6y7ruxse`, the option 1 identity of
-  `docs/art_candidates/dalji_highframe_20260927/dalji_gate_a_style_board_v1.png`
-  re-uploaded on white) is the identity anchor for future regeneration; the v15
-  run and the v2 paengi keep their own shipped takes.
+- Dalji's design is the run sheet's (user 2026-10-04: "이동할때 시트 디자인을
+  기준으로 해야할거같음"); the 9/27 battle sheets drift from it and from each other
+  and are not an identity anchor. Start future takes from the HF-D4 standing
+  frame (`canon_stand` native 55) or a later take's last frame, uploaded
+  unchanged on white, never from a redrawn pose (that drifted the face and outfit
+  in HF-D2). The start characters and takes are listed in
+  `docs/art_candidates/dalji_highframe_canon_20261004/README.md`; the v15 run and
+  the v2 paengi keep their own shipped takes.
 
 ## Legacy Python Runtime Mapping
 
@@ -142,23 +156,23 @@ Current keys:
 |---|---|---|
 | `boss_walk_left_sheet` | `dalji_boss_walk_left_hf_v2_6x8.png` | left run (baked mirror) |
 | `boss_walk_right_sheet` | `dalji_boss_walk_right_hf_v2_6x8.png` | right run |
-| `boss_idle_sheet` | `dalji_boss_idle_hf_v2_4x6.png` | stationary idle loop |
-| `boss_attack_sheet` | `dalji_boss_hit_hf_v2_3x6.png` | ball contact |
-| `boss_dash_sheet` | `dalji_boss_dash_right_hf_v2_4x5.png` | emergency dash to the right |
-| `boss_dalji_dash_left_sheet` | `dalji_boss_dash_left_hf_v2_4x5.png` | emergency dash to the left (own take, no flip) |
-| `boss_turn_sheet` | `dalji_boss_turn_hf_v2_5x7.png` | direction-change twirl |
-| `boss_stun_sheet` | `dalji_boss_stun_hf_v2_4x6.png` | every real stun and the post-whip daze |
-| `boss_whip_sheet` | `dalji_boss_whip_hf_v2_4x6.png` | sangmo whip cast |
+| `boss_idle_sheet` | `dalji_boss_idle_hf_v4_4x7.png` | stationary idle loop |
+| `boss_attack_sheet` | `dalji_boss_hit_hf_v4_4x6.png` | ball contact |
+| `boss_dash_sheet` | `dalji_boss_dash_right_hf_v4_3x6.png` | emergency dash to the right |
+| `boss_dalji_dash_left_sheet` | `dalji_boss_dash_left_hf_v4_3x6.png` | emergency dash to the left (own take, no flip) |
+| `boss_turn_sheet` | `dalji_boss_turn_hf_v4_3x4.png` | direction-change twirl |
+| `boss_stun_sheet` | `dalji_boss_stun_hf_v4_4x7.png` | every real stun and the post-whip daze |
+| `boss_whip_sheet` | `dalji_boss_whip_hf_v4_3x4.png` | sangmo whip cast |
 | `boss_paengi_top_whip_sheet` | `dalji_boss_paengi_hf_v2_4x8.png` | spinning-top whip cast |
-| `boss_dalji_victory_reaction_sheet` | `dalji_boss_victory_hf_v2_4x5.png` | point won, cheer |
-| `boss_dalji_victory_loop_sheet` | `dalji_boss_victory_loop_hf_v2_4x7.png` | point won, keeps celebrating |
-| `boss_dalji_defeat_reaction_sheet` | `dalji_boss_defeat_hf_v2_3x4.png` | point lost, pout and stamp |
-| `boss_dalji_defeat_slump_sheet` | `dalji_boss_defeat_slump_hf_v2_2x4.png` | match lost, plops down |
-| `boss_dalji_defeat_loop_sheet` | `dalji_boss_defeat_loop_hf_v2_4x5.png` | match lost, sulks |
-| `boss_victory_sheet` | `dalji_boss_victory_portal_hf_v2_4x2.png` | continue-screen silhouette (4x2 portal slicing) |
-| `boss_defeat_sheet` | `dalji_boss_defeat_hf_v2_3x4.png` | result cache alias of the point-lost reaction |
+| `boss_dalji_victory_reaction_sheet` | `dalji_boss_victory_hf_v4_4x6.png` | point won, jump and V-sign |
+| `boss_dalji_victory_loop_sheet` | `dalji_boss_victory_loop_hf_v4_4x7.png` | point won, keeps celebrating |
+| `boss_dalji_defeat_reaction_sheet` | `dalji_boss_defeat_hf_v4_3x4.png` | point lost, startle, stamp and pout |
+| `boss_dalji_defeat_slump_sheet` | `dalji_boss_defeat_slump_hf_v4_3x5.png` | match lost, kneels down crying |
+| `boss_dalji_defeat_loop_sheet` | `dalji_boss_defeat_loop_hf_v4_4x7.png` | match lost, sobs on her knees |
+| `boss_victory_sheet` | `dalji_boss_victory_portal_hf_v4_4x2.png` | continue-screen silhouette (4x2 portal slicing) |
+| `boss_defeat_sheet` | `dalji_boss_defeat_hf_v4_3x4.png` | result cache alias of the point-lost reaction |
 | `boss_sprite_sheet` | `dalji_boss_walk_right_hf_v2_6x8.png` | legacy `boss_has_sprite` compatibility |
-| `boss_hit_sprite_sheet` | `dalji_boss_hit_hf_v2_3x6.png` | legacy compatibility for ball contact |
+| `boss_hit_sprite_sheet` | `dalji_boss_hit_hf_v4_4x6.png` | legacy compatibility for ball contact |
 
 Important: in Godot, `boss_hit_sprite_sheet` means "boss hit the ball,"
 not "boss got hit." It must stay mapped to the contact sheet, never stun.
@@ -172,7 +186,7 @@ sheets from the `ProjectResourceLoader` cache by path; the Dalji battle specs
 make them resident at stage entry and draw never loads. The victory
 highlight replay slices the run keys through its own Dalji branch
 (`victory_highlight_actor_resolver.gd` `_resolve_dalji`), because the shared
-walk contract (16 cells, 4 columns) would cut the 6x6 run.
+walk contract (16 cells, 4 columns) would cut the 6x8 run.
 
 Current Godot renderer priority:
 
@@ -188,8 +202,8 @@ Current Godot animation timing (HF-D):
   shadow, EMP / hologram overlays and the stun stars follow a 96x112 body
   rect placed on those feet.
 - Loops run on the renderer's own clock at the speed AutoSprite rendered
-  them: run 47 cells per 48/24 s, idle 24 per 55/24 s, stun 24 per 55/24 s,
-  point-won loop 28 and sulk loop 19 per 55/24 s.
+  them: run 47 cells per 48/24 s, idle, stun, point-won loop and sulk loop
+  28 cells each per 55/24 s.
   The shared counters (`boss_sprite_frame`, `boss_idle_frame`, ...) belong to
   every boss and only seed fallbacks.
 - One-shots pick a cell from progress: ball contact from the shared 8 steps
@@ -227,7 +241,7 @@ plays the cheer once (1.44 s) and keeps celebrating on
 the loop, whose first cell is the cheer's last pose. A lost point pouts and
 stamps but stays standing for the whole scoreboard. Only the longer
 match-end victory loot phase runs past the scoreboard (1.80 s), where Dalji
-plops down (1.44 s) and then sulks on a loop. The defeat continue screen
+kneels down crying (1.44 s) and then sobs on a loop. The defeat continue screen
 slices `boss_victory_sheet` as its 4x2 portal.
 
 The result-screen defeat cutscene loop is a separate larger presentation

@@ -2,9 +2,9 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c141ykyrcpqja"
-path.bptc="res://.godot/imported/dalji_boss_victory_hf_v2_4x5.png-526f2e1e272d6edfb67e37d2e2529539.bptc.ctex"
-path.astc="res://.godot/imported/dalji_boss_victory_hf_v2_4x5.png-526f2e1e272d6edfb67e37d2e2529539.astc.ctex"
+uid="uid://yngwsseg2fva"
+path.bptc="res://.godot/imported/dalji_boss_turn_hf_v4_3x4.png-4e29b7c09d4ae07db8e8bee4d6df3776.bptc.ctex"
+path.astc="res://.godot/imported/dalji_boss_turn_hf_v4_3x4.png-4e29b7c09d4ae07db8e8bee4d6df3776.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,8 +12,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/sprites/stage1/dalji/dalji_boss_victory_hf_v2_4x5.png"
-dest_files=["res://.godot/imported/dalji_boss_victory_hf_v2_4x5.png-526f2e1e272d6edfb67e37d2e2529539.bptc.ctex", "res://.godot/imported/dalji_boss_victory_hf_v2_4x5.png-526f2e1e272d6edfb67e37d2e2529539.astc.ctex"]
+source_file="res://assets/sprites/stage1/dalji/dalji_boss_turn_hf_v4_3x4.png"
+dest_files=["res://.godot/imported/dalji_boss_turn_hf_v4_3x4.png-4e29b7c09d4ae07db8e8bee4d6df3776.bptc.ctex", "res://.godot/imported/dalji_boss_turn_hf_v4_3x4.png-4e29b7c09d4ae07db8e8bee4d6df3776.astc.ctex"]
 
 [params]
 

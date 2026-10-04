@@ -2,9 +2,9 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://lqohu56jwsq6"
-path.bptc="res://.godot/imported/dalji_boss_stun_hf_v2_4x6.png-620ab51b4b5e3f68080b1f2862094dd2.bptc.ctex"
-path.astc="res://.godot/imported/dalji_boss_stun_hf_v2_4x6.png-620ab51b4b5e3f68080b1f2862094dd2.astc.ctex"
+uid="uid://dcn3bns20obhj"
+path.bptc="res://.godot/imported/dalji_boss_stun_hf_v4_4x7.png-21a7586e0226c7ad03cf33170597e4ff.bptc.ctex"
+path.astc="res://.godot/imported/dalji_boss_stun_hf_v4_4x7.png-21a7586e0226c7ad03cf33170597e4ff.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,8 +12,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/sprites/stage1/dalji/dalji_boss_stun_hf_v2_4x6.png"
-dest_files=["res://.godot/imported/dalji_boss_stun_hf_v2_4x6.png-620ab51b4b5e3f68080b1f2862094dd2.bptc.ctex", "res://.godot/imported/dalji_boss_stun_hf_v2_4x6.png-620ab51b4b5e3f68080b1f2862094dd2.astc.ctex"]
+source_file="res://assets/sprites/stage1/dalji/dalji_boss_stun_hf_v4_4x7.png"
+dest_files=["res://.godot/imported/dalji_boss_stun_hf_v4_4x7.png-21a7586e0226c7ad03cf33170597e4ff.bptc.ctex", "res://.godot/imported/dalji_boss_stun_hf_v4_4x7.png-21a7586e0226c7ad03cf33170597e4ff.astc.ctex"]
 
 [params]
 

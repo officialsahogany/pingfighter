@@ -1,15 +1,17 @@
 extends RefCounted
 
-# Stage 1 Dalji high-frame battle sprites (HF-D2 pixel sheets, 2026-09-28).
+# Stage 1 Dalji high-frame battle sprites (HF-D4 sheets in the run's design, 2026-10-04).
 #
-# Every pose is the pixel Dalji from native AutoSprite frames: the shipped v15
-# run take, the shipped v2 paengi video, and new takes from the gate A option 1
-# front-step pose. prepare_stage1_dalji_highframe_sprites.py keeps every
-# distinct native frame of each motion's chosen span and draws each source into
-# 320 px cells with one scale and one feet point per source, so the feet sit on
-# SOURCE_GROUND_ANCHOR in every cell of every sheet and every pose has the same
-# body size (the old in-game 96 px). MOTION_GRIDS declares each atlas grid
-# (columns, rows, frames) and matches the packing manifest.
+# Every pose is the run sheet's Dalji from native AutoSprite frames: the shipped
+# v15 run take and v2 paengi video (kept from HF-D2), and new takes that each
+# start from the run character's own standing frame (or the previous take's last
+# frame), so one design carries into every in-between frame.
+# prepare_stage1_dalji_highframe_sprites.py keeps the distinct native frames of
+# each motion's chosen span and draws them into 320 px cells, so the feet sit on
+# SOURCE_GROUND_ANCHOR in every cell of every sheet and every pose keeps the run's
+# in-game body size (about 96 px).
+# MOTION_GRIDS declares each atlas grid (columns, rows, frames) and matches the
+# packing manifests.
 #
 # Loops pick a cell from loop time, one-shots from motion progress. The shared
 # per-boss counters (boss_sprite_frame, boss_hit_frame, boss_result_frame, ...)
@@ -48,24 +50,25 @@ const POSE_PATHS := {
 }
 
 # Declared atlas grids (columns, rows, frames), from
-# docs/art_candidates/dalji_highframe_pixel_20260928/dalji_highframe_runtime_manifest_v2.json.
+# docs/art_candidates/dalji_highframe_canon_20261004/dalji_highframe_runtime_manifest_v4.json
+# (the run pair and paengi rows repeat the HF-D2 v2 manifest).
 # Cells run left to right, top to bottom; trailing cells may be empty.
 const MOTION_GRIDS := {
 	"walk_right": Vector3i(6, 8, 47),
 	"walk_left": Vector3i(6, 8, 47),
-	"idle": Vector3i(4, 6, 24),
-	"hit": Vector3i(3, 6, 18),
-	"dash_right": Vector3i(4, 5, 20),
-	"dash_left": Vector3i(4, 5, 20),
-	"turn": Vector3i(5, 7, 33),
-	"stun": Vector3i(4, 6, 24),
-	"whip": Vector3i(4, 6, 21),
+	"idle": Vector3i(4, 7, 28),
+	"hit": Vector3i(4, 6, 23),
+	"dash_right": Vector3i(3, 6, 18),
+	"dash_left": Vector3i(3, 6, 18),
+	"turn": Vector3i(3, 4, 12),
+	"stun": Vector3i(4, 7, 28),
+	"whip": Vector3i(3, 4, 12),
 	"paengi": Vector3i(4, 8, 32),
-	"victory": Vector3i(4, 5, 19),
+	"victory": Vector3i(4, 6, 23),
 	"victory_loop": Vector3i(4, 7, 28),
-	"defeat": Vector3i(3, 4, 10),
-	"defeat_slump": Vector3i(2, 4, 8),
-	"defeat_loop": Vector3i(4, 5, 19),
+	"defeat": Vector3i(3, 4, 12),
+	"defeat_slump": Vector3i(3, 5, 13),
+	"defeat_loop": Vector3i(4, 7, 28),
 }
 const SOURCE_CELL_SIZE := 320.0
 # Every source's feet point lands here in the 320 px cell.

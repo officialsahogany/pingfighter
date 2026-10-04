@@ -2,9 +2,9 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bmt6n005s3l06"
-path.bptc="res://.godot/imported/dalji_boss_whip_hf_v2_4x6.png-1d23ee840be26be62c87c97b34347d6b.bptc.ctex"
-path.astc="res://.godot/imported/dalji_boss_whip_hf_v2_4x6.png-1d23ee840be26be62c87c97b34347d6b.astc.ctex"
+uid="uid://c653s0ie6d2oe"
+path.bptc="res://.godot/imported/dalji_boss_whip_hf_v4_3x4.png-5b48ba43d56e808044cef037b563f23b.bptc.ctex"
+path.astc="res://.godot/imported/dalji_boss_whip_hf_v4_3x4.png-5b48ba43d56e808044cef037b563f23b.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,8 +12,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/sprites/stage1/dalji/dalji_boss_whip_hf_v2_4x6.png"
-dest_files=["res://.godot/imported/dalji_boss_whip_hf_v2_4x6.png-1d23ee840be26be62c87c97b34347d6b.bptc.ctex", "res://.godot/imported/dalji_boss_whip_hf_v2_4x6.png-1d23ee840be26be62c87c97b34347d6b.astc.ctex"]
+source_file="res://assets/sprites/stage1/dalji/dalji_boss_whip_hf_v4_3x4.png"
+dest_files=["res://.godot/imported/dalji_boss_whip_hf_v4_3x4.png-5b48ba43d56e808044cef037b563f23b.bptc.ctex", "res://.godot/imported/dalji_boss_whip_hf_v4_3x4.png-5b48ba43d56e808044cef037b563f23b.astc.ctex"]
 
 [params]
 

@@ -1,29 +1,30 @@
 extends RefCounted
 
-# Stage 1 boss = Dalji, pixel high-frame sheets (HF-D2, 2026-09-28; the user kept
-# the pixel Dalji over the painted HF-D sheets). Grids (columns x rows, frames) are
-# declared in stage1_dalji_highframe_renderer MOTION_GRIDS and the file names;
-# 320 px cells, one scale and feet point per source.
+# Stage 1 boss = Dalji, high-frame sheets in the run sheet's design (HF-D4,
+# 2026-10-04; every motion starts from the run character's own standing frame). The
+# run pair and the spinning-top sheet stay HF-D2 v2 (native frames). Grids (columns
+# x rows, frames) are declared in stage1_dalji_highframe_renderer MOTION_GRIDS and
+# the file names; 320 px cells, one feet point per cell.
 # The run pair is a right run plus its per-cell mirror, never a runtime flip.
 # The victory highlight replay slices the run keys through its Dalji branch.
 const DALJI_BOSS_WALK_LEFT_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_walk_left_hf_v2_6x8.png"
 const DALJI_BOSS_WALK_RIGHT_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_walk_right_hf_v2_6x8.png"
-const DALJI_BOSS_IDLE_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_idle_hf_v2_4x6.png"
+const DALJI_BOSS_IDLE_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_idle_hf_v4_4x7.png"
 # Ball contact. It feeds boss_attack_sheet, so it stays non-square: a square
 # atlas would switch the shared contact clock to 16 x 0.045 s.
-const DALJI_BOSS_ATTACK_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_hit_hf_v2_3x6.png"
-const DALJI_BOSS_DASH_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_dash_right_hf_v2_4x5.png"
-const DALJI_BOSS_DASH_LEFT_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_dash_left_hf_v2_4x5.png"
-const DALJI_BOSS_TURN_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_turn_hf_v2_5x7.png"
+const DALJI_BOSS_ATTACK_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_hit_hf_v4_4x6.png"
+const DALJI_BOSS_DASH_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_dash_right_hf_v4_3x6.png"
+const DALJI_BOSS_DASH_LEFT_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_dash_left_hf_v4_3x6.png"
+const DALJI_BOSS_TURN_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_turn_hf_v4_3x4.png"
 # Continue-screen silhouette: Stage 1 slices boss_victory_sheet as a 4x2 grid.
-const DALJI_BOSS_VICTORY_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_victory_portal_hf_v2_4x2.png"
-const DALJI_BOSS_VICTORY_REACTION_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_victory_hf_v2_4x5.png"
-const DALJI_BOSS_VICTORY_LOOP_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_victory_loop_hf_v2_4x7.png"
-const DALJI_BOSS_DEFEAT_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_defeat_hf_v2_3x4.png"
-const DALJI_BOSS_DEFEAT_SLUMP_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_defeat_slump_hf_v2_2x4.png"
-const DALJI_BOSS_DEFEAT_LOOP_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_defeat_loop_hf_v2_4x5.png"
-const DALJI_BOSS_STUN_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_stun_hf_v2_4x6.png"
-const DALJI_BOSS_WHIP_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_whip_hf_v2_4x6.png"
+const DALJI_BOSS_VICTORY_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_victory_portal_hf_v4_4x2.png"
+const DALJI_BOSS_VICTORY_REACTION_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_victory_hf_v4_4x6.png"
+const DALJI_BOSS_VICTORY_LOOP_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_victory_loop_hf_v4_4x7.png"
+const DALJI_BOSS_DEFEAT_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_defeat_hf_v4_3x4.png"
+const DALJI_BOSS_DEFEAT_SLUMP_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_defeat_slump_hf_v4_3x5.png"
+const DALJI_BOSS_DEFEAT_LOOP_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_defeat_loop_hf_v4_4x7.png"
+const DALJI_BOSS_STUN_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_stun_hf_v4_4x7.png"
+const DALJI_BOSS_WHIP_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_whip_hf_v4_3x4.png"
 const DALJI_BOSS_PAENGI_TOP_WHIP_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_paengi_hf_v2_4x8.png"
 
 # Stage 1 boss variant = Gaksital. Walk left is a baked cell-wise mirror of
