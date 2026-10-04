@@ -3,6 +3,7 @@ extends RefCounted
 const Stage1ContextReader := preload("res://scripts/stages/stage1/stage1_context_reader.gd")
 const ViperAirborneLod := preload("res://scripts/core/viper_airborne_lod.gd")
 const Stage1DaljiHighframeRenderer := preload("res://scripts/stages/stage1/stage1_dalji_highframe_renderer.gd")
+const ImpactFlareTextureCache := preload("res://scripts/effects/impact_flare_texture_cache.gd")
 
 const TOP_SIZE := 50.0
 const TOP_CENTER := TOP_SIZE * 0.5
@@ -30,6 +31,41 @@ const GOLDEN_PATTERN_COLORS := [
 	Color(1.000, 0.875, 0.000, 1.0),
 	Color(0.855, 0.647, 0.125, 1.0),
 ]
+# 분노 팽이(2026-10-05): 붉게 달아오른 무늬, 맥동하는 붉은 기운, 강하게 날아가는 동안 속도 반대쪽으로 남는 잔광.
+const ENRAGED_PATTERN_COLORS := [
+	Color(0.890, 0.150, 0.130, 1.0),
+	Color(1.000, 0.470, 0.120, 1.0),
+	Color(1.000, 0.800, 0.260, 1.0),
+]
+# 구운 발광 텍스처는 눈에 보이는 반경이 지정 반경의 약 0.55배라(팽이 몸통 반경 18), 기운이 몸통 밖으로 보이게 크게 잡는다.
+const ENRAGED_AURA_COLOR := Color(0.95, 0.10, 0.06, 1.0)
+const ENRAGED_AURA_CORE_COLOR := Color(1.0, 0.40, 0.10, 1.0)
+const ENRAGED_AURA_RADIUS := 72.0
+const ENRAGED_AURA_CORE_RADIUS := 38.0
+const ENRAGED_AURA_ALPHA_MIN := 0.55
+const ENRAGED_AURA_ALPHA_MAX := 0.85
+const ENRAGED_AURA_CORE_ALPHA := 0.55
+const ENRAGED_AURA_PULSE_HZ := 2.4
+const ENRAGED_AURA_PULSE_GROW := 0.18
+# 잔광 = 속도 반대쪽으로 늘인 혜성 꼬리 두 겹(넓고 옅은 바깥 불길 + 좁고 뜨거운 속불). 길이는 속도에 비례하고(발사 직후 길고
+# 감속하며 짧아진다), 꼬리 끝으로 좁아지며 투명해진다.
+const ENRAGED_TRAIL_MIN_SPEED := 6.0
+const ENRAGED_TRAIL_LENGTH_PER_SPEED := 2.2
+const ENRAGED_TRAIL_MIN_LENGTH := 30.0
+const ENRAGED_TRAIL_MAX_LENGTH := 96.0
+const ENRAGED_TRAIL_OUTER_HALF_WIDTH := 40.0
+const ENRAGED_TRAIL_OUTER_ALPHA := 0.50
+const ENRAGED_TRAIL_INNER_HALF_WIDTH := 20.0
+const ENRAGED_TRAIL_INNER_ALPHA := 0.90
+const ENRAGED_TRAIL_INNER_LENGTH_RATIO := 0.75
+const ENRAGED_TRAIL_TAIL_WIDTH_RATIO := 0.45
+
+# 씰용: 마지막 그리기에서 분노 팽이 기운·잔광으로 그린 쿼드 수(합계).
+var debug_enraged_aura_quads := 0
+# 혜성 꼬리 쿼드의 재사용 정점 버퍼(GRT-066). 텍스처의 가운데 세로줄(u = 0.5)을 폭 방향(v)으로 써서 가장자리가 부드럽다.
+var _trail_points := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+var _trail_colors := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE])
+var _trail_uvs := PackedVector2Array([Vector2(0.5, 0.0), Vector2(0.5, 1.0), Vector2(0.5, 1.0), Vector2(0.5, 0.0)])
 
 
 func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2, perf_logger: Object = null) -> void:
@@ -111,12 +147,67 @@ func _draw_top(canvas: CanvasItem, top: Dictionary, shake_offset: Vector2, lod_a
 	var alpha: float = clamp(float(top.get("alpha", 255.0)) / 255.0, 0.0, 1.0)
 	var tilt: float = float(top.get("tilt", 0.0))
 	var height_scale: float = 1.0 - clamp(tilt / 90.0, 0.0, 1.0) * 0.5
+	if bool(top.get("enraged", false)):
+		_draw_enraged_aura(canvas, top, pos, alpha, lod_active)
 	if bool(top.get("is_golden", false)):
 		_draw_golden_glow(canvas, pos, alpha, lod_active)
 	_draw_shadow(canvas, pos, alpha, tilt)
 	_draw_body(canvas, pos, alpha, height_scale, lod_active)
 	_draw_disc(canvas, top, pos, alpha, height_scale)
 	_draw_axis(canvas, pos, alpha, height_scale)
+
+
+# 분노 팽이의 붉은 기운(맥동)과 발사 잔광. 구운 발광 텍스처만 쓴다(GRT-066: 호출마다 삼각분할하는 draw_circle 대신 텍스처
+# 쿼드, GRT-003: 그리기 경로에서 굽지 않고 peek 하며 프리웜 전이면 그리지 않는다). 정적 LOD 에서는 바깥 기운 한 장만 그린다.
+func _draw_enraged_aura(canvas: CanvasItem, top: Dictionary, pos: Vector2, alpha: float, lod_active: bool) -> void:
+	var glow: Texture2D = ImpactFlareTextureCache.peek_glow_texture()
+	if glow == null or alpha <= 0.0:
+		return
+	if not lod_active:
+		_draw_enraged_trail(canvas, glow, top, pos, alpha)
+	var pulse: float = 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) * 0.001 * TAU * ENRAGED_AURA_PULSE_HZ)
+	_draw_glow_quad(canvas, glow, pos, ENRAGED_AURA_RADIUS * (1.0 - ENRAGED_AURA_PULSE_GROW * 0.5 + ENRAGED_AURA_PULSE_GROW * pulse), ENRAGED_AURA_COLOR, lerpf(ENRAGED_AURA_ALPHA_MIN, ENRAGED_AURA_ALPHA_MAX, pulse) * alpha)
+	debug_enraged_aura_quads += 1
+	if lod_active:
+		return
+	_draw_glow_quad(canvas, glow, pos, ENRAGED_AURA_CORE_RADIUS, ENRAGED_AURA_CORE_COLOR, ENRAGED_AURA_CORE_ALPHA * alpha)
+	debug_enraged_aura_quads += 1
+
+
+# 발사 잔광: 속도 반대쪽 혜성 꼬리 두 겹(바깥 불길은 붉게, 속불은 뜨거운 주황으로, 꼬리 끝은 투명).
+func _draw_enraged_trail(canvas: CanvasItem, glow: Texture2D, top: Dictionary, pos: Vector2, alpha: float) -> void:
+	var velocity := Vector2(float(top.get("vx", 0.0)), float(top.get("vy", 0.0)))
+	var speed := velocity.length()
+	if speed < ENRAGED_TRAIL_MIN_SPEED:
+		return
+	var back := -velocity / speed
+	var length := clampf(speed * ENRAGED_TRAIL_LENGTH_PER_SPEED, ENRAGED_TRAIL_MIN_LENGTH, ENRAGED_TRAIL_MAX_LENGTH)
+	_draw_comet(canvas, glow, pos, back, length, ENRAGED_TRAIL_OUTER_HALF_WIDTH, ENRAGED_AURA_COLOR, ENRAGED_TRAIL_OUTER_ALPHA * alpha)
+	_draw_comet(canvas, glow, pos, back, length * ENRAGED_TRAIL_INNER_LENGTH_RATIO, ENRAGED_TRAIL_INNER_HALF_WIDTH, ENRAGED_AURA_CORE_COLOR, ENRAGED_TRAIL_INNER_ALPHA * alpha)
+
+
+# 혜성 꼬리 쿼드 한 장: 머리(pos)는 color·head_alpha, 꼬리 끝은 바깥 기운 색으로 투명하고 폭이 좁아진다.
+func _draw_comet(canvas: CanvasItem, glow: Texture2D, pos: Vector2, back: Vector2, length: float, half_width: float, color: Color, head_alpha: float) -> void:
+	var side := Vector2(-back.y, back.x)
+	var tail := pos + back * length
+	var tail_half := half_width * ENRAGED_TRAIL_TAIL_WIDTH_RATIO
+	_trail_points[0] = pos + side * half_width
+	_trail_points[1] = pos - side * half_width
+	_trail_points[2] = tail - side * tail_half
+	_trail_points[3] = tail + side * tail_half
+	var head := Color(color.r, color.g, color.b, head_alpha)
+	var tail_color := Color(ENRAGED_AURA_COLOR.r, ENRAGED_AURA_COLOR.g, ENRAGED_AURA_COLOR.b, 0.0)
+	_trail_colors[0] = head
+	_trail_colors[1] = head
+	_trail_colors[2] = tail_color
+	_trail_colors[3] = tail_color
+	canvas.draw_primitive(_trail_points, _trail_colors, _trail_uvs, glow)
+	debug_enraged_aura_quads += 1
+
+
+func _draw_glow_quad(canvas: CanvasItem, texture: Texture2D, center: Vector2, radius: float, color: Color, alpha: float) -> void:
+	var size := Vector2(radius * 2.0, radius * 2.0)
+	canvas.draw_texture_rect(texture, Rect2(center - size * 0.5, size), false, Color(color.r, color.g, color.b, alpha))
 
 
 func _draw_golden_glow(canvas: CanvasItem, pos: Vector2, alpha: float, lod_active: bool) -> void:
@@ -158,8 +249,13 @@ func _draw_body(canvas: CanvasItem, pos: Vector2, alpha: float, height_scale: fl
 
 
 func _draw_disc(canvas: CanvasItem, top: Dictionary, pos: Vector2, alpha: float, height_scale: float) -> void:
-	var colors: Array = GOLDEN_PATTERN_COLORS if bool(top.get("is_golden", false)) else NORMAL_PATTERN_COLORS
-	if float(top.get("boost_timer", 0.0)) > 0.0:
+	var colors: Array = NORMAL_PATTERN_COLORS
+	if bool(top.get("is_golden", false)):
+		colors = GOLDEN_PATTERN_COLORS
+	elif bool(top.get("enraged", false)):
+		colors = ENRAGED_PATTERN_COLORS
+	# 분노 팽이는 맞은 순간의 흰 번쩍임 대신 붉은 무늬를 유지한다(기운·잔광이 세기를 맡는다, 흰 분홍으로 바래면 약해 보인다).
+	if float(top.get("boost_timer", 0.0)) > 0.0 and not bool(top.get("enraged", false)):
 		colors = _boost_colors(colors, float(top.get("boost_timer", 0.0)))
 	var rotation_phase: float = fposmod(float(top.get("rotation", 0.0)) / 10.0, 3.0)
 	var color_index: int = int(rotation_phase)

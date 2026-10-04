@@ -451,6 +451,9 @@ func apply_stage1_dalji_spinning_top(scene: Dictionary, fps_scale: float, contex
 	if spinning_top_state == null or not spinning_top_state.has_method("update_and_collide"):
 		return
 	var result: Dictionary = spinning_top_state.update_and_collide(fps_scale, scene, context, deps)
+	# 분노 팽이 뱅크샷은 연환팽이처럼 공을 팽이 반경 밖 발사 방향에 놓는다(같은 팽이에 다음 틱 다시 닿지 않게).
+	if result.has("ball_pos"):
+		scene["ball_pos"] = _get_vector2(result, "ball_pos", _get_vector2(scene, "ball_pos", Vector2.ZERO))
 	if result.has("ball_vel"):
 		scene["ball_vel"] = _get_vector2(result, "ball_vel", _get_vector2(scene, "ball_vel", Vector2.ZERO))
 	if result.has("ball_impact_boost"):

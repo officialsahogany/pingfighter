@@ -16,6 +16,9 @@ var _failures: Array[String] = []
 # Frames per whip cycle, and updates-into-a-cycle when that cycle's strike fires.
 var _cyc: int = int(SpinningTop.PER_HIT_WHIP_FRAMES)
 var _strike: int = int(ceil(SpinningTop.PER_HIT_WHIP_FRAMES * SpinningTop.STRIKE_FRAME_RATIO))
+# 분노 시전은 팽이 하나를 ENRAGED_PER_HIT_WHIP_FRAMES 에 친다(2026-10-05, 평상의 1/3).
+var _enraged_cyc: int = int(SpinningTop.ENRAGED_PER_HIT_WHIP_FRAMES)
+var _enraged_strike: int = int(ceil(SpinningTop.ENRAGED_PER_HIT_WHIP_FRAMES * SpinningTop.STRIKE_FRAME_RATIO))
 var _elapsed := 0
 
 
@@ -84,6 +87,10 @@ func _after_strike(k: int) -> int:
 	return (k - 1) * _cyc + _strike + 2
 
 
+func _after_enraged_strike(k: int) -> int:
+	return (k - 1) * _enraged_cyc + _enraged_strike + 2
+
+
 func _verify_normal_staggers_two_hits() -> void:
 	seed(20260701)
 	_elapsed = 0
@@ -149,20 +156,22 @@ func _verify_enraged_staggers_four_hits() -> void:
 	_expect(top.activate(ctx, {}), "enraged spinning top should activate on Stage 1")
 	_expect(top.tops.size() == 4, "enraged activation should spawn four tops")
 
-	# One top launches per strike, ~PER_HIT_WHIP_FRAMES apart.
-	_advance_to(top, ctx, _after_strike(1))
+	# One top launches per strike, ENRAGED_PER_HIT_WHIP_FRAMES apart (2026-10-05:
+	# enraged casts whip each top three times faster than the calm cycle).
+	_advance_to(top, ctx, _after_enraged_strike(1))
 	_expect(_launched_count(top) == 1, "enraged: one top launched after the first strike")
-	_advance_to(top, ctx, _after_strike(2))
+	_advance_to(top, ctx, _after_enraged_strike(2))
 	_expect(_launched_count(top) == 2, "enraged: two tops launched after the second strike")
-	_advance_to(top, ctx, _after_strike(3))
+	_advance_to(top, ctx, _after_enraged_strike(3))
 	_expect(_launched_count(top) == 3, "enraged: three tops launched after the third strike")
-	_advance_to(top, ctx, _after_strike(4))
+	_advance_to(top, ctx, _after_enraged_strike(4))
 	_expect(_launched_count(top) == 4, "enraged: all four tops launched after the fourth strike")
-	# The fourth whip cycle only finishes its recovery ~PER_HIT_WHIP_FRAMES after
+	# The fourth whip cycle only finishes its recovery one enraged cycle after
 	# its strike, so freeze is still active immediately after the last launch.
 	_expect(bool(top.get_ai_context()["stage1_dalji_spinning_top_freeze_active"]), "enraged freeze still held during the final cycle recovery")
-	_advance_to(top, ctx, 4 * _cyc + 4)
+	_advance_to(top, ctx, 4 * _enraged_cyc + 4)
 	_expect(not bool(top.get_ai_context()["stage1_dalji_spinning_top_freeze_active"]), "enraged freeze releases only after all four hits complete")
+	_expect(4 * _enraged_cyc < 2 * _cyc, "enraged four-top cast must keep Dalji planted for less time than the calm two-top cast")
 
 
 func _verify_launch_scatters_wide_alternating() -> void:

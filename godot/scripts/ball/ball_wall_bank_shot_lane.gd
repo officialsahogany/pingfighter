@@ -36,7 +36,9 @@ const REDIRECT_EPSILON_DEG := 1.0
 # 공 경로가 조회하는 소유자 deps 키. 새 소유자는 같은 메서드 6종(apply_wallward_curve /
 # consume_wall_rebound_speed_boost / advance_ball_motion_modifiers / get_boosted_ball_speed_cap /
 # consume_boss_guard_wall_speed_restore_effective_speed / end_pending_wall_bank_shot)을 노출하고 여기 등재한다.
-const BANK_SHOT_OWNER_DEP_KEYS: Array[String] = ["dalji_vision_chosik_state", "viper_skill_runtime"]
+# 분노 달지 팽이(stage1_dalji_spinning_top_skill_state, 2026-10-05)는 보스 쪽 소유자다: 첫 벽 반사가 플레이어 쪽으로
+# 튀고(rebound_toward_player), 보스 가드 복원이 없으며, 다른 접촉에는 대기와 캡 창을 함께 닫는다.
+const BANK_SHOT_OWNER_DEP_KEYS: Array[String] = ["dalji_vision_chosik_state", "viper_skill_runtime", "stage1_dalji_spinning_top_skill_state"]
 
 var _pending_wall_boost_side := ""
 var _pending_wall_boost_frames := 0.0
@@ -56,6 +58,8 @@ var _last_curve_direction := Vector2.ZERO
 # 벽 전에 접힐 때 타격 전 속도를 다음 보스 가드 복원으로 넘길지. 연환팽이 true(누적 +50% 팽이 가속은 다음 보스 가드가
 # 걷어낸다는 원래 설계), 세린 검기 false(검기 타격 가속은 벽 가속 사슬이 아니라 2026-09-22 설계대로 복원하지 않는다).
 var fold_keeps_restore := false
+# 첫 벽 반사의 세로 방향. false(연환팽이·세린 검기) = 보스 쪽(위), true(분노 달지 팽이) = 플레이어 쪽(아래).
+var rebound_toward_player := false
 
 
 static func owners(deps: Dictionary, method_name: String) -> Array:
@@ -169,7 +173,7 @@ func consume_wall_rebound_speed_boost(ball_vel: Vector2, side: String, pre_wall_
 	var away_from_wall_sign := 1.0 if normalized_side == "left" else -1.0
 	var boosted_velocity := Vector2(
 		away_from_wall_sign,
-		-_pending_wall_upward_ratio
+		_pending_wall_upward_ratio if rebound_toward_player else -_pending_wall_upward_ratio
 	).normalized() * boosted_speed
 	_pending_wall_upward_ratio = WALL_REBOUND_UPWARD_RATIO_MIN
 	open_boosted_ball_speed_cap(boosted_velocity.length())

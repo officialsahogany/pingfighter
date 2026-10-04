@@ -2062,6 +2062,11 @@ func play_whip() -> void:
 	_play_with_pitch(whip_sfx, randf_range(0.98, 1.02))
 
 
+# 분노 상모돌리기(2026-10-05): 1.3배 빨라진 휙 주기에 맞춰 피치를 올린다. 공 경로에서 울리므로 흔들기는 전용 생성기.
+func play_whip_scaled(pitch_scale: float = 1.0) -> void:
+	_play_with_pitch(whip_sfx, _core_match_feedback_randf_range(0.98, 1.02) * maxf(0.5, pitch_scale))
+
+
 func play_gaksital_fan(volume: float = 0.35) -> void:
 	_play_gaksital_fan_layer(volume, randf_range(0.98, 1.02))
 

@@ -60,7 +60,8 @@ static func update_running_top(
 		boost_timer = maxf(0.0, boost_timer - fps_scale)
 		top["boost_timer"] = boost_timer
 		if bool(top.get("launch_boost", false)):
-			var decay := pow(LAUNCH_DECAY, fps_scale)
+			# 팽이마다 감쇠를 덮어쓸 수 있다(분노 달지의 멀리 미끄러지는 발사, 2026-10-05). 없으면 기본 감쇠.
+			var decay := pow(float(top.get("launch_decay", LAUNCH_DECAY)), fps_scale)
 			top["vx"] = float(top.get("vx", 0.0)) * decay
 			top["vy"] = float(top.get("vy", 0.0)) * decay
 		if boost_timer <= 0.0:

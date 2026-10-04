@@ -8154,6 +8154,12 @@ This section is intentionally long; use search to find the nearest owner.
   on boss paddle hits after cooldown READY, downward wave ball
   steering, player-hit cancellation, post-spin slowdown state, and the
   draw/AI flags consumed by ball, AI, and Stage 1 boss render modules.
+  An enraged-battle cast (captured at cast from the ball-path context or the
+  effects-path flag on `stage1_dalji_boss_skill_cooldown_state.gd`) runs the
+  whole steered trajectory 1.3x faster (descent bounds, sway speed and period,
+  spin) and plays the whoosh through `GameAudio.play_whip_scaled` at pitch 1.18.
+  Its descent floor is 1.3x the calm-band descent measured on the first update,
+  because the cast frame's boss-hit impact boost and speed cap re-clip the cast.
 - `scripts/stages/stage1/stage1_dalji_spinning_top_skill_state.gd`
   Owns the Stage 1 Dalji spinning-top boss-skill port: cooldown-ready
   repeatable instant activation, whip
@@ -8161,6 +8167,13 @@ This section is intentionally long; use search to find the nearest owner.
   ball collision deflection, golden-top starpoint drop, impact feedback, and draw context for the
   focused spinning-top renderer. Spawned top payload construction is
   delegated to `stage1_dalji_spinning_top_payload_factory.gd`.
+  Enraged activations (captured at activate) whip each top in 12 frames instead
+  of 36, launch the four tops toward field-width slots 1/8, 7/8, 3/8, 5/8 on two
+  rows with a per-top `launch_decay` that `stage1_dalji_spinning_top_motion.gd`
+  reads, and turn ball contacts into the Linked Tops wall bank shot: the state
+  owns a `BallWallBankShotLane` registered in `BANK_SHOT_OWNER_DEP_KEYS` (rebound
+  toward the player, no boss-guard restore, one acceleration per ball) and closes
+  the lane and its cap window on any foreign contact.
 - `scripts/stages/stage1/stage1_dalji_spinning_top_payload_factory.gd`
   Owns pure Stage 1 Dalji spinning-top payload construction for spawned top
   dictionaries; skill timing, collision, rewards, and audio remain in

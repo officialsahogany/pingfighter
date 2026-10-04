@@ -246,7 +246,9 @@ static func paengi_stick_tip(context: Dictionary, visual_center: Vector2) -> Vec
 static func paengi_progress(context: Dictionary) -> float:
 	var timer := float(context.get("stage1_spinning_top_whip_timer", 0.0))
 	if timer > 0.0:
-		return clampf(1.0 - timer / DaljiSpinningTopState.PER_HIT_WHIP_FRAMES, 0.0, 0.999)
+		# 분노 시전은 팽이 하나를 12프레임에 친다(상태가 그 시전의 주기를 싣는다). 없으면 기본 36.
+		var cycle_frames := float(context.get("stage1_spinning_top_whip_frames", DaljiSpinningTopState.PER_HIT_WHIP_FRAMES))
+		return clampf(1.0 - timer / maxf(1.0, cycle_frames), 0.0, 0.999)
 	var steps := float(DaljiSpinningTopState.PAENGI_SPRITE_FRAME_COUNT)
 	return clampf(float(int(context.get("boss_paengi_top_whip_frame", 0))) / steps, 0.0, 0.999)
 

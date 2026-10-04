@@ -13,6 +13,8 @@ const CAST_FLASH_FRAMES := 30.0
 const HUD_SORT_FRAMES_PER_SECOND := 60.0
 
 var skill_runtime := {}
+# 탑 분노 전투 여부(효과 경로 컨텍스트, 매 프레임). 공 경로에서 시전하는 상모돌리기가 시전 순간 읽는다(GRT-018).
+var enraged_battle := false
 
 
 func _init() -> void:
@@ -20,6 +22,7 @@ func _init() -> void:
 
 
 func reset() -> void:
+	enraged_battle = false
 	_reset_skill(SKILL_SPINNING_TOP)
 	_reset_skill(SKILL_WHIP)
 
@@ -33,6 +36,7 @@ func update(fps_scale: float, context: Dictionary, deps: Dictionary = {}) -> Dic
 	if int(context.get("current_stage", STAGE_ID)) != STAGE_ID:
 		reset()
 		return {}
+	enraged_battle = bool(context.get("enraged_boss_active", false))
 	_tick_flash_timers(fps_scale)
 	if not bool(context.get("ball_active", false)):
 		return {}
@@ -92,6 +96,10 @@ func get_hud_context() -> Dictionary:
 			),
 		],
 	}
+
+
+func is_enraged_battle() -> bool:
+	return enraged_battle
 
 
 func is_ready(skill_id: String) -> bool:
