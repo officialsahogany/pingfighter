@@ -125,8 +125,8 @@ func _run() -> void:
 	var smasher_sheet := load(str(smasher.get("live2d_fullframe_sheet_path", ""))) as Texture2D
 	_expect(smasher_sheet != null, "smasher immutable clean-alpha master should load")
 	_expect(
-		str(smasher.get("confirm_intro_sheet_path", "")).ends_with("han_miryang_b_upperbody_click_max97_v5_page00.png"),
-		"Han Miryang confirm should replay the accepted painting-B shield-swing click"
+		str(smasher.get("confirm_intro_sheet_path", "")).ends_with("han_miryang_b_upperbody_click_max97_v10_page00.png"),
+		"Han Miryang confirm should replay the accepted painting-B racket-swing click"
 	)
 	_expect(str(smasher.get("click_motion_sheet_path", "")) == str(smasher.get("confirm_intro_sheet_path", "")), "Han Miryang preview click should share the accepted confirm reaction")
 	_expect(not bool(smasher.get("click_motion_disabled", true)), "Han Miryang preview click reaction should remain enabled")
@@ -824,11 +824,11 @@ func _expect_han_miryang_painting_b_set(smasher: Dictionary) -> void:
 	for key in ["confirm_intro", "click_motion"]:
 		_expect(int(smasher.get(key + "_count", 0)) == 97, "Han Miryang %s should keep all 97 click frames" % key)
 		_expect(is_equal_approx(float(smasher.get(key + "_interval", 0.0)), 1.0 / 30.0), "Han Miryang %s should play at the slower user pace" % key)
-		_expect(smasher.get(key + "_trim_rect", null) == Rect2(20.0, 30.0, 1019.0, 993.0), "Han Miryang %s should trim the wide click cells" % key)
-		_expect(smasher.get(key + "_framing_rect", null) == Rect2(203.0, 6.0, 738.0, 987.0), "Han Miryang %s should frame the idle reference" % key)
+		_expect(smasher.get(key + "_trim_rect", null) == Rect2(40.0, 36.0, 965.0, 987.0), "Han Miryang %s should trim the wide click cells" % key)
+		_expect(smasher.get(key + "_framing_rect", null) == Rect2(183.0, 0.0, 738.0, 987.0), "Han Miryang %s should frame the idle reference" % key)
 	_expect(str(smasher.get("chest_click_motion_sheet_path", "")).ends_with("han_miryang_b_upperbody_chest_max97_v2_page00.png"), "Han Miryang chest should use the painting-B chest take")
 	_expect(is_equal_approx(float(smasher.get("chest_click_motion_interval", 0.0)), 0.021), "Han Miryang chest should keep the shared 0.021 s cadence")
-	_expect(is_equal_approx(float(smasher.get("click_motion_voice_delay", -1.0)), 0.50), "Han Miryang click voice should start with the battle cry")
+	_expect(is_equal_approx(float(smasher.get("click_motion_voice_delay", -1.0)), 0.50), "Han Miryang click voice should start with the smiling racket swings")
 	_expect(is_equal_approx(float(smasher.get("chest_click_motion_voice_delay", -1.0)), 0.25), "Han Miryang chest voice should start with the talking mouth")
 	var page_paths: Array[String] = []
 	for page: Dictionary in idle_pages:

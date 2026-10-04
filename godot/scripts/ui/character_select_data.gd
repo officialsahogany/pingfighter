@@ -98,10 +98,10 @@ static func get_characters() -> Array:
 				LIVE2D_ROOT + "han_miryang_b_upperbody_idle_stillmotion194_v6_page06.png",
 				LIVE2D_ROOT + "han_miryang_b_upperbody_idle_stillmotion194_v6_page07.png",
 				LIVE2D_ROOT + "han_miryang_b_upperbody_idle_stillmotion194_v6_still.png",
-				LIVE2D_ROOT + "han_miryang_b_upperbody_click_max97_v5_page00.png",
-				LIVE2D_ROOT + "han_miryang_b_upperbody_click_max97_v5_page01.png",
-				LIVE2D_ROOT + "han_miryang_b_upperbody_click_max97_v5_page02.png",
-				LIVE2D_ROOT + "han_miryang_b_upperbody_click_max97_v5_page03.png",
+				LIVE2D_ROOT + "han_miryang_b_upperbody_click_max97_v10_page00.png",
+				LIVE2D_ROOT + "han_miryang_b_upperbody_click_max97_v10_page01.png",
+				LIVE2D_ROOT + "han_miryang_b_upperbody_click_max97_v10_page02.png",
+				LIVE2D_ROOT + "han_miryang_b_upperbody_click_max97_v10_page03.png",
 				LIVE2D_ROOT + "han_miryang_b_upperbody_chest_max97_v2_page00.png",
 				LIVE2D_ROOT + "han_miryang_b_upperbody_chest_max97_v2_page01.png",
 				LIVE2D_ROOT + "han_miryang_b_upperbody_chest_max97_v2_page02.png",
@@ -1154,17 +1154,18 @@ static func get_characters() -> Array:
 			"live2d_outer_haze_orbit_lobe_sharpness": 3.5,
 			"live2d_outer_haze_orbit_color": Color8(255, 224, 166),
 			"live2d_outer_haze_orbit_period_seconds": 2.037,
-			# 2026-10-04 click (user: shield swung with a fierce will to fight; slower than
-			# 2.04 s): all 97 native Max frames at 1/30 s = 3.233 s. The racket thrust reaches
-			# past the idle cell, so the click pages use wide 1120 px cells and a framing rect
-			# that puts the idle reference exactly where the idle stands (Horan v5 pattern).
+			# 2026-10-04 click v10: the fierce shield take read as too belligerent, so she now
+			# smiles brightly and gives the bell racket a few light swings (user-accepted).
+			# All 97 native Max frames at 1/30 s = 3.233 s. The racket swings past the idle
+			# cell, so the click pages use wide 1120 px cells and a framing rect that puts the
+			# idle reference exactly where the idle stands (Horan v5 pattern).
 			# Select-confirm replays the same click.
-			"confirm_intro_sheet_path": LIVE2D_ROOT + "han_miryang_b_upperbody_click_max97_v5_page00.png",
+			"confirm_intro_sheet_path": LIVE2D_ROOT + "han_miryang_b_upperbody_click_max97_v10_page00.png",
 			"confirm_intro_pages": [
-				{"path": LIVE2D_ROOT + "han_miryang_b_upperbody_click_max97_v5_page00.png", "cols": 5, "rows": 5, "count": 25},
-				{"path": LIVE2D_ROOT + "han_miryang_b_upperbody_click_max97_v5_page01.png", "cols": 5, "rows": 5, "count": 25},
-				{"path": LIVE2D_ROOT + "han_miryang_b_upperbody_click_max97_v5_page02.png", "cols": 5, "rows": 5, "count": 25},
-				{"path": LIVE2D_ROOT + "han_miryang_b_upperbody_click_max97_v5_page03.png", "cols": 5, "rows": 5, "count": 22},
+				{"path": LIVE2D_ROOT + "han_miryang_b_upperbody_click_max97_v10_page00.png", "cols": 5, "rows": 5, "count": 25},
+				{"path": LIVE2D_ROOT + "han_miryang_b_upperbody_click_max97_v10_page01.png", "cols": 5, "rows": 5, "count": 25},
+				{"path": LIVE2D_ROOT + "han_miryang_b_upperbody_click_max97_v10_page02.png", "cols": 5, "rows": 5, "count": 25},
+				{"path": LIVE2D_ROOT + "han_miryang_b_upperbody_click_max97_v10_page03.png", "cols": 5, "rows": 5, "count": 22},
 			],
 			"confirm_intro_overlay_only": false,
 			"confirm_intro_overlay_source_rect": Rect2(0.0, 0.0, 1024.0, 1024.0),
@@ -1175,8 +1176,8 @@ static func get_characters() -> Array:
 			"confirm_intro_min_interval": 0.01,
 			"confirm_intro_min_duration": 3.24,
 			"confirm_intro_trim_transparent_source": true,
-			"confirm_intro_trim_rect": Rect2(20.0, 30.0, 1019.0, 993.0),
-			"confirm_intro_framing_rect": Rect2(203.0, 6.0, 738.0, 987.0),
+			"confirm_intro_trim_rect": Rect2(40.0, 36.0, 965.0, 987.0),
+			"confirm_intro_framing_rect": Rect2(183.0, 0.0, 738.0, 987.0),
 			"confirm_intro_float_motion_enabled": false,
 			"confirm_intro_transition_duration": 0.10,
 			"confirm_intro_return_transition_duration": 0.12,
@@ -1193,12 +1194,12 @@ static func get_characters() -> Array:
 			"confirm_intro_return_stage_scale": 1.0,
 			"confirm_intro_return_stage_x_offset_ratio": 0.0,
 			"confirm_intro_return_stage_y_offset_ratio": 0.0,
-			"click_motion_sheet_path": LIVE2D_ROOT + "han_miryang_b_upperbody_click_max97_v5_page00.png",
+			"click_motion_sheet_path": LIVE2D_ROOT + "han_miryang_b_upperbody_click_max97_v10_page00.png",
 			"click_motion_pages": [
-				{"path": LIVE2D_ROOT + "han_miryang_b_upperbody_click_max97_v5_page00.png", "cols": 5, "rows": 5, "count": 25},
-				{"path": LIVE2D_ROOT + "han_miryang_b_upperbody_click_max97_v5_page01.png", "cols": 5, "rows": 5, "count": 25},
-				{"path": LIVE2D_ROOT + "han_miryang_b_upperbody_click_max97_v5_page02.png", "cols": 5, "rows": 5, "count": 25},
-				{"path": LIVE2D_ROOT + "han_miryang_b_upperbody_click_max97_v5_page03.png", "cols": 5, "rows": 5, "count": 22},
+				{"path": LIVE2D_ROOT + "han_miryang_b_upperbody_click_max97_v10_page00.png", "cols": 5, "rows": 5, "count": 25},
+				{"path": LIVE2D_ROOT + "han_miryang_b_upperbody_click_max97_v10_page01.png", "cols": 5, "rows": 5, "count": 25},
+				{"path": LIVE2D_ROOT + "han_miryang_b_upperbody_click_max97_v10_page02.png", "cols": 5, "rows": 5, "count": 25},
+				{"path": LIVE2D_ROOT + "han_miryang_b_upperbody_click_max97_v10_page03.png", "cols": 5, "rows": 5, "count": 22},
 			],
 			"click_motion_disabled": false,
 			"click_motion_overlay_only": false,
@@ -1210,8 +1211,8 @@ static func get_characters() -> Array:
 			"click_motion_min_interval": 0.01,
 			"click_motion_min_duration": 3.24,
 			"click_motion_trim_transparent_source": true,
-			"click_motion_trim_rect": Rect2(20.0, 30.0, 1019.0, 993.0),
-			"click_motion_framing_rect": Rect2(203.0, 6.0, 738.0, 987.0),
+			"click_motion_trim_rect": Rect2(40.0, 36.0, 965.0, 987.0),
+			"click_motion_framing_rect": Rect2(183.0, 0.0, 738.0, 987.0),
 			"click_motion_float_motion_enabled": false,
 			"click_motion_transition_duration": 0.10,
 			"click_motion_return_transition_duration": 0.12,
