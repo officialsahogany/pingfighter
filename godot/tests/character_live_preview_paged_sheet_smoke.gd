@@ -29,14 +29,15 @@ func _run() -> void:
 
 	var page_textures: Array = preview.get("fullframe_page_textures")
 	var page_configs: Array = preview.get("fullframe_page_configs")
-	_expect(page_textures.size() == 4, "Han Miryang idle should load all four promoted 1024 pages")
-	_expect(page_configs.size() == 4, "Han Miryang idle should retain four page geometry records")
-	_expect(int(preview.get("fullframe_count")) == 97, "paged idle should expose all 97 frames")
-	if page_textures.size() == 4 and page_configs.size() == 4:
+	_expect(page_textures.size() == 8, "Han Miryang idle should load all eight painting-B 1024 pages")
+	_expect(page_configs.size() == 8, "Han Miryang idle should retain eight page geometry records")
+	_expect(int(preview.get("fullframe_count")) == 194, "paged idle should expose all 194 frames")
+	if page_textures.size() == 8 and page_configs.size() == 8:
 		_verify_frame_source(preview, page_textures, page_configs, 24, 0, Rect2(4096.0, 4096.0, 1024.0, 1024.0))
 		_verify_frame_source(preview, page_textures, page_configs, 25, 1, Rect2(0.0, 0.0, 1024.0, 1024.0))
 		_verify_frame_source(preview, page_textures, page_configs, 50, 2, Rect2(0.0, 0.0, 1024.0, 1024.0))
 		_verify_frame_source(preview, page_textures, page_configs, 96, 3, Rect2(1024.0, 4096.0, 1024.0, 1024.0))
+		_verify_frame_source(preview, page_textures, page_configs, 193, 7, Rect2(3072.0, 3072.0, 1024.0, 1024.0))
 
 	var click_config := {
 		"path": str(character.get("click_motion_sheet_path", "")),
@@ -66,8 +67,8 @@ func _run() -> void:
 	_expect(int(preview.get("fullframe_count")) == 97, "paged click should expose all 97 frames")
 	preview.set("elapsed", maxf(float(click_config.min_duration), 97.0 * float(click_config.interval)) + 0.01)
 	preview.call("_update_one_shot_state")
-	_expect((preview.get("fullframe_page_textures") as Array).size() == 4, "click return should restore all four idle pages")
-	_expect(int(preview.get("fullframe_count")) == 97, "click return should restore the full paged frame count")
+	_expect((preview.get("fullframe_page_textures") as Array).size() == 8, "click return should restore all eight idle pages")
+	_expect(int(preview.get("fullframe_count")) == 194, "click return should restore the full paged frame count")
 	_expect(preview.get("fullframe_page_textures") == page_textures, "click return should restore the original idle textures")
 	_expect(is_zero_approx(float(preview.get("elapsed"))), "restart semantics should return to the neutral idle frame")
 	_expect(preview.get("return_transition_texture") != null, "pristine click should retain its final page for the return crossfade")

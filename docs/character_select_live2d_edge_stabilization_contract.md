@@ -172,9 +172,16 @@ transform의 국소 A/B로 먼저 판정한다. Nearest가 색 반짝임은 줄�
   목표로 한다. 양쪽 어깨, 양손/전완, 머리카락 끝, 피부-의상 경계, 소품 접점은
   확대 검사한다. 전체 평균 수치가 통과해도 정상 속도에서 국소 외곽이 눈에
   띄게 기어 다니면 불합격이다.
+- 2026-10-04 새 원화 B 세트: 대기는 원화 픽셀을 그대로 옮기는 still-motion이라
+  외곽 색이 원화에서 온다. 녹색 크로마 영상으로 만든 클릭·가슴은 물리
+  언믹스 뒤 외곽 띠의 색상만 Lab a/b로 몸 안쪽 기준색에 맞추고 밝기 L은
+  유지한다. 벼리 레시피의 `decontaminate_rim` 전체 색 당기기는 녹색 배경에서
+  어두운 외곽선을 지워 A/B에서 기각했다. import는 위 Lossless 프로파일을
+  그대로 쓴다(새 compression A/B 없음).
 
 실제 적용 증거는
-`godot/assets/ui/character_live2d/han_miryang_ornate_exact5head_v5_upperbody_chest_guard_propheld_autosprite_v14_production_record.json`
+`godot/assets/ui/character_live2d/han_miryang_ornate_exact5head_v5_upperbody_chest_guard_propheld_autosprite_v14_production_record.json`,
+새 원화 B 세트의 `godot/assets/ui/character_live2d/han_miryang_b_upperbody_production_record.json`
 등 캐릭터별 production record에 둔다. 이 프로파일은 새 controlled A/B가
 명확히 대체하기 전까지 유지한다.
 

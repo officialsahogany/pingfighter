@@ -1,0 +1,589 @@
+{
+  "character": "한미량",
+  "runtime_id": "ufo_player",
+  "date": "2026-10-04",
+  "status": "promoted",
+  "set": "painting B upper body: idle still-motion v6, click video v5 (also select-confirm), chest video v2",
+  "user_decisions_2026_10_04_kst": [
+    {
+      "time": "07:47",
+      "quote": "훨씬 좋긴한데 모션이 너무 빠름 , 그리고 왼쪽 부분 머리카락이 살짝 따로노는느낌 이두개만 개선하면 완벽할듯",
+      "effect": "idle slowed to 194 x 1/60 s (3.233 s); left hair lock repaired"
+    },
+    {
+      "time": "08:54",
+      "quote": "남은점은 인간의 눈에는 거의 포착하기힘듬 . 너는 느낄지 몰라도. 나는 인간이라서 .. 일단 완벽하다고 느껴짐",
+      "effect": "idle still-motion v6 accepted"
+    },
+    {
+      "time": "13:50",
+      "quote": "클릭라투디 , 가슴라투디는 기존방식으로 제작하면안되나 지금방식은 왜곡이 너무 심해지네",
+      "effect": "still-motion reactions (click_build_v10, chest_build_v5) rejected; reactions rebuilt by the video route"
+    },
+    {
+      "time": "14:36",
+      "quote": "클릭라투디 모션속도가 너무빠르다. 그리고 살짝 어색함. 클릭라투디는 방패를 휘두르면서 전투돌입의지에 가득찬느낌으로",
+      "effect": "click video v2 (97 x 0.021) rejected; new takes v3-v5, accepted v5 played at 97 x 1/30 s"
+    },
+    {
+      "time": "15:41",
+      "quote": "좋다이걸로하자",
+      "effect": "set accepted for landing (chest speed unchanged at 97 x 0.021)"
+    }
+  ],
+  "earlier_requests": [
+    "2026-10-04 \"아애 원화를 새로 만들고 코덱스에서. 우선 한미량 상반신라투디 원화만 새로 제작하고. 지금 벼리 상반신라투디 제작방식으로 해서 만들어볼까\"",
+    "2026-10-04 \"구도자체는 살짝 왼쪽으로 틀어져있는게 지금구도에맞긴할듯\" (candidate B, slight 3/4 to screen-left)"
+  ],
+  "contract": "docs/character_select_live2d_interaction_contract.md section 14; docs/character_select_live2d_edge_stabilization_contract.md section 5",
+  "catalog": {
+    "owner": "godot/scripts/ui/character_select_data.gd (ufo_player entry)",
+    "idle": "new live2d_fullframe_sheet_candidates[0]: 8 pages 5x5 (25 x 7 + 19), count 194, interval 1/60, trim_rect Rect2(127, 36, 738, 987); older candidates stay behind it as fallbacks, unchanged",
+    "still": "live2d_preview_still_path = han_miryang_b_upperbody_idle_stillmotion194_v6_still.png",
+    "click": "click_motion_* 4 pages 5x5 (25, 25, 25, 22) in 1120 x 1024 cells, count 97, interval 1/30, min_duration 3.24, trim_rect Rect2(20, 30, 1019, 993), framing_rect Rect2(203, 6, 738, 987)",
+    "confirm_intro": "confirm_intro_* = the click pages with the same cadence, trim and framing (select-confirm replays the click)",
+    "chest": "chest_click_motion_* 4 pages 5x5 in 1024 cells, count 97, interval 0.021, min_duration 2.04, trim_rect Rect2(127, 36, 738, 987); chest_click_hit_rect Rect2(0.2954, 0.3536, 0.3659, 0.1925)",
+    "lossless_list": "all 17 PNG paths prepended to large_live2d_lossless_exception_paths",
+    "unchanged": "top-level live2d_trim_rect, live2d_fullframe_* and live2d_fullframe_sheet_path (fallback chain), full-body Live2D keys",
+    "smoke_pins": [
+      "godot/tests/character_selection_viper_start_smoke.gd (_expect_han_miryang_painting_b_set, voice delays 0.50 / 0.25)",
+      "godot/tests/character_live_preview_paged_sheet_smoke.gd (8 pages, 194 frames, frame 193 on page 7)"
+    ]
+  },
+  "source": {
+    "painting": {
+      "path": "art_sources/han_miryang_upperbody_20261004/han_miryang_upperbody_live2d_B_alpha.png",
+      "sha256": "3c1ec819baa4175461cb29977126da42668c8f9c9920229f48c4c940dbf1c34c",
+      "size": [
+        1024,
+        1536
+      ],
+      "alpha_bbox_gt16_inclusive": [
+        73,
+        134,
+        970,
+        1379
+      ],
+      "maker": "Codex built-in image_gen; README and QA in the same folder"
+    },
+    "anchor": {
+      "upload": "anchor/anchor_sq_upload_green.png",
+      "canvas": [
+        1500,
+        1500
+      ],
+      "art_offset": [
+        228,
+        16
+      ],
+      "art_scale": 1.0,
+      "key_rgb": [
+        0,
+        255,
+        0
+      ],
+      "asset_base_equals_upload": true,
+      "note": "Same recipe as Byeori (square canvas, unscaled art, ~83% vertical fill). AutoSprite Max centre-crops non-square input.",
+      "assets_with_identical_base": [
+        "cmusye5700008147rmdg5918e (idle)",
+        "cmut1x0kt00048p4vajnfdsi7 (click)",
+        "cmut1x21i000111ua7902lwrl (chest)"
+      ]
+    },
+    "work_folder": "art_sources/han_miryang_live2d_claude_20261004 (local; generation_record.json, per-build manifests, QA runs)"
+  },
+  "autosprite": {
+    "accepted_takes": {
+      "idle": {
+        "asset_id": "cmusye5700008147rmdg5918e",
+        "job_id": "wf_7c160cf7-3c9d-43f5-8292-cf6ab7cdf27b",
+        "prompt": "Seamless idle loop. One slow breath and one soft blink. Mouth stays closed in a gentle smile. Bell paddle, shield and hands rigid, no rocking. Fixed camera and crop. Green.",
+        "params": {
+          "videoTier": "max",
+          "durationSec": 4,
+          "isLooping": true,
+          "frameSize": 512,
+          "maxFrames": 64,
+          "removeBg": "ultra"
+        },
+        "credits": 35,
+        "raw_video_sha256_prefix": "06c89a30da4a8197"
+      },
+      "click": {
+        "asset_id": "cmut1x0kt00048p4vajnfdsi7",
+        "job_id": "wf_3d977930-d3ae-43ed-be4a-090be3266295",
+        "prompt": "Fixed camera, same size, props stay in frame. Fierce grin, she brandishes the round shield up by her shoulder and swings it back down, battle cry. Racket upright. Exact start pose by 3.4s. Green.",
+        "params": {
+          "videoTier": "max",
+          "durationSec": 4,
+          "isLooping": true,
+          "frameSize": 512,
+          "maxFrames": 64,
+          "removeBg": "ultra"
+        },
+        "credits": 35,
+        "raw_video_sha256": "3af95827ae8e083ddff2fbf81f6c024948f206612c07a929b2a45a8272fe71e9"
+      },
+      "chest": {
+        "asset_id": "cmut1x21i000111ua7902lwrl",
+        "job_id": "wf_39c50ea7-ad57-4f07-81aa-663754f8adb6",
+        "prompt": "Loop. Faces viewer, face always fully visible. Blush, shy averted gaze, says a short line; shield moves inward to cover only her chest, top below her chin. Racket upright. Exact start pose by 3.4s.",
+        "params": {
+          "videoTier": "max",
+          "durationSec": 4,
+          "isLooping": true,
+          "frameSize": 512,
+          "maxFrames": 64,
+          "removeBg": "ultra"
+        },
+        "credits": 35,
+        "raw_video_sha256": "fc289ef86eb6f952f2d8c8f9c0cfcc43d49781f8f4d9e70b5879a68b82221c1d"
+      }
+    },
+    "rejected_takes": [
+      {
+        "take": "click_v1",
+        "job_id": "wf_b48a17da-8535-43aa-8bd7-9756eea58488",
+        "reason": "Leans so far toward the camera that the silhouette grows to 1.53x area (about 1.24x linear) for 1.5 s (F14-F56): apparent-scale change, forbidden by the interaction contract section 4."
+      },
+      {
+        "take": "chest_v1",
+        "job_id": "wf_35dad291-e536-4781-aae9-8e51f3db2042",
+        "reason": "Shield raised to nose height for about 1.5 s (F28-F63): mouth and lower face hidden, against the approved Han chest intent (face unobstructed, shield guards the lower chest, mouth moves for the voice line)."
+      },
+      {
+        "take": "click_v3",
+        "job_id": "wf_97f8cd55-8340-4a93-a875-6effe135f8ee",
+        "reason": "Bold shield swing turned into a lunge: the character grows about 1.3x toward the camera for F35-F56 (apparent-scale change, contract section 4), the shield leaves the frame on the left (cut prop), and the model added a white motion-trail arc at F35. raw_video sha256 prefix ec105462d759f984"
+      },
+      {
+        "take": "click_v4",
+        "job_id": "wf_178374de-78e1-4b14-ad9d-c6ea3d04af24",
+        "reason": "No zoom and good energy (racket thrust low left, shield raised right, F30-F60), but both props reach the native frame edges (union bbox x 0..639, edge frames from F35): the racket head and the shield are cut by the 640 px video frame itself, which no post-process can restore. raw_video sha256 prefix 772fb3dcccb13cec"
+      },
+      {
+        "take": "click_v2",
+        "job_id": "wf_802ee4c0-2031-46e8-9430-6b2d3c35dc0d",
+        "reason": "video build v2 (97 x 0.021) rejected by the user 14:36: too fast and slightly awkward; the click should swing the shield with battle-ready spirit"
+      }
+    ],
+    "credits_note": "each Max 4 s job 35 credits; the three new click takes v3-v5 cost 105"
+  },
+  "processing": {
+    "idle": {
+      "method": "still-motion: every frame = the approved painting warped by the smoothed idle-take motion (rigid face/racket/shield regions, blink inserts, hair-edge repair); 97 video frames at time scale 2 -> 194",
+      "transform": {
+        "scale": 0.7833498783343702,
+        "tx": 102.65303802490234,
+        "ty": -59.718910217285156,
+        "alpha_iou_vs_f0": 0.9947
+      },
+      "cell": [
+        1024,
+        1024
+      ],
+      "cut_row": 1022,
+      "trim_violations": 0,
+      "off_cutline_frames": 0,
+      "config": "art_sources/han_miryang_live2d_claude_20261004/idle_config_v6.json"
+    },
+    "reactions_video_route": {
+      "decode": "full-chroma decode of the raw H.264 640 x 640 take (97 frames at 24 fps)",
+      "key": "physical green unmix a = 1 - dom / median(dom_bg), dom = G - max(R, B); guard keeps far-from-background pixels with dom <= 20 opaque (painting max green dominance 5); residue drop; spill repair",
+      "rim": "despill (G capped at max(R, B) + 4 within the rim band) + Lab chroma-only rim fix: a/b replaced by the deeper body reference when the shift points at the key (cos > 0.55, |dab| > 4); L kept. Byeori decontaminate_rim full-colour pull-in rejected: it erased the dark outlines against the green key (A/B images rim_decontam_ab.png, rim_chroma_ab.png)",
+      "islands": "detached alpha components < 48 native px removed",
+      "upscale": "Real-ESRGAN realesrgan-x4plus-anime x4 on bled RGB",
+      "alpha": "resize_alpha_sdf band 1.6 output px, bias 0.45 native px",
+      "scripts": [
+        "art_sources/han_miryang_live2d_claude_20261004/han_take_prep.py",
+        "art_sources/han_miryang_live2d_claude_20261004/han_build_reaction.py"
+      ]
+    },
+    "click": {
+      "native_crop": [
+        0,
+        48,
+        599,
+        597
+      ],
+      "content_size": [
+        1099,
+        1008
+      ],
+      "offset": [
+        20,
+        16
+      ],
+      "cell": [
+        1120,
+        1024
+      ],
+      "shift_x": 96,
+      "union_bbox_gt16": [
+        20,
+        30,
+        1038,
+        1022
+      ],
+      "seam_dissolve": {
+        "cells": "D:/main/bosspong/art_sources/han_miryang_live2d_claude_20261004/click_seam_v5/cells",
+        "k": 16,
+        "step": 1
+      },
+      "note": "wide 1120 px cells keep the racket swing inside the cell; the idle body sits at +96 px so the framing rect places it exactly over the idle; build manifest frame_interval 0.021 is the tool default, runtime plays 1/30",
+      "seam_cells": "art_sources/han_miryang_live2d_claude_20261004/click_seam_v5 (still-motion frames 0-16 and 50-96, config click_seam_config_v5.json)",
+      "take_report": {
+        "frame_count": 97,
+        "chroma_grid_ratio_max": 0.0154,
+        "union_bbox_gt16": [
+          0,
+          54,
+          555,
+          599
+        ],
+        "native_edge_band_frames": [
+          19,
+          20,
+          21
+        ],
+        "last_vs_f0_alpha_iou": 0.9976
+      }
+    },
+    "chest": {
+      "native_crop": [
+        105,
+        48,
+        535,
+        597
+      ],
+      "content_size": [
+        789,
+        1008
+      ],
+      "offset": [
+        117,
+        16
+      ],
+      "cell": [
+        1024,
+        1024
+      ],
+      "union_bbox_gt16": [
+        127,
+        36,
+        864,
+        1022
+      ],
+      "seam_dissolve": {
+        "cells": "D:/main/bosspong/art_sources/han_miryang_live2d_claude_20261004/chest_build_v5/cells",
+        "k": 6,
+        "step": 2
+      },
+      "seam_cells": "art_sources/han_miryang_live2d_claude_20261004/chest_build_v5/cells",
+      "take_report": {
+        "frame_count": 97,
+        "chroma_grid_ratio_max": 0.0137,
+        "union_bbox_gt16": [
+          109,
+          58,
+          512,
+          596
+        ],
+        "native_edge_band_frames": [],
+        "last_vs_f0_alpha_iou": 0.9967
+      }
+    },
+    "per_frame_recenter": false
+  },
+  "runtime": {
+    "cadence": {
+      "idle": {
+        "frames": 194,
+        "interval": "1/60",
+        "timeline_s": 3.2333,
+        "pages": "8 x 5x5 (25 x 7 + 19)"
+      },
+      "click_and_confirm": {
+        "frames": 97,
+        "interval": "1/30",
+        "timeline_s": 3.2333,
+        "min_duration_s": 3.24,
+        "pages": "4 x 5x5 (25, 25, 25, 22)"
+      },
+      "chest": {
+        "frames": 97,
+        "interval": 0.021,
+        "timeline_s": 2.037,
+        "min_duration_s": 2.04,
+        "pages": "4 x 5x5 (25, 25, 25, 22)"
+      },
+      "contract_exception": "idle and click cadences are user-instructed exceptions to the 97 x 0.021 default (contract section 14)"
+    },
+    "framing": "click/confirm framing rect is the idle trim expressed in the click trim space (fixed affine, CharacterLivePreviewSheetGeometry.fit_framed_region_rect); the preview clip is released only while the one-shot plays",
+    "confirm_intro_length_change": "select-confirm now plays 3.24 s instead of 2.04 s, so battle entry starts about 1.2 s later",
+    "hit_regions": {
+      "chest_click_hit_rect": [
+        0.2954,
+        0.3536,
+        0.3659,
+        0.1925
+      ],
+      "space": "normalized in the drawn, trimmed idle rect (get_live2d_region_rect)",
+      "priority": "chest rect first, otherwise the general click; re-entry blocked while loading, playing or blending back"
+    },
+    "voice": {
+      "click_and_confirm": {
+        "path": "res://voice/smasherselect.mp3",
+        "sha256": "2f0981be149a1a56021c487049bf9574980630bda95f6b4229e0c8dd23d446ba",
+        "duration_s": 0.993,
+        "delay_s": 0.5,
+        "volume_db": -6.0
+      },
+      "chest": {
+        "path": "res://assets/sounds/voice/han_miryang_chest_click_manjijima_v1.mp3",
+        "sha256": "ec58eaca4f5746f065b1a7dc999887e2943a47b13024ea959e5f4993f3286a80",
+        "duration_s": 2.194,
+        "delay_s": 0.25,
+        "volume_db": -6.0
+      },
+      "mouth_window_note": "click line lands on the open-mouth battle cry; chest delay unchanged from the reviewed set"
+    },
+    "import": {
+      "compress_mode": 0,
+      "vram_texture": false,
+      "mipmaps": false,
+      "filter": "project default linear",
+      "reason": "Han Lossless profile (edge contract section 5); no new compression A/B"
+    },
+    "prewarm": "character_select_prewarm retains the still and all 16 pages (idle 8, click 4, chest 4); the 12 old upper-body pages leave the retained set",
+    "vram_estimate_mib": {
+      "idle": 800,
+      "click": 437.5,
+      "chest": 400,
+      "total_new_set": 1637.5,
+      "old_set": 1200,
+      "delta": 437.5,
+      "note": "uncompressed RGBA8 page area; approximate"
+    }
+  },
+  "files": {
+    "idle": [
+      {
+        "path": "res://assets/ui/character_live2d/han_miryang_b_upperbody_idle_stillmotion194_v6_page00.png",
+        "sha256": "de0cefb0dade873aec60ac29b77c37dd7a420f4af3b02dd7b91883c10f2b76c5",
+        "bytes": 22286895,
+        "uid": "uid://vtk3g2uym8je",
+        "source": "art_sources/han_miryang_live2d_claude_20261004/idle_build_v6/page00.png"
+      },
+      {
+        "path": "res://assets/ui/character_live2d/han_miryang_b_upperbody_idle_stillmotion194_v6_page01.png",
+        "sha256": "830c935120959f5c3ea001dd2c50fbea1922d3dfb727e1db3867a60a0702d966",
+        "bytes": 21337078,
+        "uid": "uid://dwb4fdr820hb4",
+        "source": "art_sources/han_miryang_live2d_claude_20261004/idle_build_v6/page01.png"
+      },
+      {
+        "path": "res://assets/ui/character_live2d/han_miryang_b_upperbody_idle_stillmotion194_v6_page02.png",
+        "sha256": "f1801f57c1f7bc62ee9e6cb89b65b1d30c1ea5b9606b51bf447f105c91289d84",
+        "bytes": 22227051,
+        "uid": "uid://bf7j7qfiot48w",
+        "source": "art_sources/han_miryang_live2d_claude_20261004/idle_build_v6/page02.png"
+      },
+      {
+        "path": "res://assets/ui/character_live2d/han_miryang_b_upperbody_idle_stillmotion194_v6_page03.png",
+        "sha256": "c1c1b799b85ae551b010514df048cff65dcb1454c06738bb33058478181dacb9",
+        "bytes": 19791724,
+        "uid": "uid://uams84bc6r5u",
+        "source": "art_sources/han_miryang_live2d_claude_20261004/idle_build_v6/page03.png"
+      },
+      {
+        "path": "res://assets/ui/character_live2d/han_miryang_b_upperbody_idle_stillmotion194_v6_page04.png",
+        "sha256": "e88b98ba13945ef2dafa90f38c8fe7557e59997518d36a00b6b47bf92746a22f",
+        "bytes": 22487165,
+        "uid": "uid://d18r2ox3b0c28",
+        "source": "art_sources/han_miryang_live2d_claude_20261004/idle_build_v6/page04.png"
+      },
+      {
+        "path": "res://assets/ui/character_live2d/han_miryang_b_upperbody_idle_stillmotion194_v6_page05.png",
+        "sha256": "3a733a078f1f2d1adb1b810dabe65bec1c3812c5aeae217170252e8e5c79bf4a",
+        "bytes": 21174816,
+        "uid": "uid://26gvumgo7m5",
+        "source": "art_sources/han_miryang_live2d_claude_20261004/idle_build_v6/page05.png"
+      },
+      {
+        "path": "res://assets/ui/character_live2d/han_miryang_b_upperbody_idle_stillmotion194_v6_page06.png",
+        "sha256": "0018fe58b23d397fff8e35ca167eee3bd9fb6e8241dfcb0ddea56986acd2aebb",
+        "bytes": 22165608,
+        "uid": "uid://d4nchot2qgkam",
+        "source": "art_sources/han_miryang_live2d_claude_20261004/idle_build_v6/page06.png"
+      },
+      {
+        "path": "res://assets/ui/character_live2d/han_miryang_b_upperbody_idle_stillmotion194_v6_page07.png",
+        "sha256": "8af113aeb2bc353298566fb782b04ab7a939ffad5cfef952874fdb4de4aa1366",
+        "bytes": 15134079,
+        "uid": "uid://blc1iga34jrue",
+        "source": "art_sources/han_miryang_live2d_claude_20261004/idle_build_v6/page07.png"
+      }
+    ],
+    "click": [
+      {
+        "path": "res://assets/ui/character_live2d/han_miryang_b_upperbody_click_max97_v5_page00.png",
+        "sha256": "de78084ca13d5ac1773f7619583809dd178b5d4b4225ec689ea5f43f23193931",
+        "bytes": 21572148,
+        "uid": "uid://dq17ai82n3vo5",
+        "source": "art_sources/han_miryang_live2d_claude_20261004/click_video_build_v5/page00.png"
+      },
+      {
+        "path": "res://assets/ui/character_live2d/han_miryang_b_upperbody_click_max97_v5_page01.png",
+        "sha256": "d9d533cfa4f0237e224429fd52c2fda85fc6ac7f098cd9907d6926767813d230",
+        "bytes": 20175112,
+        "uid": "uid://dqg0npoelpmwu",
+        "source": "art_sources/han_miryang_live2d_claude_20261004/click_video_build_v5/page01.png"
+      },
+      {
+        "path": "res://assets/ui/character_live2d/han_miryang_b_upperbody_click_max97_v5_page02.png",
+        "sha256": "904de0870301b2bdfcc10292f548b1c0e00cfd4f1161a7a0e5860e675a10ccd3",
+        "bytes": 22047181,
+        "uid": "uid://g13tr223bj2d",
+        "source": "art_sources/han_miryang_live2d_claude_20261004/click_video_build_v5/page02.png"
+      },
+      {
+        "path": "res://assets/ui/character_live2d/han_miryang_b_upperbody_click_max97_v5_page03.png",
+        "sha256": "d6c1c0812170c7e67d51059bbe1660765e3e7ef22f5f8430ccc1bcb2fcb2029f",
+        "bytes": 18262886,
+        "uid": "uid://bi24yrqsv0b72",
+        "source": "art_sources/han_miryang_live2d_claude_20261004/click_video_build_v5/page03.png"
+      }
+    ],
+    "chest": [
+      {
+        "path": "res://assets/ui/character_live2d/han_miryang_b_upperbody_chest_max97_v2_page00.png",
+        "sha256": "c6cbb7a951ddcad668c2135f837ed4cbd48497a7da1608096ed4e0f2178f48d5",
+        "bytes": 20904602,
+        "uid": "uid://cm00bfpbmccwl",
+        "source": "art_sources/han_miryang_live2d_claude_20261004/chest_video_build_v2/page00.png"
+      },
+      {
+        "path": "res://assets/ui/character_live2d/han_miryang_b_upperbody_chest_max97_v2_page01.png",
+        "sha256": "86f42d57ddeac5fad931d33bc6adcbd669e1339e52fed56c61bbb28194e60d10",
+        "bytes": 19578852,
+        "uid": "uid://cg0j7udn7kkxx",
+        "source": "art_sources/han_miryang_live2d_claude_20261004/chest_video_build_v2/page01.png"
+      },
+      {
+        "path": "res://assets/ui/character_live2d/han_miryang_b_upperbody_chest_max97_v2_page02.png",
+        "sha256": "c7a54379e8f7dc18d85ec0ca7a397db552676cba66505f2e970fa2f9cd4f8ebe",
+        "bytes": 18716003,
+        "uid": "uid://cc2tfop70jkfp",
+        "source": "art_sources/han_miryang_live2d_claude_20261004/chest_video_build_v2/page02.png"
+      },
+      {
+        "path": "res://assets/ui/character_live2d/han_miryang_b_upperbody_chest_max97_v2_page03.png",
+        "sha256": "4777114d4eeb30b5da385776cbcc26599303cde22a8a0310360ccacf2de93936",
+        "bytes": 18355291,
+        "uid": "uid://b3wj51s3ysqc6",
+        "source": "art_sources/han_miryang_live2d_claude_20261004/chest_video_build_v2/page03.png"
+      }
+    ],
+    "still": {
+      "path": "res://assets/ui/character_live2d/han_miryang_b_upperbody_idle_stillmotion194_v6_still.png",
+      "sha256": "b8f42686871462e3bec6f03ff9092d2f74f336e0268da0dcbe9709cb3ae96763",
+      "bytes": 937341,
+      "uid": "uid://bl8t6w13q71gm",
+      "source": "art_sources/han_miryang_live2d_claude_20261004/idle_build_v6/still.png"
+    }
+  },
+  "measurements": {
+    "offline_seams_premult_mad_0_255": {
+      "idleF0_to_clickF0": 0.0,
+      "clickF96_to_idleF0": 0.11,
+      "idleF0_to_chestF0": 0.0,
+      "chestF96_to_idleF0": 0.813,
+      "method": "first/last reaction frames dissolve from the painting still-motion build (smoothstep), so F0 equals idle F0"
+    },
+    "runtime_capture_mad_rgb_0_255": {
+      "noise_floor_same_idle_frame_twice": {
+        "main_tree": 0.462,
+        "head_gate": 0.686
+      },
+      "idle_000_vs_click_000": {
+        "main_tree": 0.553,
+        "head_gate": 0.731
+      },
+      "idle_000_vs_chest_000": {
+        "main_tree": 0.479,
+        "head_gate": 0.499
+      },
+      "idle_000_vs_click_096": {
+        "main_tree": 0.408,
+        "head_gate": 0.587
+      },
+      "idle_000_vs_chest_096": {
+        "main_tree": 0.592,
+        "head_gate": 0.9
+      },
+      "note": "seams are at the capture noise floor (other UI elements animate between captures)"
+    }
+  },
+  "qa": {
+    "renderer": "production character_select.tscn, Vulkan Forward+, 1920 x 1080, look_offset pinned, preview VFX off, optional aura off, audio driver Dummy",
+    "harness": "art_sources/han_miryang_live2d_claude_20261004/qa/han_b_live2d_production_qa.gd via qa/run_han_b_live2d_production_qa.ps1 (-ProjectPath)",
+    "main_tree_run": {
+      "captures": "art_sources/han_miryang_live2d_claude_20261004/qa/runtime_vulkan_production_20261004_162359",
+      "status": "pass",
+      "starts": [
+        "preview_chest_click",
+        "preview_chest_click",
+        "preview_chest_click",
+        "preview_click",
+        "preview_click",
+        "preview_click"
+      ]
+    },
+    "head_gate_run": {
+      "environment": "HEAD 9b9959199 code + this promotion (git archive private project; assets, voice and import cache junctions to the main tree)",
+      "evidence": "art_sources/han_miryang_live2d_claude_20261004/qa/head_gate_9b9959199",
+      "status": "pass",
+      "starts": [
+        "",
+        "",
+        "",
+        "preview_click",
+        "preview_click",
+        "preview_click"
+      ],
+      "chest_context_note": "HEAD starts the chest one-shot with an empty request_context; the main-tree WIP names it preview_chest_click"
+    },
+    "head_gate_checks": {
+      "warning_scan_paths": "PASS (catalog, viper_start smoke, paged sheet smoke)",
+      "smokes_pass": [
+        "character_selection_viper_start_smoke",
+        "character_live_preview_paged_sheet_smoke",
+        "character_select_confirm_intro_state_smoke",
+        "character_select_gamepad_navigation_smoke",
+        "character_select_live2d_touch_cursor_smoke",
+        "character_select_preview_vfx_host_clip_smoke",
+        "character_select_preview_vfx_host_lifecycle_smoke",
+        "character_select_skill_hover_tooltip_smoke",
+        "character_select_skill_preview_resolver_smoke",
+        "character_live_preview_sheet_geometry_smoke"
+      ],
+      "headless_load": "PASS",
+      "one_shot_restore_cold_timing": "flaky on HEAD too under the shared-machine load: the cold one-shot call (cache evicted, threaded request only) went over its 50 ms budget in 3 of 8 HEAD-catalog runs (538, 62, 88 ms) and 4 of 11 candidate runs (854, 88, 978, 1008 ms) and stayed at 1-48 ms otherwise, interleaved A/B in the evidence folder (ab/, ab2/); real-game clicks use the prewarmed pages",
+      "large_sheet_import": "RED at HEAD before this change (HEAD smoke has no Lossless exception; 39 flagged). Candidate 43 flagged = 12 old Han upper-body pages out, 16 painting-B pages in, all Lossless by contract; the main-tree WIP smoke that reads large_live2d_lossless_exception_paths reports no errors",
+      "timed_framing_smoke": "not present at HEAD (main-tree WIP test)"
+    }
+  },
+  "known_residuals": [
+    "select-confirm is about 1.2 s longer than before (same 3.24 s click sheet)",
+    "about +440 MiB VRAM while character select is resident (Lossless idle doubled to 8 pages, click cells widened)",
+    "the return blend dims briefly on every character; pre-existing character_live_preview behaviour, not part of this set"
+  ],
+  "unverified": [
+    "user judgement in a fresh play session of the running game (a running session keeps its already-loaded resources)"
+  ],
+  "previews": [
+    "D:/tmp/han_miryang_new_painting_live2d_20261004/han_miryang_3states_video_v3_비교.mp4",
+    "D:/tmp/han_miryang_new_painting_live2d_20261004/han_miryang_3states_video_v3_새판_음성.mp4"
+  ]
+}

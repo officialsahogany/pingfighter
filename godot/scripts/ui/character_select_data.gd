@@ -24,7 +24,9 @@ static func get_characters() -> Array:
 				"res://assets/sprites/skills/smasher_shield_kiting_skill_orb.png",
 			],
 			# The right rail uses the approved full-body cloud loop. The central preview
-			# keeps the accepted upper-body v47 edge polish and unchanged interaction set.
+			# plays the 2026-10-04 painting-B set: the idle keeps the painting's own pixels and
+			# takes only the smoothed video motion; click and chest are the same-anchor Max
+			# video frames. The older sheets below stay as load fallbacks.
 			"full_body_live2d_path": LIVE2D_ROOT + "han_miryang_fullbody_cloud_c02_tucked_anchor_swaytap97_autosprite_v10_still_safe.png",
 			"full_body_live2d_sheet_path": LIVE2D_ROOT + "han_miryang_fullbody_cloud_c02_tucked_anchor_swaytap97_autosprite_v10_page00_safe.png",
 			"full_body_live2d_pages": [
@@ -81,11 +83,29 @@ static func get_characters() -> Array:
 			"portrait_path": PlayerCharacterPortraitCatalog.get_portrait_path("smasher"),
 			"card_face_focus": PlayerCharacterPortraitCatalog.get_portrait_face_focus("smasher"),
 			"card_face_source_height_ratio": PlayerCharacterPortraitCatalog.get_portrait_source_height_ratio("smasher"),
-			"live2d_preview_still_path": LIVE2D_ROOT + "han_miryang_idle_clickmatched_calm_breathing_v47_edge_polish_still_safe.png",
+			"live2d_preview_still_path": LIVE2D_ROOT + "han_miryang_b_upperbody_idle_stillmotion194_v6_still.png",
 			"live2d_fullframe_sheet_path": LIVE2D_ROOT + "han_miryang_ornate_exact5head_v5_upperbody_autosprite_v1_idle_loop49_realesrgan_animev3_hq1024_temporal_e2_residual_r5_global_g17_r8n_rgb_lossless_safe.png",
 			# Explicit 2D quality exception: controlled A/B reproduced BPTC color-block
 			# shimmer on this long dark/transparent contour. Keep this one sheet Lossless.
 			"large_live2d_lossless_exception_paths": [
+				# 2026-10-04 painting-B set keeps Han Miryang's measured Lossless profile.
+				LIVE2D_ROOT + "han_miryang_b_upperbody_idle_stillmotion194_v6_page00.png",
+				LIVE2D_ROOT + "han_miryang_b_upperbody_idle_stillmotion194_v6_page01.png",
+				LIVE2D_ROOT + "han_miryang_b_upperbody_idle_stillmotion194_v6_page02.png",
+				LIVE2D_ROOT + "han_miryang_b_upperbody_idle_stillmotion194_v6_page03.png",
+				LIVE2D_ROOT + "han_miryang_b_upperbody_idle_stillmotion194_v6_page04.png",
+				LIVE2D_ROOT + "han_miryang_b_upperbody_idle_stillmotion194_v6_page05.png",
+				LIVE2D_ROOT + "han_miryang_b_upperbody_idle_stillmotion194_v6_page06.png",
+				LIVE2D_ROOT + "han_miryang_b_upperbody_idle_stillmotion194_v6_page07.png",
+				LIVE2D_ROOT + "han_miryang_b_upperbody_idle_stillmotion194_v6_still.png",
+				LIVE2D_ROOT + "han_miryang_b_upperbody_click_max97_v5_page00.png",
+				LIVE2D_ROOT + "han_miryang_b_upperbody_click_max97_v5_page01.png",
+				LIVE2D_ROOT + "han_miryang_b_upperbody_click_max97_v5_page02.png",
+				LIVE2D_ROOT + "han_miryang_b_upperbody_click_max97_v5_page03.png",
+				LIVE2D_ROOT + "han_miryang_b_upperbody_chest_max97_v2_page00.png",
+				LIVE2D_ROOT + "han_miryang_b_upperbody_chest_max97_v2_page01.png",
+				LIVE2D_ROOT + "han_miryang_b_upperbody_chest_max97_v2_page02.png",
+				LIVE2D_ROOT + "han_miryang_b_upperbody_chest_max97_v2_page03.png",
 				LIVE2D_ROOT + "han_miryang_fullbody_cloud_c02_tucked_anchor_swaytap97_autosprite_v10_still_safe.png",
 				LIVE2D_ROOT + "han_miryang_fullbody_cloud_c02_tucked_anchor_swaytap97_autosprite_v10_page00_safe.png",
 				LIVE2D_ROOT + "han_miryang_fullbody_cloud_c02_tucked_anchor_swaytap97_autosprite_v10_page01_safe.png",
@@ -167,6 +187,27 @@ static func get_characters() -> Array:
 				LIVE2D_ROOT + "han_miryang_chest97_v18_source64_oflow97_hq1024_lossless_paged_page03_safe.png",
 			],
 			"live2d_fullframe_sheet_candidates": [
+				{
+					# Painting B (user-accepted 2026-10-04): 97 native Max idle frames + 97 flow
+					# midpoints, 1/60 s (3.233 s), the painting's own pixels warped by the smoothed
+					# motion. F0 is the still; click and chest start and end on it.
+					"path": LIVE2D_ROOT + "han_miryang_b_upperbody_idle_stillmotion194_v6_page00.png",
+					"pages": [
+						{"path": LIVE2D_ROOT + "han_miryang_b_upperbody_idle_stillmotion194_v6_page00.png", "cols": 5, "rows": 5, "count": 25},
+						{"path": LIVE2D_ROOT + "han_miryang_b_upperbody_idle_stillmotion194_v6_page01.png", "cols": 5, "rows": 5, "count": 25},
+						{"path": LIVE2D_ROOT + "han_miryang_b_upperbody_idle_stillmotion194_v6_page02.png", "cols": 5, "rows": 5, "count": 25},
+						{"path": LIVE2D_ROOT + "han_miryang_b_upperbody_idle_stillmotion194_v6_page03.png", "cols": 5, "rows": 5, "count": 25},
+						{"path": LIVE2D_ROOT + "han_miryang_b_upperbody_idle_stillmotion194_v6_page04.png", "cols": 5, "rows": 5, "count": 25},
+						{"path": LIVE2D_ROOT + "han_miryang_b_upperbody_idle_stillmotion194_v6_page05.png", "cols": 5, "rows": 5, "count": 25},
+						{"path": LIVE2D_ROOT + "han_miryang_b_upperbody_idle_stillmotion194_v6_page06.png", "cols": 5, "rows": 5, "count": 25},
+						{"path": LIVE2D_ROOT + "han_miryang_b_upperbody_idle_stillmotion194_v6_page07.png", "cols": 5, "rows": 5, "count": 19},
+					],
+					"cols": 5,
+					"rows": 5,
+					"count": 194,
+					"interval": 1.0 / 60.0,
+					"trim_rect": Rect2(127.0, 36.0, 738.0, 987.0),
+				},
 				{
 					"path": LIVE2D_ROOT + "han_miryang_idle_clickmatched_calm_breathing_v47_edge_polish_page00_safe.png",
 					"pages": [
@@ -1113,45 +1154,29 @@ static func get_characters() -> Array:
 			"live2d_outer_haze_orbit_lobe_sharpness": 3.5,
 			"live2d_outer_haze_orbit_color": Color8(255, 224, 166),
 			"live2d_outer_haze_orbit_period_seconds": 2.037,
-			# The accepted click acting is promoted deterministically to the shared
-			# 97-frame, 0.021-second cadence without repeated-frame holds.
-			"confirm_intro_sheet_path": LIVE2D_ROOT + "han_miryang_click97_v3_source49_oflow97_hq1024_lossless_paged_page00_safe.png",
+			# 2026-10-04 click (user: shield swung with a fierce will to fight; slower than
+			# 2.04 s): all 97 native Max frames at 1/30 s = 3.233 s. The racket thrust reaches
+			# past the idle cell, so the click pages use wide 1120 px cells and a framing rect
+			# that puts the idle reference exactly where the idle stands (Horan v5 pattern).
+			# Select-confirm replays the same click.
+			"confirm_intro_sheet_path": LIVE2D_ROOT + "han_miryang_b_upperbody_click_max97_v5_page00.png",
 			"confirm_intro_pages": [
-				{
-					"path": LIVE2D_ROOT + "han_miryang_click97_v3_source49_oflow97_hq1024_lossless_paged_page00_safe.png",
-					"cols": 5,
-					"rows": 5,
-					"count": 25,
-				},
-				{
-					"path": LIVE2D_ROOT + "han_miryang_click97_v3_source49_oflow97_hq1024_lossless_paged_page01_safe.png",
-					"cols": 5,
-					"rows": 5,
-					"count": 25,
-				},
-				{
-					"path": LIVE2D_ROOT + "han_miryang_click97_v3_source49_oflow97_hq1024_lossless_paged_page02_safe.png",
-					"cols": 5,
-					"rows": 5,
-					"count": 25,
-				},
-				{
-					"path": LIVE2D_ROOT + "han_miryang_click97_v3_source49_oflow97_hq1024_lossless_paged_page03_safe.png",
-					"cols": 5,
-					"rows": 5,
-					"count": 22,
-				},
+				{"path": LIVE2D_ROOT + "han_miryang_b_upperbody_click_max97_v5_page00.png", "cols": 5, "rows": 5, "count": 25},
+				{"path": LIVE2D_ROOT + "han_miryang_b_upperbody_click_max97_v5_page01.png", "cols": 5, "rows": 5, "count": 25},
+				{"path": LIVE2D_ROOT + "han_miryang_b_upperbody_click_max97_v5_page02.png", "cols": 5, "rows": 5, "count": 25},
+				{"path": LIVE2D_ROOT + "han_miryang_b_upperbody_click_max97_v5_page03.png", "cols": 5, "rows": 5, "count": 22},
 			],
 			"confirm_intro_overlay_only": false,
 			"confirm_intro_overlay_source_rect": Rect2(0.0, 0.0, 1024.0, 1024.0),
 			"confirm_intro_cols": 5,
 			"confirm_intro_rows": 5,
 			"confirm_intro_count": 97,
-			"confirm_intro_interval": 0.021,
+			"confirm_intro_interval": 1.0 / 30.0,
 			"confirm_intro_min_interval": 0.01,
-			"confirm_intro_min_duration": 2.04,
+			"confirm_intro_min_duration": 3.24,
 			"confirm_intro_trim_transparent_source": true,
-			"confirm_intro_trim_rect": Rect2(142.0, 32.0, 739.0, 957.0),
+			"confirm_intro_trim_rect": Rect2(20.0, 30.0, 1019.0, 993.0),
+			"confirm_intro_framing_rect": Rect2(203.0, 6.0, 738.0, 987.0),
 			"confirm_intro_float_motion_enabled": false,
 			"confirm_intro_transition_duration": 0.10,
 			"confirm_intro_return_transition_duration": 0.12,
@@ -1168,32 +1193,12 @@ static func get_characters() -> Array:
 			"confirm_intro_return_stage_scale": 1.0,
 			"confirm_intro_return_stage_x_offset_ratio": 0.0,
 			"confirm_intro_return_stage_y_offset_ratio": 0.0,
-			"click_motion_sheet_path": LIVE2D_ROOT + "han_miryang_click97_v3_source49_oflow97_hq1024_lossless_paged_page00_safe.png",
+			"click_motion_sheet_path": LIVE2D_ROOT + "han_miryang_b_upperbody_click_max97_v5_page00.png",
 			"click_motion_pages": [
-				{
-					"path": LIVE2D_ROOT + "han_miryang_click97_v3_source49_oflow97_hq1024_lossless_paged_page00_safe.png",
-					"cols": 5,
-					"rows": 5,
-					"count": 25,
-				},
-				{
-					"path": LIVE2D_ROOT + "han_miryang_click97_v3_source49_oflow97_hq1024_lossless_paged_page01_safe.png",
-					"cols": 5,
-					"rows": 5,
-					"count": 25,
-				},
-				{
-					"path": LIVE2D_ROOT + "han_miryang_click97_v3_source49_oflow97_hq1024_lossless_paged_page02_safe.png",
-					"cols": 5,
-					"rows": 5,
-					"count": 25,
-				},
-				{
-					"path": LIVE2D_ROOT + "han_miryang_click97_v3_source49_oflow97_hq1024_lossless_paged_page03_safe.png",
-					"cols": 5,
-					"rows": 5,
-					"count": 22,
-				},
+				{"path": LIVE2D_ROOT + "han_miryang_b_upperbody_click_max97_v5_page00.png", "cols": 5, "rows": 5, "count": 25},
+				{"path": LIVE2D_ROOT + "han_miryang_b_upperbody_click_max97_v5_page01.png", "cols": 5, "rows": 5, "count": 25},
+				{"path": LIVE2D_ROOT + "han_miryang_b_upperbody_click_max97_v5_page02.png", "cols": 5, "rows": 5, "count": 25},
+				{"path": LIVE2D_ROOT + "han_miryang_b_upperbody_click_max97_v5_page03.png", "cols": 5, "rows": 5, "count": 22},
 			],
 			"click_motion_disabled": false,
 			"click_motion_overlay_only": false,
@@ -1201,11 +1206,12 @@ static func get_characters() -> Array:
 			"click_motion_cols": 5,
 			"click_motion_rows": 5,
 			"click_motion_count": 97,
-			"click_motion_interval": 0.021,
+			"click_motion_interval": 1.0 / 30.0,
 			"click_motion_min_interval": 0.01,
-			"click_motion_min_duration": 2.04,
+			"click_motion_min_duration": 3.24,
 			"click_motion_trim_transparent_source": true,
-			"click_motion_trim_rect": Rect2(142.0, 32.0, 739.0, 957.0),
+			"click_motion_trim_rect": Rect2(20.0, 30.0, 1019.0, 993.0),
+			"click_motion_framing_rect": Rect2(203.0, 6.0, 738.0, 987.0),
 			"click_motion_float_motion_enabled": false,
 			"click_motion_transition_duration": 0.10,
 			"click_motion_return_transition_duration": 0.12,
@@ -1213,50 +1219,30 @@ static func get_characters() -> Array:
 			"click_motion_stage_scale": 1.0,
 			"click_motion_stage_x_offset_ratio": 0.0,
 			"click_motion_stage_y_offset_ratio": 0.0,
-			# This hit box is normalized inside the rendered, trimmed Live2D art.
-			# It covers the navy bodice below the collar and above the waist belt,
-			# excluding the face, racket hand, shield rim, and lower costume.
-			"chest_click_hit_rect": Rect2(0.28, 0.25, 0.40, 0.26),
-			"chest_click_motion_sheet_path": LIVE2D_ROOT + "han_miryang_chest97_v18_source64_oflow97_hq1024_lossless_paged_page00_safe.png",
+			# This hit box is normalized inside the rendered, trimmed Live2D art (the
+			# painting-B idle trim). It covers the bust between the collar and the waist
+			# belt, excluding the face, racket hand, shield rim, and lower costume.
+			"chest_click_hit_rect": Rect2(0.2954, 0.3536, 0.3659, 0.1925),
+			"chest_click_motion_sheet_path": LIVE2D_ROOT + "han_miryang_b_upperbody_chest_max97_v2_page00.png",
 			"chest_click_motion_pages": [
-				{
-					"path": LIVE2D_ROOT + "han_miryang_chest97_v18_source64_oflow97_hq1024_lossless_paged_page00_safe.png",
-					"cols": 5,
-					"rows": 5,
-					"count": 25,
-				},
-				{
-					"path": LIVE2D_ROOT + "han_miryang_chest97_v18_source64_oflow97_hq1024_lossless_paged_page01_safe.png",
-					"cols": 5,
-					"rows": 5,
-					"count": 25,
-				},
-				{
-					"path": LIVE2D_ROOT + "han_miryang_chest97_v18_source64_oflow97_hq1024_lossless_paged_page02_safe.png",
-					"cols": 5,
-					"rows": 5,
-					"count": 25,
-				},
-				{
-					"path": LIVE2D_ROOT + "han_miryang_chest97_v18_source64_oflow97_hq1024_lossless_paged_page03_safe.png",
-					"cols": 5,
-					"rows": 5,
-					"count": 22,
-				},
+				{"path": LIVE2D_ROOT + "han_miryang_b_upperbody_chest_max97_v2_page00.png", "cols": 5, "rows": 5, "count": 25},
+				{"path": LIVE2D_ROOT + "han_miryang_b_upperbody_chest_max97_v2_page01.png", "cols": 5, "rows": 5, "count": 25},
+				{"path": LIVE2D_ROOT + "han_miryang_b_upperbody_chest_max97_v2_page02.png", "cols": 5, "rows": 5, "count": 25},
+				{"path": LIVE2D_ROOT + "han_miryang_b_upperbody_chest_max97_v2_page03.png", "cols": 5, "rows": 5, "count": 22},
 			],
 			"chest_click_motion_disabled": false,
 			"chest_click_motion_cols": 5,
 			"chest_click_motion_rows": 5,
 			"chest_click_motion_count": 97,
-			# Keep the accepted guarded reaction while promoting its motion to the
-			# shared 2.04-second timeline and 47.6 fps playback cadence.
+			# 2026-10-04 chest (painting-B anchor): blush, averted gaze, the shield brought in
+			# front of the chest while she speaks; 97 native Max frames at the shared 0.021 s.
 			"chest_click_motion_interval": 0.021,
 			"chest_click_motion_min_interval": 0.01,
 			"chest_click_motion_min_duration": 2.04,
 			"chest_click_motion_trim_transparent_source": true,
-			# The v18 fixed transform maps every AutoSprite frame to the accepted
-			# upper-body scale and keeps the thigh cutline at y=990 throughout.
-			"chest_click_motion_trim_rect": Rect2(139.0, 32.0, 742.0, 958.0),
+			# Same 1024 cell framing and trim as the idle: the painting was registered on the
+			# take's first frame, and the cutline row is shared.
+			"chest_click_motion_trim_rect": Rect2(127.0, 36.0, 738.0, 987.0),
 			"chest_click_motion_float_motion_enabled": false,
 			"chest_click_motion_transition_duration": 0.10,
 			"chest_click_motion_return_transition_duration": 0.12,
@@ -1267,16 +1253,16 @@ static func get_characters() -> Array:
 			# Dedicated chest-reaction line. Keep this separate from the ordinary
 			# selection voice so only the reviewed bodice hit region can trigger it.
 			"chest_click_motion_voice_path": "res://assets/sounds/voice/han_miryang_chest_click_manjijima_v1.mp3",
-			"chest_click_motion_voice_delay": 0.20,
+			"chest_click_motion_voice_delay": 0.25,
 			"chest_click_motion_voice_volume_db": -6.0,
 			"confirm_intro_stage_scale": 1.0,
 			"confirm_intro_stage_x_offset_ratio": 0.0,
 			"confirm_intro_stage_y_offset_ratio": 0.0,
 			"confirm_intro_voice_path": "res://voice/smasherselect.mp3",
-			"confirm_intro_voice_delay": 0.55,
+			"confirm_intro_voice_delay": 0.50,
 			"confirm_intro_voice_volume_db": -6.0,
 			"click_motion_voice_path": "res://voice/smasherselect.mp3",
-			"click_motion_voice_delay": 0.55,
+			"click_motion_voice_delay": 0.50,
 			"click_motion_voice_volume_db": -6.0,
 			"confirm_intro_exit_flash_enabled": true,
 			"confirm_intro_exit_flash_hold": 0.08,
