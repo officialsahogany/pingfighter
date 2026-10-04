@@ -105,6 +105,13 @@ func _verify_imagegen_stretch_draw_path() -> void:
 	# sheet. Coupling the body render to `has_blacksmith_thor_shield_deploy_sheet`
 	# silently hid the shield whenever the stretch texture was missing from the cache.
 	_expect(draw_body.find("has_blacksmith_thor_shield_deploy_sheet") < 0, "Thor Shield draw body must not gate the stretch render on the overhead deploy sheet")
+	# User 2026-10-05 "지워뿌라": 벼리 holds the plate on both hands, so the old umbrella handle
+	# (rod behind the plate, gold grip disc and hand dot on top) must not come back.
+	var plate_body: String = _function_body(source, "func _draw_integrated_thor_shield_stretch_texture(")
+	_expect(plate_body.find("draw_primitive") >= 0, "Fixture: the plate draw body should be found (it submits the plate slices)")
+	_expect(source.find("_draw_integrated_thor_shield_handle") < 0, "The old umbrella handle draw must stay removed")
+	for primitive in ["draw_circle", "draw_line", "draw_polyline"]:
+		_expect(plate_body.find(str(primitive)) < 0, "The plate draw must not paint a handle (%s)" % primitive)
 
 
 func _verify_stretch_texture_in_prewarm_specs() -> void:
@@ -216,9 +223,7 @@ func _verify_shield_open_close_visual_states() -> void:
 	var visual_width: float = float(integrated_metrics.get("shield_width", 0.0))
 	var visual_height: float = float(integrated_metrics.get("shield_height", 0.0))
 	var hand_value: Variant = integrated_metrics.get("hand_anchor", Vector2.ZERO)
-	var grip_value: Variant = integrated_metrics.get("grip_anchor", Vector2.ZERO)
 	var hand_anchor: Vector2 = hand_value if hand_value is Vector2 else Vector2.ZERO
-	var grip_anchor: Vector2 = grip_value if grip_value is Vector2 else Vector2.ZERO
 	# 2026-10-04: the open plate is wider and flatter (420x100 draw, see _verify_open_plate_is_wider_and_flatter).
 	_expect(visual_width >= 400.0 and visual_width <= 440.0, "Integrated Thor Shield should widen the plate without becoming screen-sized")
 	_expect(visual_height >= 90.0 and visual_height <= 110.0, "Integrated Thor Shield should keep the flatter compact plate height")
@@ -227,7 +232,6 @@ func _verify_shield_open_close_visual_states() -> void:
 	# shield/hand sits ~666; the anchor should land in that band, above the paddle
 	# baseline (700) but well below the old floating-overhead position (~578).
 	_expect(hand_anchor.y > 615.0 and hand_anchor.y < 685.0, "Integrated Thor Shield hand anchor should seat onto the raised hand, not float overhead")
-	_expect(hand_anchor.distance_to(grip_anchor) <= 70.0, "Integrated Thor Shield stretch prop should stay visually connected to the raised hand")
 
 	var closing_snapshot: Dictionary = state.update_input(
 		0.0,

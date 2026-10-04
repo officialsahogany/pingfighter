@@ -1012,9 +1012,6 @@ func _get_integrated_thor_shield_overlay_metrics(shake_offset: Vector2 = Vector2
 		spread
 	) * visual_scale
 	var shield_center: Vector2 = hand_anchor + center_offset
-	# Grip hangs along the shield's own tilted down-axis, not screen-vertical,
-	# so the handle stays attached to the rotated body while folded.
-	var grip_anchor: Vector2 = shield_center + axis_down * (shield_height * (0.23 + 0.03 * spread))
 	return {
 		"progress": progress,
 		"open_amount": open_amount,
@@ -1026,7 +1023,6 @@ func _get_integrated_thor_shield_overlay_metrics(shake_offset: Vector2 = Vector2
 		"shield_width": shield_width,
 		"shield_height": shield_height,
 		"hand_anchor": hand_anchor,
-		"grip_anchor": grip_anchor,
 	}
 
 
@@ -1070,7 +1066,8 @@ func _draw_integrated_thor_shield_stretch_texture(
 	# width; neighbouring slices share their edge points and u, so there is no seam.
 	var half_right: Vector2 = axis_right * shield_width * 0.5
 	var half_down: Vector2 = axis_down * shield_height * 0.5
-	_draw_integrated_thor_shield_handle(canvas, metrics, false)
+	# No grip is drawn: 벼리 holds the plate on both hands, so the old umbrella handle
+	# (a rod behind the plate, a gold disc and a hand dot on top) is gone (user 2026-10-05).
 	var left_end: Vector2 = shield_center - half_right
 	var edges: PackedFloat32Array = get_plate_slice_edges(shield_width, shield_height)
 	for corner in range(4):
@@ -1097,20 +1094,6 @@ func _draw_integrated_thor_shield_stretch_texture(
 		flash,
 		draw_alpha
 	)
-	_draw_integrated_thor_shield_handle(canvas, metrics, true)
-
-
-func _draw_integrated_thor_shield_handle(canvas: CanvasItem, metrics: Dictionary, foreground: bool) -> void:
-	var hand_anchor: Vector2 = _get_vector2(metrics, "hand_anchor", Vector2.ZERO)
-	var grip_anchor: Vector2 = _get_vector2(metrics, "grip_anchor", hand_anchor)
-	var spread: float = clamp(float(metrics.get("spread", 0.0)), 0.0, 1.0)
-	if foreground:
-		canvas.draw_circle(grip_anchor, 6.0 + 3.0 * spread, _rgb(72.0, 54.0, 34.0, 235.0))
-		canvas.draw_circle(grip_anchor, 4.0 + 2.0 * spread, _rgb(220.0, 194.0, 128.0, 240.0))
-		canvas.draw_circle(hand_anchor, 4.0, _rgb(245.0, 218.0, 150.0, 215.0))
-		return
-	canvas.draw_line(hand_anchor + Vector2(2.0, 2.0), grip_anchor + Vector2(2.0, 2.0), _rgb(48.0, 36.0, 26.0, 210.0), 7.0, true)
-	canvas.draw_line(hand_anchor, grip_anchor, _rgb(178.0, 134.0, 74.0, 230.0), 4.0, true)
 
 
 func _build_shield_outline_local(shield_width: float, shield_height: float, open_amount: float) -> Array[Vector2]:
