@@ -14,6 +14,7 @@ $originalPriority = $caller.PriorityClass
 $oldCapture = $env:CUTIN_EQUIPPED_CAPTURE
 $oldAppData = $env:APPDATA
 $child = $null
+$junctions = New-Object 'System.Collections.Generic.List[string]'
 try {
     $context = Assert-NoInteractiveGodotGame -ProjectPath $ProjectPath -OperationName 'Equipped skill cutin Vulkan QA' -AllowDuringPlay
     $caller.PriorityClass = 'BelowNormal'
@@ -27,14 +28,20 @@ try {
     New-Item -ItemType Directory -Path $private | Out-Null
     foreach ($directory in @('assets', 'scripts', 'scenes', 'shaders', 'tests', 'tools', 'addons')) {
         $source = Join-Path $ProjectPath $directory
-        if (Test-Path -LiteralPath $source) { New-Item -ItemType Junction -Path (Join-Path $private $directory) -Target $source | Out-Null }
+        if (Test-Path -LiteralPath $source) {
+            $link = Join-Path $private $directory
+            New-Item -ItemType Junction -Path $link -Target $source | Out-Null
+            $junctions.Add($link)
+        }
     }
     New-Item -ItemType Directory -Path (Join-Path $private '.godot') | Out-Null
     $classCache = Join-Path $ProjectPath '.godot/global_script_class_cache.cfg'
     if (Test-Path -LiteralPath $classCache) { Copy-Item -LiteralPath $classCache -Destination (Join-Path $private '.godot/global_script_class_cache.cfg') }
     # This QA reads the isolated worktree's validated imported artifacts only.
     # It never starts an editor/import pass or links another worktree's cache.
-    New-Item -ItemType Junction -Path (Join-Path $private '.godot/imported') -Target (Join-Path $ProjectPath '.godot/imported') | Out-Null
+    $importedLink = Join-Path $private '.godot/imported'
+    New-Item -ItemType Junction -Path $importedLink -Target (Join-Path $ProjectPath '.godot/imported') | Out-Null
+    $junctions.Add($importedLink)
     $config = [IO.File]::ReadAllText((Join-Path $ProjectPath 'project.godot'))
     $config = [regex]::Replace($config, '(?m)^config/(?:use_custom_user_dir|custom_user_dir_name)=.*\r?\n', '')
     $config = $config.Replace('[application]', "[application]`nconfig/use_custom_user_dir=true`nconfig/custom_user_dir_name=" + '"' + $token + '"')
@@ -64,6 +71,20 @@ try {
     if ($code -ne 0 -or $errors.Count -gt 0 -or $body -notmatch 'CUTIN_VULKAN_CHECKS assertions=\d+ failures=\[\]') { throw 'Equipped cutin Vulkan QA failed; inspect private log' }
     Write-Output 'Equipped cutin Vulkan QA passed. exit=0'
 } finally {
+    # Detach the links only. Left in place, a later recursive delete of the
+    # output folder would delete the linked project's own assets and scripts.
+    if ($null -eq $child -or $child.HasExited) {
+        foreach ($link in $junctions) {
+            try {
+                $item = Get-Item -LiteralPath $link -Force -ErrorAction Stop
+                if ($item.LinkType -eq 'Junction') { [IO.Directory]::Delete($link, $false) }
+            } catch {
+                Write-Warning ('Junction detach failed: ' + $link + ' ' + $_.Exception.Message)
+            }
+        }
+    } elseif ($junctions.Count -gt 0) {
+        Write-Warning ('Owned child still running; junctions left under ' + (Split-Path -Parent $junctions[0]))
+    }
     $env:CUTIN_EQUIPPED_CAPTURE = $oldCapture
     $env:APPDATA = $oldAppData
     Restore-GodotValidationPriority -Context $context

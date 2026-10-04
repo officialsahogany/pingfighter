@@ -196,16 +196,28 @@ func _verify_skill_cutin_transition_prewarm(battle_resources_source: String, war
 		"lingpet acquire portal should be warmed through the character-common imported texture spec path"
 	)
 	_expect(
-		smasher_specs.find("SMASHER_POWER_SMASHING_CUTIN_SHEET_PATH") >= 0
-			and smasher_specs.find("SMASHER_GHOST_SMASHING_CUTIN_SHEET_PATH") >= 0
-			and smasher_specs.find("SMASHER_DRIVE_CUTIN_BACKPLATE_PATH") >= 0
+		smasher_specs.find("SMASHER_DRIVE_CUTIN_BACKPLATE_PATH") >= 0
 			and smasher_specs.find("SMASHER_DRIVE_CUTIN_PARTICLE_PATH") >= 0
 			and smasher_specs.find("SMASHER_SHIELD_KITING_CUTIN_CHARACTER_PATH") >= 0,
-		"selected Smasher transition texture prewarm should warm skill cut-in sheets/VFX before the cut-in host stage"
+		"selected Smasher transition texture prewarm should warm the always-used drive/shield cut-in VFX before the cut-in host stage"
+	)
+	# Paged skill cut-ins are loadout-scoped (2026-10-04): the cut-in host stage
+	# loads only equipped pages. A sheet or page list here reloads unequipped art
+	# on every entry (docs/entry_loading_cutin_equipped_prewarm_result.md).
+	_expect(
+		smasher_specs.find("_CUTIN_SHEET_PATH") < 0
+			and smasher_specs.find("_CUTIN_SHEET_PAGE_PATHS") < 0
+			and viper_specs.find("_CUTIN_SHEET_PATH") < 0
+			and viper_specs.find("_CUTIN_SHEET_PAGE_PATHS") < 0,
+		"selected character transition specs must not warm paged skill cut-in sheets; the cut-in host owns equipped pages"
+	)
+	var skill_cutin_steps := _function_body(
+		FileAccess.get_file_as_string("res://scripts/hud/skill_cutin_overlay_host.gd"),
+		"func _build_asset_prewarm_steps("
 	)
 	_expect(
-		viper_specs.find("VIPER_PHANTOM_KICK_CUTIN_SHEET_PATH") >= 0,
-		"selected Viper transition texture prewarm should warm the Phantom Kick cut-in sheet before the cut-in host stage"
+		skill_cutin_steps.find("BattleSkillCutinPaths.get_equipped_sheet_paths(") >= 0,
+		"the cut-in host asset stage should warm the equipped skill pages"
 	)
 	_expect(
 		imported_spec_body.find("\"prefer_imported\"") >= 0
