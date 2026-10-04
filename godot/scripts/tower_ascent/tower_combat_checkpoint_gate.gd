@@ -63,6 +63,11 @@ var _capture_restart := false
 var _base_capture: Dictionary = {}
 var _debug_combat_override := false
 var _checkpoint_skipped := false
+# Score-edge frame and first durable sighting. Next to score_to_release they tell
+# a slow write, a frozen main thread and a scoreboard held by an overlay apart.
+var _wait_started_frame := 0
+var _durable_seen_usec := 0
+var last_release_metrics: Dictionary = {}
 
 
 func begin_entry(next_encounter: Dictionary) -> void:
@@ -170,6 +175,8 @@ func accepted_score(flow: Object, owner: Node, registry: Object) -> bool:
 	_held_result = 0
 	failure_reason = ""
 	_wait_started = Time.get_ticks_usec()
+	_wait_started_frame = Engine.get_process_frames()
+	_durable_seen_usec = 0
 	_blocked_started_usec = 0
 	_released = false
 	_continue_unsaved = false
@@ -474,7 +481,10 @@ func filter_result(result: int) -> int:
 	var status: Dictionary = _receipt.get_status()
 	var released := _held_result
 	var gate_wait_usec := 0 if _blocked_started_usec == 0 else Time.get_ticks_usec() - _blocked_started_usec
-	print("TOWER_COMBAT_DURABLE sequence=%d generation=%d capture_usec=%d score_to_release_usec=%d gate_added_wait_usec=%d result=%d" % [sequence, int(status.generation), _capture_usec, Time.get_ticks_usec() - _wait_started, gate_wait_usec, released])
+	_note_durable_seen()
+	last_release_metrics = {"score_to_release_usec": Time.get_ticks_usec() - _wait_started,
+		"durable_seen_usec": _durable_seen_usec, "frames": Engine.get_process_frames() - _wait_started_frame}
+	print("TOWER_COMBAT_DURABLE sequence=%d generation=%d capture_usec=%d score_to_release_usec=%d gate_added_wait_usec=%d result=%d durable_seen_usec=%d frames=%d" % [sequence, int(status.generation), _capture_usec, int(last_release_metrics.score_to_release_usec), gate_wait_usec, released, _durable_seen_usec, int(last_release_metrics.frames)])
 	_checkpoint.clear()
 	_envelope.clear()
 	_held_result = 0
@@ -495,13 +505,14 @@ func poll_wait() -> void:
 		_skip_checkpoint(str(_receipt.get_status().reason))
 		return
 	if not _capture_required and _receipt != null and _receipt.is_durable():
+		_note_durable_seen()
 		_set_wait_state("idle")
 		return
 	if wait_state == "failed": return
 	if _now_usec() >= _deadline_usec:
 		if failure_reason.is_empty(): failure_reason = "combat_durable_timeout"
 		_set_wait_state("failed")
-		print("TOWER_COMBAT_SAVE_FAILED sequence=%d reason=%s budget_usec=%d dirty=%s" % [sequence, failure_reason, WAIT_BUDGET_USEC, str(is_dirty())])
+		print("TOWER_COMBAT_SAVE_FAILED sequence=%d reason=%s budget_usec=%d dirty=%s elapsed_usec=%d frames=%d" % [sequence, failure_reason, WAIT_BUDGET_USEC, str(is_dirty()), Time.get_ticks_usec() - _wait_started, Engine.get_process_frames() - _wait_started_frame])
 		return
 	if _capture_required: return # Polling cannot bypass the coordinator's frame fence.
 	if _receipt == null: _try_submit()
@@ -534,6 +545,10 @@ func continue_without_save() -> bool:
 
 func is_dirty() -> bool:
 	return _capture_required or (not _checkpoint.is_empty() and (_receipt == null or not _receipt.is_durable()))
+
+
+func _note_durable_seen() -> void:
+	if _durable_seen_usec == 0: _durable_seen_usec = maxi(1, Time.get_ticks_usec() - _wait_started)
 
 
 func _set_wait_state(value: String) -> void:

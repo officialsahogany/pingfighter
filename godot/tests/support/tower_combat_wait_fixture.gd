@@ -290,10 +290,19 @@ func _timeout_retry() -> void:
 	latch.release()
 	h._service.latch = null
 	await _drain()
+	# Hold the scoreboard after the write lands, as an open overlay does. The
+	# release record must keep the durable time apart from the later release.
+	await h.create_timer(0.6).timeout
+	if reverse == "durable_seen": gate.set("_durable_seen_usec", 0)
 	var first: int = h._deps.scoreboard_state.update_scoreboard(100.0)
 	if reverse == "retry_twice": gate.set("_released", false)
 	var second: int = gate.filter_result(1)
 	h._expect(first == 1 and second == 0, "retry durable release occurs exactly once")
+	var metrics: Dictionary = gate.last_release_metrics
+	var durable_seen := int(metrics.get("durable_seen_usec", 0))
+	h._expect(durable_seen >= Gate.WAIT_BUDGET_USEC and int(metrics.get("score_to_release_usec", 0)) - durable_seen >= 250000
+		and int(metrics.get("frames", 0)) > 0,
+		"release record keeps the held write's durable time apart from the later release")
 
 
 func _skip() -> void:
