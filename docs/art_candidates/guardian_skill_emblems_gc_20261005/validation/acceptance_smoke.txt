@@ -1,0 +1,86 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: E:\codex_tmp\bosspong_guardian_skill_emblems_runtime_20261005\godot
+Smoke count: 3
+Per-test timeout: 300s
+
+==> res://tests/guardian_skill_emblem_catalog_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+GUARDIAN_EMBLEM_INVENTORY launch=25 catalog=25 disabled_included=true permit_excluded=true
+GUARDIAN_EMBLEM_PREWARM calls=107 materializations=26 max_step_usec=556 accepted=23 pending_art=2
+guardian_skill_emblem_catalog_smoke: ok
+
+==> res://tests/boss_skill_emblem_catalog_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+EMBLEM_IMPORT_VERIFIED id=plate version=v1 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=spinning_top version=v1 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=whip version=v1 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=arrest_rope version=v1 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=patrol_guards version=v2 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=fan_throw version=v2 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=fan_wind version=v2 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=sanjeok_club_strike version=v2 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=sanjeok_powder_bomb version=v1 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=jungle_quake version=v1 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=water_cannon version=v2 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=speed_defense version=v1 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=web_trap version=v1 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=web_rescue version=v2 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=spider_rage version=v1 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=tunnel_raid version=v1 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=spinning_claw version=v1 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=friend_moles version=v2 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=monkey_banana_slice version=v1 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=monkey_wild_roar version=v2 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=tear_shower version=v2 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=curse_chest version=v2 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=psycho_ball version=v1 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=mirror_world version=v2 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=size_shift version=v2 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=rabbit_projectile version=v2 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=cotton_throw version=v1 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=cotton_bomb version=v1 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=deadly_hug version=v1 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=heart_beam version=v1 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=magnetic_field version=v1 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=meditation version=v1 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=illusion_ripple version=v1 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=biyeon_crosswind version=v2 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=biyeon_leaf_blades version=v2 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=biyeon_gale_strike version=v1 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=ure_triple_thunder version=v2 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=ure_shock_wave version=v1 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=ure_drum_counter version=v2 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=hongryun_fireball version=v1 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=hongryun_inferno version=v2 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=mukhyeon_mirror_gate version=v2 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=mukhyeon_shard_rain version=v2 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=mukhyeon_tempered_hit version=v2 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=danhong_ash_mark version=v2 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=danhong_talisman_barrier version=v1 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=danhong_samjae_burn version=v2 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=stage6_tetro_drop version=v2 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=stage6_guard version=v1 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=stage6_wall version=v2 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=stage6_super version=v2 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=stage7_clone version=v2 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=stage7_shuriken version=v1 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=stage7_cloud version=v1 mipmaps=8
+EMBLEM_IMPORT_VERIFIED id=stage7_superspeed version=v2 mipmaps=8
+EMBLEM_COLD_PREWARM_USEC=10090820 MAX_STEP_USEC=437018 MATERIALIZATIONS=55
+boss_skill_emblem_catalog_smoke: ok
+
+==> res://tests/battle_boot_resource_prewarm_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+[R8Prewarm] real_boot_steps=1761 assets={ "chukjibu": true, "yosul_pocket_watch": true, "heupinjin": true, "geumgang_ba
+rrier": true, "campfire": true }
+[E3BootPrewarm] host=1 snapshot512=1 sprites=2 particles=2 active=0
+[E1BootPrewarm] host=1 flights=12 halos=12 tails=1 active=0
+FB24_D_REV2_COMMON_11: ok sockets=2 tray=1
+[R9LoadingPrewarm] pending_polls=3 complete=true retained=true
+battle_boot_resource_prewarm_smoke: ok
+
+Smoke summary: PASS=3 FAIL=0 TOTAL=3
+All Godot smoke tests passed.

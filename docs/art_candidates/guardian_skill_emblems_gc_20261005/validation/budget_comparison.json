@@ -1,0 +1,32 @@
+{
+  "baseline": {
+    "read_mib": 1905.6448345184326,
+    "quiet_cpu_seconds": null,
+    "quiet_wall_seconds": null,
+    "cpu_seconds": 43.296875,
+    "main_cpu_seconds": 20.390625,
+    "worker_cpu_seconds": 22.90625,
+    "wall_seconds": 78.26902700000001,
+    "step_work_seconds": 54.195808
+  },
+  "candidate": {
+    "read_mib": 1904.9498291015625,
+    "quiet_cpu_seconds": null,
+    "quiet_wall_seconds": null,
+    "cpu_seconds": 45.609375,
+    "main_cpu_seconds": 21.3125,
+    "worker_cpu_seconds": 24.296875,
+    "wall_seconds": 81.067538,
+    "step_work_seconds": 54.691781
+  },
+  "read_mib_delta": -0.6950054168701172,
+  "quiet_cpu_seconds_delta": null,
+  "verdict": "UNBUDGETED",
+  "valid_legs_each": 1,
+  "quiet_legs_each": 0,
+  "engine_errors_each": 0,
+  "opening_variant_each": "podo",
+  "map_seed_baseline": 1941685477,
+  "map_seed_candidate": 1189633125,
+  "caveat": "Single valid leg each, both contended. Observed read delta is not a causal performance improvement. Quiet CPU delta unavailable; budget JSON unchanged."
+}

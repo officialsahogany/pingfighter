@@ -1,0 +1,17 @@
+{
+  "base_commit": "e3e5d1754b1102430ca99f4f9f0e2d661643fe5c",
+  "method": "Temporarily remove only the guardian preload constant and step-11 block using focused patches, verify exact HEAD blob, run existing baseline checks, then restore the candidate hunk.",
+  "controller_git_blob": "3803e80b22ce45e04a453114dbed2bd232bc015b",
+  "controller_sha256_during_baseline": "55796ec0b8bac9b0bba19cde361dfcee0165f60139757c890637570e5000e319",
+  "controller_sha256_candidate": "60b130b8ba2db329153d857da3f633a715765ae851434bb75a341f32dc56f895",
+  "boss_vulkan_wrapper_exit": 1,
+  "boss_vulkan_terminal": "boss_skill_emblem_visual_qa: ok",
+  "boss_vulkan_serious_errors": 0,
+  "boss_vulkan_failure": "ObjectDB instances leaked at exit",
+  "boss_vulkan_evidence": "D:/tmp/guardian_skill_emblems_20261004/validation/baseline_boss_vulkan/83172_20261004153902900",
+  "boot_smoke_wrapper_exit": 0,
+  "boot_smoke_terminal": "battle_boot_resource_prewarm_smoke: ok",
+  "boot_smoke_warning": "ObjectDB instances leaked at exit",
+  "harness_unchanged_paths": [".claude/hooks/block_whole_tree_search.py", "tools/test_block_whole_tree_search_hook.py"],
+  "harness_baseline_failure": "BLOCK expected Bash [.] 'grep -r needle /d/main' -> None"
+}

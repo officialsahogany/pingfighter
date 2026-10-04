@@ -1,0 +1,8 @@
+{
+  "status": "PASS",
+  "checks": 123,
+  "new_runtime_pngs": 24,
+  "ids": 25,
+  "accepted_symbols": 23,
+  "pending_gc": 2
+}

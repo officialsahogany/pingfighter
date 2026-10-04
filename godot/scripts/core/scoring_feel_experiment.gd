@@ -2,16 +2,17 @@ extends RefCounted
 
 # 득점의 손맛 실험 스위치 (설계 조사 제안서 B절, 2026-09-29).
 #
-# 기본값: 실제 플레이(에디터 F5·익스포트)는 보스 다음 스킬 게이지(B7)만 켠다(사용자 2026-10-04 착지 결정
-# "게이지만 켜서"). 게이지는 연출만이라 게임 규칙이 그대로다. 흔들림 게이지·정타·기세·득점 박자·적중 예고·
-# 조작 커브는 기력·보스 이동·오디오 호출을 바꾸므로 꺼 둔다(사용자가 켜서 체감한 뒤 정한다).
+# 기본값: 실제 플레이(에디터 F5·익스포트)는 보스 다음 스킬 게이지(B7)와 수호령 다음 스킬 게이지만 켠다(사용자
+# 2026-10-04 착지 결정 "게이지만 켜서", 수호령 게이지 "시작하자"). 두 게이지는 연출만이라 게임 규칙이 그대로다.
+# 흔들림 게이지·정타·기세·득점 박자·적중 예고·조작 커브는 기력·보스 이동·오디오 호출을 바꾸므로 꺼 둔다(사용자가
+# 켜서 체감한 뒤 정한다).
 # 스크립트 스모크(res://tests·tools 메인 루프)는 이 기본값도 쓰지 않는다(꺼짐). 플래그 파일을 무시하는 것과 같은
 # 이유로, 스모크 약 2,000개의 기대값이 실제 플레이 기본값에 끌려가지 않게 한다. 스모크에서 켜려면 env 나
 # debug_set_features 를 쓴다.
 #
 # 켜는 법(우선순위 순):
 #   1. 환경 변수 PINGFIGHTER_SCORING_FEEL
-#      - "on"/"1"/"true"/"yes": 기본 묶음(흔들림·득점 박자·정타·기세·적중 예고·보스 다음 스킬)
+#      - "on"/"1"/"true"/"yes": 기본 묶음(흔들림·득점 박자·정타·기세·적중 예고·보스 다음 스킬·수호령 다음 스킬)
 #      - "all": 기본 묶음 + 조작 커브
 #      - "off"/"0"/"false"/"no": 전부 끔(플래그 파일보다 우선)
 #      - 쉼표 목록(예: "stagger,sweet_spot"): 적힌 기능만
@@ -34,6 +35,9 @@ const FEATURE_CONTROLLED_CURVE := "controlled_curve"
 const FEATURE_HIT_TELEGRAPH := "hit_telegraph"
 # B7 보스 다음 스킬 게이지: 보스 왼쪽에 다음 카드 얼굴과 세로 충전 캡슐(연출만, 게임플레이 불변). 사용자 2026-10-03.
 const FEATURE_BOSS_NEXT_SKILL := "boss_next_skill"
+# 수호령 다음 스킬 게이지: 수호령 몸 왼쪽의 세로 지속시간 바 대신 보스 게이지와 같은 엠블럼·충전 캡슐(0.8배, 남색·금 판).
+# 연출만, 게임플레이 불변. 사용자 2026-10-04. 소유자 lingpet_next_skill_gauge(수호령 런타임이 프리웜·틱·그리기).
+const FEATURE_GUARDIAN_NEXT_SKILL := "guardian_next_skill"
 
 const DEFAULT_BUNDLE: Array[String] = [
 	FEATURE_STAGGER,
@@ -42,9 +46,10 @@ const DEFAULT_BUNDLE: Array[String] = [
 	FEATURE_MOMENTUM,
 	FEATURE_HIT_TELEGRAPH,
 	FEATURE_BOSS_NEXT_SKILL,
+	FEATURE_GUARDIAN_NEXT_SKILL,
 ]
 # 실제 플레이 기본값(env·파일이 없을 때). 게임 규칙을 바꾸는 기능을 여기에 넣으면 씰이 RED 가 된다.
-const GAME_DEFAULT_FEATURES: Array[String] = [FEATURE_BOSS_NEXT_SKILL]
+const GAME_DEFAULT_FEATURES: Array[String] = [FEATURE_BOSS_NEXT_SKILL, FEATURE_GUARDIAN_NEXT_SKILL]
 const ALL_FEATURES: Array[String] = [
 	FEATURE_STAGGER,
 	FEATURE_SCORE_BEAT,
@@ -53,6 +58,7 @@ const ALL_FEATURES: Array[String] = [
 	FEATURE_CONTROLLED_CURVE,
 	FEATURE_HIT_TELEGRAPH,
 	FEATURE_BOSS_NEXT_SKILL,
+	FEATURE_GUARDIAN_NEXT_SKILL,
 ]
 
 const _ON_VALUES: Array[String] = ["1", "true", "yes", "on"]

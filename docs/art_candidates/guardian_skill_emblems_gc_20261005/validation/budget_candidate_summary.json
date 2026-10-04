@@ -1,0 +1,107 @@
+﻿{
+    "schema":  1,
+    "utc":  "2026-10-04T16:04:10.1098964Z",
+    "source":  "manual",
+    "head":  "GC_R_candidate_on_e3e5d1754b11",
+    "project":  "E:\\codex_tmp\\bosspong_guardian_skill_emblems_runtime_20261005\\godot",
+    "fixture":  {
+                    "character":  "smasher",
+                    "stage":  1,
+                    "league":  "champion",
+                    "dwell_seconds":  1,
+                    "renderer":  "headless",
+                    "user_data":  "fresh"
+                },
+    "observer_flags":  [
+
+                       ],
+    "verdict":  "UNBUDGETED",
+    "values":  {
+                   "read_mib":  1904.9498291015625,
+                   "quiet_cpu_seconds":  null,
+                   "quiet_wall_seconds":  null,
+                   "cpu_seconds":  45.609375,
+                   "main_cpu_seconds":  21.3125,
+                   "worker_cpu_seconds":  24.296875,
+                   "wall_seconds":  81.067538,
+                   "step_work_seconds":  54.691781
+               },
+    "verdicts":  {
+                     "read_mib":  "UNBUDGETED",
+                     "quiet_cpu_seconds":  "NA",
+                     "quiet_wall_seconds":  "NA"
+                 },
+    "budgets":  {
+                    "read_mib":  null,
+                    "quiet_cpu_seconds":  null,
+                    "quiet_wall_seconds":  null
+                },
+    "suggested_budgets":  {
+                              "read_mib":  2001,
+                              "quiet_cpu_seconds":  null,
+                              "quiet_wall_seconds":  null
+                          },
+    "legs":  [
+                 {
+                     "index":  1,
+                     "ok":  true,
+                     "reason":  "",
+                     "cpu_seconds":  45.609375,
+                     "main_cpu_seconds":  21.3125,
+                     "worker_cpu_seconds":  24.296875,
+                     "frames":  1957,
+                     "empty_work_frames":  977,
+                     "read_mib":  1904.9498291015625,
+                     "wall_seconds":  81.067538,
+                     "step_work_seconds":  54.691781,
+                     "engine_errors":  0,
+                     "other_cpu_pct":  30.997061090768934,
+                     "other_io_mib_per_sec":  14.474418891371398,
+                     "disk_idle_pct":  40.299152374267578,
+                     "contention":  "contended"
+                 }
+             ],
+    "top_groups":  [
+                       {
+                           "group":  "ready_cache.guardian_egg_assets",
+                           "work_ms":  25013.1
+                       },
+                       {
+                           "group":  "ready_cache.active_assets",
+                           "work_ms":  5965.9
+                       },
+                       {
+                           "group":  "17_stage_runtime_resources.12_tower_ascent_runtime",
+                           "work_ms":  4235.3
+                       },
+                       {
+                           "group":  "17_stage_runtime_resources.04_perk_overlay",
+                           "work_ms":  3510.9
+                       },
+                       {
+                           "group":  "ready_cache.perk_overlay_assets",
+                           "work_ms":  2851
+                       },
+                       {
+                           "group":  "ready_cache.mythic_cinematic_assets",
+                           "work_ms":  2253.8
+                       },
+                       {
+                           "group":  "ready_cache.character_info_assets",
+                           "work_ms":  1721.8
+                       },
+                       {
+                           "group":  "17_stage_runtime_resources.15_stage1_pillar_scene",
+                           "work_ms":  998.8
+                       },
+                       {
+                           "group":  "ready_cache.lingpet_rail_card",
+                           "work_ms":  941
+                       },
+                       {
+                           "group":  "17_stage_runtime_resources.07_selected_character",
+                           "work_ms":  845
+                       }
+                   ],
+    "output":  "D:/tmp/guardian_skill_emblems_20261004/validation/budget_candidate_final"
+}

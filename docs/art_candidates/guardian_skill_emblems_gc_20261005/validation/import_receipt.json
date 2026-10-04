@@ -1,0 +1,146 @@
+[
+  {
+    "source": "assets\\sprites\\hud\\guardian_skill_emblems\\guardian_skill_emblem_orbi_dwarf_magic_imagegen_v1.png.import",
+    "imports": [
+      ".godot/imported/guardian_skill_emblem_orbi_dwarf_magic_imagegen_v1.png-065fd1f32c0ad6036af8ac5714ea43a5.ctex"
+    ]
+  },
+  {
+    "source": "assets\\sprites\\hud\\guardian_skill_emblems\\guardian_skill_emblem_orbi_gravity_accel_imagegen_v1.png.import",
+    "imports": [
+      ".godot/imported/guardian_skill_emblem_orbi_gravity_accel_imagegen_v1.png-0c7744e693eb2f38d43f13feee1315f3.ctex"
+    ]
+  },
+  {
+    "source": "assets\\sprites\\hud\\guardian_skill_emblems\\guardian_skill_emblem_volty_bomb_surprise_imagegen_v1.png.import",
+    "imports": [
+      ".godot/imported/guardian_skill_emblem_volty_bomb_surprise_imagegen_v1.png-4ef52247e3cf9f6f46764be3b465831e.ctex"
+    ]
+  },
+  {
+    "source": "assets\\sprites\\hud\\guardian_skill_emblems\\guardian_skill_emblem_onimaru_headbutt_imagegen_v2.png.import",
+    "imports": [
+      ".godot/imported/guardian_skill_emblem_onimaru_headbutt_imagegen_v2.png-eda280171d617382f06471b326da463e.ctex"
+    ]
+  },
+  {
+    "source": "assets\\sprites\\hud\\guardian_skill_emblems\\guardian_skill_emblem_orosha_star_coil_imagegen_v1.png.import",
+    "imports": [
+      ".godot/imported/guardian_skill_emblem_orosha_star_coil_imagegen_v1.png-7aebbf40f141b8bacbc75ab1a2c7f687.ctex"
+    ]
+  },
+  {
+    "source": "assets\\sprites\\hud\\guardian_skill_emblems\\guardian_skill_emblem_volty_gatling_burst_imagegen_v1.png.import",
+    "imports": [
+      ".godot/imported/guardian_skill_emblem_volty_gatling_burst_imagegen_v1.png-5c1c088e4e0e0e459cc19d3a2bf9fded.ctex"
+    ]
+  },
+  {
+    "source": "assets\\sprites\\hud\\guardian_skill_emblems\\guardian_skill_emblem_rahoset_sand_prison_imagegen_v1.png.import",
+    "imports": [
+      ".godot/imported/guardian_skill_emblem_rahoset_sand_prison_imagegen_v1.png-af863d0dde0e918d24069cab3ce05015.ctex"
+    ]
+  },
+  {
+    "source": "assets\\sprites\\hud\\guardian_skill_emblems\\guardian_skill_emblem_red_dragon_dragon_wing_imagegen_v1.png.import",
+    "imports": [
+      ".godot/imported/guardian_skill_emblem_red_dragon_dragon_wing_imagegen_v1.png-90f091c2ad651c391e529d9d6ad64e59.ctex"
+    ]
+  },
+  {
+    "source": "assets\\sprites\\hud\\guardian_skill_emblems\\guardian_skill_emblem_rabi_ghost_summon_imagegen_v1.png.import",
+    "imports": [
+      ".godot/imported/guardian_skill_emblem_rabi_ghost_summon_imagegen_v1.png-4bfa35fd48ab6ecb170affde7feb0022.ctex"
+    ]
+  },
+  {
+    "source": "assets\\sprites\\hud\\guardian_skill_emblems\\guardian_skill_emblem_plate_navy_gold_v1.png.import",
+    "imports": [
+      ".godot/imported/guardian_skill_emblem_plate_navy_gold_v1.png-894bf87511cc3e9cb286832bfd6e27bb.ctex"
+    ]
+  },
+  {
+    "source": "assets\\sprites\\hud\\guardian_skill_emblems\\guardian_skill_emblem_red_dragon_dragon_breath_imagegen_v1.png.import",
+    "imports": [
+      ".godot/imported/guardian_skill_emblem_red_dragon_dragon_breath_imagegen_v1.png-7166c86bf8033bbb89125cfb5840ef9d.ctex"
+    ]
+  },
+  {
+    "source": "assets\\sprites\\hud\\guardian_skill_emblems\\guardian_skill_emblem_rabi_soul_clone_imagegen_v1.png.import",
+    "imports": [
+      ".godot/imported/guardian_skill_emblem_rabi_soul_clone_imagegen_v1.png-f62e29cfce134d5da68ba84aa97daee0.ctex"
+    ]
+  },
+  {
+    "source": "assets\\sprites\\hud\\guardian_skill_emblems\\guardian_skill_emblem_milkring_milk_shot_imagegen_v2.png.import",
+    "imports": [
+      ".godot/imported/guardian_skill_emblem_milkring_milk_shot_imagegen_v2.png-25f7d9d7f1eb75e20325352d0e8c5d66.ctex"
+    ]
+  },
+  {
+    "source": "assets\\sprites\\hud\\guardian_skill_emblems\\guardian_skill_emblem_maribo_hydro_sphere_imagegen_v1.png.import",
+    "imports": [
+      ".godot/imported/guardian_skill_emblem_maribo_hydro_sphere_imagegen_v1.png-3657c713b8a687e94fa946c526e11b7a.ctex"
+    ]
+  },
+  {
+    "source": "assets\\sprites\\hud\\guardian_skill_emblems\\guardian_skill_emblem_lumion_solar_bolt_imagegen_v1.png.import",
+    "imports": [
+      ".godot/imported/guardian_skill_emblem_lumion_solar_bolt_imagegen_v1.png-99b425c5e392d3817fa639ca3d32f884.ctex"
+    ]
+  },
+  {
+    "source": "assets\\sprites\\hud\\guardian_skill_emblems\\guardian_skill_emblem_nekuring_bone_barrier_imagegen_v1.png.import",
+    "imports": [
+      ".godot/imported/guardian_skill_emblem_nekuring_bone_barrier_imagegen_v1.png-a8902f527347cb1adc66737be68047b2.ctex"
+    ]
+  },
+  {
+    "source": "assets\\sprites\\hud\\guardian_skill_emblems\\guardian_skill_emblem_maribo_bubble_trap_imagegen_v1.png.import",
+    "imports": [
+      ".godot/imported/guardian_skill_emblem_maribo_bubble_trap_imagegen_v1.png-ab4993c95b3ebad94f5af3db4c0fafab.ctex"
+    ]
+  },
+  {
+    "source": "assets\\sprites\\hud\\guardian_skill_emblems\\guardian_skill_emblem_koyora_doll_curse_imagegen_v1.png.import",
+    "imports": [
+      ".godot/imported/guardian_skill_emblem_koyora_doll_curse_imagegen_v1.png-f9d9a9cc862138262f045a905f0973a3.ctex"
+    ]
+  },
+  {
+    "source": "assets\\sprites\\hud\\guardian_skill_emblems\\guardian_skill_emblem_lumion_thunder_orb_imagegen_v1.png.import",
+    "imports": [
+      ".godot/imported/guardian_skill_emblem_lumion_thunder_orb_imagegen_v1.png-be6d4c3bebf3f1b8d62ec85dded7b160.ctex"
+    ]
+  },
+  {
+    "source": "assets\\sprites\\hud\\guardian_skill_emblems\\guardian_skill_emblem_nekuring_skeleton_archer_imagegen_v1.png.import",
+    "imports": [
+      ".godot/imported/guardian_skill_emblem_nekuring_skeleton_archer_imagegen_v1.png-b99a61cfaf38920fbbbcf95b52fa4ae7.ctex"
+    ]
+  },
+  {
+    "source": "assets\\sprites\\hud\\guardian_skill_emblems\\guardian_skill_emblem_koyora_puppet_control_imagegen_v2.png.import",
+    "imports": [
+      ".godot/imported/guardian_skill_emblem_koyora_puppet_control_imagegen_v2.png-431ba73eb286ded3f6ad026f8db33fcf.ctex"
+    ]
+  },
+  {
+    "source": "assets\\sprites\\hud\\guardian_skill_emblems\\guardian_skill_emblem_lunabi_headbutt_imagegen_v1.png.import",
+    "imports": [
+      ".godot/imported/guardian_skill_emblem_lunabi_headbutt_imagegen_v1.png-0f5b8e6c270d4cd7f035bc4740dd6fc4.ctex"
+    ]
+  },
+  {
+    "source": "assets\\sprites\\hud\\guardian_skill_emblems\\guardian_skill_emblem_milkring_milk_production_imagegen_v1.png.import",
+    "imports": [
+      ".godot/imported/guardian_skill_emblem_milkring_milk_production_imagegen_v1.png-56226eed7bfd97d044a251d09b1852aa.ctex"
+    ]
+  },
+  {
+    "source": "assets\\sprites\\hud\\guardian_skill_emblems\\guardian_skill_emblem_baekrin_mokrin_transform_imagegen_v1.png.import",
+    "imports": [
+      ".godot/imported/guardian_skill_emblem_baekrin_mokrin_transform_imagegen_v1.png-54993b841a003fde4ba6f71c14dccac9.ctex"
+    ]
+  }
+]

@@ -4,8 +4,9 @@ extends SceneTree
 #
 # 계약:
 #  1. 문법: env on/off/all/쉼표 목록, 파일(빈 파일 = 기본 묶음), env 가 파일보다 우선, 모르는 기능은 버린다.
-#  2. 실제 플레이 기본값은 보스 다음 스킬 게이지 하나(사용자 2026-10-04 "게이지만 켜서", 연출만). 스크립트 스모크는
-#     그 기본값과 플래그 파일을 무시하고 꺼진다(파일·기본값 하나로 스모크 기대값이 바뀌지 않게).
+#  2. 실제 플레이 기본값은 보스 다음 스킬 게이지와 수호령 다음 스킬 게이지 둘(사용자 2026-10-04 "게이지만 켜서",
+#     수호령 게이지 "시작하자", 둘 다 연출만). 스크립트 스모크는 그 기본값과 플래그 파일을 무시하고 꺼진다(파일·기본값
+#     하나로 스모크 기대값이 바뀌지 않게).
 #  3. 꺼져 있으면 생산 배선이 바뀌지 않는다: 부트 7단계 모듈 목록·효과/매치 deps·기력 산식·기세 단계.
 #  4. 켜면 같은 배선이 살아난다(반증: 꺼진 판정이 공허 GREEN 이 아님을 보인다).
 
@@ -82,14 +83,14 @@ func _lazy_telegraph_contract() -> void:
 
 
 func _grammar_contract() -> void:
-	var default_bundle := ["stagger", "score_beat", "sweet_spot", "momentum", "hit_telegraph", "boss_next_skill"]
+	var default_bundle := ["stagger", "score_beat", "sweet_spot", "momentum", "hit_telegraph", "boss_next_skill", "guardian_next_skill"]
 	_expect(Experiment.resolve_features("", false).is_empty(), "no env and no flag file = off")
 	for raw in ["on", "1", "TRUE", " yes "]:
 		var on_features: Dictionary = Experiment.resolve_features(raw, false)
 		_expect(_keys(on_features) == default_bundle, "env '%s' enables the default bundle (got %s)" % [raw, _keys(on_features)])
 		_expect(not on_features.has("controlled_curve"), "env '%s' keeps the controlled curve off" % raw)
 	var all_features: Dictionary = Experiment.resolve_features("all", false)
-	_expect(all_features.size() == 7 and all_features.has("controlled_curve"), "env 'all' adds the controlled curve")
+	_expect(all_features.size() == 8 and all_features.has("controlled_curve"), "env 'all' adds the controlled curve")
 	_expect(_keys(Experiment.resolve_features("boss_next_skill", false)) == ["boss_next_skill"], "the next-skill gauge can be tried alone")
 	_expect(Experiment.resolve_features("off", true, "").is_empty(), "env off beats an existing flag file")
 	_expect(Experiment.resolve_features("0", true, "all").is_empty(), "env 0 beats flag file content")
@@ -98,9 +99,10 @@ func _grammar_contract() -> void:
 	_expect(Experiment.resolve_features("", true, "off").is_empty(), "flag file 'off' keeps everything off")
 	_expect(_keys(Experiment.resolve_features("stagger,bogus", false)) == ["stagger"], "unknown feature ids are dropped")
 	_expect(_keys(Experiment.resolve_features("controlled_curve", true, "on")) == ["controlled_curve"], "a non-empty env list wins over the file")
-	# 실제 플레이 기본값(사용자 2026-10-04 착지 결정 "게이지만 켜서").
-	_expect(Experiment.GAME_DEFAULT_FEATURES == ["boss_next_skill"], "the real-play default is the presentation-only next-skill gauge alone (got %s)" % [Experiment.GAME_DEFAULT_FEATURES])
-	_expect(_keys(Experiment.resolve_features("", false, "", true)) == ["boss_next_skill"], "real play with no env and no flag file: only the next-skill gauge")
+	# 실제 플레이 기본값(사용자 2026-10-04 착지 결정 "게이지만 켜서", 수호령 게이지 "시작하자").
+	_expect(Experiment.GAME_DEFAULT_FEATURES == ["boss_next_skill", "guardian_next_skill"], "the real-play default is the two presentation-only next-skill gauges (got %s)" % [Experiment.GAME_DEFAULT_FEATURES])
+	_expect(_keys(Experiment.resolve_features("", false, "", true)) == ["boss_next_skill", "guardian_next_skill"], "real play with no env and no flag file: only the two next-skill gauges")
+	_expect(_keys(Experiment.resolve_features("guardian_next_skill", false)) == ["guardian_next_skill"], "the guardian gauge can be tried alone")
 	_expect(Experiment.resolve_features("", false, "", false).is_empty(), "a scripted run with no env and no flag file: everything off")
 	_expect(Experiment.resolve_features("off", false, "", true).is_empty(), "env off turns the real-play default off too")
 	_expect(_keys(Experiment.resolve_features("", true, "stagger", true)) == ["stagger"], "a flag file list replaces the real-play default")

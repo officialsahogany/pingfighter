@@ -1,0 +1,436 @@
+{
+  "schema_version": 1,
+  "plate": {
+    "id": "plate",
+    "res_path": "res://assets/sprites/hud/guardian_skill_emblems/guardian_skill_emblem_plate_navy_gold_v1.png",
+    "sha256": "46f69ea2b3a19a229e1e7cc5e0d3f231733d5b3e0bacedc9cffbc8f4885776cd",
+    "alpha_bbox": [
+      17,
+      8,
+      157,
+      240
+    ],
+    "inner_rect": [
+      34,
+      72,
+      124,
+      130
+    ],
+    "ring_anchor": [
+      95,
+      228
+    ],
+    "user_accepted": true,
+    "source_commit": "e60e45e20ee03f81af54ec1f42db43493ca536d2"
+  },
+  "assets": {
+    "maribo_hydro_sphere": {
+      "id": "maribo_hydro_sphere",
+      "name": "창해수창",
+      "res_path": "res://assets/sprites/hud/guardian_skill_emblems/guardian_skill_emblem_maribo_hydro_sphere_imagegen_v1.png",
+      "sha256": "41ada7aa8e10311fabea7df2bc71dba7addbe423e4e0c993deb47c3c8d3127c8",
+      "alpha_bbox": [
+        23,
+        15,
+        209,
+        225
+      ],
+      "user_accepted": true,
+      "reuses_boss_asset": false,
+      "source_commit": "e60e45e20ee03f81af54ec1f42db43493ca536d2",
+      "candidate_file": "docs/art_candidates/guardian_skill_emblems_gb_20261004/final/guardian_skill_emblem_maribo_hydro_sphere_imagegen_v1.png"
+    },
+    "maribo_bubble_trap": {
+      "id": "maribo_bubble_trap",
+      "name": "수옥결계",
+      "res_path": "res://assets/sprites/hud/guardian_skill_emblems/guardian_skill_emblem_maribo_bubble_trap_imagegen_v1.png",
+      "sha256": "e475797472ef9fe334c40f137d957438b9b78ee304dd203d06c2e1ccdce185f6",
+      "alpha_bbox": [
+        15,
+        17,
+        225,
+        222
+      ],
+      "user_accepted": true,
+      "reuses_boss_asset": false,
+      "source_commit": "e60e45e20ee03f81af54ec1f42db43493ca536d2",
+      "candidate_file": "docs/art_candidates/guardian_skill_emblems_gb_20261004/final/guardian_skill_emblem_maribo_bubble_trap_imagegen_v1.png"
+    },
+    "lunabi_headbutt": {
+      "id": "lunabi_headbutt",
+      "name": "월각돌진",
+      "res_path": "res://assets/sprites/hud/guardian_skill_emblems/guardian_skill_emblem_lunabi_headbutt_imagegen_v1.png",
+      "sha256": "8a288fc84fee521f5d35da05b2a93073312790c314dadadc94f83a2eabf199cd",
+      "alpha_bbox": [
+        15,
+        36,
+        225,
+        184
+      ],
+      "user_accepted": true,
+      "reuses_boss_asset": false,
+      "source_commit": "e60e45e20ee03f81af54ec1f42db43493ca536d2",
+      "candidate_file": "docs/art_candidates/guardian_skill_emblems_gb_20261004/final/guardian_skill_emblem_lunabi_headbutt_imagegen_v1.png"
+    },
+    "milkring_milk_production": {
+      "id": "milkring_milk_production",
+      "name": "백유영약",
+      "res_path": "res://assets/sprites/hud/guardian_skill_emblems/guardian_skill_emblem_milkring_milk_production_imagegen_v1.png",
+      "sha256": "b09de73c454139411595d874b3b9af8d4a9fb6d73a9bb222a63202ea77f9d60a",
+      "alpha_bbox": [
+        60,
+        15,
+        136,
+        225
+      ],
+      "user_accepted": true,
+      "reuses_boss_asset": false,
+      "source_commit": "e60e45e20ee03f81af54ec1f42db43493ca536d2",
+      "candidate_file": "docs/art_candidates/guardian_skill_emblems_gb_20261004/final/guardian_skill_emblem_milkring_milk_production_imagegen_v1.png"
+    },
+    "milkring_milk_shot": {
+      "id": "milkring_milk_shot",
+      "name": "백유연포",
+      "res_path": "res://assets/sprites/hud/guardian_skill_emblems/guardian_skill_emblem_milkring_milk_shot_imagegen_v2.png",
+      "sha256": "51d0fcb6bfb1ce2c21fe8ff4b718a8e2f0d037b94314ddab7997a17c8a3b9dc6",
+      "alpha_bbox": [
+        15,
+        32,
+        225,
+        192
+      ],
+      "user_accepted": true,
+      "reuses_boss_asset": false,
+      "source_commit": "b927908ce06b872b5e030fe9f20054a9d6dc3219",
+      "candidate_file": "docs/art_candidates/guardian_skill_emblems_gc_20261005/final/guardian_skill_emblem_milkring_milk_shot_imagegen_v2.png"
+    },
+    "volty_bomb_surprise": {
+      "id": "volty_bomb_surprise",
+      "name": "벽력화탄",
+      "res_path": "res://assets/sprites/hud/guardian_skill_emblems/guardian_skill_emblem_volty_bomb_surprise_imagegen_v1.png",
+      "sha256": "09c0395ee4d0973fbf1317c944e360fa3ac2e084bb5347449436be99df34fb5d",
+      "alpha_bbox": [
+        37,
+        15,
+        182,
+        225
+      ],
+      "user_accepted": true,
+      "reuses_boss_asset": false,
+      "source_commit": "e60e45e20ee03f81af54ec1f42db43493ca536d2",
+      "candidate_file": "docs/art_candidates/guardian_skill_emblems_gb_20261004/final/guardian_skill_emblem_volty_bomb_surprise_imagegen_v1.png"
+    },
+    "volty_gatling_burst": {
+      "id": "volty_gatling_burst",
+      "name": "벽력연환포",
+      "res_path": "res://assets/sprites/hud/guardian_skill_emblems/guardian_skill_emblem_volty_gatling_burst_imagegen_v1.png",
+      "sha256": "480c374acbf18c035dfd6be1de02923ea05bcad6de9a11026b946b37d029fff0",
+      "alpha_bbox": [
+        17,
+        15,
+        222,
+        225
+      ],
+      "user_accepted": true,
+      "reuses_boss_asset": false,
+      "source_commit": "e60e45e20ee03f81af54ec1f42db43493ca536d2",
+      "candidate_file": "docs/art_candidates/guardian_skill_emblems_gb_20261004/final/guardian_skill_emblem_volty_gatling_burst_imagegen_v1.png"
+    },
+    "lumion_thunder_orb": {
+      "id": "lumion_thunder_orb",
+      "name": "뇌령주",
+      "res_path": "res://assets/sprites/hud/guardian_skill_emblems/guardian_skill_emblem_lumion_thunder_orb_imagegen_v1.png",
+      "sha256": "9013243f646d6ec9ee16ae190fc67fcb36154d0dca880a25a6e321e6edf28c0e",
+      "alpha_bbox": [
+        15,
+        17,
+        225,
+        221
+      ],
+      "user_accepted": true,
+      "reuses_boss_asset": false,
+      "source_commit": "e60e45e20ee03f81af54ec1f42db43493ca536d2",
+      "candidate_file": "docs/art_candidates/guardian_skill_emblems_gb_20261004/final/guardian_skill_emblem_lumion_thunder_orb_imagegen_v1.png"
+    },
+    "lumion_solar_bolt": {
+      "id": "lumion_solar_bolt",
+      "name": "천뢰반격",
+      "res_path": "res://assets/sprites/hud/guardian_skill_emblems/guardian_skill_emblem_lumion_solar_bolt_imagegen_v1.png",
+      "sha256": "52f8b6894813c731d92415a8651515701df9987ce96eaf055f7b28da5d22be6a",
+      "alpha_bbox": [
+        38,
+        15,
+        179,
+        225
+      ],
+      "user_accepted": true,
+      "reuses_boss_asset": false,
+      "source_commit": "e60e45e20ee03f81af54ec1f42db43493ca536d2",
+      "candidate_file": "docs/art_candidates/guardian_skill_emblems_gb_20261004/final/guardian_skill_emblem_lumion_solar_bolt_imagegen_v1.png"
+    },
+    "orbi_gravity_accel": {
+      "id": "orbi_gravity_accel",
+      "name": "지맥역류",
+      "res_path": "res://assets/sprites/hud/guardian_skill_emblems/guardian_skill_emblem_orbi_gravity_accel_imagegen_v1.png",
+      "sha256": "3a931dc3b530010359865977abf64443fc26925ff175ff6603d057f66b7fe0c3",
+      "alpha_bbox": [
+        42,
+        15,
+        172,
+        225
+      ],
+      "user_accepted": true,
+      "reuses_boss_asset": false,
+      "source_commit": "e60e45e20ee03f81af54ec1f42db43493ca536d2",
+      "candidate_file": "docs/art_candidates/guardian_skill_emblems_gb_20261004/final/guardian_skill_emblem_orbi_gravity_accel_imagegen_v1.png"
+    },
+    "orbi_dwarf_magic": {
+      "id": "orbi_dwarf_magic",
+      "name": "축신주",
+      "res_path": "res://assets/sprites/hud/guardian_skill_emblems/guardian_skill_emblem_orbi_dwarf_magic_imagegen_v1.png",
+      "sha256": "728405f3e7cc94a408dad3d84c00d2903e92450ea0c3c2486f31af601a46724e",
+      "alpha_bbox": [
+        15,
+        17,
+        225,
+        222
+      ],
+      "user_accepted": true,
+      "reuses_boss_asset": false,
+      "source_commit": "e60e45e20ee03f81af54ec1f42db43493ca536d2",
+      "candidate_file": "docs/art_candidates/guardian_skill_emblems_gb_20261004/final/guardian_skill_emblem_orbi_dwarf_magic_imagegen_v1.png"
+    },
+    "red_dragon_dragon_breath": {
+      "id": "red_dragon_dragon_breath",
+      "name": "용염토식",
+      "res_path": "res://assets/sprites/hud/guardian_skill_emblems/guardian_skill_emblem_red_dragon_dragon_breath_imagegen_v1.png",
+      "sha256": "5565ba9b4e77c8754c214a5262c2c3162ee65d9fb98d769c385366d2d31e756c",
+      "alpha_bbox": [
+        15,
+        24,
+        225,
+        207
+      ],
+      "user_accepted": true,
+      "reuses_boss_asset": false,
+      "source_commit": "e60e45e20ee03f81af54ec1f42db43493ca536d2",
+      "candidate_file": "docs/art_candidates/guardian_skill_emblems_gb_20261004/final/guardian_skill_emblem_red_dragon_dragon_breath_imagegen_v1.png"
+    },
+    "red_dragon_dragon_wing": {
+      "id": "red_dragon_dragon_wing",
+      "name": "비룡풍진",
+      "res_path": "res://assets/sprites/hud/guardian_skill_emblems/guardian_skill_emblem_red_dragon_dragon_wing_imagegen_v1.png",
+      "sha256": "72f421fbba5a8f33827c029adcbbaeb0ebef2612e7f976a0eb3b102a6e37d43b",
+      "alpha_bbox": [
+        15,
+        17,
+        225,
+        222
+      ],
+      "user_accepted": true,
+      "reuses_boss_asset": false,
+      "source_commit": "e60e45e20ee03f81af54ec1f42db43493ca536d2",
+      "candidate_file": "docs/art_candidates/guardian_skill_emblems_gb_20261004/final/guardian_skill_emblem_red_dragon_dragon_wing_imagegen_v1.png"
+    },
+    "baekrin_mokrin_transform": {
+      "id": "baekrin_mokrin_transform",
+      "name": "목린변신",
+      "res_path": "res://assets/sprites/hud/guardian_skill_emblems/guardian_skill_emblem_baekrin_mokrin_transform_imagegen_v1.png",
+      "sha256": "0db0df880652ee177aa80274ef1e84a2fcb0f534b78140bb5c1ce8df8ca89bff",
+      "alpha_bbox": [
+        15,
+        17,
+        225,
+        221
+      ],
+      "user_accepted": true,
+      "reuses_boss_asset": false,
+      "source_commit": "e60e45e20ee03f81af54ec1f42db43493ca536d2",
+      "candidate_file": "docs/art_candidates/guardian_skill_emblems_gb_20261004/final/guardian_skill_emblem_baekrin_mokrin_transform_imagegen_v1.png"
+    },
+    "koyora_puppet_control": {
+      "id": "koyora_puppet_control",
+      "name": "홍사조종술",
+      "res_path": "res://assets/sprites/hud/guardian_skill_emblems/guardian_skill_emblem_koyora_puppet_control_imagegen_v2.png",
+      "sha256": "749a6071b558321ff1b22ea935d668e2d497a42720a59406d3ef91b3415e2748",
+      "alpha_bbox": [
+        20,
+        15,
+        215,
+        225
+      ],
+      "user_accepted": true,
+      "reuses_boss_asset": false,
+      "source_commit": "e60e45e20ee03f81af54ec1f42db43493ca536d2",
+      "candidate_file": "docs/art_candidates/guardian_skill_emblems_gb_20261004/final/guardian_skill_emblem_koyora_puppet_control_imagegen_v2.png"
+    },
+    "koyora_doll_curse": {
+      "id": "koyora_doll_curse",
+      "name": "목우저주진",
+      "res_path": "res://assets/sprites/hud/guardian_skill_emblems/guardian_skill_emblem_koyora_doll_curse_imagegen_v1.png",
+      "sha256": "5ce94f2ce132ab264491098f5d519e95fee0b387ca5875967ccb63598445bfd3",
+      "alpha_bbox": [
+        68,
+        15,
+        120,
+        225
+      ],
+      "user_accepted": true,
+      "reuses_boss_asset": false,
+      "source_commit": "e60e45e20ee03f81af54ec1f42db43493ca536d2",
+      "candidate_file": "docs/art_candidates/guardian_skill_emblems_gb_20261004/final/guardian_skill_emblem_koyora_doll_curse_imagegen_v1.png"
+    },
+    "nekuring_skeleton_archer": {
+      "id": "nekuring_skeleton_archer",
+      "name": "백골궁수진",
+      "res_path": "res://assets/sprites/hud/guardian_skill_emblems/guardian_skill_emblem_nekuring_skeleton_archer_imagegen_v1.png",
+      "sha256": "55a991111ef386407289d260e5e4f64556b7cd620be03f542c4145194e6464cf",
+      "alpha_bbox": [
+        32,
+        15,
+        192,
+        225
+      ],
+      "user_accepted": true,
+      "reuses_boss_asset": false,
+      "source_commit": "e60e45e20ee03f81af54ec1f42db43493ca536d2",
+      "candidate_file": "docs/art_candidates/guardian_skill_emblems_gb_20261004/final/guardian_skill_emblem_nekuring_skeleton_archer_imagegen_v1.png"
+    },
+    "nekuring_bone_barrier": {
+      "id": "nekuring_bone_barrier",
+      "name": "백골호신진",
+      "res_path": "res://assets/sprites/hud/guardian_skill_emblems/guardian_skill_emblem_nekuring_bone_barrier_imagegen_v1.png",
+      "sha256": "b421b0b11b9c5257c03c2e0c4aa3732423b3161db2814993a1ebb88d9389ecd8",
+      "alpha_bbox": [
+        15,
+        22,
+        225,
+        212
+      ],
+      "user_accepted": true,
+      "reuses_boss_asset": false,
+      "source_commit": "e60e45e20ee03f81af54ec1f42db43493ca536d2",
+      "candidate_file": "docs/art_candidates/guardian_skill_emblems_gb_20261004/final/guardian_skill_emblem_nekuring_bone_barrier_imagegen_v1.png"
+    },
+    "monkeyring_banana_slice": {
+      "id": "monkeyring_banana_slice",
+      "name": "파초미끄럼",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_monkey_banana_slice_imagegen_v1.png",
+      "sha256": "248a2c154ae358314f271ae25f282e82a5ee814edcdcdf61ca6e9e8450bcd4a2",
+      "alpha_bbox": [
+        15,
+        38,
+        226,
+        179
+      ],
+      "user_accepted": true,
+      "reuses_boss_asset": true,
+      "source_commit": "e60e45e20ee03f81af54ec1f42db43493ca536d2",
+      "candidate_file": "docs/art_candidates/guardian_skill_emblems_gb_20261004/reference/boss_skill_emblem_monkey_banana_slice_imagegen_v1.png"
+    },
+    "monkeyring_wild_roar": {
+      "id": "monkeyring_wild_roar",
+      "name": "산왕호령",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_monkey_wild_roar_imagegen_v2.png",
+      "sha256": "de155634b864a17a645e7c8aceecb7e675dd61c5b7216a505bb70dbf18e9a99d",
+      "alpha_bbox": [
+        15,
+        24,
+        225,
+        208
+      ],
+      "user_accepted": true,
+      "reuses_boss_asset": true,
+      "source_commit": "e60e45e20ee03f81af54ec1f42db43493ca536d2",
+      "candidate_file": "docs/art_candidates/guardian_skill_emblems_gb_20261004/reference/boss_skill_emblem_monkey_wild_roar_imagegen_v2.png"
+    },
+    "rabi_soul_clone": {
+      "id": "rabi_soul_clone",
+      "name": "혼령분신술",
+      "res_path": "res://assets/sprites/hud/guardian_skill_emblems/guardian_skill_emblem_rabi_soul_clone_imagegen_v1.png",
+      "sha256": "4fb82d8ddd3f4de5c38bd6c62b62fd599674c47ae071712487e681c226d2243e",
+      "alpha_bbox": [
+        15,
+        40,
+        225,
+        175
+      ],
+      "user_accepted": true,
+      "reuses_boss_asset": false,
+      "source_commit": "e60e45e20ee03f81af54ec1f42db43493ca536d2",
+      "candidate_file": "docs/art_candidates/guardian_skill_emblems_gb_20261004/final/guardian_skill_emblem_rabi_soul_clone_imagegen_v1.png"
+    },
+    "rabi_ghost_summon": {
+      "id": "rabi_ghost_summon",
+      "name": "쌍혼소환",
+      "res_path": "res://assets/sprites/hud/guardian_skill_emblems/guardian_skill_emblem_rabi_ghost_summon_imagegen_v1.png",
+      "sha256": "f58fdf8855054627303f5629e8324e6cf653e2c7a69101ebee68a2819bbecc48",
+      "alpha_bbox": [
+        21,
+        15,
+        213,
+        225
+      ],
+      "user_accepted": true,
+      "reuses_boss_asset": false,
+      "source_commit": "e60e45e20ee03f81af54ec1f42db43493ca536d2",
+      "candidate_file": "docs/art_candidates/guardian_skill_emblems_gb_20261004/final/guardian_skill_emblem_rabi_ghost_summon_imagegen_v1.png"
+    },
+    "onimaru_headbutt": {
+      "id": "onimaru_headbutt",
+      "name": "귀각충",
+      "res_path": "res://assets/sprites/hud/guardian_skill_emblems/guardian_skill_emblem_onimaru_headbutt_imagegen_v2.png",
+      "sha256": "a76c4664602f936a283952fc2e7ca340341622d1c49efbe4f2e5bec3462cfdb7",
+      "alpha_bbox": [
+        35,
+        15,
+        186,
+        225
+      ],
+      "user_accepted": false,
+      "reuses_boss_asset": false,
+      "source_commit": "b927908ce06b872b5e030fe9f20054a9d6dc3219",
+      "candidate_file": "docs/art_candidates/guardian_skill_emblems_gc_20261005/final/guardian_skill_emblem_onimaru_headbutt_imagegen_v2.png"
+    },
+    "rahoset_sand_prison": {
+      "id": "rahoset_sand_prison",
+      "name": "황사진옥",
+      "res_path": "res://assets/sprites/hud/guardian_skill_emblems/guardian_skill_emblem_rahoset_sand_prison_imagegen_v1.png",
+      "sha256": "785ecb83a79d8911f6616735486bcabfb9d00575566af0fb398d4d95b927d351",
+      "alpha_bbox": [
+        31,
+        15,
+        194,
+        225
+      ],
+      "user_accepted": true,
+      "reuses_boss_asset": false,
+      "source_commit": "e60e45e20ee03f81af54ec1f42db43493ca536d2",
+      "candidate_file": "docs/art_candidates/guardian_skill_emblems_gb_20261004/final/guardian_skill_emblem_rahoset_sand_prison_imagegen_v1.png"
+    },
+    "orosha_star_coil": {
+      "id": "orosha_star_coil",
+      "name": "별똬리",
+      "res_path": "res://assets/sprites/hud/guardian_skill_emblems/guardian_skill_emblem_orosha_star_coil_imagegen_v1.png",
+      "sha256": "7fe214cd9cde485df283f8484fc2f471b39cd4ca5daaf4ebd6d75009620487fe",
+      "alpha_bbox": [
+        15,
+        18,
+        225,
+        220
+      ],
+      "user_accepted": true,
+      "reuses_boss_asset": false,
+      "source_commit": "e60e45e20ee03f81af54ec1f42db43493ca536d2",
+      "candidate_file": "docs/art_candidates/guardian_skill_emblems_gb_20261004/final/guardian_skill_emblem_orosha_star_coil_imagegen_v1.png"
+    }
+  },
+  "symbol_count": 25,
+  "new_symbol_files": 23,
+  "new_png_files_with_plate": 24,
+  "reused_boss_paths": 2,
+  "pending_user_acceptance": [
+    "onimaru_headbutt"
+  ],
+  "status": "landed_runtime_horn_revision_pending"
+}

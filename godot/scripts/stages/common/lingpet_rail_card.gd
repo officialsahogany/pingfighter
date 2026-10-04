@@ -239,10 +239,17 @@ static func build_entries(registry: Object) -> Array[Dictionary]:
 			snapshot = rail_surface as Dictionary
 	if snapshot.is_empty() and runtime.has_method("get_snapshot"):
 		snapshot = runtime.get_snapshot()
+	return build_entries_from_surface(snapshot)
+
+
+# One entry per live slot from an already-read runtime surface. The guardian
+# next-skill gauge (lingpet_next_skill_gauge) reads the same surface through this
+# so its card, fill, ready and casting never drift from the rail card.
+static func build_entries_from_surface(snapshot: Dictionary) -> Array[Dictionary]:
 	var entries: Array[Dictionary] = []
 	var primary := _build_entry_from_snapshot(snapshot, "")
 	if primary.is_empty():
-		return []
+		return entries
 	entries.append(primary)
 	var second := _build_entry_from_snapshot(snapshot, "_1")
 	if not second.is_empty():

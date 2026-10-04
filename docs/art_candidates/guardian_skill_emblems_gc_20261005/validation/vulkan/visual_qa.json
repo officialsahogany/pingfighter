@@ -1,0 +1,23 @@
+{
+	"captures": [
+		"emblems_1920x1080_page_1.png",
+		"emblems_1920x1080_page_2.png",
+		"emblems_3840x2160_page_1.png",
+		"emblems_3840x2160_page_2.png"
+	],
+	"draw_loader_work": 0,
+	"expected_samples": 100,
+	"failures": [],
+	"prewarm_owner": "battle_boot_resource_prewarm_controller step 11, stage 1 prepares all 25 guardian IDs",
+	"scope": "windowed Vulkan catalog proof, gauge not connected",
+	"snapshot": {
+		"completed": 26,
+		"failed_ids": [],
+		"load_polls": 78,
+		"materializations": 26,
+		"max_step_usec": 14192,
+		"pending": 0,
+		"scheduled": 26
+	},
+	"visible_symbol_samples": 100
+}

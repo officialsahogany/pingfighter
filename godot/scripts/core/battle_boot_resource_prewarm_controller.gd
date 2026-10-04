@@ -36,6 +36,7 @@ const LingpetRailCard := preload("res://scripts/stages/common/lingpet_rail_card.
 const Fb24Sockets := preload("res://scripts/ui/fb24_socket_drawer.gd")
 const Tray := preload("res://scripts/stages/common/boss_skill_card_tray_drawer.gd")
 const BossSkillEmblemCatalog := preload("res://scripts/stages/common/boss_skill_emblem_catalog.gd")
+const GuardianSkillEmblemCatalog := preload("res://scripts/lingpet/guardian_skill_emblem_catalog.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const TowerAscentFeatureFlags := preload(
 	"res://scripts/tower_ascent/tower_ascent_feature_flags.gd"
@@ -696,6 +697,12 @@ func _run_stage_runtime_prewarm_step(
 			stage_runtime_prewarm_detail_label = "boss_skill_emblems"
 			BossSkillEmblemCatalog.prewarm_ids(BossSkillEmblemCatalog.get_stage_skill_ids(current_stage))
 			if not BossSkillEmblemCatalog.prewarm_step():
+				return false
+			# Eggs and companion replacement can select any guardian during play.
+			# Prepare all launch skills behind the common loading barrier.
+			stage_runtime_prewarm_detail_label = "guardian_skill_emblems"
+			GuardianSkillEmblemCatalog.prewarm_ids(GuardianSkillEmblemCatalog.get_symbol_ids())
+			if not GuardianSkillEmblemCatalog.prewarm_step():
 				return false
 			stage_runtime_prewarm_detail_label = ""
 			return true

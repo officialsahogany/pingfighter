@@ -130,6 +130,8 @@ $focusedSmoke = @(
     "res://tests/boss_hit_telegraph_smoke.gd",
     "res://tests/boss_next_skill_gauge_smoke.gd",
     "res://tests/boss_skill_emblem_catalog_smoke.gd",
+    "res://tests/guardian_next_skill_gauge_smoke.gd",
+    "res://tests/guardian_skill_emblem_catalog_smoke.gd",
     "res://tests/hud_bumper_gauge_refund_smoke.gd",
     "res://tests/skill_orb_orbit_rotation_smoke.gd",
     "res://tests/boss_card_per_slot_bumper_smoke.gd",

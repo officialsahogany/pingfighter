@@ -1,0 +1,362 @@
+{
+  "schema_version": 1,
+  "gate": "GC",
+  "status": "review_pending",
+  "user_accepted": false,
+  "base_commit": "e3e5d1754b1102430ca99f4f9f0e2d661643fe5c",
+  "branch": "codex/guardian-skill-emblems-runtime-20261005",
+  "gb_commit": "e60e45e20ee03f81af54ec1f42db43493ca536d2",
+  "alpha_bbox_format": "[x,y,width,height], alpha>0",
+  "assets": {
+    "milkring_milk_shot": {
+      "id": "milkring_milk_shot",
+      "name": "백유연포",
+      "version": "v2",
+      "file": "final/guardian_skill_emblem_milkring_milk_shot_imagegen_v2.png",
+      "sha256": "51d0fcb6bfb1ce2c21fe8ff4b718a8e2f0d037b94314ddab7997a17c8a3b9dc6",
+      "alpha_bbox": [
+        15,
+        32,
+        225,
+        192
+      ],
+      "user_accepted": false,
+      "metrics": {
+        "alpha_bbox": [
+          15,
+          32,
+          225,
+          192
+        ],
+        "fill_long_axis": 0.87890625,
+        "center_offset": [
+          -0.5,
+          0.0
+        ],
+        "low_alpha_pixels": 0,
+        "mean_luma_difference": 0.7894320482757359,
+        "low_contrast_fraction": 0.0,
+        "1080p": {
+          "plate_size": [
+            35,
+            46
+          ],
+          "sample_pixels": 123,
+          "low_contrast_fraction": 0.0,
+          "mean_luma_difference": 0.7324296062490036
+        },
+        "4k": {
+          "plate_size": [
+            70,
+            92
+          ],
+          "sample_pixels": 470,
+          "low_contrast_fraction": 0.0,
+          "mean_luma_difference": 0.7725562453066334
+        }
+      },
+      "original": {
+        "file": "originals/milkring_milk_shot_imagegen_original_v2.png",
+        "sha256": "53246a7f51dbdd983a011615cc25cba3f8c099df14eaa4a440fe12ce5bd3d21e",
+        "source": "C:/Users/woduq/.codex/generated_images/01a106f2-c477-75d1-a167-ef4527687742/exec-1b74fbe2-385d-4046-9487-4a19c3cfaa09.png",
+        "size": [
+          1254,
+          1254
+        ],
+        "mode": "RGBA"
+      }
+    },
+    "onimaru_headbutt": {
+      "id": "onimaru_headbutt",
+      "name": "귀각충",
+      "version": "v2",
+      "file": "final/guardian_skill_emblem_onimaru_headbutt_imagegen_v2.png",
+      "sha256": "a76c4664602f936a283952fc2e7ca340341622d1c49efbe4f2e5bec3462cfdb7",
+      "alpha_bbox": [
+        35,
+        15,
+        186,
+        225
+      ],
+      "user_accepted": false,
+      "metrics": {
+        "alpha_bbox": [
+          35,
+          15,
+          186,
+          225
+        ],
+        "fill_long_axis": 0.87890625,
+        "center_offset": [
+          0.0,
+          -0.5
+        ],
+        "low_alpha_pixels": 0,
+        "mean_luma_difference": 0.645232439459792,
+        "low_contrast_fraction": 0.025210084033613446,
+        "1080p": {
+          "plate_size": [
+            35,
+            46
+          ],
+          "sample_pixels": 174,
+          "low_contrast_fraction": 0.0,
+          "mean_luma_difference": 0.6344622718052738
+        },
+        "4k": {
+          "plate_size": [
+            70,
+            92
+          ],
+          "sample_pixels": 701,
+          "low_contrast_fraction": 0.0028530670470756064,
+          "mean_luma_difference": 0.6437340113563257
+        }
+      },
+      "original": {
+        "file": "originals/onimaru_headbutt_imagegen_original_v2_r2.png",
+        "sha256": "aa5d421472db697fbf7a059d12f10d99d2ed17780a11aa86ae10e25f76a19d29",
+        "source": "C:/Users/woduq/.codex/generated_images/01a106f2-c477-75d1-a167-ef4527687742/exec-a9700beb-32f8-464f-a867-f03267f3a38d.png",
+        "size": [
+          1254,
+          1254
+        ],
+        "mode": "RGBA"
+      },
+      "previous_original": {
+        "file": "originals/onimaru_headbutt_imagegen_original_v2.png",
+        "sha256": "616c8eb1e4362aac71fc8f9e1b1b648eb73ad612670d59ff1278ef12d58191f6",
+        "reason": "centered star read as decorative topper"
+      }
+    }
+  },
+  "plate": {
+    "id": "plate",
+    "file": "final/guardian_skill_emblem_plate_navy_gold_v1.png",
+    "sha256": "46f69ea2b3a19a229e1e7cc5e0d3f231733d5b3e0bacedc9cffbc8f4885776cd",
+    "alpha_bbox": [
+      17,
+      8,
+      157,
+      240
+    ],
+    "size": [
+      192,
+      256
+    ],
+    "inner_rect": [
+      34,
+      72,
+      124,
+      130
+    ],
+    "ring_anchor": [
+      95,
+      228
+    ],
+    "inner_rect_delta": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "ring_anchor_delta": [
+      0,
+      0
+    ],
+    "coordinate_method": "accepted boss coordinates, identity pixel registration; no geometric transformation",
+    "measured_ring_hole_bbox": [
+      85,
+      220,
+      21,
+      17
+    ],
+    "measured_ring_center": [
+      95.0,
+      228.0
+    ],
+    "inner_window_measurement": "accepted inner window registered at exact unchanged alpha/gold geometry, translation [0,0]",
+    "alpha_changed_pixels": 0,
+    "gold_pixels_preserved": 8627,
+    "recolored_pixels": 20026,
+    "source": {
+      "repo_path": "godot/assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_plate_imagegen_v1.png",
+      "base_commit": "85066465dfdc6903733c5ece575ba2675cbea5b8",
+      "sha256": "29e4ab908b4a93228474976793ac629d71482855811b09bc8699bf4b0373d948",
+      "file": "reference/boss_skill_emblem_plate_imagegen_v1.png"
+    },
+    "origin": "GA_user_accepted_byte_identical",
+    "ga_commit": "a94838a35eb64b151117312674bb7a454435f3a9",
+    "ga_candidate_repo_path": "docs/art_candidates/guardian_skill_emblems_ga_20261004/final/guardian_skill_emblem_plate_navy_gold_v1.png",
+    "gc_file": "reference/guardian_skill_emblem_plate_navy_gold_v1.png"
+  },
+  "floor_references": {
+    "1": {
+      "repo_path": "godot/assets/sprites/stage1/stage1_ochre_arena_watercolor_imagegen_v2.png",
+      "base_commit": "85066465dfdc6903733c5ece575ba2675cbea5b8",
+      "sha256": "d2527c6520de2293557bd61499462b37de081289d7dcf2fb8b9e7b3b0dadaddb",
+      "file": "reference/stage1_ochre_arena_watercolor_imagegen_v2.png",
+      "source_size": [
+        1672,
+        941
+      ],
+      "modulate": 0.85,
+      "player_crop_game_rect": [
+        430,
+        510,
+        470,
+        180
+      ],
+      "scope": "base asset bottom crop; static composition, not runtime capture",
+      "mapping": "full authored floor to 1334x750",
+      "bottom_crop_file": "reference/floors/stage1_player_bottom.png",
+      "bottom_crop_sha256": "8858730d3c4a901acf907a0bfbc5901abead82650e1fae56a626a2faf54fe756",
+      "gb_provenance": "byte-identical GA floor snapshot, not a fresh runtime capture",
+      "local_bottom_crop": "reference/stage1_player_bottom.png",
+      "gc_provenance": "GB/GA snapshot preserved; not a current game capture"
+    },
+    "3": {
+      "repo_path": "godot/assets/sprites/stage3/stage3_sealed_shrine_watercolor_imagegen_v2.png",
+      "base_commit": "85066465dfdc6903733c5ece575ba2675cbea5b8",
+      "sha256": "8ed89619e7543583b75b5b0ecea293240c14b146d5c6d803935d51abf9d37b1d",
+      "file": "reference/stage3_sealed_shrine_watercolor_imagegen_v2.png",
+      "provenance": "not_in_base_current_main_WIP_read_only_snapshot",
+      "source": "D:\\main\\bosspong\\godot\\assets\\sprites\\stage3\\stage3_sealed_shrine_watercolor_imagegen_v2.png",
+      "source_size": [
+        1672,
+        941
+      ],
+      "modulate": 1,
+      "player_crop_game_rect": [
+        430,
+        510,
+        470,
+        180
+      ],
+      "scope": "base asset bottom crop; static composition, not runtime capture",
+      "mapping": "full authored floor to 1334x750",
+      "bottom_crop_file": "reference/floors/stage3_player_bottom.png",
+      "bottom_crop_sha256": "5b7717c120f6a1bc6d5feefa45e70615c504b5ddb8fd001d9f8d7177d7a82f21",
+      "gb_provenance": "byte-identical GA floor snapshot, not a fresh runtime capture",
+      "local_bottom_crop": "reference/stage3_player_bottom.png",
+      "gc_provenance": "GB/GA snapshot preserved; not a current game capture"
+    },
+    "7": {
+      "repo_path": "godot/assets/sprites/hud/stage7_mukseon_center_field_hwangyeok_v1.png",
+      "base_commit": "85066465dfdc6903733c5ece575ba2675cbea5b8",
+      "sha256": "6c2d392117b66c540afd7d99d202462caf06f4f15b79ad53252f99e1bbb3ca21",
+      "file": "reference/stage7_mukseon_center_field_hwangyeok_v1.png",
+      "source_size": [
+        1520,
+        1500
+      ],
+      "modulate": 1,
+      "player_crop_game_rect": [
+        430,
+        510,
+        470,
+        180
+      ],
+      "scope": "base asset bottom crop; static composition, not runtime capture",
+      "mapping": "height 750, centered source; crop inside authored center only; no side extension sampled",
+      "bottom_crop_file": "reference/floors/stage7_player_bottom.png",
+      "bottom_crop_sha256": "2ff252c3faa376ddcea31d5d4e3f80c033b23afd3a00132f5a2544b107f38705",
+      "gb_provenance": "byte-identical GA floor snapshot, not a fresh runtime capture",
+      "local_bottom_crop": "reference/stage7_player_bottom.png",
+      "gc_provenance": "GB/GA snapshot preserved; not a current game capture"
+    }
+  },
+  "review_boards": [
+    {
+      "file": "review/01_native_1080p.png",
+      "sha256": "8da2ef3752bbff2dd2fbbcc5a895a5bb2ff12a436f6cd7e390be0ae9e7d29223",
+      "size": [
+        850,
+        640
+      ],
+      "kind": "native_floor_composite"
+    },
+    {
+      "file": "review/01_native_4k.png",
+      "sha256": "31cd0afb4213ae4f854bbcf42afc7b1b3f4f9f7aceef5012b5af5395063d640a",
+      "size": [
+        850,
+        640
+      ],
+      "kind": "native_floor_composite"
+    },
+    {
+      "file": "review/02_gray_misreading.png",
+      "sha256": "6f924d3b1fb6b9e61ac77ae9380a2039d47234a912b2b5c638d29c528bd17e86",
+      "size": [
+        1120,
+        590
+      ],
+      "kind": "grayscale_misreading_review"
+    },
+    {
+      "file": "review/03_plate_comparison.png",
+      "sha256": "afdad503c2d99dc229ad70ab16e715a63c856110ba247d04f68ce38712890f84",
+      "size": [
+        1120,
+        500
+      ],
+      "kind": "boss_guardian_plate_comparison"
+    },
+    {
+      "file": "review/04_anchor_line.png",
+      "sha256": "549ef749f0fb3be44e3cea31d457f0569d30a6d16ae35adb79a5565bbaae056f",
+      "size": [
+        1200,
+        560
+      ],
+      "kind": "four_accepted_anchors"
+    },
+    {
+      "file": "review/05_metrics.png",
+      "sha256": "925e8e6010f7c65f3ab7eaa1aee8e2d6b1c1b3b7e59a9c7810610ebc305a8e43",
+      "size": [
+        1220,
+        260
+      ],
+      "kind": "quantitative_advisory"
+    },
+    {
+      "file": "review/06_plate_coordinates.png",
+      "sha256": "100a627ef60dc56234c0e154518d2aa3371f0c03645033ee0be9a522daac4e7d",
+      "kind": "accepted_plate_coordinates",
+      "size": [
+        1310,
+        620
+      ]
+    },
+    {
+      "file": "review/07_milkring_pair.png",
+      "sha256": "357dcba9f934df8a941788e91c138983d7543fce1947d42dcf0834304f665bdd",
+      "size": [
+        920,
+        500
+      ],
+      "kind": "same_guardian_pair"
+    },
+    {
+      "file": "review/08_v1_v2.png",
+      "sha256": "238ca9f50ed6328573ad2a9da3947e4dbab76d841a1e03566311905797539804",
+      "size": [
+        1240,
+        800
+      ],
+      "kind": "revision_native_and_grayscale"
+    },
+    {
+      "file": "review/09_collision_pairs.png",
+      "sha256": "341ab7580867785851559ac58233facae719056616592e2191e3a81def0a1304",
+      "size": [
+        1330,
+        600
+      ],
+      "kind": "named_boss_and_guardian_collisions"
+    }
+  ],
+  "scope": "offline candidate; R runtime tracks GC acceptance separately"
+}

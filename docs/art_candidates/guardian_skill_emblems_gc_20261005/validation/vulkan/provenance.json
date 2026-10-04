@@ -1,0 +1,37 @@
+{
+  "source": "D:\\tmp\\guardian_skill_emblems_20261004\\validation\\vulkan_final\\79956_20261004153253829",
+  "wrapper_exit": 1,
+  "serious_errors": 0,
+  "render_checks": "100/100 PASS",
+  "blocked_gate": "ObjectDB leak at shutdown; unchanged baseline boss QA reproduces the same warning",
+  "files": [
+    {
+      "file": "visual_qa.json",
+      "sha256": "9e00aa9709f94c88f3008dec473bffb10bd0264d7ddab81d28ec5c88c062c27a"
+    },
+    {
+      "file": "stdout.txt",
+      "sha256": "263fcfc36b057aad41a12bba77982f2ca83ded6c16dde0cf439c19e3aa7bfb66"
+    },
+    {
+      "file": "stderr.txt",
+      "sha256": "7e8f5deb3bf520c8abb23951deafb0669c320cebb4ceb6668c755c617c5fd7d3"
+    },
+    {
+      "file": "emblems_1920x1080_page_1.png",
+      "sha256": "77bef8813193ff0975de63e18f1095c161885ae5232ea0053d4d0391a7cebb13"
+    },
+    {
+      "file": "emblems_1920x1080_page_2.png",
+      "sha256": "0663e2f3ec4985f1a7f26eb6e5109cbf826ce90cec7420e93c216f763fd639f0"
+    },
+    {
+      "file": "emblems_3840x2160_page_1.png",
+      "sha256": "5db07c147e932755f8f9b854cea65ef7182da5144c28e35b13ab252f4228a61b"
+    },
+    {
+      "file": "emblems_3840x2160_page_2.png",
+      "sha256": "e9c4adab544cf1c9c19b6718823caabf015ede2159e9643e26a40135ad850094"
+    }
+  ]
+}

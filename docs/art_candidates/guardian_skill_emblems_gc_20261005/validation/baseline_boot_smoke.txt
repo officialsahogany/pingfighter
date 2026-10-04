@@ -1,0 +1,20 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: E:\codex_tmp\bosspong_guardian_skill_emblems_runtime_20261005\godot
+Smoke count: 1
+Per-test timeout: 300s
+
+==> res://tests/battle_boot_resource_prewarm_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+[R8Prewarm] real_boot_steps=1730 assets={ "chukjibu": true, "yosul_pocket_watch": true, "heupinjin": true, "geumgang_ba
+rrier": true, "campfire": true }
+[E3BootPrewarm] host=1 snapshot512=1 sprites=2 particles=2 active=0
+[E1BootPrewarm] host=1 flights=12 halos=12 tails=1 active=0
+FB24_D_REV2_COMMON_11: ok sockets=2 tray=1
+[R9LoadingPrewarm] pending_polls=3 complete=true retained=true
+battle_boot_resource_prewarm_smoke: ok
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+   at: cleanup (core/object/object.cpp:2641)
+
+Smoke summary: PASS=1 FAIL=0 TOTAL=1
+All Godot smoke tests passed.

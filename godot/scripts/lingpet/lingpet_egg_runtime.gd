@@ -88,6 +88,7 @@ const LingpetOverflowGuardianSnapshotBuilder := preload("res://scripts/lingpet/l
 const LingpetOverflowReplacePlan := preload("res://scripts/lingpet/lingpet_overflow_replace_plan.gd")
 const LingpetPlazaResonanceEggSummaryBuilder := preload("res://scripts/lingpet/lingpet_plaza_resonance_egg_summary_builder.gd")
 const LingpetPerfProbe := preload("res://scripts/lingpet/lingpet_perf_probe.gd")
+const LingpetNextSkillGauge := preload("res://scripts/lingpet/lingpet_next_skill_gauge.gd")
 const LingpetRailCardSurfaceBuilder := preload("res://scripts/lingpet/lingpet_rail_card_surface_builder.gd")
 const LingpetRuntimeSnapshotBuilder := preload("res://scripts/lingpet/lingpet_runtime_snapshot_builder.gd")
 const LingpetRuntimeVectorResolver := preload("res://scripts/lingpet/lingpet_runtime_vector_resolver.gd")
@@ -277,6 +278,10 @@ var _guardian_duration_lifecycle: Object = LingpetGuardianDurationLifecycleCoord
 # 공통 게이지 패스가 매번 덮어쓰므로 스테일 값이 남지 않는다 -- 씰이 실제 draw
 # 경로를 관통해 게이지 랜딩을 관측하는 채널이다.
 var _last_duration_gauge_layout: Dictionary = {}
+# 수호령 다음 스킬 게이지(득점의 손맛 실험 guardian_next_skill). 켜지고 프리웜을 거치면 공통 게이지 패스에서
+# 지속시간 바 대신 그린다. 그 프레임의 지속시간 레이아웃은 아래 고정 사전(할당 없음, visible=false).
+var _next_skill_gauge: Object = LingpetNextSkillGauge.new()
+var _duration_gauge_replaced_layout: Dictionary = {"visible": false, "replaced_by_next_skill_gauge": true}
 var _guardian_stowed: bool:
 	get:
 		return bool(_guardian_duration_lifecycle.is_stowed_state())
@@ -489,6 +494,10 @@ func update(delta: float, owner: Object, registry: Object = null) -> bool:
 	if _item_egg_lifecycle_state.is_absorb_ready():
 		_perform_item_egg_absorb(owner, registry)
 
+	if _state != STATE_COMPANION:
+		# 다음 스킬 게이지는 수호령 상태에서만 산다. 다시 동행할 때 옛 엠블럼이 그대로 튀어나오지 않게 지운다.
+		_next_skill_gauge.clear_if_active()
+
 	if _state == STATE_NONE:
 		sample_start = _perf_probe.begin(perf_logger)
 		var none_changed: bool = bool(_none_owner_sync_state.update_none_state(
@@ -647,6 +656,10 @@ func update(delta: float, owner: Object, registry: Object = null) -> bool:
 		sample_start = _perf_probe.begin(perf_logger)
 		_sync_owner(owner, registry)
 		_perf_probe.end(perf_logger, "physics.lingpet.owner_sync", sample_start)
+		# 다음 스킬 게이지 표본은 이 틱의 상태가 다 정해진 뒤(같은 프레임의 레일 그리기가 이 표면 캐시를 다시 쓴다).
+		sample_start = _perf_probe.begin(perf_logger)
+		_next_skill_gauge.tick(delta, _is_guardian_summoned(), self)
+		_perf_probe.end(perf_logger, "physics.lingpet.next_skill_gauge", sample_start)
 	return false
 
 
@@ -910,6 +923,7 @@ func prewarm_assets() -> void:
 	if _companion_renderer != null:
 		_companion_renderer.prewarm_assets()
 	_item_egg_absorb_vfx.prewarm()
+	_next_skill_gauge.prewarm()
 	_skill_runtime_host.prewarm_many(_skill_runtime_surface.get_active_skill_ids(_current_profile, _active_skill_slot_resolver, _skill_runtime_host))
 	_prewarm_assets_complete = true
 
@@ -943,6 +957,9 @@ func prewarm_assets_step() -> bool:
 				_companion_renderer.prewarm_assets()
 		4:
 			_item_egg_absorb_vfx.prewarm()
+			# 다음 스킬 게이지: 기능이 꺼져 있으면 아무것도 싣지 않는다(지속시간 바 그대로). 단계 수는 그대로 둔다
+			# (끝 단계 번호를 아는 소비자가 있다, battle_boot_resource_prewarm_smoke).
+			_next_skill_gauge.prewarm()
 		5:
 			if _prewarm_skill_ids.is_empty() and _prewarm_skill_index == 0:
 				for skill_id_value in _skill_runtime_surface.get_active_skill_ids(_current_profile, _active_skill_slot_resolver, _skill_runtime_host):
@@ -2666,6 +2683,7 @@ func reset_for_tests() -> void:
 	clear_debug_overrides()
 	_guardian_enhance_flow.reset_for_tests()
 	_invalidate_runtime_snapshot_cache()
+	_next_skill_gauge.clear()
 	_state = STATE_NONE
 	_set_current_pet_id(PET_ID)
 	_companion_skill_persistence.reset_stage_observer()
@@ -2750,6 +2768,7 @@ func _clear_lingpet_field_state() -> void:
 	_invalidate_runtime_snapshot_cache()
 	_guardian_enhance_presentation.reset_presentation_state()
 	_guardian_transition_state.reset()
+	_next_skill_gauge.clear()
 	_state = STATE_NONE
 	_reset_hatch_break_sequence()
 	_duration_runtime_state.reset()
@@ -3631,6 +3650,18 @@ func draw_topdown_mount_base(canvas: CanvasItem, final_rider_rect: Rect2) -> voi
 	# §C-2: 게이지 이관 — 본체 패스와 같은 알파 정본, 기하는 M 중심·M draw_size
 	# (walk 상수 미사용, 계약 14b).
 	var body_alpha: float = LingpetCompanionRenderer.resolve_body_draw_alpha(draw_config)
+	if _next_skill_gauge.replaces_duration_gauge():
+		# 다음 스킬 게이지도 같은 정본: M 중심(안장 rect 는 이미 최종 좌표, 걷기 앵커 없음)·M draw_size·같은 알파.
+		_last_duration_gauge_layout = _duration_gauge_replaced_layout
+		_next_skill_gauge.draw(
+			canvas,
+			dest_rect.get_center(),
+			body_alpha,
+			_companion_motion_state.get_playfield_width(),
+			draw_size,
+			_pet_id
+		)
+		return
 	_last_duration_gauge_layout = LingpetDurationFieldGaugeRenderer.draw_gauge(
 		canvas,
 		dest_rect.get_center(),
@@ -4111,6 +4142,20 @@ func _draw_companion_duration_gauge(
 	body_alpha: float
 ) -> void:
 	var alpha: float = clampf(body_alpha, 0.0, 1.0)
+	if _next_skill_gauge.replaces_duration_gauge():
+		# 수호령 다음 스킬 게이지가 이 자리를 맡는다(사용자 2026-10-04: 남은 지속시간은 영혼소환술 칸·TAB 패널이 보여
+		# 준다). 같은 공통 패스·같은 알파 정본이라 어느 몸 표현이 선택돼도 끊기지 않는다. 몸은 걷기 앵커만큼 위에
+		# 그려지므로 그 높이를 넘긴다.
+		_last_duration_gauge_layout = _duration_gauge_replaced_layout
+		_next_skill_gauge.draw(
+			canvas,
+			center + Vector2(0.0, LingpetCompanionSpriteAnimator.WALK_Y_OFFSET),
+			alpha,
+			_companion_motion_state.get_playfield_width(),
+			_get_companion_walk_draw_size(),
+			_pet_id
+		)
+		return
 	_last_duration_gauge_layout = LingpetDurationFieldGaugeRenderer.draw_gauge(
 		canvas,
 		center,
@@ -4136,6 +4181,10 @@ func _get_companion_walk_draw_size() -> float:
 
 func get_last_duration_gauge_layout_for_tests() -> Dictionary:
 	return _last_duration_gauge_layout
+
+
+func get_next_skill_gauge_for_tests() -> Object:
+	return _next_skill_gauge
 
 
 # Begin the in-battle click-reaction playback if the click landed on the
@@ -4187,6 +4236,8 @@ func skip_companion_click_reaction(_registry: Object = null) -> bool:
 func prepare_guardian_duration_for_stage_transition() -> void:
 	_guardian_duration_lifecycle.prepare_for_stage_transition()
 	_invalidate_runtime_snapshot_cache()
+	# 다음 층에서 옛 층의 엠블럼·터짐이 이어지지 않게(GRT-062).
+	_next_skill_gauge.clear()
 
 
 # The natural field drop is a STRICT SUPERSET of the direct item reward gate: it

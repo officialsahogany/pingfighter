@@ -1,5 +1,33 @@
 # Godot Port Architecture
 
+## Guardian next-skill gauge (2026-10-04, scoring-feel `guardian_next_skill`)
+
+`lingpet/lingpet_next_skill_gauge.gd` belongs to `lingpet_egg_runtime`. Runtime
+prewarm step 4 (battle-entry common step 10) builds it only while the feature is
+on and loads the B7 presentation, the lingpet rail card and the guardian emblem
+catalog by path there, never on the ball path or in a hot path. The companion
+update ticks it after `_sync_owner`; every third frame it reads the rail surface
+through `LingpetRailCard.build_entries_from_surface` and picks the next launch
+card in rail order. The common gauge pass and the topdown mount pass draw it in
+place of the duration bar with the body's final alpha, through
+`boss_next_skill_presentation.configure(0.8, catalog)` and `draw_at`. The
+presentation peeks the guardian emblem catalog (next section) on every sample,
+so the plate slot shows the plate-less band only until common step 11 has
+prepared the textures. Checks: `guardian_next_skill_gauge_smoke`,
+`tools/run_guardian_next_skill_vulkan_qa.ps1`.
+
+## Guardian skill emblem catalog (landed 2026-10-05)
+
+`lingpet/guardian_skill_emblem_catalog.gd` owns cached-only queries and the
+loading queue for the navy plate and all 25 launch skills. Common prewarm
+step 11 prepares these after the selected stage's boss emblems, one guardian
+texture per call. Two IDs reuse existing boss PNG paths. The matching GDScript
+metadata avoids JSON reads in drawing; asset JSON preserves source hashes and
+acceptance provenance. The user accepted the GC milk-shot v2 on 2026-10-05; the
+headbutt v2 stays pending until its v3 redraw is accepted. The guardian
+next-skill gauge (previous section) consumes it.
+Contract: `docs/art_candidates/guardian_skill_emblems_gc_20261005/README.md`.
+
 ## Accepted boss skill emblem catalog (2026-10-03)
 
 `stages/common/boss_skill_emblem_catalog.gd` exposes accepted emblem metadata

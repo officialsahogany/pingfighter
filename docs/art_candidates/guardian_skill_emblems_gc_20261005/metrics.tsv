@@ -1,0 +1,3 @@
+id	fill	alpha_bbox	center_offset	mean_luma_difference	low_contrast_fraction	1080p_low_contrast	4k_low_contrast
+milkring_milk_shot	0.87890625	[15, 32, 225, 192]	[-0.5, 0.0]	0.7894320482757359	0.0	0.0	0.0
+onimaru_headbutt	0.87890625	[35, 15, 186, 225]	[0.0, -0.5]	0.645232439459792	0.025210084033613446	0.0	0.0028530670470756064

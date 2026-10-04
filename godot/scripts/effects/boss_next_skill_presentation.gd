@@ -24,6 +24,10 @@ extends RefCounted
 #  - 난수 없음. 시계는 update 하나(GRT-007). 드로우는 읽기만 하고 할당하지 않는다.
 #  - 공 아래 층에 그린다(배우 바로 다음, 공 효과·공보다 먼저). 게이지가 보스 쪽으로 오는 공을 가리지 않게.
 #  - 정리(GRT-062): 리셋·취소·스테이지 전환에서 clear(). 경기가 끝나면 런타임이 다음 리셋까지 숨긴다.
+#
+# 수호령 다음 스킬 게이지(lingpet_next_skill_gauge, 2026-10-04)도 이 연출을 그대로 쓴다(사용자 "보스와 동일하게
+# 스킬엠블럼을 추가"). configure() 로 배율(0.8)과 엠블럼 카탈로그(수호령 남색 판)만 바꾸고, 자리는 호출자가 정해
+# draw_at() 으로 그린다. 보스 게이지는 기본값(배율 1, 보스 카탈로그) 그대로라 기하·밝기가 바뀌지 않는다.
 
 const ImpactFlareTextureCache := preload("res://scripts/effects/impact_flare_texture_cache.gd")
 const BossSkillCardHudSpec := preload("res://scripts/stages/common/boss_skill_card_hud_spec.gd")
@@ -79,6 +83,9 @@ const CASTING_PULSE_HZ := 5.0
 const FIRE_SPARKLES := 6
 const HIT_MARK_SIZE := 14.0
 
+var _scale := 1.0
+# 엠블럼 카탈로그(정적 API peek_plate·peek_emblem·get_symbol_alpha_rect). null 이면 판·문양 없이 빛 띠로 그린다.
+var _catalog: Script = BossSkillEmblemCatalog
 var _wanted := false
 var _visibility := 0.0
 var _time := 0.0
@@ -109,6 +116,19 @@ static func prewarm_assets() -> void:
 	ImpactFlareTextureCache.prewarm()
 	ScoringFeelPresentation.bake_capsule_texture()
 	BossSkillCardHudSpec.get_trigger_marker_texture()
+
+
+# 다른 게이지가 이 연출을 빌려 쓸 때(수호령 게이지). scale = 판·캡슐·빛 크기 배율, catalog = 엠블럼 카탈로그 스크립트.
+func configure(scale: float, catalog: Script) -> void:
+	_scale = maxf(0.1, scale)
+	_catalog = catalog
+	_plate = null
+	_symbol = null
+	_symbol_source = Rect2()
+
+
+func get_scale() -> float:
+	return _scale
 
 
 # 게임플레이 틱마다(표본과 무관하게): 보스 자리로 좌우를 정한다.
@@ -144,9 +164,14 @@ func ingest(
 	if card_id.is_empty():
 		return
 	# 카탈로그 peek 은 이미 준비된 참조만 돌려준다(로더·파일 일 없음). 매 표본 다시 보면 로딩이 늦게 끝나도 따라온다.
-	_plate = BossSkillEmblemCatalog.peek_plate()
-	_symbol = BossSkillEmblemCatalog.peek_emblem(card_id)
-	_symbol_source = BossSkillEmblemCatalog.get_symbol_alpha_rect(card_id) if _symbol != null else Rect2()
+	if _catalog != null:
+		_plate = _catalog.peek_plate()
+		_symbol = _catalog.peek_emblem(card_id)
+		_symbol_source = _catalog.get_symbol_alpha_rect(card_id) if _symbol != null else Rect2()
+	else:
+		_plate = null
+		_symbol = null
+		_symbol_source = Rect2()
 	_target_fill = clampf(fill, 0.0, 1.0)
 	_ready = ready
 	_casting = casting
@@ -218,6 +243,7 @@ func get_debug_state() -> Dictionary:
 		"ingest_count": _ingest_count,
 		"swap_count": _swap_count,
 		"fire_count": _fire_count,
+		"scale": _scale,
 	}
 
 
@@ -264,16 +290,20 @@ static func symbol_rect(plate: Rect2, source: Rect2) -> Rect2:
 	return Rect2(window.get_center() - size * 0.5, size)
 
 
-# 캡슐은 판 고리에 매달린다(고리 기준점 아래 CAPSULE_HANG 부터 세로로).
-static func capsule_rect(center: Vector2) -> Rect2:
-	var ring: Vector2 = plate_point(plate_rect(center), PLATE_RING_PX)
-	return Rect2(Vector2(ring.x - CAPSULE_WIDTH * 0.5, ring.y + CAPSULE_HANG), Vector2(CAPSULE_WIDTH, CAPSULE_LENGTH))
+# 캡슐은 판 고리에 매달린다(고리 기준점 아래 CAPSULE_HANG 부터 세로로). scale = configure 배율(보스 1).
+static func capsule_rect(center: Vector2, scale: float = 1.0) -> Rect2:
+	var ring: Vector2 = plate_point(plate_rect(center, scale), PLATE_RING_PX)
+	return Rect2(Vector2(ring.x - CAPSULE_WIDTH * scale * 0.5, ring.y + CAPSULE_HANG * scale), Vector2(CAPSULE_WIDTH * scale, CAPSULE_LENGTH * scale))
 
 
 # QA·씰용: 판과 캡슐을 함께 덮는 사각.
 static func gauge_bounds(boss_pos: Vector2, boss_size: Vector2, side: float, field_width: float) -> Rect2:
 	var center := emblem_center(boss_pos, boss_size, side, field_width)
-	return plate_rect(center).merge(capsule_rect(center))
+	return gauge_bounds_at(center)
+
+
+static func gauge_bounds_at(center: Vector2, scale: float = 1.0) -> Rect2:
+	return plate_rect(center, scale).merge(capsule_rect(center, scale))
 
 
 func get_side() -> float:
@@ -284,13 +314,22 @@ func get_side() -> float:
 func draw(canvas: CanvasItem, shake_offset: Vector2, boss_pos: Vector2, boss_size: Vector2, field_width: float) -> int:
 	if canvas == null or boss_size.x <= 0.0 or not has_visible_work():
 		return 0
-	var center: Vector2 = emblem_center(boss_pos, boss_size, _side, field_width) + shake_offset
-	var vis: float = _visibility * _visibility * (3.0 - 2.0 * _visibility)
+	return draw_at(canvas, emblem_center(boss_pos, boss_size, _side, field_width) + shake_offset)
+
+
+# 판 중심을 호출자가 정한다(수호령 게이지: 수호령 몸 옆). opacity = 호출자 쪽 몸의 최종 알파(수호령 페이드·전환).
+func draw_at(canvas: CanvasItem, center: Vector2, opacity: float = 1.0) -> int:
+	if canvas == null or not has_visible_work():
+		return 0
+	var body_alpha: float = clampf(opacity, 0.0, 1.0)
+	if body_alpha <= 0.0:
+		return 0
+	var vis: float = _visibility * _visibility * (3.0 - 2.0 * _visibility) * body_alpha
 	var drawn := 0
 	if vis > 0.0:
 		drawn += _draw_capsule(canvas, center, vis)
 		drawn += _draw_emblem(canvas, center, vis)
-	drawn += _draw_fire(canvas, center)
+	drawn += _draw_fire(canvas, center, body_alpha)
 	return drawn
 
 
@@ -300,26 +339,27 @@ func _draw_capsule(canvas: CanvasItem, center: Vector2, vis: float) -> int:
 		band = ImpactFlareTextureCache.get_glow_texture()
 	if band == null:
 		return 0
-	var rect: Rect2 = capsule_rect(center)
+	var rect: Rect2 = capsule_rect(center, _scale)
+	var width: float = CAPSULE_WIDTH * _scale
 	var hot: float = 0.0
 	if _ready or _casting:
 		hot = 0.5 + 0.5 * sin(TAU * (CASTING_PULSE_HZ if _casting else READY_PULSE_HZ) * _time)
 	# 먹 그림자(밝은 바닥 대비) → 빈 칸(먹빛 캡슐) → 차오른 빛(카드 색) → 밝은 심 → 차오르는 머리의 반짝임.
-	_draw_band(canvas, band, Rect2(rect.position - Vector2(CAPSULE_WIDTH * 0.8, CAPSULE_WIDTH * 0.6), rect.size + Vector2(CAPSULE_WIDTH * 1.6, CAPSULE_WIDTH * 1.2)), INK, 0.22 * vis)
-	_draw_band(canvas, band, Rect2(rect.position - Vector2(1.0, 0.0), rect.size + Vector2(2.0, 0.0)), INK, 0.62 * vis)
+	_draw_band(canvas, band, Rect2(rect.position - Vector2(width * 0.8, width * 0.6), rect.size + Vector2(width * 1.6, width * 1.2)), INK, 0.22 * vis)
+	_draw_band(canvas, band, Rect2(rect.position - Vector2(_scale, 0.0), rect.size + Vector2(2.0 * _scale, 0.0)), INK, 0.62 * vis)
 	var drawn := 2
 	var fill: float = clampf(_display_fill, 0.0, 1.0)
 	if fill <= 0.002:
 		return drawn
-	var fill_height: float = maxf(CAPSULE_WIDTH, rect.size.y * fill)
+	var fill_height: float = maxf(width, rect.size.y * fill)
 	var fill_rect := Rect2(Vector2(rect.position.x, rect.end.y - fill_height), Vector2(rect.size.x, fill_height))
 	_draw_band(canvas, band, fill_rect, _color, (0.80 + 0.20 * hot) * vis)
 	var core_width: float = rect.size.x * 0.40
-	var core_rect := Rect2(Vector2(rect.get_center().x - core_width * 0.5, fill_rect.position.y + 1.0), Vector2(core_width, maxf(core_width, fill_height - 2.0)))
+	var core_rect := Rect2(Vector2(rect.get_center().x - core_width * 0.5, fill_rect.position.y + _scale), Vector2(core_width, maxf(core_width, fill_height - 2.0 * _scale)))
 	_draw_band(canvas, band, core_rect, _color.lerp(Color.WHITE, 0.62), (0.70 + 0.25 * hot) * vis)
 	drawn += 2
 	if fill < 0.999:
-		ImpactFlareTextureCache.draw_sparkle(canvas, Vector2(rect.get_center().x, fill_rect.position.y + 1.0), 5.0 + 3.0 * fill, _color.lerp(Color.WHITE, 0.7), (0.35 + 0.45 * fill) * vis)
+		ImpactFlareTextureCache.draw_sparkle(canvas, Vector2(rect.get_center().x, fill_rect.position.y + _scale), (5.0 + 3.0 * fill) * _scale, _color.lerp(Color.WHITE, 0.7), (0.35 + 0.45 * fill) * vis)
 		drawn += 1
 	return drawn
 
@@ -336,8 +376,8 @@ func _draw_emblem(canvas: CanvasItem, center: Vector2, vis: float) -> int:
 		var eased: float = q * q * (3.0 - 2.0 * q)
 		grow = lerpf(0.55, 1.0, eased)
 		swap_alpha = eased
-	var plate: Rect2 = plate_rect(center, grow)
-	var reach: float = EMBLEM_REACH * grow
+	var plate: Rect2 = plate_rect(center, grow * _scale)
+	var reach: float = EMBLEM_REACH * grow * _scale
 	var alpha: float = vis * swap_alpha
 	# 먹 받침 → 카드 색 빛무리(준비면 맥박) → 판 → 문양 → 타격 표식.
 	ImpactFlareTextureCache.draw_glow(canvas, center, reach * 1.25 / GLOW_VISIBLE_RATIO, INK, 0.42 * alpha)
@@ -371,7 +411,7 @@ func _draw_emblem(canvas: CanvasItem, center: Vector2, vis: float) -> int:
 	else:
 		# 판을 받기 전: 카드 색 빛(캡슐과 같은 띠를 판의 보이는 몸 크기로).
 		var band: Texture2D = ScoringFeelPresentation.peek_capsule_texture()
-		var body := Rect2(center - PLATE_SIZE * grow * 0.4, PLATE_SIZE * grow * 0.8)
+		var body := Rect2(center - PLATE_SIZE * (grow * _scale) * 0.4, PLATE_SIZE * (grow * _scale) * 0.8)
 		if band != null:
 			_draw_band(canvas, band, body, _color.lerp(Color.WHITE, 0.25), 0.80 * alpha * maxf(0.5, fill))
 		else:
@@ -381,36 +421,36 @@ func _draw_emblem(canvas: CanvasItem, center: Vector2, vis: float) -> int:
 		var mark: Texture2D = BossSkillCardHudSpec.get_trigger_marker_texture()
 		if mark != null:
 			var mark_center: Vector2 = plate_point(plate, HIT_MARK_PX)
-			var mark_size: float = HIT_MARK_SIZE * grow
+			var mark_size: float = HIT_MARK_SIZE * grow * _scale
 			canvas.draw_texture_rect(mark, Rect2(mark_center - Vector2(mark_size, mark_size) * 0.5, Vector2(mark_size, mark_size)), false, Color(1.0, 1.0, 1.0, _trigger_intensity * alpha))
 			drawn += 1
 	if _ready and not _casting:
-		ImpactFlareTextureCache.draw_sparkle(canvas, plate_point(plate, READY_GLINT_PX), 6.0 + 4.0 * pulse, Color.WHITE, (0.35 + 0.45 * pulse) * alpha)
+		ImpactFlareTextureCache.draw_sparkle(canvas, plate_point(plate, READY_GLINT_PX), (6.0 + 4.0 * pulse) * _scale, Color.WHITE, (0.35 + 0.45 * pulse) * alpha)
 		drawn += 1
 	return drawn
 
 
 # 나간 카드: 그 문양이 카드 색 빛으로 터지며 판 밖으로 커져 사라진다. 판은 다음 엠블럼이 쓴다.
-func _draw_fire(canvas: CanvasItem, center: Vector2) -> int:
+func _draw_fire(canvas: CanvasItem, center: Vector2, opacity: float) -> int:
 	if _fire_age < 0.0:
 		return 0
 	var p: float = clampf(_fire_age / FIRE_SEC, 0.0, 1.0)
-	var fade: float = pow(1.0 - p, 1.5)
+	var fade: float = pow(1.0 - p, 1.5) * opacity
 	if fade <= 0.01:
 		return 0
 	var drawn := 0
-	var reach: float = PLATE_SIZE.y * 0.45
+	var reach: float = PLATE_SIZE.y * 0.45 * _scale
 	ImpactFlareTextureCache.draw_glow(canvas, center, reach * (1.4 + 1.4 * p) / GLOW_VISIBLE_RATIO, _fire_color, 0.70 * fade)
 	ImpactFlareTextureCache.draw_burst(canvas, center, reach * (1.2 + 1.6 * p), _fire_color.lerp(Color.WHITE, 0.55), 0.75 * fade)
 	drawn += 2
 	if _fire_symbol != null:
-		var burst_plate: Rect2 = plate_rect(center, 1.0 + 0.8 * p)
+		var burst_plate: Rect2 = plate_rect(center, (1.0 + 0.8 * p) * _scale)
 		canvas.draw_texture_rect_region(_fire_symbol, symbol_rect(burst_plate, _fire_symbol_source), _fire_symbol_source, Color(1.25, 1.25, 1.25, fade))
 		drawn += 1
 	for index in range(FIRE_SPARKLES):
 		var angle: float = TAU * float(index) / float(FIRE_SPARKLES) + 0.5
 		var point: Vector2 = center + Vector2(cos(angle), sin(angle)) * reach * (0.9 + 1.7 * p)
-		ImpactFlareTextureCache.draw_sparkle(canvas, point, 8.0 * (1.0 - 0.5 * p), _fire_color.lerp(Color.WHITE, 0.6), 0.9 * fade)
+		ImpactFlareTextureCache.draw_sparkle(canvas, point, 8.0 * (1.0 - 0.5 * p) * _scale, _fire_color.lerp(Color.WHITE, 0.6), 0.9 * fade)
 		drawn += 1
 	return drawn
 

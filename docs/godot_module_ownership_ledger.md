@@ -1,11 +1,12 @@
 # Godot Module Ownership Ledger
 
-## 득점의 손맛 실험 (2026-09-29, 제안서 B, 2026-10-04 착지: 실제 플레이 기본 = B7 게이지만)
+## 득점의 손맛 실험 (2026-09-29, 제안서 B, 2026-10-04 착지: 실제 플레이 기본 = B7 게이지·수호령 게이지)
 
 - `scripts/core/scoring_feel_experiment.gd`: 실험 스위치 단일 소유자. 환경 변수 `PINGFIGHTER_SCORING_FEEL` 또는
-  `res://scoring_feel_experiment.flag`, 둘 다 없으면 실제 플레이는 `GAME_DEFAULT_FEATURES`(`boss_next_skill` 하나, 사용자
-  2026-10-04 "게이지만 켜서")다. 스크립트 스모크는 파일과 이 기본값을 모두 무시하고 꺼진다. 기능 `stagger`·`score_beat`·
-  `sweet_spot`·`momentum`·`hit_telegraph`·`boss_next_skill`·`controlled_curve`. 부트 7단계에서 한 번 판정해 캐시한다.
+  `res://scoring_feel_experiment.flag`, 둘 다 없으면 실제 플레이는 `GAME_DEFAULT_FEATURES`(`boss_next_skill`·
+  `guardian_next_skill`, 사용자 2026-10-04 "게이지만 켜서"·수호령 게이지 "시작하자", 둘 다 연출만)다. 스크립트 스모크는
+  파일과 이 기본값을 모두 무시하고 꺼진다. 기능 `stagger`·`score_beat`·`sweet_spot`·`momentum`·`hit_telegraph`·
+  `boss_next_skill`·`guardian_next_skill`·`controlled_curve`. 부트 7단계에서 한 번 판정해 캐시한다.
 - `scripts/core/scoring_feel_runtime.gd`: 레지스트리 모듈 `scoring_feel_runtime`. 게임플레이 상태
   (`scripts/status/boss_stagger_state.gd`)와 연출(`scripts/effects/scoring_feel_presentation.gd`)을 한 벌씩 들고,
   플레이어 패들 타격(`paddle_bounce_event_router`)·보스 반환(`paddle_bounce_post_hit_handler`)·효과 틱
@@ -32,6 +33,15 @@
   draw_scoring_feel_under_ball`(peek) → `scoring_feel_runtime.draw_under_ball`(공 아래 층). 층 필러 드로어의 레일 해석
   (상태 키·`get_hud_context` 인자)이나 카탈로그의 층별 목록(`get_stage_skill_ids`)이 바뀌면 `boss_next_skill_gauge_smoke`
   의 레일 일치·엠블럼 레그가 RED 가 된다.
+- 수호령 다음 스킬 게이지(`guardian_next_skill`, 연출만, 2026-10-04): `scripts/lingpet/lingpet_next_skill_gauge.gd` 를
+  수호령 런타임(`lingpet_egg_runtime`)이 든다. 런타임 프리웜 4단계(전투 진입 공통 10단계)가 기능이 켜졌을 때만 만들고,
+  B7 연출·수호령 레일 카드·수호령 엠블럼 카탈로그(`scripts/lingpet/guardian_skill_emblem_catalog.gd`, Codex 레인, 그림은
+  공통 11단계가 준비하고 그 전에는 판 자리 빛 띠)를 그때만 경로로 싣는다. 수호령 상태 update 끝(`_sync_owner` 뒤)에 틱하고, 3프레임마다
+  `get_rail_card_surface` → `LingpetRailCard.build_entries_from_surface`(레일과 같은 해석) → 레일 정렬 첫 발동형 카드를
+  고른다. 그리기는 공통 게이지 패스(`_draw_companion_duration_gauge`, 탑다운 탑승은 `draw_topdown_mount_base`)가
+  지속시간 바 대신 몸 최종 알파로 `boss_next_skill_presentation`(`configure(0.8, 카탈로그)` + `draw_at`)을 부른다.
+  정리: 필드 정리·스테이지 전환·테스트 리셋, 수호령 상태가 아닐 때. 레일 카드 해석·레일 정렬·지속시간 바 대체 분기·
+  런타임 프리웜/틱 배선이 바뀌면 `guardian_next_skill_gauge_smoke` 가 RED 가 된다(반증 15종).
 - 득점 박자: `scoreboard_state.set_impact_hold`(두루마리 시계를 세운 채 시작). 조작 커브: `paddle_bounce_velocity_step` 이
   켜졌을 때만 `resolve_velocity` 에 17번째 인자(`curve_control`)를 싣는다(16인자 가짜 8곳 보호, GRT-048).
 - 꺼져 있으면: deps 빌더가 런타임을 만들지 않고 부트 목록이 그대로다. B6 스크립트는 런타임 인스턴스의 `_init` 에서만
@@ -39,8 +49,26 @@
   (`match_reset_controller.reset_stage_state`), 서브 리셋 아님.
 - Checks: `scoring_feel_experiment_smoke`, `boss_stagger_gauge_smoke`, `scoring_feel_score_beat_smoke`,
   `scoring_feel_controlled_curve_smoke`, `boss_hit_telegraph_smoke`, `boss_next_skill_gauge_smoke`,
-  `tools/run_scoring_feel_vulkan_qa.ps1`.
+  `guardian_next_skill_gauge_smoke`, `tools/run_scoring_feel_vulkan_qa.ps1`, `tools/run_guardian_next_skill_vulkan_qa.ps1`.
   빈도 도구(CI 밖): `tools/run_scoring_feel_frequency_probe.ps1`. 설계·수치: `docs/scoring_feel_experiment.md`.
+
+## Guardian skill emblem resources (landed 2026-10-05)
+
+- `scripts/lingpet/guardian_skill_emblem_catalog.gd`: metadata queries,
+  deduplicated loading-only queue, cached CanvasTextures with mipmapped linear
+  filtering. All 25 launch IDs are covered; baekrin_saddle is excluded.
+- `scripts/lingpet/guardian_skill_emblem_manifest.gd` and the asset JSON in
+  `assets/sprites/hud/guardian_skill_emblems/`: geometry, source hashes and
+  acceptance provenance. The user accepted the GC milk-shot v2 on 2026-10-05;
+  the headbutt v2 stays user_accepted=false until its v3 redraw is accepted.
+- `scripts/core/battle_boot_resource_prewarm_controller.gd`: common step 11
+  prepares the plate and every guardian symbol before battle; no hatch-time
+  load is needed. Banana slice and wild roar reference the existing boss PNGs.
+- Seals: `tests/guardian_skill_emblem_catalog_smoke.gd` and
+  `tools/guardian_skill_emblem_visual_qa.gd`. The guardian next-skill gauge
+  (`lingpet_next_skill_gauge`, above) consumes the catalog; the gauge,
+  presentation and skill catalog keep their ownership.
+
 ## Accepted boss skill emblem resources (2026-10-03)
 
 - `scripts/stages/common/boss_skill_emblem_catalog.gd`: accepted metadata,

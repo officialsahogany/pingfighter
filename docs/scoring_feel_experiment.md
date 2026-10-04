@@ -1,7 +1,8 @@
 # 득점의 손맛 실험 (설계 조사 제안서 B절)
 
-2026-09-29, Claude. 기준 HEAD `18120514b`. **실제 플레이 기본값은 B7 보스 다음 스킬 게이지 하나**(2026-10-04 착지,
-사용자 "게이지만 켜서"). 나머지 기능은 꺼진 채 들어가며, 사용자가 켜서 체감한 뒤 기본값과 수치를 정한다.
+2026-09-29, Claude. 기준 HEAD `18120514b`. **실제 플레이 기본값은 B7 보스 다음 스킬 게이지와 수호령 다음 스킬
+게이지 둘**(2026-10-04, 사용자 "게이지만 켜서", 수호령 게이지 "시작하자", 둘 다 연출만). 나머지 기능은 꺼진 채 들어가며,
+사용자가 켜서 체감한 뒤 기본값과 수치를 정한다.
 제안서: 설계 조사 문서(Claude Docs) B절 "득점의 손맛", 상세 설계 메모 2·3절.
 
 ## 켜고 끄기
@@ -11,8 +12,8 @@
 
 | 방법 | 값 | 결과 |
 |---|---|---|
-| (아무것도 없음) | | 실제 플레이: `GAME_DEFAULT_FEATURES` = 보스 다음 스킬 게이지만. 스크립트 스모크: 전부 끔 |
-| 파일 `godot/scoring_feel_experiment.flag` | 빈 파일 | 기본 묶음(흔들림·득점 박자·정타·기세·적중 예고·보스 다음 스킬) |
+| (아무것도 없음) | | 실제 플레이: `GAME_DEFAULT_FEATURES` = 보스·수호령 다음 스킬 게이지만. 스크립트 스모크: 전부 끔 |
+| 파일 `godot/scoring_feel_experiment.flag` | 빈 파일 | 기본 묶음(흔들림·득점 박자·정타·기세·적중 예고·보스 다음 스킬·수호령 다음 스킬) |
 | 〃 | `all` | 기본 묶음 + 조작 커브 |
 | 〃 | 쉼표 목록 `stagger,sweet_spot` | 적힌 기능만 |
 | 〃 | `off` | 전부 끔(게이지 기본값도 끔) |
@@ -23,9 +24,10 @@
   하나로 바뀌지 않게 하기 위해서다. 환경 변수는 스모크에서도 읽는다(일부러 켠 A/B 검증 실행). 게이지 씰·실창 QA 는
   `debug_set_features` 로 켠다.
 - 실제 플레이 기본값에 게임 규칙을 바꾸는 기능(흔들림·정타·기세·득점 박자·조작 커브)을 넣으면
-  `scoring_feel_experiment_smoke` 가 RED 가 된다(기본값 = `boss_next_skill` 하나로 봉인).
+  `scoring_feel_experiment_smoke` 가 RED 가 된다(기본값 = `boss_next_skill`·`guardian_next_skill` 둘로 봉인).
 - 기능 id: `stagger`(B2), `score_beat`(B1), `sweet_spot`(B4), `momentum`(B5), `hit_telegraph`(B6),
-  `boss_next_skill`(B7), `controlled_curve`(B3). 게이지만 보려면 `PINGFIGHTER_SCORING_FEEL=boss_next_skill`.
+  `boss_next_skill`(B7), `guardian_next_skill`(수호령 게이지), `controlled_curve`(B3). 수호령 게이지를 끄고 예전
+  지속시간 바로 돌아가려면 `PINGFIGHTER_SCORING_FEEL=boss_next_skill`(보스 게이지만).
 - 온라인 대전(`online_match_simulation`)은 이 실험의 입구를 지나지 않는다.
 
 ## 규칙과 수치 (모두 가안)
@@ -148,6 +150,43 @@
   - 레일 카드 그림을 GPU 로 굽던 얼굴 아틀라스(face baker·셰이더)는 엠블럼으로 바꾸며 지웠다. 레일 카드 그림이 없던
     4층 비연·우레 카드도 이제 엠블럼이 있다.
 
+### 수호령 다음 스킬 게이지 (기본 묶음·실제 플레이 기본값, 연출만, 2026-10-04)
+
+사용자 2026-10-04: "수호령도 지금 좌측에 생명력게이지를 없애고 (어차피 생명력은 초식슬롯에서 영혼소환술로 남은
+생명력을 확인할 수 있으니) 보스와 동일하게 스킬엠블럼을 추가하는거 어때" → (추천안) → "시작하자".
+
+- 모양: B7 과 같은 엠블럼 + 고리에 매달린 충전 캡슐을 0.8배로(판 24x32, 캡슐 5.6x32 게임 좌표, 1080p 판 약 35x46px·
+  문양 약 22px). 판은 남색·금(내 편), 보스 판은 먹·주홍(적). 빛 색은 수호령 카드 레일 색(하늘색,
+  `LingpetRailCard.ACCENT`). 페이드·채움 추종·준비 빛무리·시전 터짐·교체가 B7 연출(`boss_next_skill_presentation`)
+  그대로다(`configure(0.8, 카탈로그)` + `draw_at`). 보스 타격 표식은 없다.
+- 자리: 수호령 몸 왼쪽(지금까지 세로 지속시간 바 자리). 판의 보이는 가장자리가 몸의 보이는 가장자리(몸 크기 × 0.30,
+  지속시간 바와 같은 근사)에서 3 떨어지고, 판 위~캡슐 아래 묶음의 가운데가 몸 중심 높이에 온다(걷기 앵커 −6 반영,
+  탑다운 탑승은 안장 rect 중심). 왼쪽 벽(4 여유)에 막히면 오른쪽으로 넘기고 20 여유를 두고 돌아온다. 몸 중심이 전장
+  밖(출격형 진입·퇴장)이면 숨긴다. 밀어 넣지 않는다(지속시간 바의 유령 UI 봉인과 같은 이유). 지속시간 바와 같은 층
+  (수호령 몸 바로 다음, 플레이어·공보다 먼저)에 그린다.
+  - 몸통이 넓은 수호령만 따로 둔다(`BODY_HALF_WIDTH_RATIO_BY_PET`, 런타임이 지금 수호령 id 를 넘긴다).
+  - 업구렁이 0.45: 둥근 똬리가 그리는 크기의 0.43 까지 뻗어 0.30 자리의 판이 똬리를 덮었다.
+  - 10/04 실제 1층 전투 4K 화면에 15마리를 세워 대조했다. 날개·꼬리·소품 끝에 닿는 정도는 그대로 둔다(사용자 "간격 조정").
+- 알파: 몸 표현(일반 SD·클릭 교감·스타코일 바인드·탑다운 탑승)이 그 프레임에 실제로 쓴 최종 알파를 곱한다. 몸이 안
+  나온 프레임(0)에는 게이지도 없다.
+- 지속시간 바: 이 게이지가 켜진 동안 그리지 않는다(지속 레이아웃 = `replaced_by_next_skill_gauge`). 남은 지속시간은
+  영혼소환술 칸 채움과 TAB 패널이 보여 준다. 기능이 꺼져 있거나 프리웜 전이면 지속시간 바가 그대로 나온다.
+- "다음 카드" = 수호령 카드 레일과 같은 표면(`get_rail_card_surface`)을 같은 해석
+  (`LingpetRailCard.build_entries_from_surface`)으로 읽어, 레일 정렬(준비 → 남은 쿨다운 → id)로 먼저 나올 발동형 카드
+  하나. 스킬이 둘이면 먼저 나올 하나만 보인다. 시전 중인 카드는 다른 후보가 없을 때만, 권한형(백린의안장 탑승 토글)은
+  충전이 없어 뺀다.
+- 소유: 수호령 런타임(`lingpet_egg_runtime`)이 `scripts/lingpet/lingpet_next_skill_gauge.gd` 하나를 든다.
+  - 프리웜: 런타임 프리웜 4단계(아이템 알 흡수 준비와 같은 단계, 전투 진입 로딩 공통 10단계). 기능이 꺼져 있으면 아무것도 싣지 않는다. 연출·레일 카드·
+    카탈로그 스크립트는 이때만 경로로 싣는다(공 경로 지연 계약, 핫 경로 생성 없음).
+  - 틱: 수호령 상태 update 맨 끝(`_sync_owner` 뒤). 3프레임마다 표면을 읽는다. 같은 프레임의 레일 그리기가 같은 표면
+    캐시를 다시 쓴다. 수호령 상태가 아니면 비우고, 필드 정리·스테이지 전환·테스트 리셋에서 지운다.
+- 엠블럼: 수호령 스킬 엠블럼 카탈로그 `res://scripts/lingpet/guardian_skill_emblem_catalog.gd`(Codex 레인, 보스
+  카탈로그와 같은 정적 API, id = 수호령 스킬 id). 게이트 GA(남색 판 + 시범 6장) → GB(나머지 17장, 잔나몽 2장은 보스
+  문양 재사용) → GC(백유연포·귀각충 다시 그리기) + 런타임 R(카탈로그·공통 11단계에서 25장 전부 프리웜). 인계서
+  `D:/tmp/guardian_skill_emblems_20261004/GATE_GA_BRIEF.md`. 10/05 런타임 R(Codex `b927908ce`)과 함께 착지했다.
+  연출이 표본마다 카탈로그를 다시 보므로, 공통 11단계가 그림을 준비하기 전에는 판 자리를 B7 의 판-없음 대체(카드 색
+  빛 띠)가 맡는다.
+
 ## 빈도 프로브와 조정 (9/29)
 
 > 10/03: 아래 수치는 헬렐레가 공 도착까지 이어지던 옛 규칙으로 잰 것이다. 짧은 헬렐레·대시 봉쇄·"그 공" 결정타로
@@ -233,6 +272,8 @@
 | 적중 예고 그리기 | `draw_scoring_feel` → `effects/boss_hit_telegraph_presentation` | 보스 머리 옆 주홍 표식·빛무리 |
 | 다음 스킬 판정 | 효과 틱 → `scoring_feel_runtime._update_next_skill` → `stages/common/boss_next_skill_source`(레일 카드 목록) | 다음 카드·채움·준비·시전 터짐 |
 | 다음 스킬 그리기 | `core/battle_playfield_scene_drawer`(배우 다음) → `battle_playfield_effects_drawer.draw_scoring_feel_under_ball`(peek) → `scoring_feel_runtime.draw_under_ball` → `effects/boss_next_skill_presentation`(엠블럼은 `stages/common/boss_skill_emblem_catalog` peek) | 공 아래 층의 엠블럼·캡슐 |
+| 수호령 다음 스킬 판정 | `lingpet/lingpet_egg_runtime.update`(수호령 상태 끝, `_sync_owner` 뒤) → `lingpet/lingpet_next_skill_gauge.tick` → `get_rail_card_surface` + `stages/common/lingpet_rail_card.build_entries_from_surface` | 다음 카드·채움·준비·시전 터짐(3프레임마다) |
+| 수호령 다음 스킬 그리기 | 배우 렌더러의 수호령 몸 훅 → `lingpet_egg_runtime._draw_companion_duration_gauge`(공통 게이지 패스, 탑다운 탑승은 `draw_topdown_mount_base`) → `lingpet_next_skill_gauge.draw` → `effects/boss_next_skill_presentation.draw_at`(0.8배) | 수호령 몸 옆 엠블럼·캡슐(지속시간 바 대신) |
 
 - 소유: 레지스트리 모듈 `scoring_feel_runtime`(`scripts/core/scoring_feel_runtime.gd`)이 게임플레이 상태
   (`boss_stagger_state`)와 연출(`scripts/effects/scoring_feel_presentation.gd`)을 한 벌씩 든다. 소유자 스냅샷 키가
@@ -276,10 +317,35 @@
   아래는 착지 전 기록: 꺼짐은 365 그대로. 켜면 366(부트 계획에
   `scoring_feel_runtime`) 이라 켠 채 착지할 때 상한을 366 으로 함께 올려야 한다. B7 스크립트 2개는 런타임 인스턴스가
   생긴 뒤 실리므로 켠 채 착지할 때 다시 잰다.
+- 수호령 게이지(2026-10-04, 기준 HEAD `97680d480`):
+  - `guardian_next_skill_gauge_smoke`(CI·pre-push 목록): 스위치, 꺼짐·프리웜 전 = 지속시간 바(연출 스크립트 미적재),
+    다음 카드 = 레일 정렬 첫 카드(7경우를 `BossSkillCardHudSpec` 정렬과 대조), 나감 판정 5경우, 자리(몸 왼쪽·겹침 없음·
+    높이 가운데·벽 뒤집기·되돌림 여유·출격형 숨김·104px 몸), 보스 게이지 불변(배율 1·보스 카탈로그·옛 캡슐 식), 몸 알파
+    0 = 안 그림, 실제 런타임(쾅쇠 두 스킬: 충전·준비·시전 터짐 한 번·교체·소환 해제·스테이지 전환), 한 번에 하는 프리웜과
+    단계별 프리웜 4단계, `runtime.update` 배선과 수호령 상태 이탈 정리, 업구렁이 간격(기하 + 실제 런타임).
+  - 반증 15종(공통 패스 바 유지·시전 카드 다음 취급·출격형 숨김 제거·기본값 제외·프리웜 2경로 누락·틱 누락·상태 이탈 정리
+    누락·스테이지 전환 정리 누락·몸 알파 무시·레일 해석 비움·시전 중 재터짐·보스 캡슐 식 변경·수호령 id 미전달·업구렁이
+    보정 삭제) 전부 RED, 의도한 단언에서.
+  - 실창 `tools/run_guardian_next_skill_vulkan_qa.ps1 -TimeoutSec 900`(실제 1층 달지 전투에 쾅쇠 동행):
+    1920x1080 충전 2,676px·준비 밝아짐 2,331px·시전 터짐 1,191px·소환 해제 반증 0px, 3840x2160 충전 11,619px·준비
+    8,683px·터짐 4,613px·반증 0px. 반대 다리에서 지속시간 바, 왼쪽 벽에서 오른쪽 뒤집기. 다른 검증이 디스크를 나눌 때
+    부트 프리웜이 300초를 넘었다(그래서 `-TimeoutSec`).
+  - 보스 게이지 불변: B7 실창 QA(`scoring_feel_vulkan_qa`)를 같은 조건으로 HEAD 사본과 이 브랜치에서 돌려, 다음 스킬
+    게이지 영역(충전·준비·표식 반사실·시전·끔 다섯 장면)이 픽셀 단위로 같았다(12,201px 중 다른 픽셀 0). 수치도 같다.
+  - 관련 스모크 38개 중 이 변경과 무관한 HEAD 기존 RED: `guardian_spirit_water_smoke`(아이콘 경로 단언),
+    `lingpet_guardian_duration_lifecycle_coordinator_owner_smoke`(누수 관문, HEAD 3/3), `lingpet_guest_companion_smoke`(누수
+    관문, HEAD 3/3·브랜치 1/3), `loading_i_budget_tripwire_smoke`(텍스처 축 78 > 71, 스크립트 366·오디오 234 HEAD 와 같음).
+  - 1334 전장 왼쪽 아래는 플레이어 HUD(기력 원판·초식 구슬)가 전장 위에 덮인다. 벽에 붙은 수호령은 몸과 게이지가 함께
+    가려진다(지속시간 바도 같았다).
 
 ## 사용자 결정 대기
 
-1. ~~기본값~~ → 2026-10-04 결정: B7 게이지만 켠 채 착지. 남은 것: 다른 기능(B2만, B2+B4+B5, B6, 전부)을 언제 켤지.
+1. ~~기본값~~ → 2026-10-04 결정: B7 게이지만 켠 채 착지(수호령 게이지도 같은 날 기본 켬으로 진행). 남은 것: 다른
+   기능(B2만, B2+B4+B5, B6, 전부)을 언제 켤지.
+1-1. 수호령 엠블럼 그림: 10/04 GA 수락(남색 판·창해수창·벽력화탄·뇌령주·백골궁수진·별똬리·재사용 2장, 실제 게임 화면
+   판정). 10/05 GB 수락(홍사조종술 v2 포함, 백유연포·귀각충만 다시), GC 백유연포 v2 수락, 런타임 R 과 함께 착지.
+   남은 것: 귀각충 v3 수락(GD, v2 의 곧게 선 원뿔이 게임 크기에서 고깔모자로 읽혀 옆으로 돌진하는 뿔로 다시),
+   시험판 실플레이 피드백(벽 쪽 HUD 겹침).
 2. 충전 수치(현재 첫 값의 2.5배)·무너짐 길이·결정타 보상(기력 가득) 수치.
 3. "결정타!" 문구와 번역, 소리 후보 3종 청감.
 4. B3 조작 커브 채택 여부와 꺾임 크기(14°).
