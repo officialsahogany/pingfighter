@@ -3,10 +3,11 @@
   "runtime_id": "ufo_player",
   "date": "2026-10-04",
   "status": "promoted",
-  "set": "painting B upper body: idle still-motion v6, click video v10 racket swing (also select-confirm), chest video v2",
+  "set": "painting B upper body: idle still-motion v6, click video v19 racket swing into a guard with RIFE half steps, 193 x 1/48 (also select-confirm), chest video v2",
   "landing_history": [
     "ca2298a2e: set landed with the click v5 shield take",
-    "click v10 racket take replaces v5 (this record revision)"
+    "8411f1b16: click v10 racket take replaced v5",
+    "click v19 (racket swing into a guard, 193 x 1/48) replaces v10 (this record revision)"
   ],
   "user_decisions_2026_10_04_kst": [
     {
@@ -47,7 +48,42 @@
     {
       "time": "on v10",
       "quote": "이걸로하자",
-      "effect": "click v10 accepted and landed in place of v5"
+      "effect": "click v10 accepted and landed in place of v5 (8411f1b16)"
+    },
+    {
+      "time": "after the v10 landing",
+      "quote": "근데 전투에 참가하는 게 아니라 무슨 놀이동산에 온것처럼 기뻐하는게 좀 안어울림",
+      "effect": "v10 too gleeful for joining a battle"
+    },
+    {
+      "time": "after the v10 landing",
+      "quote": "그리고 동작도 너무빨라",
+      "effect": "slower motion; native 1/24 s or smoother playback"
+    },
+    {
+      "time": "on v15",
+      "quote": "좀 멋있게 휘두르는걸로 해봐. 전체적으로 너무 경직되어있음. 그리고 대사가있으니까 입모양도 움직이고",
+      "effect": "a cool swing, less stiff, a speaking mouth"
+    },
+    {
+      "time": "on v16",
+      "quote": "v15와 v16 중간",
+      "effect": "chosen option: between the stiff v15 and the wild v16"
+    },
+    {
+      "time": "on v18",
+      "quote": "원래 기준 화면으로 2번 더 (추천)",
+      "effect": "chosen option: back to the original 1500 px anchor, at most two takes"
+    },
+    {
+      "time": "on v19",
+      "quote": "지금 딱 좋구만. 근데 프레임이 부드럽지못하네 좀",
+      "effect": "v19 acting accepted; 24 fps playback too choppy -> RIFE half steps, 193 x 1/48"
+    },
+    {
+      "time": "on v19 smoothed",
+      "quote": "이걸로하자",
+      "effect": "click v19 (193 x 1/48, full-size 1200 px cells) accepted and landed in place of v10"
     }
   ],
   "earlier_requests": [
@@ -59,11 +95,11 @@
     "owner": "godot/scripts/ui/character_select_data.gd (ufo_player entry)",
     "idle": "new live2d_fullframe_sheet_candidates[0]: 8 pages 5x5 (25 x 7 + 19), count 194, interval 1/60, trim_rect Rect2(127, 36, 738, 987); older candidates stay behind it as fallbacks, unchanged",
     "still": "live2d_preview_still_path = han_miryang_b_upperbody_idle_stillmotion194_v6_still.png",
-    "click": "click_motion_* 4 pages 5x5 (25, 25, 25, 22) in 1120 x 1024 cells, count 97, interval 1/30, min_duration 3.24, trim_rect Rect2(40, 36, 965, 987) (v10 union widened up to the idle reference top), framing_rect Rect2(183, 0, 738, 987)",
+    "click": "click_motion_* 8 pages 5x5 (25 x 7 + 18) in 1200 x 1024 cells, count 193, interval 1/48, min_duration 4.03, trim_rect Rect2(34, 16, 1144, 1007), framing_rect Rect2(189, 20, 738, 987)",
     "confirm_intro": "confirm_intro_* = the click pages with the same cadence, trim and framing (select-confirm replays the click)",
     "chest": "chest_click_motion_* 4 pages 5x5 in 1024 cells, count 97, interval 0.021, min_duration 2.04, trim_rect Rect2(127, 36, 738, 987); chest_click_hit_rect Rect2(0.2954, 0.3536, 0.3659, 0.1925)",
     "lossless_list": "all 17 PNG paths of the set in large_live2d_lossless_exception_paths (click entries now v10)",
-    "superseded_files": "click v5 pages han_miryang_b_upperbody_click_max97_v5_page00..03 (+ .import) stay in the tree unreferenced",
+    "superseded_files": "click v5 and v10 pages (han_miryang_b_upperbody_click_max97_v5_*, click_max97_v10_*, + .import) stay in the tree unreferenced",
     "unchanged": "top-level live2d_trim_rect, live2d_fullframe_* and live2d_fullframe_sheet_path (fallback chain), full-body Live2D keys",
     "smoke_pins": [
       "godot/tests/character_selection_viper_start_smoke.gd (_expect_han_miryang_painting_b_set, voice delays 0.50 / 0.25)",
@@ -131,8 +167,8 @@
       },
       "click": {
         "asset_id": "cmut1x0kt00048p4vajnfdsi7",
-        "job_id": "wf_58e6ed76-bcba-4924-add0-a57e2054a067",
-        "prompt": "Fixed camera, same size. 0-0.3s sweet bright smile; 0.3-2.8s two light playful swings of the bell racket out to her side and back, cheerful word. Shield still. No flash, no ribbon. Start pose by 3.4s.",
+        "job_id": "wf_7fce6d06-012a-4f0f-a92b-dd9a14a73ce0",
+        "prompt": "Fixed camera, same size, no spin, no trails. 0.3-1.5s one firm swing of the bell racket to her side and back, elbow bent, hair moves; 1.5-2.6s says a short line, confident smile. Start pose 3.4s.",
         "params": {
           "videoTier": "max",
           "durationSec": 4,
@@ -142,7 +178,7 @@
           "removeBg": "ultra"
         },
         "credits": 35,
-        "raw_video_sha256": "d87f37abe992bbed37d78fefb6cf7040fc3844b0eaaa7096f584ca2f814be7b4"
+        "raw_video_sha256": "ac687eec9f0a0da2e8ff8d24404fb86b3de85eb623d28604ebbd22aa221988df"
       },
       "chest": {
         "asset_id": "cmut1x21i000111ua7902lwrl",
@@ -197,6 +233,46 @@
         "reason": "\"Right away\" ignored: start pose held F0-F47 (2 s), then a happy closed-eye smile with a small racket sway by the shoulder F48-F84. Clean otherwise (union bbox x 51..518 y 63..597, no frame-edge frames)."
       },
       {
+        "take": "click_v11",
+        "job_id": "wf_51cb6746-71c6-4f5b-b43c-bf3e5d2ba4dd",
+        "reason": "Tone right (calm, composed, slight confident smile, no laugh, no sway) but the slow swing extends the arm fully to screen-left: the racket head leaves the 640 px frame F21-F37 (cut prop, union x 0..541), then the racket is held across in front of the face F46-F58."
+      },
+      {
+        "take": "click_v12",
+        "job_id": "wf_88d5d250-b864-4652-82fd-8396e36406a4",
+        "reason": "Tone right (calm, slight smile) and a good racket-over-the-shoulder rest F44-F62, but the racket is raised overhead and leaves the 640 px frame top F32-F42 (union y 0); start pose held F0-F20 (0.9 s). The cell top sits at native y about 39, so the current anchor leaves only about 20 native px of headroom above the head."
+      },
+      {
+        "take": "click_v13",
+        "job_id": "wf_bdc96587-0b0b-467e-bd4b-bd5c7c7ccf3c",
+        "reason": "Tone right (calm, resolute) and a low guard F32-F44, but both low swings reach the left frame edge: 97-143 alpha px in column 0 at F22-F23 and F51-F53 (racket head sliced). The current anchor leaves about 128 video px left of the racket and about 20 px headroom above the cell top; re-anchor at a smaller scale."
+      },
+      {
+        "take": "click_v14",
+        "job_id": "wf_d3c6da6e-36c5-444a-830e-b1945dbfe12a",
+        "reason": "Roomier anchor worked for headroom (union y from 23), but the model ignored \"one slow swing\": about four swings with a torso turn F4-F68 (busy, fast) and the racket still reaches the left frame edge at F16 and F59-F61."
+      },
+      {
+        "take": "click_v15",
+        "job_id": "wf_714fee6b-5de9-4ca3-ba5e-1497366564df",
+        "reason": "user on the quick preview: \"좀 멋있게 휘두르는걸로 해봐. 전체적으로 너무 경직되어있음. 그리고 대사가있으니까 입모양도 움직이고\" (needs a cool swing, less stiff, a speaking mouth)"
+      },
+      {
+        "take": "click_v16",
+        "job_id": "wf_434e7e3c-4f30-4505-99d8-72f94be0e6ba",
+        "reason": "rejected (user chose the middle between v15 and v16; v16 had edge cuts, trails and a crouch)"
+      },
+      {
+        "take": "click_v17",
+        "job_id": "wf_24c5cf14-34f8-4513-bb78-c8100845fb2c",
+        "reason": "\"cool swing\" became a full 360 deg spin attack: back view at F22 (head scale 0.74), white swing trails F18-F42 despite \"No trails\", the ponytail grows far longer than the painting F36-F68, 24 frame-edge frames (union 0..639 x 0..598)."
+      },
+      {
+        "take": "click_v18",
+        "job_id": "wf_7a3977d4-2f4b-4488-8889-6eb2be2f7c36",
+        "reason": "Big gold and white swing trails F14-F36, the shield vanishes and the racket changes hands mid-swing, 24 frame-edge frames (F12-F35). The calm talking second half F48-F96 was good. On the roomier 1760 anchor the model kept adding big actions (v14, v16, v17, v18)."
+      },
+      {
         "take": "click_v2",
         "job_id": "wf_802ee4c0-2031-46e8-9430-6b2d3c35dc0d",
         "reason": "video build v2 (97 x 0.021) rejected by the user 14:36: too fast and slightly awkward; the click should swing the shield with battle-ready spirit"
@@ -210,9 +286,15 @@
         "take": "click_v7",
         "job_id": "wf_2d45957e-3289-40bb-8cee-e54ffa53b1cb",
         "reason": "bright shield lift, tone accepted (나쁘진않은데), but the user asked for the racket to swing instead of the shield"
+      },
+      {
+        "take": "click_v10",
+        "job_id": "wf_58e6ed76-bcba-4924-add0-a57e2054a067",
+        "reason": "landed in 8411f1b16, then replaced: too gleeful for joining a battle, and too fast"
       }
     ],
-    "credits_note": "each Max 4 s job 35 credits; click takes v3-v5 cost 105, the replacement round v6-v10 cost 175"
+    "roomier_anchor_trial": "v14-v18 used a 1760 px anchor (asset cmuttqr6p000dleejjxzns8c0, character about 85 percent) for more swing room; the model added spins, trails and prop drift there, so v19 went back to the original anchor",
+    "credits_note": "each Max 4 s job 35 credits; click takes v3-v5 cost 105, v6-v10 cost 175, v11-v19 cost 315"
   },
   "processing": {
     "idle": {
@@ -248,11 +330,11 @@
       "native_crop": [
         0,
         48,
-        599,
+        640,
         597
       ],
       "content_size": [
-        1099,
+        1174,
         1008
       ],
       "offset": [
@@ -260,35 +342,44 @@
         16
       ],
       "cell": [
-        1120,
+        1200,
         1024
       ],
       "shift_x": 96,
       "union_bbox_gt16": [
-        40,
-        43,
-        1004,
+        34,
+        16,
+        1177,
         1022
       ],
       "seam_dissolve": {
-        "cells": "D:/main/bosspong/art_sources/han_miryang_live2d_claude_20261004/click_seam_v10/cells",
-        "k": 6,
+        "cells": "D:/main/bosspong/art_sources/han_miryang_live2d_claude_20261004/click_seam_v19x2/cells",
+        "k": 12,
         "step": 1
       },
-      "note": "wide 1120 px cells keep the racket swing inside the cell; the idle body sits at +96 px so the framing rect places it exactly over the idle; build manifest frame_interval 0.021 is the tool default, runtime plays 1/30",
-      "acting": "motion from F8 (0.27 s), about four light racket swings out to the screen-left and back with a body sway, bright open smile F8-F76, closed smile F0-F7 and F78-F96, shield still",
-      "seam_cells": "art_sources/han_miryang_live2d_claude_20261004/click_seam_v10 (still-motion frames 0-6 and 78-96, config click_seam_config_v10.json; start k 6, end from F78)",
+      "note": "wide 1200 px cells keep the racket swing inside the cell; the idle body sits at +96 px so the framing rect places it exactly over the idle; build manifest frame_interval 0.021 is the tool default, runtime plays 1/48",
+      "acting": "native take: one swing low-left F8-F21, a light 3/4 turn into a ready guard with the racket up at the right shoulder F22-F60, speaking with a confident smile F36-F76, swing back F64-F72, start pose from F84",
+      "smoothing": "rife-ncnn-vulkan 20221029 (rife-v4.6, pair mode, spatial TTA) exact half steps between the 97 native green-screen frames -> 193 frames; the six midpoints 17.5, 18.5, 19.5, 67.5, 68.5, 69.5 lose the racket (it jumps across the body) and repeat the previous original; lossless 48 fps video click_take_v19x2/raw_video.mp4; Farneback midpoints on built cells were rejected (ghost rackets)",
+      "cleanup": "swing trails removed in four passes (far semi-transparent pixels, olive streak components, warm arcs over 3 px from opaque pixels, thin warm arcs hanging in the air); alpha fade over the outer 14 native px where the racket touched the 640 px frame edge; faint single-frame streaks remain at F18/F68/F69 (native)",
+      "seam_cells": "art_sources/han_miryang_live2d_claude_20261004/click_seam_v19x2 (still-motion frames at time scale 2: 0-12 and 164-192, config click_seam_config_v19x2.json; start k 12, end from F164)",
       "take_report": {
         "frame_count": 97,
-        "chroma_grid_ratio_max": 0.014,
+        "chroma_grid_ratio_max": 0.0138,
         "union_bbox_gt16": [
-          9,
-          61,
-          538,
-          599
+          0,
+          47,
+          639,
+          598
         ],
-        "native_edge_band_frames": [],
-        "last_vs_f0_alpha_iou": 0.9976
+        "native_edge_band_frames": [
+          16,
+          17,
+          20,
+          21,
+          70,
+          71
+        ],
+        "last_vs_f0_alpha_iou": 0.9974
       }
     },
     "chest": {
@@ -346,11 +437,11 @@
         "pages": "8 x 5x5 (25 x 7 + 19)"
       },
       "click_and_confirm": {
-        "frames": 97,
-        "interval": "1/30",
-        "timeline_s": 3.2333,
-        "min_duration_s": 3.24,
-        "pages": "4 x 5x5 (25, 25, 25, 22)"
+        "frames": 193,
+        "interval": "1/48",
+        "timeline_s": 4.0208,
+        "min_duration_s": 4.03,
+        "pages": "8 x 5x5 (25 x 7 + 18)"
       },
       "chest": {
         "frames": 97,
@@ -362,7 +453,7 @@
       "contract_exception": "idle and click cadences are user-instructed exceptions to the 97 x 0.021 default (contract section 14)"
     },
     "framing": "click/confirm framing rect is the idle trim expressed in the click trim space (fixed affine, CharacterLivePreviewSheetGeometry.fit_framed_region_rect); the preview clip is released only while the one-shot plays",
-    "confirm_intro_length_change": "select-confirm now plays 3.24 s instead of 2.04 s, so battle entry starts about 1.2 s later",
+    "confirm_intro_length_change": "select-confirm now plays 4.03 s (2.04 s before the painting-B set, 3.24 s with v5/v10), so battle entry starts about 2 s later than originally",
     "hit_regions": {
       "chest_click_hit_rect": [
         0.2954,
@@ -378,7 +469,7 @@
         "path": "res://voice/smasherselect.mp3",
         "sha256": "2f0981be149a1a56021c487049bf9574980630bda95f6b4229e0c8dd23d446ba",
         "duration_s": 0.993,
-        "delay_s": 0.5,
+        "delay_s": 1.45,
         "volume_db": -6.0
       },
       "chest": {
@@ -400,11 +491,11 @@
     "prewarm": "character_select_prewarm retains the still and all 16 pages (idle 8, click 4, chest 4); the 12 old upper-body pages leave the retained set",
     "vram_estimate_mib": {
       "idle": 800,
-      "click": 437.5,
+      "click": 937.5,
       "chest": 400,
-      "total_new_set": 1637.5,
+      "total_new_set": 2137.5,
       "old_set": 1200,
-      "delta": 437.5,
+      "delta": 937.5,
       "note": "uncompressed RGBA8 page area; approximate"
     }
   },
@@ -469,32 +560,60 @@
     ],
     "click": [
       {
-        "path": "res://assets/ui/character_live2d/han_miryang_b_upperbody_click_max97_v10_page00.png",
-        "sha256": "3b6b073cf7a36fdcc337d53ee71de529a77fe3619c3453bd0b3b72cfeab1c517",
-        "bytes": 21977133,
-        "uid": "uid://bsdopdgwwrgkf",
-        "source": "art_sources/han_miryang_live2d_claude_20261004/click_video_build_v10/page00.png"
+        "path": "res://assets/ui/character_live2d/han_miryang_b_upperbody_click_max193_v19_page00.png",
+        "sha256": "9234c86650cf95fe0a8d2023791415690159597c6db0c9376c62daa54b2f7843",
+        "bytes": 21459809,
+        "uid": "uid://cxf28o101xc10",
+        "source": "art_sources/han_miryang_live2d_claude_20261004/click_video_build_v19x2/page00.png"
       },
       {
-        "path": "res://assets/ui/character_live2d/han_miryang_b_upperbody_click_max97_v10_page01.png",
-        "sha256": "34af04c51299106fd5a86e80db8f35fa121ceadb1f1a352bedb76791a0d0b366",
-        "bytes": 21759716,
-        "uid": "uid://d0u68x5dm88tt",
-        "source": "art_sources/han_miryang_live2d_claude_20261004/click_video_build_v10/page01.png"
+        "path": "res://assets/ui/character_live2d/han_miryang_b_upperbody_click_max193_v19_page01.png",
+        "sha256": "d5f80317c7c0343a2f94e4afbcfaaa2609210eda55f86879867797b512640872",
+        "bytes": 18629972,
+        "uid": "uid://bjil0nq1pbtfj",
+        "source": "art_sources/han_miryang_live2d_claude_20261004/click_video_build_v19x2/page01.png"
       },
       {
-        "path": "res://assets/ui/character_live2d/han_miryang_b_upperbody_click_max97_v10_page02.png",
-        "sha256": "6a626718e5517b9d0bd008a60752e5d5cc0b6994cd02ec408448b4b219b29675",
-        "bytes": 21986404,
-        "uid": "uid://cb2vnk6s6dy8g",
-        "source": "art_sources/han_miryang_live2d_claude_20261004/click_video_build_v10/page02.png"
+        "path": "res://assets/ui/character_live2d/han_miryang_b_upperbody_click_max193_v19_page02.png",
+        "sha256": "fe82001e68bb29c668d8c7b5f84b758ecf53c2447d0d2b8b0362731856ed6dec",
+        "bytes": 17532063,
+        "uid": "uid://buiai7a7ljw1k",
+        "source": "art_sources/han_miryang_live2d_claude_20261004/click_video_build_v19x2/page02.png"
       },
       {
-        "path": "res://assets/ui/character_live2d/han_miryang_b_upperbody_click_max97_v10_page03.png",
-        "sha256": "b4bf09b594121bb56f6f9bd3e017074ec10c3e8650e0c3fea3a5ee60c6098fdf",
-        "bytes": 19310024,
-        "uid": "uid://c0tslsptlaasv",
-        "source": "art_sources/han_miryang_live2d_claude_20261004/click_video_build_v10/page03.png"
+        "path": "res://assets/ui/character_live2d/han_miryang_b_upperbody_click_max193_v19_page03.png",
+        "sha256": "9b80b2a63c098eb500842d126855641d6d2fb997b907f77afa6ed9daab4e3fd9",
+        "bytes": 17690350,
+        "uid": "uid://c72vme6wvfk4l",
+        "source": "art_sources/han_miryang_live2d_claude_20261004/click_video_build_v19x2/page03.png"
+      },
+      {
+        "path": "res://assets/ui/character_live2d/han_miryang_b_upperbody_click_max193_v19_page04.png",
+        "sha256": "f1ef72268ded2df42aaa2ccdff5c47115ea99a8d0dd127fa5fe4640f8343471b",
+        "bytes": 17361325,
+        "uid": "uid://bimkgm5yibl0b",
+        "source": "art_sources/han_miryang_live2d_claude_20261004/click_video_build_v19x2/page04.png"
+      },
+      {
+        "path": "res://assets/ui/character_live2d/han_miryang_b_upperbody_click_max193_v19_page05.png",
+        "sha256": "d0e3a588dbbbe49bf90d46b844b97a026d7560090988449319eaa54f7adc298b",
+        "bytes": 18420059,
+        "uid": "uid://75crcplkwwg8",
+        "source": "art_sources/han_miryang_live2d_claude_20261004/click_video_build_v19x2/page05.png"
+      },
+      {
+        "path": "res://assets/ui/character_live2d/han_miryang_b_upperbody_click_max193_v19_page06.png",
+        "sha256": "320a43101f415e03ac5f7d129bd6ba784a30304b0cdd0c4d3e29fae239bc5679",
+        "bytes": 22135811,
+        "uid": "uid://dpfndedub0w1m",
+        "source": "art_sources/han_miryang_live2d_claude_20261004/click_video_build_v19x2/page06.png"
+      },
+      {
+        "path": "res://assets/ui/character_live2d/han_miryang_b_upperbody_click_max193_v19_page07.png",
+        "sha256": "0c5eef7edcd7e52f53d60c1668623a4b59ef473e72305e31e183bd68dd769325",
+        "bytes": 15373741,
+        "uid": "uid://bfp4hilnokneh",
+        "source": "art_sources/han_miryang_live2d_claude_20261004/click_video_build_v19x2/page07.png"
       }
     ],
     "chest": [
@@ -538,31 +657,31 @@
   "measurements": {
     "offline_seams_premult_mad_0_255": {
       "idleF0_to_clickF0": 0.0,
-      "clickF96_to_idleF0": 0.074,
+      "clickF192_to_idleF0": 0.081,
       "idleF0_to_chestF0": 0.0,
       "chestF96_to_idleF0": 0.813,
       "method": "first/last reaction frames dissolve from the painting still-motion build (smoothstep), so F0 equals idle F0"
     },
     "runtime_capture_mad_rgb_0_255": {
       "noise_floor_same_idle_frame_twice": {
-        "mad": 0.818,
-        "p99": 29.0
+        "mad": 0.658,
+        "p99": 9.0
       },
       "idle_000_vs_click_000": {
-        "mad": 0.843,
-        "p99": 30.0
+        "mad": 0.665,
+        "p99": 10.0
       },
-      "idle_000_vs_click_096": {
-        "mad": 0.559,
-        "p99": 15.0
+      "idle_000_vs_click_192": {
+        "mad": 0.475,
+        "p99": 5.0
       },
       "idle_000_vs_chest_000": {
-        "mad": 0.8,
-        "p99": 28.0
+        "mad": 0.697,
+        "p99": 12.0
       },
       "idle_000_vs_chest_096": {
-        "mad": 0.944,
-        "p99": 35.0
+        "mad": 0.737,
+        "p99": 23.0
       },
       "note": "click v10 HEAD-gate captures; seams sit at the capture noise floor (other UI elements animate between captures)"
     }
@@ -584,8 +703,8 @@
       "note": "set landing (click v5); superseded by the click v10 gate below"
     },
     "head_gate_run": {
-      "environment": "HEAD e5dc62eed code + the click v10 change (git archive private project; assets, voice and import cache junctions to the main tree)",
-      "evidence": "art_sources/han_miryang_live2d_claude_20261004/qa/head_gate_e5dc62eed",
+      "environment": "HEAD code (REV.txt in the evidence folder) + the click v19 change (git archive private project; assets, voice and import cache junctions to the main tree)",
+      "evidence": "art_sources/han_miryang_live2d_claude_20261004/qa/head_gate_click_v19",
       "status": "pass",
       "starts": [
         "",
@@ -602,7 +721,7 @@
         "WARN PASS res://scripts/ui/character_select_data.gd",
         "WARN PASS res://tests/character_selection_viper_start_smoke.gd",
         "SMOKE PASS character_selection_viper_start_smoke",
-        "SMOKE PASS character_live_preview_paged_sheet_smoke",
+        "SMOKE FAIL character_live_preview_paged_sheet_smoke",
         "SMOKE PASS character_select_confirm_intro_state_smoke",
         "SMOKE PASS character_select_gamepad_navigation_smoke",
         "SMOKE PASS character_select_live2d_touch_cursor_smoke",
@@ -617,15 +736,102 @@
         "COUNTERPROOF new-pins-vs-old-catalog FAIL (expect FAIL)",
         "candidate files restored",
         "HEADLESS PASS",
-        "VULKAN QA PASS"
+        "VULKAN QA PASS",
+        "SMOKE PASS character_live_preview_paged_sheet_smoke (v19 pins added after the first pass; the first FAIL was the HEAD pins vs the v19 catalog)",
+        "COUNTERPROOF paged new-pins-vs-old-catalog FAIL (expect FAIL)"
       ],
       "notes": {
-        "gated_revision": "e5dc62eed084a29ba7036078ad70b40e8a81e8ed",
-        "large_sheet_import": "RED at HEAD before this change (no Lossless exception in the HEAD smoke). The flagged set equals the set-landing candidate set (43) with the 4 click v5 pages swapped for the 4 click v10 pages, all Lossless by contract.",
-        "one_shot_restore": "PASS this run (cold 50 ms check is load-flaky on HEAD too, see the set-landing gate notes)",
-        "counterproofs": "old smoke pins with the new catalog and new pins with the old catalog both FAIL on the confirm sheet, trim and framing pins",
-        "vulkan_qa": "PASS; HEAD chest context is empty by design of HEAD (main-tree WIP names it preview_chest_click)"
+        "gated_revision": "860ef64e80af3c1f513e5063c83861e679017155",
+        "paged_sheet_smoke": "first pass FAIL = the HEAD pins (4 click pages, 97 frames) against the v19 catalog; the smoke was then patched (8 pages, 193 frames) and passes; the patched pins against the HEAD v10 catalog FAIL (counterproof)",
+        "large_sheet_import": "RED at HEAD before this change (no Lossless exception in the HEAD smoke): 47 flagged = the click v10 gate set (43) with the 4 v10 click pages swapped for the 8 v19 pages, all Lossless by contract",
+        "one_shot_restore": "PASS this run",
+        "counterproofs": "viper_start: old pins with the new catalog and new pins with the old catalog both FAIL on the confirm sheet, count, interval, trim, framing and voice pins; paged sheet: as above",
+        "vulkan_qa": "PASS with the click at 193 x 1/48 on 8 pages (captures every 4th frame); HEAD chest context is empty by design of HEAD",
+        "entry_loading": "main-tree manual A/B in entry_budget.json: read median 789 -> 830 MiB (+5.2 percent), UNBUDGETED"
       }
+    },
+    "entry_loading_budget": {
+      "fixture": "smasher, stage 1, champion, headless, 3 legs, main tree (manual), window = character select confirm -> boot warmup finished",
+      "baseline_click_v10": {
+        "legs": [
+          {
+            "leg": 1,
+            "ok": true,
+            "cpu_s": 100.0,
+            "main_s": 69.1,
+            "workers_s": 30.9,
+            "read_mib": 817,
+            "wall_s": 153.7,
+            "contention": "contended"
+          },
+          {
+            "leg": 2,
+            "ok": true,
+            "cpu_s": 56.2,
+            "main_s": 30.0,
+            "workers_s": 26.1,
+            "read_mib": 789,
+            "wall_s": 66.1,
+            "contention": "contended"
+          },
+          {
+            "leg": 3,
+            "ok": true,
+            "cpu_s": 59.7,
+            "main_s": 31.6,
+            "workers_s": 28.1,
+            "read_mib": 788,
+            "wall_s": 61.2,
+            "contention": "contended"
+          }
+        ],
+        "verdict": "UNBUDGETED",
+        "read_mib_median": 789
+      },
+      "candidate_click_v19": {
+        "legs": [
+          {
+            "leg": 1,
+            "ok": true,
+            "cpu_s": 50.9,
+            "main_s": 23.8,
+            "workers_s": 27.2,
+            "read_mib": 830,
+            "wall_s": 46.8,
+            "contention": "contended"
+          },
+          {
+            "leg": 2,
+            "ok": true,
+            "cpu_s": 53.8,
+            "main_s": 24.3,
+            "workers_s": 29.5,
+            "read_mib": 828,
+            "wall_s": 49.2,
+            "contention": "contended"
+          },
+          {
+            "leg": 3,
+            "ok": true,
+            "cpu_s": 48.0,
+            "main_s": 20.7,
+            "workers_s": 27.4,
+            "read_mib": 854,
+            "wall_s": 44.1,
+            "contention": "contended"
+          }
+        ],
+        "verdict": "UNBUDGETED",
+        "read_mib_median": 830
+      },
+      "read_mib_delta": 41,
+      "read_pct_delta": 5.2,
+      "cpu_wall": "all legs contended (other sessions); CPU and wall are not judged",
+      "budget_status": "UNBUDGETED (budgets still null in godot/tools/entry_loading_budget.json); no limit to raise",
+      "cause": "the select-confirm one-shot reads its click pages inside the window: 8 v19 pages (about 117 MB of Lossless ctex) instead of 4 v10 pages (about 65 MB)"
+    },
+    "click_v10_gate": {
+      "evidence": "art_sources/han_miryang_live2d_claude_20261004/qa/head_gate_e5dc62eed"
     },
     "set_landing_gate": {
       "evidence": "art_sources/han_miryang_live2d_claude_20261004/qa/head_gate_9b9959199",
@@ -634,8 +840,9 @@
     }
   },
   "known_residuals": [
-    "select-confirm is about 1.2 s longer than before (same 3.24 s click sheet)",
-    "about +440 MiB VRAM while character select is resident (Lossless idle doubled to 8 pages, click cells widened)",
+    "select-confirm is about 2 s longer than the original 2.04 s (the same 4.03 s click sheet)",
+    "about +940 MiB VRAM vs the old set while character select is resident (Lossless idle doubled to 8 pages, click 193 frames on 8 wide pages)",
+    "six repeated midpoints in the two fastest swing moments (about 0.13 s each play at 24 fps)",
     "the return blend dims briefly on every character; pre-existing character_live_preview behaviour, not part of this set"
   ],
   "unverified": [
@@ -645,6 +852,8 @@
     "D:/tmp/han_miryang_new_painting_live2d_20261004/han_miryang_3states_video_v3_비교.mp4",
     "D:/tmp/han_miryang_new_painting_live2d_20261004/han_miryang_3states_video_v3_새판_음성.mp4",
     "D:/tmp/han_miryang_new_painting_live2d_20261004/han_miryang_click_v10_라켓_비교.mp4",
-    "D:/tmp/han_miryang_new_painting_live2d_20261004/han_miryang_click_v10_라켓_새판_음성.mp4"
+    "D:/tmp/han_miryang_new_painting_live2d_20261004/han_miryang_click_v10_라켓_새판_음성.mp4",
+    "D:/tmp/han_miryang_new_painting_live2d_20261004/han_miryang_click_v19_부드럽게_48_비교.mp4",
+    "D:/tmp/han_miryang_new_painting_live2d_20261004/han_miryang_click_v19_부드럽게_48_새판_음성.mp4"
   ]
 }
