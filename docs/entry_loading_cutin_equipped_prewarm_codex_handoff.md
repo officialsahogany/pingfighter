@@ -4,6 +4,33 @@
 컷인은 비트맵 시트라서 CLAUDE.md 분담상 로더와 예열 경로가 Codex 레인이다. 측정과 근거는 Claude 가
 [진입 로딩 예산](entry_loading_budget.md) 도구로 냈다.
 
+## 0. 기준 브랜치 (rev1, 2026-10-04)
+
+첫 발행본은 HEAD 를 기준으로 했지만, 다중 페이지 컷인(철뢰격 v3·빙혼비격 v2·풍운천선무 v3·허공환영 v1·세린 팬텀킥 v14)과
+그 렌더러는 9/4~9/5 Codex 작업이 미커밋으로 본 트리에만 있었다(첫 Codex 세션이 정확히 짚고 멈췄다).
+사용자 결정("정식으로 쓴다")에 따라 Claude 가 그 작업을 격리 브랜치 `claude/cutin-multipage-base-20261004` 에 묶었다.
+**기준은 이 브랜치의 커밋(전달 문구의 해시)이다.** HEAD `111260c0c` 위에 아래 묶음만 얹은 커밋이다.
+
+기준 커밋에 들어 있는 것:
+- 코드 5: `battle_skill_cutin_paths.gd`, `skill_cutin_overlay_host.gd`, `skill_cutin_standard_renderer.gd`, `skill_cutin_drive_renderer.gd`,
+  `drive_cutin_fx_host.gd` (본 트리 작업본 그대로. 9/4 이후 HEAD 커밋 2건이 더한 줄은 모두 포함돼 있음을 확인했다)
+- 자산 27(+`.import`·매니페스트 37): 다중 페이지 4종·세린 팬텀킥 v14 페이지, 미카판 단일 대체 시트, 드라이브·회천비륜·흡인장·한령탄 그림
+- 스모크 4: `smasher_power_smash_cutin_smoke`(본 트리판에서 전신 컷인 효과음 진입점 단언 4개만 HEAD 동작인 "기존 파워스매싱 효과음 1회"로 바꿈.
+  효과음 진입점은 다른 미커밋 작업이다), `smasher_drive_cutin_fx_host_smoke`, `smasher_shield_kiting_cutin_smoke`, `smasher_magnum_grip_cutin_smoke`
+
+기준 커밋에 없는 것(본 트리에만 남은 다른 작업, 의존하지 말 것): `battle_entry_background_prewarm.gd`·`battle_pso_prewarmer.gd` 의 미커밋 변경
+(기준 커밋은 HEAD판이라 메뉴 선적재는 대체 시트·드라이브만 데운다), `battle_resources` 의 풍운천선무 페이지 예열, 전신 컷인 효과음 진입점,
+스킬 상태·번역 데이터 변경, 풍운천선무 전신 컷인·한령탄 컷인 스모크, 보스 전신 컷인.
+
+기준 커밋에서 원래 실패하는 테스트(순수 HEAD 에서도 같은 메시지로 실패, 이 작업 탓 아님): `smasher_drive_cutin_smoke`(컷인 제목 4단언, 이름 변경 미반영),
+`smasher_void_phantom_smoke`(보스 AI 상수 파싱 오류).
+
+검증(Claude, HEAD 판 사설 프로젝트 + 묶음): 경고 스캔·헤드리스 로드 GREEN, 컷인 스모크 4 GREEN, 컷인 소비자 HEAD 스모크 10 GREEN
+(`battle_boot_resource_prewarm_smoke` 는 4번 중 1번 "real active-item boot prewarm must finish" 로 실패했다. 액티브 아이템 예열의 시간 제한이라
+디스크 경합에 흔들린다. 같은 상태 재실행 2번과 첫 실행은 GREEN), 위 원래 실패 2는 메시지 불변.
+아래 1절의 수치는 본 트리(모든 미커밋 작업 포함)에서 쟀다. 부팅 예열은 기준 커밋에서도 16페이지를 다 읽으니 크기는 비슷하겠지만,
+전후 비교는 기준 커밋에서 다시 잰다.
+
 ## 1. 근거 (실측)
 
 `godot/tools/run_entry_loading_budget.ps1 -Legs 1 -ReadSet` 를 본 트리에서 스매셔 새 런(빈 저장, 1층, 챔피언)으로 돌렸다.
@@ -90,4 +117,5 @@
 
 - 격리 브랜치에 커밋해 SHA 를 보고한다. 본 트리 편집·통합·푸시 금지. 착지는 관제탑이 한다.
 - 동기 로드로 "준비됨"을 흉내 내지 않는다.
-- 기준선은 이 인계서가 들어간 커밋(전달 문구의 해시) 이후 최신 HEAD 다. `-ReadSet` 측정 기능도 그 커밋부터 있다.
+- 기준선은 `claude/cutin-multipage-base-20261004` 브랜치의 커밋(전달 문구의 해시)이다. `-ReadSet` 측정 기능도 그 커밋에 있다.
+  착지는 관제탑이 기준 커밋과 후보를 함께 작업 브랜치 HEAD 위로 3-way 로 올린다.
