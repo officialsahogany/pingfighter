@@ -710,7 +710,7 @@ func draw_fullscreen_map(
 	if viewport_rect.size.x <= 0.0 or viewport_rect.size.y <= 0.0:
 		return
 	var model_start := MetaPerf.begin()
-	var model := build_fullscreen_map_model(flow, viewport_rect)
+	var model := build_fullscreen_map_model_for_draw(flow, viewport_rect)
 	MetaPerf.finish("model", model_start)
 	if model.is_empty():
 		return
@@ -867,6 +867,13 @@ func prewarm_map_chrome_text(flow: Object) -> void:
 
 func build_fullscreen_map_model(flow: Object, viewport_rect: Rect2, allow_yield: bool = false) -> Dictionary:
 	return _map_render_model.build_fullscreen_map_model(flow, viewport_rect, allow_yield)
+
+
+func build_fullscreen_map_model_for_draw(flow: Object, viewport_rect: Rect2) -> Dictionary:
+	# Per-frame draw only: a route-geometry rebuild is staged across frames while
+	# the previous map of the same phase, size and mode stays on screen. Other
+	# callers keep the synchronous builder above.
+	return _map_render_model.build_fullscreen_map_model(flow, viewport_rect, false, true)
 
 
 func _build_full_tower_overview_base(flow: Object, active_base: Dictionary) -> Dictionary:

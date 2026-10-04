@@ -22,6 +22,14 @@ const SOURCE_PLAQUE_SIZE := Vector2(184.0, 24.0)
 var _failures: Array[String] = []
 
 
+class DrawSpyRenderer:
+	extends TowerAscentFlowRenderer
+	var draw_builds := 0
+	func build_fullscreen_map_model_for_draw(_flow: Object, _viewport_rect: Rect2) -> Dictionary:
+		draw_builds += 1
+		return {}
+
+
 func _init() -> void:
 	call_deferred("_run")
 
@@ -29,6 +37,8 @@ func _init() -> void:
 func _run() -> void:
 	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(true)
 	_verify_m_key_content_scale_and_walking_zoom_reverse_leg()
+	_verify_draw_path_uses_staged_builder()
+	_verify_staged_rebuild_keeps_previous_map()
 	await _verify_live_viewport_wins_over_fallback()
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
 	if _failures.is_empty():
@@ -111,6 +121,71 @@ func _verify_m_key_content_scale_and_walking_zoom_reverse_leg() -> void:
 	)
 	_expect(is_equal_approx(float(walking_camera.get("render_zoom_multiplier", 0.0)), expected_walking_zoom), "walking transition must begin at the same four-notch-out base")
 	_expect(is_equal_approx(float(walking_model.get("art_size", 0.0)) * expected_walking_zoom, SOURCE_ART_SIZE * expected_walking_zoom), "walking icon scale must follow the effective default camera zoom")
+
+
+func _verify_draw_path_uses_staged_builder() -> void:
+	var flow := TowerAscentFlowOwner.new()
+	_expect(flow.begin_vertical_slice(null, Callable(), {
+		"run_id": "fullscreen-map-staged-draw",
+		"map_seed": 83521,
+	}), "staged draw fixture must enter the production Tower flow")
+	var spy := DrawSpyRenderer.new(false)
+	var canvas := Node2D.new()
+	spy.draw_fullscreen_map(canvas, flow, Rect2(Vector2.ZERO, Vector2(1920.0, 1080.0)))
+	_expect(spy.draw_builds == 1, "production fullscreen draw must ask the staged draw builder, not the synchronous one")
+	canvas.free()
+
+
+func _verify_staged_rebuild_keeps_previous_map() -> void:
+	# 10/04 live: the post-victory map rebuilt its route geometry in one 75 ms
+	# frame. A revealed floor changes that geometry under a new graph revision;
+	# dropping the pure geometry cache reproduces the same rebuild here.
+	var flow := TowerAscentFlowOwner.new()
+	_expect(flow.begin_vertical_slice(null, Callable(), {
+		"run_id": "fullscreen-map-staged-rebuild",
+		"map_seed": 83521,
+	}), "staged rebuild fixture must enter the production Tower flow")
+	var renderer := TowerAscentFlowRenderer.new()
+	var map_model: Object = renderer.get("_map_render_model")
+	var viewport := Rect2(Vector2.ZERO, Vector2(1920.0, 1080.0))
+	var first: Dictionary = renderer.build_fullscreen_map_model_for_draw(flow, viewport)
+	var start: Dictionary = renderer.get_render_cache_debug_state()
+	_expect(not first.is_empty() and int(start.fullscreen_stale_frame_count) == 0, "first map draw builds synchronously when no previous map can stand in")
+	(map_model.get("_route_geometry_cache") as Dictionary).clear()
+	flow.set("_map_render_revision", int(flow.get("_map_render_revision")) + 1)
+	var staged: Dictionary = renderer.build_fullscreen_map_model_for_draw(flow, viewport)
+	var after_first: Dictionary = renderer.get_render_cache_debug_state()
+	_expect(not staged.is_empty(), "staged rebuild keeps drawing a map on its first frame")
+	_expect(staged.get("overview_edges") == first.get("overview_edges") and staged.get("world_rect") == first.get("world_rect"), "stand-in frame draws the previous static map")
+	_expect(int(after_first.fullscreen_build_count) == int(start.fullscreen_build_count), "first staged frame must not finish the route rebuild")
+	_expect(int(after_first.fullscreen_stale_frame_count) == 1, "stand-in frame is counted once")
+	var frames := 1
+	var finished: Dictionary = {}
+	while frames < 512:
+		frames += 1
+		finished = renderer.build_fullscreen_map_model_for_draw(flow, viewport)
+		if int(renderer.get_render_cache_debug_state().fullscreen_build_count) > int(start.fullscreen_build_count):
+			break
+	var done: Dictionary = renderer.get_render_cache_debug_state()
+	_expect(frames > 2 and frames < 512, "route rebuild must span several bounded frames (frames=%d)" % frames)
+	_expect(int(done.fullscreen_build_count) == int(start.fullscreen_build_count) + 1, "staged rebuild publishes exactly one new map")
+	_expect(int(done.route_geometry_build_count) == int(start.route_geometry_build_count) + 1, "staged rebuild builds route geometry exactly once")
+	var expected: Dictionary = TowerAscentFlowRenderer.new().build_fullscreen_map_model(flow, viewport)
+	_expect(
+		finished.get("overview_edges") == expected.get("overview_edges")
+		and finished.get("world_rect") == expected.get("world_rect")
+		and is_equal_approx(float(finished.get("map_scale", 0.0)), float(expected.get("map_scale", -1.0))),
+		"staged map must equal the synchronous production map"
+	)
+	var stale_before := int(done.fullscreen_stale_frame_count)
+	(map_model.get("_route_geometry_cache") as Dictionary).clear()
+	flow.set("_map_render_revision", int(flow.get("_map_render_revision")) + 1)
+	var direct: Dictionary = renderer.build_fullscreen_map_model(flow, viewport)
+	_expect(not direct.is_empty() and int(renderer.get_render_cache_debug_state().fullscreen_stale_frame_count) == stale_before, "synchronous callers still rebuild in one call without a stand-in")
+	(map_model.get("_route_geometry_cache") as Dictionary).clear()
+	flow.set("_map_render_revision", int(flow.get("_map_render_revision")) + 1)
+	var resized: Dictionary = renderer.build_fullscreen_map_model_for_draw(flow, Rect2(Vector2.ZERO, Vector2(1280.0, 720.0)))
+	_expect(not resized.is_empty() and int(renderer.get_render_cache_debug_state().fullscreen_stale_frame_count) == stale_before, "a resized map rebuilds synchronously instead of drawing the old size")
 
 
 func _verify_live_viewport_wins_over_fallback() -> void:

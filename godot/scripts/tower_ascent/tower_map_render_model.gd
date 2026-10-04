@@ -74,6 +74,14 @@ var _cached_fullscreen_key := ""
 
 var _fullscreen_geometry_prewarm: Dictionary = {}
 
+# Draw-path rebuilds keep the previous static map of the same flow phase,
+# viewport and mode on screen while new route geometry is staged across frames.
+var _previous_fullscreen_model: Dictionary = {}
+
+var _previous_fullscreen_signature := ""
+
+var _fullscreen_stale_frame_count := 0
+
 var _route_geometry_cache: Dictionary = {}
 
 var _route_geometry_hit_count := 0
@@ -107,7 +115,12 @@ static func surround_color_for_realm(realm_kind: String) -> Color:
 	return MAP_SURROUND_IMMORTAL if realm_kind == "immortal_realm" else MAP_SURROUND_HUMAN
 
 
-func build_fullscreen_map_model(flow: Object, viewport_rect: Rect2, allow_yield: bool = false) -> Dictionary:
+func build_fullscreen_map_model(
+	flow: Object,
+	viewport_rect: Rect2,
+	allow_yield: bool = false,
+	keep_previous_while_building: bool = false
+) -> Dictionary:
 	var base := build_render_model(flow)
 	if base.is_empty() or viewport_rect.size.x <= 0.0 or viewport_rect.size.y <= 0.0:
 		_last_fullscreen_model = {}
@@ -119,23 +132,39 @@ func build_fullscreen_map_model(flow: Object, viewport_rect: Rect2, allow_yield:
 		viewport_rect.size.y,
 		"overview_fit" if fit_content_width else "walking_source",
 	]
+	var static_model := _cached_fullscreen_model
 	if fullscreen_key != _cached_fullscreen_key:
+		# A floor reveal changes route geometry (10/04 live: one 75 ms frame when
+		# the post-victory map opened). The draw path stages that rebuild and keeps
+		# the previous map of the same flow phase, size and mode meanwhile.
+		var progressive := (
+			keep_previous_while_building
+			and not _previous_fullscreen_model.is_empty()
+			and _previous_fullscreen_signature == _fullscreen_display_signature(fullscreen_key)
+		)
 		var static_base := _build_full_tower_overview_base(flow, base) if fit_content_width else base
 		var prepared_model := _build_static_fullscreen_map_model(
 			static_base,
 			viewport_rect,
 			fit_content_width,
 			fullscreen_key,
-			allow_yield
+			allow_yield or progressive
 		)
 		if prepared_model.is_empty():
-			return {}
-		_cached_fullscreen_key = fullscreen_key
-		_cached_fullscreen_model = prepared_model
-		_fullscreen_cache_build_count += 1
-	if _cached_fullscreen_model.is_empty():
+			if not progressive:
+				return {}
+			_fullscreen_stale_frame_count += 1
+			static_model = _previous_fullscreen_model
+		else:
+			_cached_fullscreen_key = fullscreen_key
+			_cached_fullscreen_model = prepared_model
+			_previous_fullscreen_model = {}
+			_previous_fullscreen_signature = ""
+			_fullscreen_cache_build_count += 1
+			static_model = prepared_model
+	if static_model.is_empty():
 		return {}
-	var model := _cached_fullscreen_model.duplicate(false)
+	var model := static_model.duplicate(false)
 	model["floor_ember_preview"] = flow.get_pending_floor_ember_preview() if flow.has_method("get_pending_floor_ember_preview") else {}
 	model["active_candidate_ids"] = base.get("active_candidate_ids", [])
 	model["current_node_id"] = str(base.get("current_node_id", ""))
@@ -304,6 +333,16 @@ func build_fullscreen_map_model(flow: Object, viewport_rect: Rect2, allow_yield:
 	model["camera"] = camera_model
 	_last_fullscreen_model = model
 	return model
+
+
+static func _fullscreen_display_signature(fullscreen_key: String) -> String:
+	# "<flow>:<phase>:<revision>:<width>:<height>:<mode>" minus the revision: a
+	# previous map may stand in only for the same flow phase, size and mode.
+	var parts := fullscreen_key.split(":")
+	if parts.size() != 6:
+		return ""
+	parts.remove_at(2)
+	return ":".join(parts)
 
 
 func _build_full_tower_overview_base(flow: Object, active_base: Dictionary) -> Dictionary:
@@ -961,8 +1000,11 @@ func build_render_model(flow: Object) -> Dictionary:
 			str(_cached_render_model.get("realm_kind", "human_realm")),
 			_cached_render_model.get("map_scroll_assets", {})
 		)
+		if not _cached_fullscreen_model.is_empty():
+			_previous_fullscreen_model = _cached_fullscreen_model
+			_previous_fullscreen_signature = _fullscreen_display_signature(_cached_fullscreen_key)
 		_cached_fullscreen_key = ""
-		_cached_fullscreen_model.clear()
+		_cached_fullscreen_model = {}
 		_graph_cache_build_count += 1
 	var result := _cached_render_model.duplicate(false)
 	result["active_candidate_ids"] = flow.get_route_target_ids() if flow.has_method("get_route_target_ids") else []
@@ -1270,6 +1312,7 @@ func get_render_cache_debug_state() -> Dictionary:
 		"graph_build_count": _graph_cache_build_count,
 		"fullscreen_key": _cached_fullscreen_key,
 		"fullscreen_build_count": _fullscreen_cache_build_count,
+		"fullscreen_stale_frame_count": _fullscreen_stale_frame_count,
 		"path_build_count": _path_cache_build_count,
 		"path_dot_count": _path_cached_dot_count,
 		"path_dot_gap": _path_cached_dot_gap,
