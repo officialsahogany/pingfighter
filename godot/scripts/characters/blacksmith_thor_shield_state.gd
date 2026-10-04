@@ -63,6 +63,15 @@ const INTEGRATED_STRETCH_VISIBLE_HEIGHT_RATIO := 0.688
 const PLATE_TEXTURE_SIZE := Vector2(512.0, 192.0)
 const PLATE_SLICE_U := [0.0, 0.28125, 0.359375, 0.640625, 0.71875, 1.0]
 const PLATE_STRETCH_SLICES := [1, 3]
+# Visible half thickness of the plate PNG (alpha > 128) about its centre row, in texture px,
+# every 16 px across the 512 px texture (u = i / 32): a lens, 66 at the centre crest and
+# tapering to 0 at both tips. Falling pickups (무혼) meet this silhouette, not the ball's flat
+# box (user 2026-10-05). Re-measure when the plate art changes.
+const PLATE_HALF_THICKNESS_TEXTURE_PX := [
+	0.0, 5.0, 9.0, 17.0, 24.0, 30.0, 35.0, 40.0, 44.0, 48.0, 51.0, 53.0, 56.0, 57.0, 59.0, 60.0, 66.0,
+	60.0, 59.0, 57.0, 55.0, 53.0, 51.0, 48.0, 45.0, 41.0, 36.0, 31.0, 25.0, 18.0, 10.0, 5.0, 0.0,
+]
+const PICKUP_PROFILE_SAMPLES := 41
 const SHIELD_OUTLINE_SEGMENTS := 20
 # Deploy-sheet pose profiles: where the PAINTED shield sits in each deploy
 # frame, in cell pixels. The Thor Shield starts on that painted shield and
@@ -469,6 +478,37 @@ func get_player_speed_multiplier() -> float:
 	return MOVE_MULTIPLIER if is_guard_active() else 1.0
 
 
+## The raised plate for falling pickups: the ball's oriented box ({center, axis_right,
+## half_size}) plus "half_thickness_profile", the drawn lens' half thickness at
+## PICKUP_PROFILE_SAMPLES even steps along its length; {} while the guard is down. User
+## 2026-10-05: 무혼 falling on the raised 벼락방패 bounces off it, so 벼리 has to lower the
+## shield to collect it (StarpointDropMotionState.update_drop).
+func get_pickup_plate_box(context: Dictionary = {}) -> Dictionary:
+	if not is_guard_active():
+		return {}
+	if not context.is_empty():
+		_last_player_pos = _get_vector2(context, "player_pos", _last_player_pos)
+		_last_player_size = _get_vector2(context, "player_paddle_size", _last_player_size)
+	var box: Dictionary = _get_shield_box()
+	var draw_size: Vector2 = box["draw_size"]
+	var edges: PackedFloat32Array = get_plate_slice_edges(draw_size.x, draw_size.y)
+	var row_scale: float = draw_size.y / PLATE_TEXTURE_SIZE.y
+	var profile := PackedFloat32Array()
+	profile.resize(PICKUP_PROFILE_SAMPLES)
+	var slice := 0
+	for i in range(PICKUP_PROFILE_SAMPLES):
+		var x: float = draw_size.x * float(i) / float(PICKUP_PROFILE_SAMPLES - 1)
+		while slice < PLATE_SLICE_U.size() - 2 and x > edges[slice + 1]:
+			slice += 1
+		var span: float = maxf(0.0001, edges[slice + 1] - edges[slice])
+		var u: float = lerpf(float(PLATE_SLICE_U[slice]), float(PLATE_SLICE_U[slice + 1]), clampf((x - edges[slice]) / span, 0.0, 1.0))
+		var t: float = clampf(u, 0.0, 1.0) * float(PLATE_HALF_THICKNESS_TEXTURE_PX.size() - 1)
+		var index: int = mini(int(t), PLATE_HALF_THICKNESS_TEXTURE_PX.size() - 2)
+		profile[i] = lerpf(float(PLATE_HALF_THICKNESS_TEXTURE_PX[index]), float(PLATE_HALF_THICKNESS_TEXTURE_PX[index + 1]), t - float(index)) * row_scale
+	box["half_thickness_profile"] = profile
+	return box
+
+
 func get_ball_collision_context(context: Dictionary = {}) -> Dictionary:
 	if not context.is_empty():
 		_last_player_pos = _get_vector2(context, "player_pos", _last_player_pos)
@@ -858,6 +898,7 @@ func _get_shield_box() -> Dictionary:
 		"center": center,
 		"axis_right": _get_vector2(metrics, "axis_right", Vector2(1.0, 0.0)).normalized(),
 		"half_size": Vector2(draw_width * 0.5, visible_height * 0.5),
+		"draw_size": Vector2(draw_width, draw_height),
 	}
 
 

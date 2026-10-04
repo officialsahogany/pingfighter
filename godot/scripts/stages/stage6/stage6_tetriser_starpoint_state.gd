@@ -80,6 +80,7 @@ func update(fps_scale: float, context: Dictionary, deps: Dictionary) -> void:
 	var player_rects: Array[Rect2] = _get_player_interaction_rects(context)
 	var dowsing_context: Dictionary = StarpointDowsingAttraction.resolve_context(context, deps)
 	var dowsing_player_center: Vector2 = StarpointDowsingAttraction.resolve_player_center(context)
+	var shield_plate: Dictionary = StarpointDropMotionState.resolve_shield_plate(context, deps)
 	var write_index := 0
 	var drop_count := _drops.size()
 	for index in range(drop_count):
@@ -95,7 +96,8 @@ func update(fps_scale: float, context: Dictionary, deps: Dictionary) -> void:
 			DROP_MAX_FALL_SPEED,
 			DROP_ACCELERATION,
 			DROP_BOUNCE_DAMPING,
-			context.get("hud_obstacles", [])
+			context.get("hud_obstacles", []),
+			shield_plate
 		):
 			continue
 		if StarpointDropOverlapQuery.overlaps_any_circle_player(drop, player_rects, DROP_SIZE):

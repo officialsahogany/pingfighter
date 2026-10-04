@@ -1064,6 +1064,7 @@ func _update_starpoint_drops(fps_scale: float, context: Dictionary, deps: Dictio
 	var play_height: float = StagePlayfieldBounds.get_height(context, FIELD_HEIGHT)
 	var dowsing_context: Dictionary = StarpointDowsingAttraction.resolve_context(context, deps)
 	var dowsing_player_center: Vector2 = StarpointDowsingAttraction.resolve_player_center(context)
+	var shield_plate: Dictionary = StarpointDropMotionState.resolve_shield_plate(context, deps)
 	var write_index := 0
 	var drop_count := starpoint_drops.size()
 	for index in range(drop_count):
@@ -1080,7 +1081,8 @@ func _update_starpoint_drops(fps_scale: float, context: Dictionary, deps: Dictio
 			STARPOINT_DROP_MAX_FALL_SPEED,
 			STARPOINT_DROP_ACCELERATION,
 			STARPOINT_DROP_BOUNCE_DAMPING,
-			context.get("hud_obstacles", [])
+			context.get("hud_obstacles", []),
+			shield_plate
 		):
 			continue
 

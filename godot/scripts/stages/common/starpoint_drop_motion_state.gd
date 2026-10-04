@@ -16,6 +16,40 @@ const HUD_SHED_MIN_POP_Y := 4.0
 const HUD_SHED_POP_MAX_NORMAL_Y := 0.7
 const HUD_TRAPPED_CONTACT_FRAMES := 90.0
 const HUD_ESCAPE_SPEED_X := 3.0
+# 2026-10-05 사용자 "벼락방패 활성화중에 무혼이 벼락방패 방패 위로 떨어지면 방패에 닿아서 물리적으로 튕겨나가게해줘
+# ( 벼리가 벼락방패를 비활성화하고 무혼을 획득할 수 있도록)": 벼리가 든 벼락방패 판에 닿은 무혼은 판 면의 법선으로
+# 밀려나며 들어오는 속도만 감쇠 반사돼 통통 튀고, 판 밑 패들에 닿지 않는다. 판은 그림대로 가운데가 두껍고 양끝이
+# 뾰족한 렌즈라(half_thickness_profile) 무혼은 볼록한 윗면을 타고 끝으로 굴러떨어진다. 먹으려면 닿기 전에 방패를
+# 내린다. 판은 소유자 갱신마다 한 번 resolve_shield_plate 로 받는다.
+const SHIELD_BOUNCE_RESTITUTION := 0.55
+
+
+## 벼리's raised 벼락방패 plate for the drop loop ({center, axis_right, half_size,
+## half_thickness_profile}), or {} when no shield guard is up. Owners resolve it once per
+## update, outside the per-drop loop.
+static func resolve_shield_plate(context: Dictionary, deps: Dictionary) -> Dictionary:
+	var shield: Object = deps.get("blacksmith_thor_shield_state", null)
+	if shield == null or not shield.has_method("get_pickup_plate_box"):
+		return {}
+	var plate: Variant = shield.get_pickup_plate_box(context)
+	return plate if plate is Dictionary else {}
+
+
+## Face of a plate at `along` (px from its centre along its long axis) as Vector2(half
+## thickness, slope of that thickness per px along). Without a profile it is a flat slab of
+## half_size.y.
+static func plate_face_at(plate: Dictionary, along: float) -> Vector2:
+	var half: Vector2 = _get_vector2(plate.get("half_size", Vector2.ZERO), Vector2.ZERO)
+	var profile_value: Variant = plate.get("half_thickness_profile", null)
+	if not profile_value is PackedFloat32Array or half.x <= 0.0:
+		return Vector2(half.y, 0.0)
+	var profile: PackedFloat32Array = profile_value
+	if profile.size() < 2:
+		return Vector2(half.y, 0.0)
+	var step: float = 2.0 * half.x / float(profile.size() - 1)
+	var t: float = clampf((along + half.x) / step, 0.0, float(profile.size() - 1))
+	var index: int = mini(int(t), profile.size() - 2)
+	return Vector2(lerpf(profile[index], profile[index + 1], t - float(index)), (profile[index + 1] - profile[index]) / step)
 
 
 static func update_drop(
@@ -28,7 +62,8 @@ static func update_drop(
 	max_fall_speed: float,
 	acceleration: float,
 	bounce_damping: float,
-	hud_obstacles: Array = []
+	hud_obstacles: Array = [],
+	shield_plate: Dictionary = {}
 ) -> bool:
 	drop["life"] = float(drop.get("life", 0.0)) - fps_scale
 	if float(drop.get("life", 0.0)) <= 0.0:
@@ -78,6 +113,27 @@ static func update_drop(
 			drop["hud_contact_time"] = contact
 	elif drop.has("hud_escape"):
 		drop.erase("hud_escape")
+	if not shield_plate.is_empty():
+		# Plate frame: along its long axis and across it (+ = toward her hands).
+		var axis: Vector2 = _get_vector2(shield_plate.get("axis_right", Vector2.RIGHT), Vector2.RIGHT)
+		var across_axis := Vector2(-axis.y, axis.x)
+		var half: Vector2 = _get_vector2(shield_plate.get("half_size", Vector2.ZERO), Vector2.ZERO)
+		var rel: Vector2 = pos - _get_vector2(shield_plate.get("center", Vector2.ZERO), Vector2.ZERO)
+		var along: float = rel.dot(axis)
+		var across: float = rel.dot(across_axis)
+		if absf(along) <= half.x and absf(across) < half.y + size:
+			# Meet the face on the drop's side, sloped like the drawn lens, so a drop near a tip
+			# rolls off it; a drop the plate swept over leaves through that face too.
+			var face_at: Vector2 = plate_face_at(shield_plate, along)
+			var face: float = -1.0 if across < 0.0 else 1.0
+			var face_normal := Vector2(-face_at.y, face).normalized()
+			var gap: float = (face * across - face_at.x) * absf(face_normal.y)
+			if gap < size:
+				var normal: Vector2 = axis * face_normal.x + across_axis * face_normal.y
+				pos += normal * (size - gap)
+				var into: float = vel.dot(normal)
+				if into < 0.0:
+					vel -= (1.0 + SHIELD_BOUNCE_RESTITUTION) * into * normal
 	if pos.y > play_height - size:
 		return false
 
