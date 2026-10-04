@@ -128,10 +128,14 @@ func _run() -> void:
 	while not Prewarm.get_request_snapshot().pending.is_empty() and Time.get_ticks_msec() < deadline:
 		await process_frame
 	check(Prewarm.get_request_snapshot().pending.is_empty(), "asynchronous requests settle")
-	# No loading barrier: the unlock-time background pump alone must make the
-	# learned pages drawable. The first cast after it draws through the real
-	# draw notification from the shared cache, never the synchronous loader.
-	check(cold.is_cutin_ready_for_skill("ghost_shot"), "no-barrier pump makes learned pages ready")
+	# No loading barrier: once requested (here by the cold draw above, through
+	# the same CutinPrewarm.request_skill the unlock routes call), the background
+	# pump alone must make the pages drawable, and the next cast draws through a
+	# real draw notification from the shared cache, never the synchronous loader.
+	# Scope: this starts from the draw-time request, not from an unlock call. The
+	# unlock routes' own requests are sealed in battle_skill_cutin_unlock_resume_smoke;
+	# unlock -> cast without a barrier is not one integrated test here.
+	check(cold.is_cutin_ready_for_skill("ghost_shot"), "no-barrier pump makes requested pages ready")
 	var probe := DrawProbe.new()
 	probe.host = cold
 	probe.cutin = SmasherState.new()
