@@ -5,16 +5,9 @@ const TextUtils := preload("res://scripts/hud/character_info_overlay_text_utils.
 
 # Kept under the shipped registry key for compatibility, but this is no longer
 # an acquisition-style cut-in. It owns only the compact Guardian Enhancement
-# result panel and the small companion reaction sheet drawn inside that panel.
+# result panel and the companion reaction sheet framed inside its ink enso.
 
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
-const LingpetCompanionClickReactionDrawSizeResolver := preload(
-	"res://scripts/lingpet/lingpet_companion_click_reaction_draw_size_resolver.gd"
-)
-const LingpetCompanionSpriteAnimator := preload(
-	"res://scripts/lingpet/lingpet_companion_sprite_animator.gd"
-)
-const LingpetCurrentProfile := preload("res://scripts/lingpet/lingpet_current_profile.gd")
 const LingpetGuardianEnhanceCutinState := preload(
 	"res://scripts/lingpet/lingpet_guardian_enhance_cutin_state.gd"
 )
@@ -43,8 +36,12 @@ const DEFAULT_IDLE_FRAMES := 25
 const DEFAULT_IDLE_INTERVAL := 0.10
 const PANEL_IMAGE_ASPECT := 1485.0 / 1059.0
 const PANEL_MAX_SIZE := Vector2(620.0, 442.0)
-const COMPANION_DRAW_SCALE := 1.18
-const COMPANION_MAX_PANEL_HEIGHT_RATIO := 0.30
+# The panel frames the guardian as the subject of the ink enso instead of at its
+# field scale (user 2026-10-04: the art read too small, 0.24~0.39 of the ring).
+# The reaction cell spans the enso; the click sheets keep the body at about two
+# thirds of the cell, so every guardian fills about two thirds of the ring and
+# its jump frames still clear the title, source label and result copy bands.
+const COMPANION_CELL_ENSO_DIAMETER_RATIO := 0.98
 # Measured from the 1485x1059 v2 panel PNG, independently of the handoff estimate:
 # a 9 px luminance strip scan plus trimmed annular-contrast fit converges at
 # center (743, 499), with the authored primary ink stroke at radius 254 px.
@@ -59,8 +56,6 @@ const PAPER_COLOR := Color(0.93, 0.88, 0.76, 1.0)
 
 var _visual_cache: Object = LingpetVisualTextureCache.new()
 var _result_icon_cache: Dictionary = {}
-var _reaction_draw_size_resolver: Object = LingpetCompanionClickReactionDrawSizeResolver.new()
-var _reaction_draw_size_profile: Object = LingpetCurrentProfile.new()
 
 
 func prewarm_assets() -> void:
@@ -118,10 +113,12 @@ func is_pet_cutin_anim_ready(pet_id: String) -> bool:
 	return is_pet_panel_anim_ready(pet_id)
 
 
-static func resolve_panel_companion_draw_height(authored_height: float, panel_height: float) -> float:
-	return minf(
-		maxf(0.0, authored_height),
-		maxf(0.0, panel_height) * COMPANION_MAX_PANEL_HEIGHT_RATIO
+static func resolve_panel_companion_cell_height(panel_height: float) -> float:
+	return (
+		maxf(0.0, panel_height)
+		* ENSO_STROKE_RADIUS_HEIGHT_RATIO
+		* 2.0
+		* COMPANION_CELL_ENSO_DIAMETER_RATIO
 	)
 
 
@@ -230,11 +227,6 @@ func get_animation_contract(pet_id: String) -> Dictionary:
 	var frame_interval := maxf(0.001, LingpetCatalog.get_visual_layout_value(
 		normalized, "%s_frame_interval" % layout_prefix, interval_default
 	))
-	_reaction_draw_size_profile.set_pet_id(normalized)
-	var base_draw_size: Vector2 = _reaction_draw_size_resolver.resolve(
-		_reaction_draw_size_profile,
-		float(LingpetCompanionSpriteAnimator.WALK_DRAW_SIZE.y)
-	)
 	return {
 		"visual_key": visual_key,
 		"idle_fallback": idle_fallback,
@@ -242,7 +234,6 @@ func get_animation_contract(pet_id: String) -> Dictionary:
 		"rows": rows,
 		"frame_count": frame_count,
 		"frame_interval": frame_interval,
-		"draw_size": base_draw_size.y * COMPANION_DRAW_SCALE,
 	}
 
 
@@ -433,10 +424,7 @@ func _draw_companion(
 	var frame := clampi(int(snapshot.get("animation_frame", 0)), 0, frame_count - 1)
 	var cell_size := Vector2(float(texture.get_width()) / float(cols), float(texture.get_height()) / float(rows))
 	var source := Rect2(Vector2(float(frame % cols), float(frame / cols)) * cell_size, cell_size)
-	var draw_h := resolve_panel_companion_draw_height(
-		float(contract.get("draw_size", 108.0)),
-		panel.size.y
-	)
+	var draw_h := resolve_panel_companion_cell_height(panel.size.y)
 	var aspect := cell_size.x / maxf(1.0, cell_size.y)
 	var target_size := Vector2(draw_h * aspect, draw_h)
 	var center := panel.position + panel.size * ENSO_CENTER_NORMALIZED
