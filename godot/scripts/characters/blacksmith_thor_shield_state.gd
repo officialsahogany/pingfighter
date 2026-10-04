@@ -105,6 +105,27 @@ const DEPLOY_SHEET_POSE_PROFILES := {
 			1.45, 1.32, 1.07, 1.07,
 		],
 	},
+	# Byeori deploy v9 (Codex art_sources/byeori_thor_small_shield_removal_20261004, d55f3f181):
+	# frames 0-6 are v8 byte for byte and 7-15 only lose the small shield, so the centers and
+	# tilts stay v8's and the plate keeps riding the lift. The big plate IS that shield, so from
+	# frame 7 her hands hold the plate itself: guard_seat sits it 7px below the old fixed seat,
+	# on her hands (contact_fit/seat_handoff.json; 11px would cover her head).
+	"res://assets/sprites/characters/blacksmith/byeori_deploy_v9_4x4_160_clean.png": {
+		"cell_size": 160.0,
+		"shield_centers": [
+			Vector2(49.5, 114.0), Vector2(49.0, 116.5), Vector2(50.0, 119.0), Vector2(48.0, 97.0),
+			Vector2(47.5, 92.0), Vector2(54.0, 64.0), Vector2(63.5, 47.5), Vector2(67.0, 29.5),
+			Vector2(67.0, 29.5), Vector2(67.0, 30.0), Vector2(67.0, 32.5), Vector2(67.0, 32.5),
+			Vector2(67.0, 32.5), Vector2(67.0, 32.5), Vector2(67.0, 32.5), Vector2(67.0, 32.5),
+		],
+		"shield_tilts": [
+			95.38, 92.92, 89.57, 51.94,
+			37.15, 19.77, 12.15, 1.77,
+			1.64, 1.28, 1.22, 1.26,
+			1.45, 1.32, 1.07, 1.07,
+		],
+		"guard_seat": Vector2(72.5, -3.75),
+	},
 }
 # The actor renderer draws 벼리 at BLACKSMITH_PLAYER_DRAW_SIZE (128 px, times
 # the paddle scale) with the sprite bottom 12 px below the paddle bottom.

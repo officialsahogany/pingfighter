@@ -16,13 +16,13 @@ const DASH_LEFT_SHEET_PATH := "res://assets/sprites/characters/blacksmith/byeori
 const DASH_RIGHT_SHEET_PATH := "res://assets/sprites/characters/blacksmith/byeori_dash_right_v1_4x2_160_clean.png"
 const ATTACK_LEFT_SHEET_PATH := "res://assets/sprites/characters/blacksmith/byeori_attack_left_v3_4x4_160_clean.png"
 const ATTACK_RIGHT_SHEET_PATH := "res://assets/sprites/characters/blacksmith/byeori_attack_right_v3_4x4_160_clean.png"
-const THOR_SHIELD_DEPLOY_SHEET_PATH := "res://assets/sprites/characters/blacksmith/byeori_deploy_v8_4x4_160_clean.png"
+const THOR_SHIELD_DEPLOY_SHEET_PATH := "res://assets/sprites/characters/blacksmith/byeori_deploy_v9_4x4_160_clean.png"
 const THOR_SHIELD_STRETCH_TEXTURE_PATH := "res://assets/sprites/characters/blacksmith/byeori_thor_plate_autosprite_v1_512x192_clean.png"
 const VICTORY_SHEET_PATH := "res://assets/sprites/characters/blacksmith/byeori_victory_v1_49f_7x7_160_clean.png"
 const DEFEAT_SHEET_PATH := "res://assets/sprites/characters/blacksmith/byeori_defeat_v1_49f_7x7_160_clean.png"
 const STUN_SHEET_PATH := "res://assets/sprites/characters/blacksmith/byeori_stun_v2_8f_4x2_160_clean.png"
-const GUARD_WALK_LEFT_SHEET_PATH := "res://assets/sprites/characters/blacksmith/byeori_guard_walk_left_v2_4x2_160_clean.png"
-const GUARD_WALK_RIGHT_SHEET_PATH := "res://assets/sprites/characters/blacksmith/byeori_guard_walk_right_v2_4x2_160_clean.png"
+const GUARD_WALK_LEFT_SHEET_PATH := "res://assets/sprites/characters/blacksmith/byeori_guard_walk_left_v3_4x2_160_clean.png"
+const GUARD_WALK_RIGHT_SHEET_PATH := "res://assets/sprites/characters/blacksmith/byeori_guard_walk_right_v3_4x2_160_clean.png"
 const RUNTIME_SHEET_SIZE := Vector2(640.0, 320.0)
 const RUNTIME_ATTACK_SHEET_SIZE := Vector2(640.0, 640.0)
 const RUNTIME_THOR_SHIELD_STRETCH_SIZE := Vector2(512.0, 192.0)
@@ -85,6 +85,8 @@ func _init() -> void:
 	_expect(_is_attack_runtime_sheet(attack_left_texture), "BattleResources should load the 16-frame Blacksmith shield-bash attack sheet")
 	_expect(_is_attack_runtime_sheet(attack_right_texture), "BattleResources should load the 16-frame Blacksmith hammer-smash attack sheet")
 	_expect(_is_attack_runtime_sheet(thor_shield_deploy_texture), "BattleResources should load the 16-frame Blacksmith Thor Shield deploy sheet")
+	# v8 and v9 share the 4x4 shape, so only the loaded file proves the small-shield-free sheet is drawn.
+	_expect(_resource_path_of(thor_shield_deploy_texture) == THOR_SHIELD_DEPLOY_SHEET_PATH, "BattleResources Thor Shield deploy sheet should be %s, got %s" % [THOR_SHIELD_DEPLOY_SHEET_PATH, _resource_path_of(thor_shield_deploy_texture)])
 	_expect(_is_thor_shield_stretch_texture(thor_shield_stretch_texture), "BattleResources should load the imagegen Blacksmith Thor Shield stretch prop")
 	_expect(textures.get("player_idle_back_sheet", null) == null, "Blacksmith selected load should not expose Smasher idle fallback")
 

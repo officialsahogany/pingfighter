@@ -1058,14 +1058,18 @@ func _verify_deploy_pose_profile_rides_painted_shield() -> void:
 	_expect(int(round(ratio * 15.0)) == 4, "Fixture: 0.18s into the raise should show deploy frame 4, got ratio %.3f" % ratio)
 	var raise_metrics: Dictionary = state.call("_get_integrated_thor_shield_overlay_metrics", Vector2.ZERO)
 	var raise_center: Vector2 = raise_metrics.get("shield_center", Vector2.ZERO)
-	# Byeori deploy v8 frame 4 painted shield, measured by Codex (shield_measurements_v8.json).
+	# Byeori deploy frame 4 painted shield (v9 frames 0-6 are v8 byte for byte), measured by
+	# Codex (shield_measurements_v8.json).
 	var painted_frame4 := Vector2(316.0, 634.0) + Vector2(47.5, 92.0) * 0.8
 	_expect(raise_center.distance_to(painted_frame4) <= 0.5, "Before the plate spreads, the Thor Shield should sit on the painted shield of the visible frame (%s vs %s)" % [str(raise_center), str(painted_frame4)])
 	state.update_input(0.60, _idle_input(), 1780, 75.0, pos, _default_config(), {})
 	var guard_metrics: Dictionary = state.call("_get_integrated_thor_shield_overlay_metrics", Vector2.ZERO)
 	var guard_center: Vector2 = guard_metrics.get("shield_center", Vector2.ZERO)
-	var guard_seat := Vector2(380.0, 708.0) + Vector2(-18.0 + 12.0, -64.0 - 20.0)
-	_expect(guard_center.distance_to(guard_seat) <= 0.5, "Fully spread, the Thor Shield should settle on the guard seat (%s vs %s)" % [str(guard_center), str(guard_seat)])
+	# Deploy v9 (2026-10-04): the small shield is gone from the spread frames, so the plate rests
+	# on her hands: profile guard_seat (72.5, -3.75) cell px, 7px below the old paddle-top -76 seat.
+	var guard_seat := Vector2(316.0, 634.0) + Vector2(72.5, -3.75) * 0.8
+	_expect(absf(guard_seat.y - (pos.y - 69.0)) <= 0.01 and absf(guard_seat.x - 374.0) <= 0.01, "Fixture: the v9 seat should sit at paddle top -69 on the old seat x 374, got %s" % str(guard_seat))
+	_expect(guard_center.distance_to(guard_seat) <= 0.5, "Fully spread, the Thor Shield should settle on her hands at the v9 guard seat (%s vs %s)" % [str(guard_center), str(guard_seat)])
 
 
 
