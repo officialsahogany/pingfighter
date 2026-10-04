@@ -9,6 +9,7 @@ const PaddleBounceState := preload("res://scripts/ball/paddle_bounce_state.gd")
 const Stage3BossSkillState := preload("res://scripts/stages/stage3/stage3_boss_skill_state.gd")
 const BattleFrameFlowController := preload("res://scripts/core/battle_frame_flow_controller.gd")
 const HudObstacleFixture := preload("res://tests/support/hud_obstacle_fixture.gd")
+const ViperSkillChaosSpearRuntime := preload("res://scripts/characters/viper_skill_chaos_spear_runtime.gd")
 
 class FlowCallbacks:
 	extends RefCounted
@@ -33,6 +34,7 @@ func _init() -> void:
 	_verify_boss_ai_same_frame_commit()
 	_verify_real_boss_contact_observation_b()
 	_verify_hud_bumper_dwell_keeps_raid()
+	_verify_blackhole_during_dwell_returns_at_once()
 	_finish()
 
 
@@ -175,6 +177,35 @@ func _verify_hud_bumper_dwell_keeps_raid() -> void:
 	_expect(not hud.dwell.is_active(), "reverse leg must run without a live bumper dwell")
 	_expect(str(owned.get("wall_leap_raid_state", "")) == "return", "non-dwell ball ownership must still force the raid home")
 	_expect(str(owned.get("wall_leap_raid_forced_return_reason", "")) == "ball_unavailable", "non-dwell ball ownership must keep the ball path reason")
+
+
+# 리뷰 2026-10-05: 잠입 중 범퍼 눌림이 공을 쥔 채 흑점이 형성되면(흑점은 공이 어디 있든 끌어온다)
+# 범퍼가 끝나기를 기다리지 않고 그 프레임에 강제귀환한다. 실제 충돌->흑점 전환과 실제 공 업데이트를 쓴다.
+func _verify_blackhole_during_dwell_returns_at_once() -> void:
+	var raid: Dictionary = _support.make_fixture()
+	_support.enter(raid)
+	_support.advance_to_infiltrating(raid)
+	var runtime: Object = raid["runtime"]
+	var hud := HudObstacleFixture.new()
+	hud.context["selected_character_type"] = "viper"
+	hud.deps["viper_skill_runtime"] = runtime
+	hud.dwell.begin("player_gauge", Vector2(147.0, 595.0), Vector2.UP, Vector2(0.0, -8.0), Vector2(147.0, 650.0), 55.0)
+	hud.tick()
+	_expect(hud.dwell.is_active() and bool(hud.context.get("skip_ball_motion_step", false)), "overlap leg must start from a live bumper-owned ball")
+	_expect(str(runtime.get_snapshot().get("wall_leap_raid_state", "")) == "infiltrating", "bumper-only ownership must keep the raid before the black hole forms")
+	runtime.chaos_state = "impact"
+	runtime.chaos_phase_frames = 21.0
+	runtime.chaos_target = Vector2(667.0, 200.0)
+	ViperSkillChaosSpearRuntime.update_effects(runtime, 1.0, hud.context, {}, {"impact_frames": 21.6})
+	hud.tick()
+	var snapshot: Dictionary = runtime.get_snapshot()
+	_expect(str(runtime.chaos_state) == "blackhole" and runtime.chaos_ball_motion_owned == true, "overlap leg must form a real black hole that owns the ball")
+	_expect(hud.dwell.is_active(), "the black hole must form while the bumper dwell still owns the ball")
+	_expect(str(snapshot.get("wall_leap_raid_state", "")) == "return", "black hole ownership must force the raid home without waiting for the bumper dwell")
+	_expect(str(snapshot.get("wall_leap_raid_forced_return_reason", "")) == "ball_unavailable", "black hole over a bumper dwell must keep the ball path reason")
+	# 흑점 겹침 레지스트리는 정적이라 다른 다리에 남기지 않는다.
+	runtime._reset_chaos_spear_runtime(true)
+	hud.deps.erase("viper_skill_runtime")
 
 
 func _observe_with_ball_controller(fixture: Dictionary, overrides: Dictionary, extra_deps: Dictionary = {}) -> void:

@@ -379,17 +379,41 @@ func _build_owner_ball_deps(registry: Object) -> Dictionary:
 # 아니므로 월담야습의 강제귀환·진입 차단 사유에서 뺀다. 공이 HUD 구슬에 닿을 때마다 잠입이
 # 진입 X 로 끌려 내려오던 회귀(사용자 2026-10-05)가 이 경로였다.
 func _is_raid_ball_unavailable(context: Dictionary, deps: Dictionary) -> bool:
-	if bool(context.get("skip_ball_motion_step", false)) and _is_hud_bumper_dwell_owning_ball(deps):
+	if bool(context.get("skip_ball_motion_step", false)) and _is_hud_bumper_dwell_sole_ball_owner(deps):
 		var availability := context.duplicate()
 		availability["skip_ball_motion_step"] = false
 		return is_ball_unavailable(availability, deps)
 	return is_ball_unavailable(context, deps)
 
 
-func _is_hud_bumper_dwell_owning_ball(deps: Dictionary) -> bool:
-	var value: Variant = deps.get("hud_bumper_dwell_state", null)
-	var dwell: Object = value as Object if typeof(value) == TYPE_OBJECT and is_instance_valid(value) else _peek(deps.get("registry", null), "hud_bumper_dwell_state")
-	return dwell != null and dwell.has_method("is_active") and bool(dwell.is_active())
+# 예외는 범퍼가 공을 혼자 쥘 때만이다. 공유 skip 플래그는 마지막에 쓴 소유자 값만 남고, 공 업데이트에서
+# 범퍼 적용이 흑점 뒤에 돌아 공 위치도 범퍼 값으로 덮이므로 플래그·위치로는 겹침을 가릴 수 없다.
+# 범퍼와 같은 프레임에 공을 쥐는 세린 자신의 소유(흑점·검기파 부착)는 검기파 판정과 같은 기준으로
+# 직접 본다. 흑점은 공이 어디 있든 끌어오므로 범퍼 눌림 중에도 형성될 수 있다(리뷰 2026-10-05).
+func _is_hud_bumper_dwell_sole_ball_owner(deps: Dictionary) -> bool:
+	var dwell: Object = _resolve_dep(deps, "hud_bumper_dwell_state")
+	if dwell == null or not dwell.has_method("is_active") or not bool(dwell.is_active()):
+		return false
+	var viper_runtime: Object = _resolve_dep(deps, "viper_skill_runtime")
+	if viper_runtime == null:
+		return true
+	if str(viper_runtime.get("chaos_state")) == "blackhole" or viper_runtime.get("chaos_ball_motion_owned") == true or viper_runtime.get("chaos_release_pending") == true:
+		return false
+	var ricochet_value: Variant = viper_runtime.get("ricochet_slash_state")
+	if typeof(ricochet_value) != TYPE_OBJECT or not is_instance_valid(ricochet_value):
+		return true
+	var ricochet: Object = ricochet_value
+	return not (
+		(ricochet.has_method("has_carried_ball") and bool(ricochet.has_carried_ball()))
+		or ricochet.get("_carry_release_pending") == true
+	)
+
+
+func _resolve_dep(deps: Dictionary, key: String) -> Object:
+	var value: Variant = deps.get(key, null)
+	if typeof(value) == TYPE_OBJECT and is_instance_valid(value):
+		return value as Object
+	return _peek(deps.get("registry", null), key)
 
 
 func get_actor_draw_context() -> Dictionary:

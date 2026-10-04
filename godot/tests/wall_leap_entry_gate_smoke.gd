@@ -7,6 +7,8 @@ const BattleSceneActorUpdateDriver := preload("res://scripts/core/battle_scene_a
 const ViperPlayerController := preload("res://scripts/characters/viper_player_controller.gd")
 const HudBumperDwellState := preload("res://scripts/ball/hud_bumper_dwell_state.gd")
 const SmasherDashState := preload("res://scripts/characters/smasher_dash_state.gd")
+const HudObstacleFixture := preload("res://tests/support/hud_obstacle_fixture.gd")
+const ViperSkillChaosSpearRuntime := preload("res://scripts/characters/viper_skill_chaos_spear_runtime.gd")
 
 
 class DriverOwner:
@@ -80,6 +82,8 @@ func _init() -> void:
 	_verify_denied("dash_flight", func(f): f["dash"].active = true)
 	_verify_single_activation_cost()
 	_verify_production_driver_entry_gate()
+	_verify_blackhole_overrides_dwell_entry()
+	_verify_ricochet_carry_overrides_dwell_exemption()
 	_finish()
 
 
@@ -141,6 +145,63 @@ func _verify_production_driver_entry_gate() -> void:
 	# 수호령 탑승 우클릭 중재도 같은 판정이어야 막힌 진입이 버튼만 삼키지 않는다.
 	_expect(not bool(owned["fixture"]["runtime"].is_command_armable(owned["owner"], owned["fixture"]["registry"])), "blocked live ownership must not claim RMB from the mount")
 	_expect(bool(dwell_owned["fixture"]["runtime"].wall_leap_state.is_raid_ball_unavailable_from_owner(dwell_owned["owner"], dwell_owned["fixture"]["registry"])) == false, "bumper dwell must not read as live ball loss")
+
+
+# 리뷰 2026-10-05: 범퍼 눌림과 흑점이 함께 공을 쥐면 흑점이 우선이다. 공유 skip 플래그는 마지막에 쓴
+# 범퍼 값만 남으므로 겹침을 플래그로 가릴 수 없다. 실제 충돌->흑점 전환과 실제 공 업데이트가 세운 소유
+# 플래그로 실제 액터 드라이버 진입을 시도한다(플래그 직접 주입 없음). 흑점 단독 다리가 대조군이다.
+func _verify_blackhole_overrides_dwell_entry() -> void:
+	_drive_blackhole_entry(false)
+	_drive_blackhole_entry(true)
+
+
+func _drive_blackhole_entry(with_dwell: bool) -> void:
+	var hud := HudObstacleFixture.new()
+	hud.context["selected_character_type"] = "viper"
+	var driven: Dictionary = _drive_entry(func(owner: DriverOwner, registry: Object):
+		var runtime: Object = registry.instances["viper_skill_runtime"]
+		hud.deps["viper_skill_runtime"] = runtime
+		registry.instances["hud_bumper_dwell_state"] = hud.dwell
+		if with_dwell:
+			hud.dwell.begin("player_gauge", Vector2(147.0, 595.0), Vector2.UP, Vector2(0.0, -8.0), Vector2(147.0, 650.0), 55.0)
+			hud.tick()
+		runtime.chaos_state = "impact"
+		runtime.chaos_phase_frames = 21.0
+		runtime.chaos_target = Vector2(667.0, 200.0)
+		ViperSkillChaosSpearRuntime.update_effects(runtime, 1.0, hud.context, {}, {"impact_frames": 21.6})
+		hud.tick()
+		owner.skip_ball_motion_step = bool(hud.context.get("skip_ball_motion_step", false))
+	)
+	var runtime: Object = driven["fixture"]["runtime"]
+	var label := "real black hole ownership (dwell=%s)" % str(with_dwell)
+	_expect(str(runtime.chaos_state) == "blackhole" and runtime.chaos_ball_motion_owned == true, "%s must come from the production impact transition" % label)
+	_expect((driven["owner"] as DriverOwner).skip_ball_motion_step, "%s must publish ball ownership through the real ball update" % label)
+	_expect(hud.dwell.is_active() == with_dwell, "%s must keep the bumper dwell state of the leg" % label)
+	_expect_blocked(driven, label)
+	# 흑점 겹침 레지스트리는 정적이다. 다음 다리의 같은 자리 흑점이 이 흑점과 겹쳐 소모되지 않게 내린다.
+	runtime._reset_chaos_spear_runtime(true)
+	hud.deps.erase("viper_skill_runtime")
+
+
+# 검기파 부착(칼날이 공을 달고 감)·부착 해제 대기도 범퍼 예외보다 우선한다. 오너 판정(진입 게이트·수호령
+# 우클릭 중재·관측점이 공유)을 직접 부른다. 범퍼 단독이 대조군이다.
+func _verify_ricochet_carry_overrides_dwell_exemption() -> void:
+	var fixture: Dictionary = _support.make_fixture()
+	var runtime: Object = fixture["runtime"]
+	var registry: Object = fixture["registry"]
+	var dwell := HudBumperDwellState.new()
+	dwell.begin("player_gauge", Vector2(147.0, 595.0), Vector2.UP, Vector2(0.0, -8.0), Vector2(147.0, 650.0), 55.0)
+	registry.instances["hud_bumper_dwell_state"] = dwell
+	var owner := DriverOwner.new()
+	owner.skip_ball_motion_step = true
+	var raid: Object = runtime.wall_leap_state
+	_expect(not bool(raid.is_raid_ball_unavailable_from_owner(owner, registry)), "bumper-only ownership must stay available (carry control)")
+	runtime.ricochet_slash_state.projectiles.append({"carrying": true})
+	_expect(bool(raid.is_raid_ball_unavailable_from_owner(owner, registry)), "a carried Ricochet blade must override the bumper exemption")
+	runtime.ricochet_slash_state.projectiles.clear()
+	runtime.ricochet_slash_state._carry_release_pending = true
+	_expect(bool(raid.is_raid_ball_unavailable_from_owner(owner, registry)), "a pending Ricochet carry release must override the bumper exemption")
+	runtime.ricochet_slash_state._carry_release_pending = false
 
 
 func _drive_entry(configure: Callable) -> Dictionary:
