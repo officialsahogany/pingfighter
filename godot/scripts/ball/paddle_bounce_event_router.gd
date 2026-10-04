@@ -5,6 +5,8 @@ const ContentCounts := preload("res://scripts/core/battle_perf_content_counters.
 const PaddleBounceRallyFeedbackRouter := preload("res://scripts/ball/paddle_bounce_rally_feedback_router.gd")
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
 const BossHitFlashVisual := preload("res://scripts/status/boss_hit_flash_visual.gd")
+const ScoringFeelExperiment := preload("res://scripts/core/scoring_feel_experiment.gd")
+const ScoringFeelRuntime := preload("res://scripts/core/scoring_feel_runtime.gd")
 
 const POWER_COUNTER_BASE_KNOCKBACK: float = 2.4 * 2.0
 const POWER_COUNTER_KNOCKBACK_FRAMES: float = 18.0
@@ -53,6 +55,7 @@ func register_player_hit(
 		if active_item_runtime.has_method("apply_aipill_guard_drain"):
 			updated_gauge = float(active_item_runtime.apply_aipill_guard_drain(special_gauge, context, deps))
 		ContentCounts.player_hit_gauge("aipill", special_gauge, updated_gauge)
+		updated_gauge = _apply_scoring_feel_player_hit(ball_pos, hit_pos, false, updated_gauge, context, deps)
 		_trigger_player_hit_anim(hit_pos, context, deps, _resolve_hit_intensity(drive_activated, false))
 		return updated_gauge
 
@@ -73,7 +76,9 @@ func register_player_hit(
 			combo_state,
 			deps.get("mythic_item_runtime", null),
 			deps.get("lingpet_egg_runtime", null),
-			horn_strawberry_transformed
+			horn_strawberry_transformed,
+			null,
+			ScoringFeelRuntime.resolve_momentum_tier(deps)
 		)
 		updated_gauge = min(updated_gauge + gauge_gain, float(context.get("gauge_max", updated_gauge)))
 		if gauge_gain <= 0.0:
@@ -81,12 +86,41 @@ func register_player_hit(
 		var feedback = deps.get("feedback", null)
 		if feedback != null:
 			feedback.trigger_gauge_flash()
+	updated_gauge = _apply_scoring_feel_player_hit(
+		ball_pos,
+		hit_pos,
+		gauge_skip_reason.is_empty(),
+		updated_gauge,
+		context,
+		deps
+	)
 	ContentCounts.player_hit_gauge(gauge_skip_reason, special_gauge, updated_gauge)
 	if power_activated:
 		_set_pending_power_hit_anim(hit_pos, context, deps)
 	else:
 		_trigger_player_hit_anim(hit_pos, context, deps, _resolve_hit_intensity(drive_activated, false))
 	return updated_gauge
+
+
+# 득점의 손맛 실험(B2 흔들림 충전·B4 정타 기력). 실험이 꺼져 있으면(기본값) 기력을 그대로 돌려준다.
+# 공 경로 deps 에는 레지스트리가 실려 있다. 정타 보너스도 기력 상한을 넘지 않는다.
+func _apply_scoring_feel_player_hit(
+	ball_pos: Vector2,
+	hit_pos: float,
+	gauge_awarded: bool,
+	current_gauge: float,
+	context: Dictionary,
+	deps: Dictionary
+) -> float:
+	if not ScoringFeelExperiment.is_any_enabled():
+		return current_gauge
+	var runtime: Object = ScoringFeelRuntime.find(deps.get("registry", null))
+	if runtime == null or not runtime.has_method("on_player_paddle_hit"):
+		return current_gauge
+	var bonus: float = float(runtime.on_player_paddle_hit(ball_pos, hit_pos, gauge_awarded, context, deps))
+	if bonus <= 0.0:
+		return current_gauge
+	return min(current_gauge + bonus, float(context.get("gauge_max", current_gauge + bonus)))
 
 
 func _get_smasher_combo_state(context: Dictionary, deps: Dictionary) -> Object:
@@ -121,7 +155,8 @@ static func compute_gauge_gain_per_hit(
 	mythic_item_runtime: Object,
 	lingpet_runtime: Object,
 	horn_strawberry_transformed: bool,
-	collector: Variant = null
+	collector: Variant = null,
+	momentum_tier: int = 0
 ) -> float:
 	if horn_strawberry_transformed:
 		var horn_gain := 0.0
@@ -142,6 +177,11 @@ static func compute_gauge_gain_per_hit(
 		var lingpet_gain: float = float(lingpet_runtime.get_gauge_gain_per_hit(gauge_gain))
 		_collect_gauge_step(collector, "lingpet", gauge_gain, lingpet_gain)
 		gauge_gain = lingpet_gain
+	# 득점의 손맛 실험(B5 기세): 랠리 단계마다 +10%. 실험이 꺼져 있거나 능력치 패널(단계 0)에서는 스텝이 없다.
+	if momentum_tier > 0:
+		var momentum_gain: float = gauge_gain * ScoringFeelRuntime.momentum_energy_multiplier(momentum_tier)
+		_collect_gauge_step(collector, "rally_momentum", gauge_gain, momentum_gain)
+		gauge_gain = momentum_gain
 	return max(0.0, gauge_gain)
 
 

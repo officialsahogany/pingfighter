@@ -1,5 +1,7 @@
 extends RefCounted
 
+const ScoringFeelExperiment := preload("res://scripts/core/scoring_feel_experiment.gd")
+
 # The PSO node is instantiated only at its existing final render barrier.
 const BATTLE_PSO_PREWARMER_SCRIPT_PATH := "res://scripts/core/battle_pso_prewarmer.gd"
 const INPUT_ENTRY_REVERSE_FIXTURE_ENV := "STUTTER_F_REV4_INPUT_ENTRY_REVERSE"
@@ -265,6 +267,10 @@ static func get_selected_character_runtime_module_keys(character_type: String) -
 	# 활주구슬 주머니 경고(2026-09-27): 모든 캐릭터 공통이지만 목록 끝에 붙인다. 공통 머리에 끼우면 형제 씰이 고정한
 	# 캐릭터 모듈 번호(예: 06_skill_cutin_overlay_host 계측 라벨)가 밀린다(GRT-035). 프리웜 순서 의존은 없다.
 	keys.append("hud_dash_pocket_alert_presentation")
+	# 득점의 손맛 실험(2026-09-29): 켜져 있을 때만 부트 7단계가 스위치 판정·글리프를 미리 만든다(GRT-003/063).
+	# 꺼져 있으면(기본값) 확정 경로 스크립트 수·형제 씰의 모듈 번호가 그대로다.
+	if ScoringFeelExperiment.is_any_enabled():
+		keys.append("scoring_feel_runtime")
 	return keys
 
 

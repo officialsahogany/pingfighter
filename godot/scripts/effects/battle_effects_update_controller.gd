@@ -1,6 +1,7 @@
 extends RefCounted
 
 const GameplayLoopAudioCleanup := preload("res://scripts/audio/gameplay_loop_audio_cleanup.gd")
+const ScoringFeelExperiment := preload("res://scripts/core/scoring_feel_experiment.gd")
 
 const GAUGE_MAX := 500.0
 const STAGE1_BUTTERFLY_GAUGE_GAIN := 200.0
@@ -29,6 +30,9 @@ func update(delta: float, context: Dictionary, deps: Dictionary) -> Dictionary:
 	# feedback 이 있으면 리셋 직후인 이 자리에서 결정적 오프셋을 민다 — 아래
 	# hitstop 게이트보다 위라 게이트가 열려도 정확히 한 번만 틱한다.
 	_update_score_concede_breach(delta, feedback, deps)
+	# 득점의 손맛 실험(B): 무너짐 판정·연출 시계. 파단과 같은 자리(feedback 리셋 직후, hitstop 게이트 위)라
+	# 결정적 셰이크가 프레임당 한 번만 밀린다. 게이트가 닫힌 프레임에는 게임플레이 판정만 쉰다.
+	_update_scoring_feel(delta, context, effect_deps, bool(context.get("short_hitstop_active", false)))
 
 	var audio = deps.get("audio", null)
 	if audio != null:
@@ -392,6 +396,16 @@ func _update_score_concede_breach(delta: float, feedback: Object, deps: Dictiona
 	if breach.has_method("has_visible_work") and not bool(breach.has_visible_work()):
 		return
 	breach.update(delta, feedback)
+
+
+# 득점의 손맛 실험(B) 틱. 실험이 꺼져 있으면(기본값) 런타임을 부르지도 않는다.
+func _update_scoring_feel(delta: float, context: Dictionary, deps: Dictionary, hitstop_active: bool) -> void:
+	if not ScoringFeelExperiment.is_any_enabled():
+		return
+	var runtime: Object = deps.get("scoring_feel_runtime", null)
+	if runtime == null or not runtime.has_method("update"):
+		return
+	runtime.update(delta, context, deps, hitstop_active)
 
 
 func _push_odins_eye_cinematic_shake(feedback: Object, mythic_item_runtime: Object, now_msec: int) -> void:

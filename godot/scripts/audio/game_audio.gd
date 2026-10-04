@@ -164,6 +164,10 @@ const TRAMPOLINE_BOUNCE_GAIN_DB := SharedStageFeedbackAudio.TRAMPOLINE_BOUNCE_GA
 const STAGE1_BGM_PATH := StageBgmAudio.STAGE1_BGM_PATH
 const PADDLE_HIT_SOUND_COOLDOWN := 0.06
 const WALL_HIT_SOUND_COOLDOWN := 0.035
+# 득점의 손맛 실험(2026-09-29): 새 소리 파일 없이 기존 플레이어의 음높이만 바꾼 후보. 청감 판정 전이다.
+const SWEET_SPOT_ACCENT_PITCH := 1.46
+const POSTURE_BREAK_ACCENT_PITCH := 0.62
+const DECISIVE_BLOW_GONG_PITCH := 1.12
 const SCOREBOARD_SOUND_VOLUME_DB := SharedStageFeedbackAudio.ROUND_SET_GAIN_DB
 const UI_MOVE_SOUND_PATH := GameUiFeedbackAudio.UI_MOVE_SOUND_PATH
 const UI_CONFIRM_SOUND_PATH := GameUiFeedbackAudio.UI_CONFIRM_SOUND_PATH
@@ -3266,6 +3270,23 @@ func play_rally_tier_accent(tier: int, source_x: float = PLAYFIELD_CENTER_X) -> 
 	_play_with_pitch_at(wall_hit_sfx, pitch, source_x, wall_hit_panner)
 
 
+# 득점의 손맛 실험 B4 정타: 벽 타격음을 높게 한 번(맑은 "팅"). 음높이 흔들림은 표현 RNG 로.
+func play_sweet_spot_accent(source_x: float = PLAYFIELD_CENTER_X) -> void:
+	_ensure_hit_pan_buses()
+	_play_with_pitch_at(
+		wall_hit_sfx,
+		SWEET_SPOT_ACCENT_PITCH * _core_match_feedback_randf_range(0.99, 1.01),
+		source_x,
+		wall_hit_panner
+	)
+
+
+# 득점의 손맛 실험 B2 무너짐: 벽 타격음을 낮게 한 번(둔한 "쿵"). 헬렐레 자체는 스턴 시트·별이 맡는다.
+func play_posture_break_accent(source_x: float = PLAYFIELD_CENTER_X) -> void:
+	_ensure_hit_pan_buses()
+	_play_with_pitch_at(wall_hit_sfx, POSTURE_BREAK_ACCENT_PITCH, source_x, wall_hit_panner)
+
+
 func play_serve(ball_visual_type: String = "") -> void:
 	var player: AudioStreamPlayer = serve_sfx
 	if ball_visual_type == "pingpong" and pingpong_serve_sfx != null and pingpong_serve_sfx.stream != null:
@@ -3374,6 +3395,14 @@ func play_match_defeat() -> void:
 func play_stage_clear_gong() -> void:
 	if stage_clear_gong_sfx != null:
 		stage_clear_gong_sfx.pitch_scale = 1.0
+	_play_exclusive_round_result_sfx(stage_clear_gong_sfx)
+
+
+# 득점의 손맛 실험 B2 결정타: 같은 징을 조금 높게. 배타 그룹이라 방금 울린 일반 실점 큐(불씨 꺼짐)를
+# 징으로 바꿔 친다. 매치를 끝내는 결정타는 호출자가 부르지 않는다(stage clear 징이 이미 울린다).
+func play_decisive_blow_gong() -> void:
+	if stage_clear_gong_sfx != null:
+		stage_clear_gong_sfx.pitch_scale = DECISIVE_BLOW_GONG_PITCH
 	_play_exclusive_round_result_sfx(stage_clear_gong_sfx)
 
 

@@ -63,6 +63,8 @@ const TEXT := {
 	"공이 갇혔습니다!": ["Ball trapped!", "球被卡住了！", "球が挟まった！", "¡Pelota atrapada!", "Bola presa!", "Мяч застрял!"],
 	"→ + ↓ 활주구슬에 활주하세요": ["→ + ↓ Glide into the Glide Orb", "→ + ↓ 滑步撞向滑步珠", "→ + ↓ 滑走珠へ滑走！", "→ + ↓ ¡Deslízate contra el Orbe!", "→ + ↓ Deslize contra o Orbe!", "→ + ↓ Скользите в Сферу скольжения"],
 	"활주!": ["Glide!", "滑步！", "滑走！", "¡Desliza!", "Deslize!", "Скольжение!"],
+	# 득점의 손맛 실험(2026-09-29, scoring_feel_presentation): 헬렐레에 빠진 보스를 뚫은 득점. 문구 후보(사용자 승인 전).
+	"결정타!": ["Decisive Blow!", "决定一击！", "決定打！", "¡Golpe decisivo!", "Golpe decisivo!", "Решающий удар!"],
 }
 
 

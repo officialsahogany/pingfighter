@@ -1,5 +1,18 @@
 # Godot Port Architecture
 
+## Accepted boss skill emblem catalog (2026-10-03)
+
+`stages/common/boss_skill_emblem_catalog.gd` exposes accepted emblem metadata
+and cached-only texture queries. Common stage-runtime prewarm step 11 in
+`battle_boot_resource_prewarm_controller.gd` admits the selected stage's IDs
+and waits for their imported textures through `ProjectResourceLoader`.
+Each cached `CanvasTexture` owns its mipmapped linear filter; drawing never
+loads or crops image data. JSON provenance lives beside the 54 symbols and
+common plate in `assets/sprites/hud/boss_skill_emblems/`; the matching GDScript
+metadata lives beside the catalog in `scripts/stages/common/`.
+The separate B7 gauge task consumes this API and owns the drawing connection.
+Contract and validation: `docs/art_candidates/boss_skill_emblems_runtime_20261003/README.md`.
+
 ## Stage 3 옥토선자 painted high-frame body (2026-09-28, HF-O)
 
 The `alice` compatibility route draws 옥토선자 from AutoSprite painted chibi

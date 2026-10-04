@@ -50,6 +50,10 @@ var _status_sources: Dictionary = {}
 # Posture Correction is a persistent build stat. Owner sync updates it when
 # the build changes; a rally reset only clears active status entries.
 var _player_posture_correction_pct := 0.0
+# 득점의 손맛 실험(B2): 보스에게 "새로" 걸린 상태이상 수(원천별 첫 적용만, 연장은 세지 않음).
+# 흔들림 게이지(boss_stagger_state)는 이 값의 변화만 읽는다 — 상태 체계는 게이지를 모른다.
+# 단조 증가 계수라 reset/reset_round 가 되돌리지 않는다.
+var _boss_fresh_debuff_serial := 0
 
 
 func _init() -> void:
@@ -141,7 +145,13 @@ func apply_status(
 	var next_entry: Dictionary = _build_entry(normalized_status, duration, data, source_key, previous)
 	sources[source_key] = next_entry
 	target_statuses[normalized_status] = sources
+	if normalized_target == TARGET_BOSS and previous.is_empty():
+		_boss_fresh_debuff_serial += 1
 	return get_status(normalized_target, normalized_status)
+
+
+func get_boss_fresh_debuff_serial() -> int:
+	return _boss_fresh_debuff_serial
 
 
 func set_player_posture_correction_pct(value: float) -> void:
@@ -376,6 +386,13 @@ func get_boss_ai_context() -> Dictionary:
 	if not boss_confusion.is_empty():
 		context["status_boss_confusion_active"] = true
 		context["active_item_flare_confusion_active"] = true
+
+	# 보스 대시(구조 돌진) 불가. 보스 AI 문맥 빌더가 이 사전을 기본 문맥 위에 덮으므로 boss_dash_enabled 를 끄면
+	# boss_ai_state._try_start_boss_dash 의 첫 관문에서 막힌다(득점의 손맛 B2 무너짐 타구, 2026-10-03).
+	var boss_dash_block: Dictionary = get_status(TARGET_BOSS, STATUS_DASH_BLOCK)
+	if not boss_dash_block.is_empty():
+		context["status_boss_dash_block_active"] = true
+		context["boss_dash_enabled"] = false
 
 	var boss_slow: Dictionary = get_status(TARGET_BOSS, STATUS_SLOW)
 	if not boss_slow.is_empty():

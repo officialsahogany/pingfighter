@@ -283,6 +283,7 @@ godot/battle_perf_clean_capture.flag
 godot/stage2_perf_log.flag
 godot/smasher_25d_sheets.flag
 godot/*.flag.off
+godot/scoring_feel_experiment.flag
 *.bak
 *.bak_pre_sync_*
 tmp_*.png

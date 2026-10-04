@@ -859,9 +859,9 @@ func _run() -> void:
 	_verify_stage1_staged_visual_prewarm()
 	_verify_stage1_pododaejang_skill_hud_prewarm()
 	_verify_stage1_soldier_commando_prewarm()
-	_verify_stage2_staged_playfield_prewarm()
-	_verify_stage3_staged_playfield_prewarm()
-	_verify_stage4_staged_playfield_and_skill_prewarm()
+	await _verify_stage2_staged_playfield_prewarm()
+	await _verify_stage3_staged_playfield_prewarm()
+	await _verify_stage4_staged_playfield_and_skill_prewarm()
 	_verify_stage5_visual_shell_prewarm()
 	_verify_battle_texture_prewarm_is_staged()
 	_verify_viper_runtime_node_prewarm()
@@ -901,7 +901,7 @@ func _run() -> void:
 
 func _quit_with_code(exit_code: int) -> void:
 	await process_frame
-	quit(exit_code)
+	quit.call_deferred(exit_code)
 
 
 func _verify_common_chrome_step() -> void:
@@ -1326,11 +1326,13 @@ func _verify_stage2_staged_playfield_prewarm() -> void:
 	var controller := BattleBootResourcePrewarmController.new()
 	var owner := FakeOwner.new()
 	owner.current_stage = 2
-	var guard := 0
-	while _registry.stage2_bg.step_calls < _registry.stage2_bg.complete_after and guard < 80:
+	# Common step 11 now waits for real threaded emblem imports. Pump frames
+	# before asserting the following fake module's exact chunk progression.
+	var deadline := Time.get_ticks_msec() + 30000
+	while _registry.stage2_bg.step_calls < _registry.stage2_bg.complete_after and Time.get_ticks_msec() < deadline:
 		_expect(not controller.prewarm_stage_runtime_resources_step(owner, Callable(self, "_get_module")), "stage 2 prewarm should not finish before pillar background chunks")
-		guard += 1
-	_expect(guard < 80, "stage 2 prewarm should reach the pillar background chunk")
+		await process_frame
+	_expect(Time.get_ticks_msec() < deadline, "stage 2 prewarm should reach the pillar background chunk")
 	_expect(_registry.stage2_bg.step_calls == 3, "stage 2 runtime prewarm should stage pillar background chunks before playfield")
 	_expect(_registry.stage2_bg.monolithic_calls == 0, "stage 2 pillar background should not use the monolithic asset path when staged")
 	_expect(_registry.stage2_actor_renderer.step_calls == 0, "stage 2 playfield should wait for its own staged chunk")
@@ -1372,11 +1374,11 @@ func _verify_stage3_staged_playfield_prewarm() -> void:
 	var controller := BattleBootResourcePrewarmController.new()
 	var owner := FakeOwner.new()
 	owner.current_stage = 3
-	var guard := 0
-	while _registry.stage3_bg.prewarm_count == 0 and guard < 80:
+	var deadline := Time.get_ticks_msec() + 30000
+	while _registry.stage3_bg.prewarm_count == 0 and Time.get_ticks_msec() < deadline:
 		_expect(not controller.prewarm_stage_runtime_resources_step(owner, Callable(self, "_get_module")), "stage 3 prewarm should not finish before playfield work")
-		guard += 1
-	_expect(guard < 80, "stage 3 prewarm should reach the pillar background chunk")
+		await process_frame
+	_expect(Time.get_ticks_msec() < deadline, "stage 3 prewarm should reach the pillar background chunk")
 	_expect(_registry.stage3_bg.prewarm_count == 1, "stage 3 runtime prewarm should warm pillar background before playfield")
 	_expect(_registry.stage3_actor_renderer.step_calls == 0, "stage 3 playfield should wait for its own staged chunk")
 	_expect(not controller.prewarm_stage_runtime_resources_step(owner, Callable(self, "_get_module")), "incomplete stage 3 playfield prewarm should hold the same chunk")
@@ -1396,11 +1398,11 @@ func _verify_stage4_staged_playfield_and_skill_prewarm() -> void:
 	var controller := BattleBootResourcePrewarmController.new()
 	var owner := FakeOwner.new()
 	owner.current_stage = 4
-	var guard := 0
-	while _registry.stage4_bg.step_calls == 0 and guard < 80:
+	var deadline := Time.get_ticks_msec() + 30000
+	while _registry.stage4_bg.step_calls == 0 and Time.get_ticks_msec() < deadline:
 		_expect(not controller.prewarm_stage_runtime_resources_step(owner, Callable(self, "_get_module")), "stage 4 prewarm should not finish before playfield work")
-		guard += 1
-	_expect(guard < 80, "stage 4 prewarm should reach the pillar background chunk")
+		await process_frame
+	_expect(Time.get_ticks_msec() < deadline, "stage 4 prewarm should reach the pillar background chunk")
 	_expect(_registry.stage4_bg.step_calls == 1, "stage 4 runtime prewarm should advance one pillar background chunk")
 	_expect(not controller.prewarm_stage_runtime_resources_step(owner, Callable(self, "_get_module")), "stage 4 pillar background prewarm should keep staging")
 	_expect(_registry.stage4_bg.step_calls == 2, "stage 4 pillar background should continue staging")
@@ -1421,7 +1423,7 @@ func _verify_stage4_staged_playfield_and_skill_prewarm() -> void:
 	_expect(_registry.stage4_actor_renderer.last_runtime_owner == owner, "stage 4 actor runtime prewarm should receive the battle owner")
 	_expect(_registry.stage4_ponk_skill_state.step_calls == 0, "stage 4 Ponk skill assets should wait until runtime FX host prewarm finishes")
 
-	guard = 0
+	var guard := 0
 	while _registry.stage4_ponk_skill_state.step_calls == 0 and guard < 80:
 		_expect(not controller.prewarm_stage_runtime_resources_step(owner, Callable(self, "_get_module")), "stage 4 module prewarm should not finish before Ponk skill assets")
 		guard += 1

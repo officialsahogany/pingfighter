@@ -1,0 +1,1850 @@
+{
+  "schema_version": 2,
+  "status": "accepted_assets_isolated_runtime_candidate",
+  "acceptance_date": "2026-10-04",
+  "accepted_symbol_count": 54,
+  "source_candidate_commit": "523218d65808e9824730dec1d76f0246bd26c3ad",
+  "runtime_base_commit": "b5a7df29db66adb56e56b0246f63310966b2ee3f",
+  "plate_inner_rect": [
+    34,
+    72,
+    124,
+    130
+  ],
+  "plate_ring_anchor": [
+    95,
+    228
+  ],
+  "alpha_bbox_format": "[x,y,width,height]",
+  "assets": {
+    "plate": {
+      "file": "boss_skill_emblem_plate_imagegen_v1.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_plate_imagegen_v1.png",
+      "size": [
+        192,
+        256
+      ],
+      "alpha_bbox": [
+        17,
+        8,
+        157,
+        240
+      ],
+      "sha256": "29e4ab908b4a93228474976793ac629d71482855811b09bc8699bf4b0373d948",
+      "user_accepted": true,
+      "source_candidate_commit": "0f2d8641ae14eba345c8fb1d94e426a80a057e43",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_a_20261003/candidates/boss_skill_emblem_plate_imagegen_v1.png"
+    },
+    "spinning_top": {
+      "file": "boss_skill_emblem_spinning_top_imagegen_v1.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_spinning_top_imagegen_v1.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        31,
+        40,
+        194,
+        175
+      ],
+      "sha256": "9a12e60870c8ff524d0884c4659d5995c83d4377983f0058f7f0ea7a18aee6ac",
+      "user_accepted": true,
+      "source_candidate_commit": "0f2d8641ae14eba345c8fb1d94e426a80a057e43",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_a_20261003/candidates/boss_skill_emblem_spinning_top_imagegen_v1.png",
+      "stage": 1,
+      "name": "팽이치기",
+      "version": "v1",
+      "source_gate": "v1",
+      "source_sha256": "9a12e60870c8ff524d0884c4659d5995c83d4377983f0058f7f0ea7a18aee6ac",
+      "source_runtime_commit": "b5a7df29db66adb56e56b0246f63310966b2ee3f",
+      "alpha_center_delta_0_vs_12": [
+        0.0,
+        0.0
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "reason": "Retained v1 bytes required by R2; center check already passes."
+      }
+    },
+    "whip": {
+      "file": "boss_skill_emblem_whip_imagegen_v1.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_whip_imagegen_v1.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        31,
+        33,
+        194,
+        189
+      ],
+      "sha256": "70c1c88b37d0b9f265412ade61a1f309a0798b0515846d4cd0dfba1314fa219f",
+      "user_accepted": true,
+      "source_candidate_commit": "0f2d8641ae14eba345c8fb1d94e426a80a057e43",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_a_20261003/candidates/boss_skill_emblem_whip_imagegen_v1.png",
+      "stage": 1,
+      "name": "상모돌리기",
+      "version": "v1",
+      "source_gate": "v1",
+      "source_sha256": "70c1c88b37d0b9f265412ade61a1f309a0798b0515846d4cd0dfba1314fa219f",
+      "source_runtime_commit": "b5a7df29db66adb56e56b0246f63310966b2ee3f",
+      "alpha_center_delta_0_vs_12": [
+        0.0,
+        0.5
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "reason": "Retained v1 bytes required by R2; center check already passes."
+      }
+    },
+    "arrest_rope": {
+      "file": "boss_skill_emblem_arrest_rope_imagegen_v1.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_arrest_rope_imagegen_v1.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        40,
+        31,
+        175,
+        194
+      ],
+      "sha256": "f11e37ef35bc12ee2d50a86bd4425fb1ee6af5a35d8f474d80a5623870d30447",
+      "user_accepted": true,
+      "source_candidate_commit": "0f2d8641ae14eba345c8fb1d94e426a80a057e43",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_a_20261003/candidates/boss_skill_emblem_arrest_rope_imagegen_v1.png",
+      "stage": 1,
+      "name": "포승줄",
+      "version": "v1",
+      "source_gate": "v1",
+      "source_sha256": "f11e37ef35bc12ee2d50a86bd4425fb1ee6af5a35d8f474d80a5623870d30447",
+      "source_runtime_commit": "b5a7df29db66adb56e56b0246f63310966b2ee3f",
+      "alpha_center_delta_0_vs_12": [
+        0.0,
+        0.0
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "reason": "Retained v1 bytes required by R2; center check already passes."
+      }
+    },
+    "patrol_guards": {
+      "file": "boss_skill_emblem_patrol_guards_imagegen_v2.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_patrol_guards_imagegen_v2.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        23,
+        20,
+        209,
+        215
+      ],
+      "sha256": "221df9ef03674feb1ee9292f876e5965e6b820dc5cf573dfb984dc4969db7021",
+      "user_accepted": true,
+      "source_candidate_commit": "523218d65808e9824730dec1d76f0246bd26c3ad",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_c2_20261004/final/boss_skill_emblem_patrol_guards_imagegen_v2.png",
+      "stage": 1,
+      "name": "포졸소환",
+      "version": "v2",
+      "source_gate": "C1",
+      "source_sha256": "4f2489e7b38759931da4b824b337a72ed6e9803d255e8597f60537731e7dd866",
+      "alpha_center_delta_0_vs_12": [
+        0.0,
+        0.0
+      ],
+      "alpha_cleanup": {
+        "changed": true,
+        "pixels_cleared": 1289,
+        "operation": "Only pixels with 0 < alpha <= 12 are zeroed; no repaint, recolor, resize or shift."
+      }
+    },
+    "fan_throw": {
+      "file": "boss_skill_emblem_fan_throw_imagegen_v2.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_fan_throw_imagegen_v2.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        20,
+        30,
+        215,
+        195
+      ],
+      "sha256": "0f6963ee086be6a356d79008b36d61c981ec076fab4b926c5d05c47b04a01411",
+      "user_accepted": true,
+      "source_candidate_commit": "523218d65808e9824730dec1d76f0246bd26c3ad",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_c2_20261004/final/boss_skill_emblem_fan_throw_imagegen_v2.png",
+      "stage": 1,
+      "name": "부채던지기",
+      "version": "v2",
+      "source_gate": "C1",
+      "source_sha256": "314fc96974958889f36b2dcb13253b1638496fdb7996299246179daf5c779825",
+      "alpha_center_delta_0_vs_12": [
+        0.0,
+        0.0
+      ],
+      "alpha_cleanup": {
+        "changed": true,
+        "pixels_cleared": 1257,
+        "operation": "Only pixels with 0 < alpha <= 12 are zeroed; no repaint, recolor, resize or shift."
+      }
+    },
+    "fan_wind": {
+      "file": "boss_skill_emblem_fan_wind_imagegen_v2.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_fan_wind_imagegen_v2.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        15,
+        16,
+        225,
+        223
+      ],
+      "sha256": "44e0ee98cdcad4de7b7756f2ff1b06505b4b8ec9b31ab4b853ed0c43d3738752",
+      "user_accepted": true,
+      "source_candidate_commit": "523218d65808e9824730dec1d76f0246bd26c3ad",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_c2_20261004/final/boss_skill_emblem_fan_wind_imagegen_v2.png",
+      "stage": 1,
+      "name": "부채바람",
+      "version": "v2",
+      "source_gate": "C2",
+      "source_sha256": "44e0ee98cdcad4de7b7756f2ff1b06505b4b8ec9b31ab4b853ed0c43d3738752",
+      "alpha_center_delta_0_vs_12": [
+        0.0,
+        0.0
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "pixels_cleared": 0,
+        "operation": "Only pixels with 0 < alpha <= 12 are zeroed; no repaint, recolor, resize or shift."
+      }
+    },
+    "sanjeok_club_strike": {
+      "file": "boss_skill_emblem_sanjeok_club_strike_imagegen_v2.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_sanjeok_club_strike_imagegen_v2.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        15,
+        16,
+        225,
+        223
+      ],
+      "sha256": "7bc46ed59581a69b243c2e02dbabc68d5dd8217803a76cca097f78914eb12bf5",
+      "user_accepted": true,
+      "source_candidate_commit": "523218d65808e9824730dec1d76f0246bd26c3ad",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_c2_20261004/final/boss_skill_emblem_sanjeok_club_strike_imagegen_v2.png",
+      "stage": 1,
+      "name": "방망이강타",
+      "version": "v2",
+      "source_gate": "C2",
+      "source_sha256": "7bc46ed59581a69b243c2e02dbabc68d5dd8217803a76cca097f78914eb12bf5",
+      "alpha_center_delta_0_vs_12": [
+        0.0,
+        0.0
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "pixels_cleared": 0,
+        "operation": "Only pixels with 0 < alpha <= 12 are zeroed; no repaint, recolor, resize or shift."
+      }
+    },
+    "sanjeok_powder_bomb": {
+      "file": "boss_skill_emblem_sanjeok_powder_bomb_imagegen_v1.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_sanjeok_powder_bomb_imagegen_v1.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        21,
+        15,
+        214,
+        226
+      ],
+      "sha256": "73f356d3aef344ec687a45e602f1d8e58afa82eed6958f6c3ae6f37b5be3788c",
+      "user_accepted": true,
+      "source_candidate_commit": "0f2d8641ae14eba345c8fb1d94e426a80a057e43",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_b1_20261003/candidates/boss_skill_emblem_sanjeok_powder_bomb_imagegen_v1.png",
+      "stage": 1,
+      "name": "화약탄 투척",
+      "version": "v1",
+      "source_gate": "v1",
+      "source_sha256": "73f356d3aef344ec687a45e602f1d8e58afa82eed6958f6c3ae6f37b5be3788c",
+      "source_runtime_commit": "b5a7df29db66adb56e56b0246f63310966b2ee3f",
+      "alpha_center_delta_0_vs_12": [
+        0.0,
+        0.5
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "reason": "Retained v1 bytes required by R2; center check already passes."
+      }
+    },
+    "jungle_quake": {
+      "file": "boss_skill_emblem_jungle_quake_imagegen_v1.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_jungle_quake_imagegen_v1.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        16,
+        15,
+        223,
+        226
+      ],
+      "sha256": "c1715f2a07bf91e0eb40d8eb0c7c242f3dc2d95438394389bc2ea4f5cfc0896d",
+      "user_accepted": true,
+      "source_candidate_commit": "0f2d8641ae14eba345c8fb1d94e426a80a057e43",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_b8_20261003/candidates/boss_skill_emblem_jungle_quake_imagegen_v2.png",
+      "stage": 2,
+      "name": "지맥진동",
+      "version": "v1",
+      "source_gate": "v1",
+      "source_sha256": "c1715f2a07bf91e0eb40d8eb0c7c242f3dc2d95438394389bc2ea4f5cfc0896d",
+      "source_runtime_commit": "b5a7df29db66adb56e56b0246f63310966b2ee3f",
+      "alpha_center_delta_0_vs_12": [
+        0.5,
+        0.5
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "reason": "Retained v1 bytes required by R2; center check already passes."
+      }
+    },
+    "water_cannon": {
+      "file": "boss_skill_emblem_water_cannon_imagegen_v2.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_water_cannon_imagegen_v2.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        15,
+        47,
+        225,
+        161
+      ],
+      "sha256": "69f159eacdbeaa6766bc492ff2b03c2670e73071c4955b1c623c30587b05407b",
+      "user_accepted": true,
+      "source_candidate_commit": "523218d65808e9824730dec1d76f0246bd26c3ad",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_c2_20261004/final/boss_skill_emblem_water_cannon_imagegen_v2.png",
+      "stage": 2,
+      "name": "용소격류",
+      "version": "v2",
+      "source_gate": "C2",
+      "source_sha256": "69f159eacdbeaa6766bc492ff2b03c2670e73071c4955b1c623c30587b05407b",
+      "alpha_center_delta_0_vs_12": [
+        0.0,
+        0.0
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "pixels_cleared": 0,
+        "operation": "Only pixels with 0 < alpha <= 12 are zeroed; no repaint, recolor, resize or shift."
+      }
+    },
+    "speed_defense": {
+      "file": "boss_skill_emblem_speed_defense_imagegen_v1.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_speed_defense_imagegen_v1.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        35,
+        15,
+        185,
+        226
+      ],
+      "sha256": "dba7c105db8e4b25b8d134f259dc279cf94b91ed75d7ef9c006e1a10760c019e",
+      "user_accepted": true,
+      "source_candidate_commit": "0f2d8641ae14eba345c8fb1d94e426a80a057e43",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_b2_20261003/candidates/boss_skill_emblem_speed_defense_imagegen_v1.png",
+      "stage": 2,
+      "name": "용린호체",
+      "version": "v1",
+      "source_gate": "v1",
+      "source_sha256": "dba7c105db8e4b25b8d134f259dc279cf94b91ed75d7ef9c006e1a10760c019e",
+      "source_runtime_commit": "b5a7df29db66adb56e56b0246f63310966b2ee3f",
+      "alpha_center_delta_0_vs_12": [
+        0.5,
+        0.0
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "reason": "Retained v1 bytes required by R2; center check already passes."
+      }
+    },
+    "web_trap": {
+      "file": "boss_skill_emblem_web_trap_imagegen_v1.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_web_trap_imagegen_v1.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        15,
+        25,
+        226,
+        206
+      ],
+      "sha256": "70fdec4a12abf52b1364cdb24085ca5d6fc768c3b0ca7795761010fab429656b",
+      "user_accepted": true,
+      "source_candidate_commit": "0f2d8641ae14eba345c8fb1d94e426a80a057e43",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_b2_20261003/candidates/boss_skill_emblem_web_trap_imagegen_v1.png",
+      "stage": 2,
+      "name": "거미줄발사",
+      "version": "v1",
+      "source_gate": "v1",
+      "source_sha256": "70fdec4a12abf52b1364cdb24085ca5d6fc768c3b0ca7795761010fab429656b",
+      "source_runtime_commit": "b5a7df29db66adb56e56b0246f63310966b2ee3f",
+      "alpha_center_delta_0_vs_12": [
+        0.5,
+        0.0
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "reason": "Retained v1 bytes required by R2; center check already passes."
+      }
+    },
+    "web_rescue": {
+      "file": "boss_skill_emblem_web_rescue_imagegen_v2.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_web_rescue_imagegen_v2.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        58,
+        15,
+        139,
+        225
+      ],
+      "sha256": "5b1dc2191925f5a0a71edb4d029f43ea64a2e63b915dc80a2cf24f5bf6b9a6ae",
+      "user_accepted": true,
+      "source_candidate_commit": "523218d65808e9824730dec1d76f0246bd26c3ad",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_c2_20261004/final/boss_skill_emblem_web_rescue_imagegen_v2.png",
+      "stage": 2,
+      "name": "실공묶기",
+      "version": "v2",
+      "source_gate": "C2",
+      "source_sha256": "5b1dc2191925f5a0a71edb4d029f43ea64a2e63b915dc80a2cf24f5bf6b9a6ae",
+      "alpha_center_delta_0_vs_12": [
+        0.0,
+        0.0
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "pixels_cleared": 0,
+        "operation": "Only pixels with 0 < alpha <= 12 are zeroed; no repaint, recolor, resize or shift."
+      }
+    },
+    "spider_rage": {
+      "file": "boss_skill_emblem_spider_rage_imagegen_v1.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_spider_rage_imagegen_v1.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        15,
+        16,
+        226,
+        224
+      ],
+      "sha256": "03d5620c35bc78ea520b4e86a6a90972a8372493fc648d71ff36b5ba46eb30df",
+      "user_accepted": true,
+      "source_candidate_commit": "0f2d8641ae14eba345c8fb1d94e426a80a057e43",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_b2_20261003/candidates/boss_skill_emblem_spider_rage_imagegen_v1.png",
+      "stage": 2,
+      "name": "연쇄거미줄발사",
+      "version": "v1",
+      "source_gate": "v1",
+      "source_sha256": "03d5620c35bc78ea520b4e86a6a90972a8372493fc648d71ff36b5ba46eb30df",
+      "source_runtime_commit": "b5a7df29db66adb56e56b0246f63310966b2ee3f",
+      "alpha_center_delta_0_vs_12": [
+        0.0,
+        0.0
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "reason": "Retained v1 bytes required by R2; center check already passes."
+      }
+    },
+    "tunnel_raid": {
+      "file": "boss_skill_emblem_tunnel_raid_imagegen_v1.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_tunnel_raid_imagegen_v1.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        16,
+        15,
+        223,
+        226
+      ],
+      "sha256": "a887c2576d57fa11a9c4a24df894023d4b21569d29b9fc99a0ef9032fd21280a",
+      "user_accepted": true,
+      "source_candidate_commit": "0f2d8641ae14eba345c8fb1d94e426a80a057e43",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_b2_20261003/candidates/boss_skill_emblem_tunnel_raid_imagegen_v1.png",
+      "stage": 2,
+      "name": "땅굴파기",
+      "version": "v1",
+      "source_gate": "v1",
+      "source_sha256": "a887c2576d57fa11a9c4a24df894023d4b21569d29b9fc99a0ef9032fd21280a",
+      "source_runtime_commit": "b5a7df29db66adb56e56b0246f63310966b2ee3f",
+      "alpha_center_delta_0_vs_12": [
+        0.0,
+        0.0
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "reason": "Retained v1 bytes required by R2; center check already passes."
+      }
+    },
+    "spinning_claw": {
+      "file": "boss_skill_emblem_spinning_claw_imagegen_v1.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_spinning_claw_imagegen_v1.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        16,
+        15,
+        224,
+        226
+      ],
+      "sha256": "c9286097853cd4ca02e50255fc998167e1bea4994fdfffd6ce2820c2369f18a8",
+      "user_accepted": true,
+      "source_candidate_commit": "0f2d8641ae14eba345c8fb1d94e426a80a057e43",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_b8_20261003/candidates/boss_skill_emblem_spinning_claw_imagegen_v2.png",
+      "stage": 2,
+      "name": "할퀴기",
+      "version": "v1",
+      "source_gate": "v1",
+      "source_sha256": "c9286097853cd4ca02e50255fc998167e1bea4994fdfffd6ce2820c2369f18a8",
+      "source_runtime_commit": "b5a7df29db66adb56e56b0246f63310966b2ee3f",
+      "alpha_center_delta_0_vs_12": [
+        0.0,
+        0.0
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "reason": "Retained v1 bytes required by R2; center check already passes."
+      }
+    },
+    "friend_moles": {
+      "file": "boss_skill_emblem_friend_moles_imagegen_v2.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_friend_moles_imagegen_v2.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        15,
+        30,
+        225,
+        195
+      ],
+      "sha256": "3c7bb3c17d310ae62263ff3e7d09ba2ab9332f9865185dc9c0d042efa18cdd73",
+      "user_accepted": true,
+      "source_candidate_commit": "523218d65808e9824730dec1d76f0246bd26c3ad",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_c2_20261004/final/boss_skill_emblem_friend_moles_imagegen_v2.png",
+      "stage": 2,
+      "name": "지굴원군",
+      "version": "v2",
+      "source_gate": "C2",
+      "source_sha256": "3c7bb3c17d310ae62263ff3e7d09ba2ab9332f9865185dc9c0d042efa18cdd73",
+      "alpha_center_delta_0_vs_12": [
+        0.0,
+        0.0
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "pixels_cleared": 0,
+        "operation": "Only pixels with 0 < alpha <= 12 are zeroed; no repaint, recolor, resize or shift."
+      }
+    },
+    "monkey_banana_slice": {
+      "file": "boss_skill_emblem_monkey_banana_slice_imagegen_v1.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_monkey_banana_slice_imagegen_v1.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        15,
+        38,
+        226,
+        179
+      ],
+      "sha256": "248a2c154ae358314f271ae25f282e82a5ee814edcdcdf61ca6e9e8450bcd4a2",
+      "user_accepted": true,
+      "source_candidate_commit": "0f2d8641ae14eba345c8fb1d94e426a80a057e43",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_b2_20261003/candidates/boss_skill_emblem_monkey_banana_slice_imagegen_v1.png",
+      "stage": 2,
+      "name": "파초미끄럼",
+      "version": "v1",
+      "source_gate": "v1",
+      "source_sha256": "248a2c154ae358314f271ae25f282e82a5ee814edcdcdf61ca6e9e8450bcd4a2",
+      "source_runtime_commit": "b5a7df29db66adb56e56b0246f63310966b2ee3f",
+      "alpha_center_delta_0_vs_12": [
+        0.5,
+        0.5
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "reason": "Retained v1 bytes required by R2; center check already passes."
+      }
+    },
+    "monkey_wild_roar": {
+      "file": "boss_skill_emblem_monkey_wild_roar_imagegen_v2.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_monkey_wild_roar_imagegen_v2.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        15,
+        24,
+        225,
+        208
+      ],
+      "sha256": "de155634b864a17a645e7c8aceecb7e675dd61c5b7216a505bb70dbf18e9a99d",
+      "user_accepted": true,
+      "source_candidate_commit": "523218d65808e9824730dec1d76f0246bd26c3ad",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_c2_20261004/final/boss_skill_emblem_monkey_wild_roar_imagegen_v2.png",
+      "stage": 2,
+      "name": "산왕호령",
+      "version": "v2",
+      "source_gate": "C2",
+      "source_sha256": "de155634b864a17a645e7c8aceecb7e675dd61c5b7216a505bb70dbf18e9a99d",
+      "alpha_center_delta_0_vs_12": [
+        0.0,
+        0.0
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "pixels_cleared": 0,
+        "operation": "Only pixels with 0 < alpha <= 12 are zeroed; no repaint, recolor, resize or shift."
+      }
+    },
+    "tear_shower": {
+      "file": "boss_skill_emblem_tear_shower_imagegen_v2.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_tear_shower_imagegen_v2.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        57,
+        21,
+        142,
+        219
+      ],
+      "sha256": "39a565756f8a93fb0f2955c07a61d03bacfe0a1f1046c2f6c16aca77da837b64",
+      "user_accepted": true,
+      "source_candidate_commit": "523218d65808e9824730dec1d76f0246bd26c3ad",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_c2_20261004/final/boss_skill_emblem_tear_shower_imagegen_v2.png",
+      "stage": 3,
+      "name": "환루천우",
+      "version": "v2",
+      "source_gate": "C1",
+      "source_sha256": "a22d02e0c291f093b0928b28ae499d6547b273516d7d184e29f9893f506f6390",
+      "alpha_center_delta_0_vs_12": [
+        0.0,
+        0.0
+      ],
+      "alpha_cleanup": {
+        "changed": true,
+        "pixels_cleared": 630,
+        "operation": "Only pixels with 0 < alpha <= 12 are zeroed; no repaint, recolor, resize or shift."
+      }
+    },
+    "curse_chest": {
+      "file": "boss_skill_emblem_curse_chest_imagegen_v2.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_curse_chest_imagegen_v2.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        15,
+        55,
+        225,
+        145
+      ],
+      "sha256": "40490f406830f2504edc3d062ea5c692ac0df05fd253bb99cfa0f819fc47c01a",
+      "user_accepted": true,
+      "source_candidate_commit": "523218d65808e9824730dec1d76f0246bd26c3ad",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_c2_20261004/final/boss_skill_emblem_curse_chest_imagegen_v2.png",
+      "stage": 3,
+      "name": "봉혼궤",
+      "version": "v2",
+      "source_gate": "C1",
+      "source_sha256": "40490f406830f2504edc3d062ea5c692ac0df05fd253bb99cfa0f819fc47c01a",
+      "alpha_center_delta_0_vs_12": [
+        0.0,
+        0.0
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "pixels_cleared": 0,
+        "operation": "Only pixels with 0 < alpha <= 12 are zeroed; no repaint, recolor, resize or shift."
+      }
+    },
+    "psycho_ball": {
+      "file": "boss_skill_emblem_psycho_ball_imagegen_v1.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_psycho_ball_imagegen_v1.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        15,
+        17,
+        226,
+        221
+      ],
+      "sha256": "93cbbb2bfde63cada656283647814302f64e7578c0c04fe5aae4a02d9ba38ebb",
+      "user_accepted": true,
+      "source_candidate_commit": "0f2d8641ae14eba345c8fb1d94e426a80a057e43",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_b3_20261003/candidates/boss_skill_emblem_psycho_ball_imagegen_v1.png",
+      "stage": 3,
+      "name": "환구전이",
+      "version": "v1",
+      "source_gate": "v1",
+      "source_sha256": "93cbbb2bfde63cada656283647814302f64e7578c0c04fe5aae4a02d9ba38ebb",
+      "source_runtime_commit": "b5a7df29db66adb56e56b0246f63310966b2ee3f",
+      "alpha_center_delta_0_vs_12": [
+        0.5,
+        0.5
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "reason": "Retained v1 bytes required by R2; center check already passes."
+      }
+    },
+    "mirror_world": {
+      "file": "boss_skill_emblem_mirror_world_imagegen_v2.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_mirror_world_imagegen_v2.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        54,
+        15,
+        148,
+        225
+      ],
+      "sha256": "16058baf368fab7216ddf4e6633b060643878379475fd4e14a1bf3ac8098587c",
+      "user_accepted": true,
+      "source_candidate_commit": "523218d65808e9824730dec1d76f0246bd26c3ad",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_c2_20261004/final/boss_skill_emblem_mirror_world_imagegen_v2.png",
+      "stage": 3,
+      "name": "경화수월",
+      "version": "v2",
+      "source_gate": "C2",
+      "source_sha256": "16058baf368fab7216ddf4e6633b060643878379475fd4e14a1bf3ac8098587c",
+      "alpha_center_delta_0_vs_12": [
+        0.0,
+        0.0
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "pixels_cleared": 0,
+        "operation": "Only pixels with 0 < alpha <= 12 are zeroed; no repaint, recolor, resize or shift."
+      }
+    },
+    "size_shift": {
+      "file": "boss_skill_emblem_size_shift_imagegen_v2.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_size_shift_imagegen_v2.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        15,
+        51,
+        225,
+        153
+      ],
+      "sha256": "4228a6d51d7dd884fafb08546fda34a2b37c6c6e3e34288fe4931fe87bbd5e34",
+      "user_accepted": true,
+      "source_candidate_commit": "523218d65808e9824730dec1d76f0246bd26c3ad",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_c2_20261004/final/boss_skill_emblem_size_shift_imagegen_v2.png",
+      "stage": 3,
+      "name": "여의변화",
+      "version": "v2",
+      "source_gate": "C2",
+      "source_sha256": "4228a6d51d7dd884fafb08546fda34a2b37c6c6e3e34288fe4931fe87bbd5e34",
+      "alpha_center_delta_0_vs_12": [
+        0.0,
+        0.0
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "pixels_cleared": 0,
+        "operation": "Only pixels with 0 < alpha <= 12 are zeroed; no repaint, recolor, resize or shift."
+      }
+    },
+    "rabbit_projectile": {
+      "file": "boss_skill_emblem_rabbit_projectile_imagegen_v2.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_rabbit_projectile_imagegen_v2.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        15,
+        44,
+        225,
+        168
+      ],
+      "sha256": "182c49e279589cd8cf1ef7824d51e6c9ec9fae01e0e7e8986b7e7223423b80df",
+      "user_accepted": true,
+      "source_candidate_commit": "523218d65808e9824730dec1d76f0246bd26c3ad",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_c2_20261004/final/boss_skill_emblem_rabbit_projectile_imagegen_v2.png",
+      "stage": 3,
+      "name": "옥토비탄",
+      "version": "v2",
+      "source_gate": "C2",
+      "source_sha256": "182c49e279589cd8cf1ef7824d51e6c9ec9fae01e0e7e8986b7e7223423b80df",
+      "alpha_center_delta_0_vs_12": [
+        0.0,
+        0.0
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "pixels_cleared": 0,
+        "operation": "Only pixels with 0 < alpha <= 12 are zeroed; no repaint, recolor, resize or shift."
+      }
+    },
+    "cotton_throw": {
+      "file": "boss_skill_emblem_cotton_throw_imagegen_v1.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_cotton_throw_imagegen_v1.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        15,
+        28,
+        226,
+        199
+      ],
+      "sha256": "bf7a4e4e40ae622c559bbec31925f7a20180f8d0a2b3c0d27a24d93bee43ba31",
+      "user_accepted": true,
+      "source_candidate_commit": "0f2d8641ae14eba345c8fb1d94e426a80a057e43",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_b3_20261003/candidates/boss_skill_emblem_cotton_throw_imagegen_v1.png",
+      "stage": 3,
+      "name": "면운산화",
+      "version": "v1",
+      "source_gate": "v1",
+      "source_sha256": "bf7a4e4e40ae622c559bbec31925f7a20180f8d0a2b3c0d27a24d93bee43ba31",
+      "source_runtime_commit": "b5a7df29db66adb56e56b0246f63310966b2ee3f",
+      "alpha_center_delta_0_vs_12": [
+        0.5,
+        0.0
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "reason": "Retained v1 bytes required by R2; center check already passes."
+      }
+    },
+    "cotton_bomb": {
+      "file": "boss_skill_emblem_cotton_bomb_imagegen_v1.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_cotton_bomb_imagegen_v1.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        35,
+        15,
+        185,
+        226
+      ],
+      "sha256": "ca9936c4e71f34898eb45c7cb4fa5d7c7ec090903d3ca6455a1c4a35eaaeab1e",
+      "user_accepted": true,
+      "source_candidate_commit": "0f2d8641ae14eba345c8fb1d94e426a80a057e43",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_b8_20261003/candidates/boss_skill_emblem_cotton_bomb_imagegen_v2.png",
+      "stage": 3,
+      "name": "면화폭뢰",
+      "version": "v1",
+      "source_gate": "v1",
+      "source_sha256": "ca9936c4e71f34898eb45c7cb4fa5d7c7ec090903d3ca6455a1c4a35eaaeab1e",
+      "source_runtime_commit": "b5a7df29db66adb56e56b0246f63310966b2ee3f",
+      "alpha_center_delta_0_vs_12": [
+        0.5,
+        0.0
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "reason": "Retained v1 bytes required by R2; center check already passes."
+      }
+    },
+    "deadly_hug": {
+      "file": "boss_skill_emblem_deadly_hug_imagegen_v1.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_deadly_hug_imagegen_v1.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        19,
+        15,
+        218,
+        226
+      ],
+      "sha256": "96dd7cee52641b59d57953f394234c73701c2f58af574b25572f5edc3528daee",
+      "user_accepted": true,
+      "source_candidate_commit": "0f2d8641ae14eba345c8fb1d94e426a80a057e43",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_b8_20261003/candidates/boss_skill_emblem_deadly_hug_imagegen_v2.png",
+      "stage": 3,
+      "name": "사혼포옹",
+      "version": "v1",
+      "source_gate": "v1",
+      "source_sha256": "96dd7cee52641b59d57953f394234c73701c2f58af574b25572f5edc3528daee",
+      "source_runtime_commit": "b5a7df29db66adb56e56b0246f63310966b2ee3f",
+      "alpha_center_delta_0_vs_12": [
+        0.5,
+        0.5
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "reason": "Retained v1 bytes required by R2; center check already passes."
+      }
+    },
+    "heart_beam": {
+      "file": "boss_skill_emblem_heart_beam_imagegen_v1.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_heart_beam_imagegen_v1.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        15,
+        44,
+        226,
+        167
+      ],
+      "sha256": "d7ab18b635f55dd412f8af0be5c5ff19a9e77cf95edf45f176b3400bd2eda71c",
+      "user_accepted": true,
+      "source_candidate_commit": "0f2d8641ae14eba345c8fb1d94e426a80a057e43",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_b3_20261003/candidates/boss_skill_emblem_heart_beam_imagegen_v1.png",
+      "stage": 3,
+      "name": "심광충파",
+      "version": "v1",
+      "source_gate": "v1",
+      "source_sha256": "d7ab18b635f55dd412f8af0be5c5ff19a9e77cf95edf45f176b3400bd2eda71c",
+      "source_runtime_commit": "b5a7df29db66adb56e56b0246f63310966b2ee3f",
+      "alpha_center_delta_0_vs_12": [
+        0.5,
+        0.0
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "reason": "Retained v1 bytes required by R2; center check already passes."
+      }
+    },
+    "magnetic_field": {
+      "file": "boss_skill_emblem_magnetic_field_imagegen_v1.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_magnetic_field_imagegen_v1.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        19,
+        15,
+        217,
+        226
+      ],
+      "sha256": "ffa2fe2753ad1a05af6c009388066043f4765c2a82f911ae945730c011a60929",
+      "user_accepted": true,
+      "source_candidate_commit": "0f2d8641ae14eba345c8fb1d94e426a80a057e43",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_b4_20261003/candidates/boss_skill_emblem_magnetic_field_imagegen_v1.png",
+      "stage": 4,
+      "name": "굴절 자기장",
+      "version": "v1",
+      "source_gate": "v1",
+      "source_sha256": "ffa2fe2753ad1a05af6c009388066043f4765c2a82f911ae945730c011a60929",
+      "source_runtime_commit": "b5a7df29db66adb56e56b0246f63310966b2ee3f",
+      "alpha_center_delta_0_vs_12": [
+        0.0,
+        0.5
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "reason": "Retained v1 bytes required by R2; center check already passes."
+      }
+    },
+    "meditation": {
+      "file": "boss_skill_emblem_meditation_imagegen_v1.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_meditation_imagegen_v1.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        15,
+        17,
+        226,
+        222
+      ],
+      "sha256": "800c550c98c5057dc2af6b51cf704948217e725a2609ce71e0c6c49ad324615a",
+      "user_accepted": true,
+      "source_candidate_commit": "0f2d8641ae14eba345c8fb1d94e426a80a057e43",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_b4_20261003/candidates/boss_skill_emblem_meditation_imagegen_v1.png",
+      "stage": 4,
+      "name": "위빠사나 명상",
+      "version": "v1",
+      "source_gate": "v1",
+      "source_sha256": "800c550c98c5057dc2af6b51cf704948217e725a2609ce71e0c6c49ad324615a",
+      "source_runtime_commit": "b5a7df29db66adb56e56b0246f63310966b2ee3f",
+      "alpha_center_delta_0_vs_12": [
+        0.0,
+        0.0
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "reason": "Retained v1 bytes required by R2; center check already passes."
+      }
+    },
+    "illusion_ripple": {
+      "file": "boss_skill_emblem_illusion_ripple_imagegen_v1.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_illusion_ripple_imagegen_v1.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        15,
+        17,
+        226,
+        221
+      ],
+      "sha256": "72a39180052080fe5832c8515bb08dc7ede7dae9bd5df5492c5da6d3bf9f15ce",
+      "user_accepted": true,
+      "source_candidate_commit": "0f2d8641ae14eba345c8fb1d94e426a80a057e43",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_b4_20261003/candidates/boss_skill_emblem_illusion_ripple_imagegen_v1.png",
+      "stage": 4,
+      "name": "몽환포영",
+      "version": "v1",
+      "source_gate": "v1",
+      "source_sha256": "72a39180052080fe5832c8515bb08dc7ede7dae9bd5df5492c5da6d3bf9f15ce",
+      "source_runtime_commit": "b5a7df29db66adb56e56b0246f63310966b2ee3f",
+      "alpha_center_delta_0_vs_12": [
+        0.0,
+        0.0
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "reason": "Retained v1 bytes required by R2; center check already passes."
+      }
+    },
+    "biyeon_crosswind": {
+      "file": "boss_skill_emblem_biyeon_crosswind_imagegen_v2.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_biyeon_crosswind_imagegen_v2.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        15,
+        65,
+        225,
+        126
+      ],
+      "sha256": "80ff2fd632ccb2fc92b0110642f25df0bbde2541b888419b930f85b4be867dc6",
+      "user_accepted": true,
+      "source_candidate_commit": "523218d65808e9824730dec1d76f0246bd26c3ad",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_c2_20261004/final/boss_skill_emblem_biyeon_crosswind_imagegen_v2.png",
+      "stage": 4,
+      "name": "횡풍베기",
+      "version": "v2",
+      "source_gate": "C2",
+      "source_sha256": "80ff2fd632ccb2fc92b0110642f25df0bbde2541b888419b930f85b4be867dc6",
+      "alpha_center_delta_0_vs_12": [
+        0.0,
+        0.0
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "pixels_cleared": 0,
+        "operation": "Only pixels with 0 < alpha <= 12 are zeroed; no repaint, recolor, resize or shift."
+      }
+    },
+    "biyeon_leaf_blades": {
+      "file": "boss_skill_emblem_biyeon_leaf_blades_imagegen_v2.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_biyeon_leaf_blades_imagegen_v2.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        20,
+        15,
+        215,
+        225
+      ],
+      "sha256": "310190b0625a1c6e1507808604dde536ab92e5b4bb9812120c205a8662b4ebec",
+      "user_accepted": true,
+      "source_candidate_commit": "523218d65808e9824730dec1d76f0246bd26c3ad",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_c2_20261004/final/boss_skill_emblem_biyeon_leaf_blades_imagegen_v2.png",
+      "stage": 4,
+      "name": "낙엽삼섬",
+      "version": "v2",
+      "source_gate": "C2",
+      "source_sha256": "310190b0625a1c6e1507808604dde536ab92e5b4bb9812120c205a8662b4ebec",
+      "alpha_center_delta_0_vs_12": [
+        0.0,
+        0.0
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "pixels_cleared": 0,
+        "operation": "Only pixels with 0 < alpha <= 12 are zeroed; no repaint, recolor, resize or shift."
+      }
+    },
+    "biyeon_gale_strike": {
+      "file": "boss_skill_emblem_biyeon_gale_strike_imagegen_v1.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_biyeon_gale_strike_imagegen_v1.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        15,
+        18,
+        226,
+        219
+      ],
+      "sha256": "c5b6b407804111884701f45f9d939c85a25c1e0a66355a1c9428afb02de6afd5",
+      "user_accepted": true,
+      "source_candidate_commit": "0f2d8641ae14eba345c8fb1d94e426a80a057e43",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_b4_20261003/candidates/boss_skill_emblem_biyeon_gale_strike_imagegen_v1.png",
+      "stage": 4,
+      "name": "질풍일섬",
+      "version": "v1",
+      "source_gate": "v1",
+      "source_sha256": "c5b6b407804111884701f45f9d939c85a25c1e0a66355a1c9428afb02de6afd5",
+      "source_runtime_commit": "b5a7df29db66adb56e56b0246f63310966b2ee3f",
+      "alpha_center_delta_0_vs_12": [
+        0.5,
+        0.0
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "reason": "Retained v1 bytes required by R2; center check already passes."
+      }
+    },
+    "ure_triple_thunder": {
+      "file": "boss_skill_emblem_ure_triple_thunder_imagegen_v2.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_ure_triple_thunder_imagegen_v2.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        36,
+        15,
+        184,
+        225
+      ],
+      "sha256": "4eaa4d9575944fccf6971a8ba70c50c48a55cdb62758aff2bab547113b371b44",
+      "user_accepted": true,
+      "source_candidate_commit": "523218d65808e9824730dec1d76f0246bd26c3ad",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_c2_20261004/final/boss_skill_emblem_ure_triple_thunder_imagegen_v2.png",
+      "stage": 4,
+      "name": "삼박낙뢰",
+      "version": "v2",
+      "source_gate": "C2",
+      "source_sha256": "4eaa4d9575944fccf6971a8ba70c50c48a55cdb62758aff2bab547113b371b44",
+      "alpha_center_delta_0_vs_12": [
+        0.0,
+        0.0
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "pixels_cleared": 0,
+        "operation": "Only pixels with 0 < alpha <= 12 are zeroed; no repaint, recolor, resize or shift."
+      }
+    },
+    "ure_shock_wave": {
+      "file": "boss_skill_emblem_ure_shock_wave_imagegen_v1.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_ure_shock_wave_imagegen_v1.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        15,
+        39,
+        226,
+        177
+      ],
+      "sha256": "b37f0a4cd567f8e5da0b5131d84fe329b9c36d3a821382f969dd619bd08f9c43",
+      "user_accepted": true,
+      "source_candidate_commit": "0f2d8641ae14eba345c8fb1d94e426a80a057e43",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_b8_20261003/candidates/boss_skill_emblem_ure_shock_wave_imagegen_v2.png",
+      "stage": 4,
+      "name": "진동파",
+      "version": "v1",
+      "source_gate": "v1",
+      "source_sha256": "b37f0a4cd567f8e5da0b5131d84fe329b9c36d3a821382f969dd619bd08f9c43",
+      "source_runtime_commit": "b5a7df29db66adb56e56b0246f63310966b2ee3f",
+      "alpha_center_delta_0_vs_12": [
+        0.5,
+        0.5
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "reason": "Retained v1 bytes required by R2; center check already passes."
+      }
+    },
+    "ure_drum_counter": {
+      "file": "boss_skill_emblem_ure_drum_counter_imagegen_v2.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_ure_drum_counter_imagegen_v2.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        24,
+        15,
+        208,
+        225
+      ],
+      "sha256": "bf4a16db8ead8d5edf0d7749842426c159f40ac4039fd981227d8a4713efff0e",
+      "user_accepted": true,
+      "source_candidate_commit": "523218d65808e9824730dec1d76f0246bd26c3ad",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_c2_20261004/final/boss_skill_emblem_ure_drum_counter_imagegen_v2.png",
+      "stage": 4,
+      "name": "뇌고반격",
+      "version": "v2",
+      "source_gate": "C2",
+      "source_sha256": "bf4a16db8ead8d5edf0d7749842426c159f40ac4039fd981227d8a4713efff0e",
+      "alpha_center_delta_0_vs_12": [
+        0.0,
+        0.0
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "pixels_cleared": 0,
+        "operation": "Only pixels with 0 < alpha <= 12 are zeroed; no repaint, recolor, resize or shift."
+      }
+    },
+    "hongryun_fireball": {
+      "file": "boss_skill_emblem_hongryun_fireball_imagegen_v1.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_hongryun_fireball_imagegen_v1.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        15,
+        20,
+        226,
+        215
+      ],
+      "sha256": "d89e46db282e88fea189b4d2f31d531077233e6466f3b2df0524dcc626ad894e",
+      "user_accepted": true,
+      "source_candidate_commit": "0f2d8641ae14eba345c8fb1d94e426a80a057e43",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_b5_20261003/candidates/boss_skill_emblem_hongryun_fireball_imagegen_v1.png",
+      "stage": 5,
+      "name": "홍련 화염탄",
+      "version": "v1",
+      "source_gate": "v1",
+      "source_sha256": "d89e46db282e88fea189b4d2f31d531077233e6466f3b2df0524dcc626ad894e",
+      "source_runtime_commit": "b5a7df29db66adb56e56b0246f63310966b2ee3f",
+      "alpha_center_delta_0_vs_12": [
+        0.5,
+        0.5
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "reason": "Retained v1 bytes required by R2; center check already passes."
+      }
+    },
+    "hongryun_inferno": {
+      "file": "boss_skill_emblem_hongryun_inferno_imagegen_v2.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_hongryun_inferno_imagegen_v2.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        18,
+        21,
+        219,
+        212
+      ],
+      "sha256": "6af57c0959f62e621f6f48afa7993a79d636b394dea25f653b030b7ac00dccfb",
+      "user_accepted": true,
+      "source_candidate_commit": "523218d65808e9824730dec1d76f0246bd26c3ad",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_c2_20261004/final/boss_skill_emblem_hongryun_inferno_imagegen_v2.png",
+      "stage": 5,
+      "name": "홍련폭염",
+      "version": "v2",
+      "source_gate": "C1",
+      "source_sha256": "bbfa5bd340d636f96c00372f8f1d1cd6a8858c7c231e38b1032602ce17d17fb8",
+      "alpha_center_delta_0_vs_12": [
+        0.0,
+        0.0
+      ],
+      "alpha_cleanup": {
+        "changed": true,
+        "pixels_cleared": 1050,
+        "operation": "Only pixels with 0 < alpha <= 12 are zeroed; no repaint, recolor, resize or shift."
+      }
+    },
+    "mukhyeon_mirror_gate": {
+      "file": "boss_skill_emblem_mukhyeon_mirror_gate_imagegen_v2.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_mukhyeon_mirror_gate_imagegen_v2.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        15,
+        29,
+        225,
+        197
+      ],
+      "sha256": "d5fb59b569231ab72f84a9933cfb7dd3e818b6dd74120344f80b33416d94dd96",
+      "user_accepted": true,
+      "source_candidate_commit": "523218d65808e9824730dec1d76f0246bd26c3ad",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_c2_20261004/final/boss_skill_emblem_mukhyeon_mirror_gate_imagegen_v2.png",
+      "stage": 5,
+      "name": "쌍경전이",
+      "version": "v2",
+      "source_gate": "C2",
+      "source_sha256": "d5fb59b569231ab72f84a9933cfb7dd3e818b6dd74120344f80b33416d94dd96",
+      "alpha_center_delta_0_vs_12": [
+        0.0,
+        0.0
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "pixels_cleared": 0,
+        "operation": "Only pixels with 0 < alpha <= 12 are zeroed; no repaint, recolor, resize or shift."
+      }
+    },
+    "mukhyeon_shard_rain": {
+      "file": "boss_skill_emblem_mukhyeon_shard_rain_imagegen_v2.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_mukhyeon_shard_rain_imagegen_v2.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        38,
+        15,
+        180,
+        225
+      ],
+      "sha256": "40ae6121a3e6cdf6e0b1da156e01c63eab7311d220802f6fbfa9345107065249",
+      "user_accepted": true,
+      "source_candidate_commit": "523218d65808e9824730dec1d76f0246bd26c3ad",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_c2_20261004/final/boss_skill_emblem_mukhyeon_shard_rain_imagegen_v2.png",
+      "stage": 5,
+      "name": "파경비",
+      "version": "v2",
+      "source_gate": "C2",
+      "source_sha256": "40ae6121a3e6cdf6e0b1da156e01c63eab7311d220802f6fbfa9345107065249",
+      "alpha_center_delta_0_vs_12": [
+        0.0,
+        0.0
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "pixels_cleared": 0,
+        "operation": "Only pixels with 0 < alpha <= 12 are zeroed; no repaint, recolor, resize or shift."
+      }
+    },
+    "mukhyeon_tempered_hit": {
+      "file": "boss_skill_emblem_mukhyeon_tempered_hit_imagegen_v2.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_mukhyeon_tempered_hit_imagegen_v2.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        32,
+        15,
+        191,
+        225
+      ],
+      "sha256": "cb421555bd4ce9f2a4318ffbf249c348406afdc491123af564ec39e6456bc678",
+      "user_accepted": true,
+      "source_candidate_commit": "523218d65808e9824730dec1d76f0246bd26c3ad",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_c2_20261004/final/boss_skill_emblem_mukhyeon_tempered_hit_imagegen_v2.png",
+      "stage": 5,
+      "name": "경화타",
+      "version": "v2",
+      "source_gate": "C2",
+      "source_sha256": "cb421555bd4ce9f2a4318ffbf249c348406afdc491123af564ec39e6456bc678",
+      "alpha_center_delta_0_vs_12": [
+        0.0,
+        0.0
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "pixels_cleared": 0,
+        "operation": "Only pixels with 0 < alpha <= 12 are zeroed; no repaint, recolor, resize or shift."
+      }
+    },
+    "danhong_ash_mark": {
+      "file": "boss_skill_emblem_danhong_ash_mark_imagegen_v2.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_danhong_ash_mark_imagegen_v2.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        61,
+        15,
+        134,
+        225
+      ],
+      "sha256": "42bcbe1d5bde3d48380416570de6ed69ef9e5d1bc0c7f1b428e2fd34fff8532e",
+      "user_accepted": true,
+      "source_candidate_commit": "523218d65808e9824730dec1d76f0246bd26c3ad",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_c2_20261004/final/boss_skill_emblem_danhong_ash_mark_imagegen_v2.png",
+      "stage": 5,
+      "name": "잿불낙인",
+      "version": "v2",
+      "source_gate": "C2",
+      "source_sha256": "42bcbe1d5bde3d48380416570de6ed69ef9e5d1bc0c7f1b428e2fd34fff8532e",
+      "alpha_center_delta_0_vs_12": [
+        0.0,
+        0.0
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "pixels_cleared": 0,
+        "operation": "Only pixels with 0 < alpha <= 12 are zeroed; no repaint, recolor, resize or shift."
+      }
+    },
+    "danhong_talisman_barrier": {
+      "file": "boss_skill_emblem_danhong_talisman_barrier_imagegen_v1.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_danhong_talisman_barrier_imagegen_v1.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        15,
+        35,
+        226,
+        186
+      ],
+      "sha256": "f6af4242c9f903b3a8161d99fbbbc43c87668865f9eab19066d55bdc7166a523",
+      "user_accepted": true,
+      "source_candidate_commit": "0f2d8641ae14eba345c8fb1d94e426a80a057e43",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_b5_20261003/candidates/boss_skill_emblem_danhong_talisman_barrier_imagegen_v1.png",
+      "stage": 5,
+      "name": "금줄결계",
+      "version": "v1",
+      "source_gate": "v1",
+      "source_sha256": "f6af4242c9f903b3a8161d99fbbbc43c87668865f9eab19066d55bdc7166a523",
+      "source_runtime_commit": "b5a7df29db66adb56e56b0246f63310966b2ee3f",
+      "alpha_center_delta_0_vs_12": [
+        0.0,
+        0.5
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "reason": "Retained v1 bytes required by R2; center check already passes."
+      }
+    },
+    "danhong_samjae_burn": {
+      "file": "boss_skill_emblem_danhong_samjae_burn_imagegen_v2.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_danhong_samjae_burn_imagegen_v2.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        52,
+        15,
+        151,
+        225
+      ],
+      "sha256": "c0964a8f735ab674b1226be1a53687ea2f4d9137ff37ea7dbe7de2028ab32234",
+      "user_accepted": true,
+      "source_candidate_commit": "523218d65808e9824730dec1d76f0246bd26c3ad",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_c2_20261004/final/boss_skill_emblem_danhong_samjae_burn_imagegen_v2.png",
+      "stage": 5,
+      "name": "삼재소각",
+      "version": "v2",
+      "source_gate": "C2",
+      "source_sha256": "c0964a8f735ab674b1226be1a53687ea2f4d9137ff37ea7dbe7de2028ab32234",
+      "alpha_center_delta_0_vs_12": [
+        0.0,
+        0.0
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "pixels_cleared": 0,
+        "operation": "Only pixels with 0 < alpha <= 12 are zeroed; no repaint, recolor, resize or shift."
+      }
+    },
+    "stage6_tetro_drop": {
+      "file": "boss_skill_emblem_stage6_tetro_drop_imagegen_v2.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_stage6_tetro_drop_imagegen_v2.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        57,
+        15,
+        142,
+        225
+      ],
+      "sha256": "553225a9c164eb34c0969cee6e3ad223be7900ae611a181074acbeb240daf661",
+      "user_accepted": true,
+      "source_candidate_commit": "523218d65808e9824730dec1d76f0246bd26c3ad",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_c2_20261004/final/boss_skill_emblem_stage6_tetro_drop_imagegen_v2.png",
+      "stage": 6,
+      "name": "낙석",
+      "version": "v2",
+      "source_gate": "C2",
+      "source_sha256": "553225a9c164eb34c0969cee6e3ad223be7900ae611a181074acbeb240daf661",
+      "alpha_center_delta_0_vs_12": [
+        0.0,
+        0.0
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "pixels_cleared": 0,
+        "operation": "Only pixels with 0 < alpha <= 12 are zeroed; no repaint, recolor, resize or shift."
+      }
+    },
+    "stage6_guard": {
+      "file": "boss_skill_emblem_stage6_guard_imagegen_v1.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_stage6_guard_imagegen_v1.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        15,
+        17,
+        226,
+        221
+      ],
+      "sha256": "2a3888b762d50b4458df039c44fe60aa52b7fd4432cf1f4afed3b79acbb34e68",
+      "user_accepted": true,
+      "source_candidate_commit": "0f2d8641ae14eba345c8fb1d94e426a80a057e43",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_b6_20261003/candidates/boss_skill_emblem_stage6_guard_imagegen_v1.png",
+      "stage": 6,
+      "name": "돌방패",
+      "version": "v1",
+      "source_gate": "v1",
+      "source_sha256": "2a3888b762d50b4458df039c44fe60aa52b7fd4432cf1f4afed3b79acbb34e68",
+      "source_runtime_commit": "b5a7df29db66adb56e56b0246f63310966b2ee3f",
+      "alpha_center_delta_0_vs_12": [
+        0.5,
+        0.0
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "reason": "Retained v1 bytes required by R2; center check already passes."
+      }
+    },
+    "stage6_wall": {
+      "file": "boss_skill_emblem_stage6_wall_imagegen_v2.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_stage6_wall_imagegen_v2.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        47,
+        15,
+        162,
+        225
+      ],
+      "sha256": "9eb21bd533cb5fab13190947a7cf820eecb1ce6e1f9839572705cd8c0bf9c9e8",
+      "user_accepted": true,
+      "source_candidate_commit": "523218d65808e9824730dec1d76f0246bd26c3ad",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_c2_20261004/final/boss_skill_emblem_stage6_wall_imagegen_v2.png",
+      "stage": 6,
+      "name": "돌담",
+      "version": "v2",
+      "source_gate": "C2",
+      "source_sha256": "9eb21bd533cb5fab13190947a7cf820eecb1ce6e1f9839572705cd8c0bf9c9e8",
+      "alpha_center_delta_0_vs_12": [
+        0.0,
+        0.0
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "pixels_cleared": 0,
+        "operation": "Only pixels with 0 < alpha <= 12 are zeroed; no repaint, recolor, resize or shift."
+      }
+    },
+    "stage6_super": {
+      "file": "boss_skill_emblem_stage6_super_imagegen_v2.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_stage6_super_imagegen_v2.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        67,
+        15,
+        122,
+        225
+      ],
+      "sha256": "ff9dda7942d5f5d9b9a26cac470c99450af1d70a91237164937c65aa75e1000a",
+      "user_accepted": true,
+      "source_candidate_commit": "523218d65808e9824730dec1d76f0246bd26c3ad",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_c2_20261004/final/boss_skill_emblem_stage6_super_imagegen_v2.png",
+      "stage": 6,
+      "name": "천하대장군",
+      "version": "v2",
+      "source_gate": "C1",
+      "source_sha256": "ff9dda7942d5f5d9b9a26cac470c99450af1d70a91237164937c65aa75e1000a",
+      "alpha_center_delta_0_vs_12": [
+        0.0,
+        0.0
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "pixels_cleared": 0,
+        "operation": "Only pixels with 0 < alpha <= 12 are zeroed; no repaint, recolor, resize or shift."
+      }
+    },
+    "stage7_clone": {
+      "file": "boss_skill_emblem_stage7_clone_imagegen_v2.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_stage7_clone_imagegen_v2.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        19,
+        24,
+        218,
+        209
+      ],
+      "sha256": "6e9ec1790241598057b5fe5efeb71df2bbc6d2e236d1770dd8a2f04f1048e8d9",
+      "user_accepted": true,
+      "source_candidate_commit": "523218d65808e9824730dec1d76f0246bd26c3ad",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_c2_20261004/final/boss_skill_emblem_stage7_clone_imagegen_v2.png",
+      "stage": 7,
+      "name": "그림자분신",
+      "version": "v2",
+      "source_gate": "C1",
+      "source_sha256": "bc66dfed3afbdc63e962b7655b8947eda17f85d50b12a4a69e1a20c3d6e038c5",
+      "alpha_center_delta_0_vs_12": [
+        0.0,
+        0.0
+      ],
+      "alpha_cleanup": {
+        "changed": true,
+        "pixels_cleared": 1490,
+        "operation": "Only pixels with 0 < alpha <= 12 are zeroed; no repaint, recolor, resize or shift."
+      }
+    },
+    "stage7_shuriken": {
+      "file": "boss_skill_emblem_stage7_shuriken_imagegen_v1.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_stage7_shuriken_imagegen_v1.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        15,
+        17,
+        226,
+        222
+      ],
+      "sha256": "f6d66c6e079fdffd484f2c95d823afd2778370531be69c000c1450a1c88b6061",
+      "user_accepted": true,
+      "source_candidate_commit": "0f2d8641ae14eba345c8fb1d94e426a80a057e43",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_b7_20261003/candidates/boss_skill_emblem_stage7_shuriken_imagegen_v1.png",
+      "stage": 7,
+      "name": "수리검",
+      "version": "v1",
+      "source_gate": "v1",
+      "source_sha256": "f6d66c6e079fdffd484f2c95d823afd2778370531be69c000c1450a1c88b6061",
+      "source_runtime_commit": "b5a7df29db66adb56e56b0246f63310966b2ee3f",
+      "alpha_center_delta_0_vs_12": [
+        0.5,
+        0.0
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "reason": "Retained v1 bytes required by R2; center check already passes."
+      }
+    },
+    "stage7_cloud": {
+      "file": "boss_skill_emblem_stage7_cloud_imagegen_v1.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_stage7_cloud_imagegen_v1.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        15,
+        21,
+        226,
+        214
+      ],
+      "sha256": "d1f59d04ca82518e893f76be67b11e332272a9d4516f74762c7f1184edd58250",
+      "user_accepted": true,
+      "source_candidate_commit": "0f2d8641ae14eba345c8fb1d94e426a80a057e43",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_b7_20261003/candidates/boss_skill_emblem_stage7_cloud_imagegen_v1.png",
+      "stage": 7,
+      "name": "구름장막",
+      "version": "v1",
+      "source_gate": "v1",
+      "source_sha256": "d1f59d04ca82518e893f76be67b11e332272a9d4516f74762c7f1184edd58250",
+      "source_runtime_commit": "b5a7df29db66adb56e56b0246f63310966b2ee3f",
+      "alpha_center_delta_0_vs_12": [
+        0.0,
+        0.5
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "reason": "Retained v1 bytes required by R2; center check already passes."
+      }
+    },
+    "stage7_superspeed": {
+      "file": "boss_skill_emblem_stage7_superspeed_imagegen_v2.png",
+      "res_path": "res://assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_stage7_superspeed_imagegen_v2.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox": [
+        15,
+        32,
+        225,
+        192
+      ],
+      "sha256": "f75bd91aa716804ce2a0ffb422e51da6caa1c1d665463247ea850a795bb12444",
+      "user_accepted": true,
+      "source_candidate_commit": "523218d65808e9824730dec1d76f0246bd26c3ad",
+      "source_candidate_path": "docs/art_candidates/boss_skill_emblems_c2_20261004/final/boss_skill_emblem_stage7_superspeed_imagegen_v2.png",
+      "stage": 7,
+      "name": "극정호신",
+      "version": "v2",
+      "source_gate": "C2",
+      "source_sha256": "f75bd91aa716804ce2a0ffb422e51da6caa1c1d665463247ea850a795bb12444",
+      "alpha_center_delta_0_vs_12": [
+        0.0,
+        0.0
+      ],
+      "alpha_cleanup": {
+        "changed": false,
+        "pixels_cleared": 0,
+        "operation": "Only pixels with 0 < alpha <= 12 are zeroed; no repaint, recolor, resize or shift."
+      }
+    }
+  },
+  "stage_ids": {
+    "1": [
+      "spinning_top",
+      "whip",
+      "arrest_rope",
+      "patrol_guards",
+      "fan_throw",
+      "fan_wind",
+      "sanjeok_club_strike",
+      "sanjeok_powder_bomb"
+    ],
+    "2": [
+      "jungle_quake",
+      "water_cannon",
+      "speed_defense",
+      "web_trap",
+      "web_rescue",
+      "spider_rage",
+      "tunnel_raid",
+      "spinning_claw",
+      "friend_moles",
+      "monkey_banana_slice",
+      "monkey_wild_roar"
+    ],
+    "3": [
+      "tear_shower",
+      "curse_chest",
+      "psycho_ball",
+      "mirror_world",
+      "size_shift",
+      "rabbit_projectile",
+      "cotton_throw",
+      "cotton_bomb",
+      "deadly_hug",
+      "heart_beam"
+    ],
+    "4": [
+      "magnetic_field",
+      "meditation",
+      "illusion_ripple",
+      "biyeon_crosswind",
+      "biyeon_leaf_blades",
+      "biyeon_gale_strike",
+      "ure_triple_thunder",
+      "ure_shock_wave",
+      "ure_drum_counter"
+    ],
+    "5": [
+      "hongryun_fireball",
+      "hongryun_inferno",
+      "mukhyeon_mirror_gate",
+      "mukhyeon_shard_rain",
+      "mukhyeon_tempered_hit",
+      "danhong_ash_mark",
+      "danhong_talisman_barrier",
+      "danhong_samjae_burn"
+    ],
+    "6": [
+      "stage6_tetro_drop",
+      "stage6_guard",
+      "stage6_wall",
+      "stage6_super"
+    ],
+    "7": [
+      "stage7_clone",
+      "stage7_shuriken",
+      "stage7_cloud",
+      "stage7_superspeed"
+    ]
+  },
+  "selection_gate": "R2",
+  "selected_versions": {
+    "v1": 26,
+    "v2": 28
+  },
+  "reverted_to_v1": [
+    "speed_defense",
+    "spider_rage",
+    "deadly_hug",
+    "magnetic_field",
+    "illusion_ripple"
+  ],
+  "alpha_policy": "Clean selected v2 alpha <=12; preserve retained v1 and plate bytes; all 54 symbols require alpha bbox center delta <=2px."
+}

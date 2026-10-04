@@ -283,6 +283,11 @@ func reset_stage_state(deps: Dictionary) -> void:
 	var concede_breach: Object = deps.get("score_concede_breach_state", null)
 	if concede_breach != null and concede_breach.has_method("clear"):
 		concede_breach.clear()
+	# 득점의 손맛 실험(B): 흔들림 게이지·무너짐 대기·결정타 연출도 전투 경계에서만 0 으로 내린다
+	# (득점 직후 서브 리셋에서 지우면 결정타 연출이 첫 프레임에 사라지고 게이지가 랠리마다 초기화된다).
+	var scoring_feel: Object = deps.get("scoring_feel_runtime", null)
+	if scoring_feel != null and scoring_feel.has_method("reset"):
+		scoring_feel.reset()
 
 
 func _build_reset_result(active_item_slots: Array, deps: Dictionary = {}) -> Dictionary:

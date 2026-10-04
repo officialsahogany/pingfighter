@@ -11,6 +11,8 @@ const PlayerCharacterRuntime := preload("res://scripts/characters/player_charact
 const RuntimePerkActivationNotifier := preload(
 	"res://scripts/characters/runtime_perk_activation_notifier.gd"
 )
+const ScoringFeelExperiment := preload("res://scripts/core/scoring_feel_experiment.gd")
+const ScoringFeelRuntime := preload("res://scripts/core/scoring_feel_runtime.gd")
 
 var boss_post_hit_handler: Object = PaddleBounceBossPostHitHandler.new()
 var event_router: Object = PaddleBounceEventRouter.new()
@@ -326,6 +328,8 @@ func apply(
 			event_router
 		)
 		_perf_end(perf_logger, "paddle_bounce.post_hit.boss", boss_start)
+		# 득점의 손맛 실험(B2): 보스가 받아낸 순간 — 크게 휘둘렸거나 초식 공을 받아냈으면 흔들림이 찬다.
+		_notify_scoring_feel_boss_return(drive_ball_active or was_power_smashing, context, deps)
 		ball_pos = _get_vector2(boss_result, "ball_pos", ball_pos)
 		ball_vel = _get_vector2(boss_result, "ball_vel", ball_vel)
 		# 피드백28 B1: 검기탄이 끌고 와 놓은 공을 보스가 가드하면 되돌아오는 속도를 한 번 −40%.
@@ -494,6 +498,15 @@ func apply(
 			result["boss_fire_knockback_vel"] = float(fire_hit_result.get("boss_fire_knockback_vel", 0.0))
 	_perf_end(perf_logger, "paddle_bounce.post_hit.total", total_start)
 	return result
+
+
+# 득점의 손맛 실험(B2). 실험이 꺼져 있으면(기본값) 런타임을 찾지도 않는다.
+func _notify_scoring_feel_boss_return(skill_shot: bool, context: Dictionary, deps: Dictionary) -> void:
+	if not ScoringFeelExperiment.is_any_enabled():
+		return
+	var runtime: Object = ScoringFeelRuntime.find(deps.get("registry", null))
+	if runtime != null and runtime.has_method("on_boss_paddle_return"):
+		runtime.on_boss_paddle_return(skill_shot, context, deps)
 
 
 func _award_rally_gold(

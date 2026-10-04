@@ -1,5 +1,65 @@
 # Godot Module Ownership Ledger
 
+## 득점의 손맛 실험 (2026-09-29, 제안서 B, 2026-10-04 착지: 실제 플레이 기본 = B7 게이지만)
+
+- `scripts/core/scoring_feel_experiment.gd`: 실험 스위치 단일 소유자. 환경 변수 `PINGFIGHTER_SCORING_FEEL` 또는
+  `res://scoring_feel_experiment.flag`, 둘 다 없으면 실제 플레이는 `GAME_DEFAULT_FEATURES`(`boss_next_skill` 하나, 사용자
+  2026-10-04 "게이지만 켜서")다. 스크립트 스모크는 파일과 이 기본값을 모두 무시하고 꺼진다. 기능 `stagger`·`score_beat`·
+  `sweet_spot`·`momentum`·`hit_telegraph`·`boss_next_skill`·`controlled_curve`. 부트 7단계에서 한 번 판정해 캐시한다.
+- `scripts/core/scoring_feel_runtime.gd`: 레지스트리 모듈 `scoring_feel_runtime`. 게임플레이 상태
+  (`scripts/status/boss_stagger_state.gd`)와 연출(`scripts/effects/scoring_feel_presentation.gd`)을 한 벌씩 들고,
+  플레이어 패들 타격(`paddle_bounce_event_router`)·보스 반환(`paddle_bounce_post_hit_handler`)·효과 틱
+  (`battle_effects_update_controller`, 실점 파단 옆)·득점 초크 포인트(`battle_scene_match_event_driver`: 흐름 전 결정타
+  판정, 스코어보드가 선 뒤 결과 적용)가 이 객체만 부른다. 그리기는 `battle_playfield_effects_drawer.draw_scoring_feel`
+  (타격 이펙트 층, peek).
+- 무너짐(헬렐레)은 `status_effect_state` 보스 스턴(출처 `scoring_feel_posture_break`)이다. 새 스턴 체계 없음.
+  새 상태이상 감지용으로 `status_effect_state.get_boss_fresh_debuff_serial()`(단조 계수) 하나를 더했다.
+  스턴은 보스 스킬을 봉인하지 않는다(공통 봉인 없음, 스턴을 보는 소유자는 비연·묵현·우레·단홍·탑 원숭이·산적 폭탄뿐).
+- B6 보스 적중 예고(연출만): `scripts/stages/common/boss_hit_telegraph_state.gd`(창·접근 판정, 보스 접촉 24프레임 전),
+  `scripts/stages/common/boss_hit_telegraph_sources.gd`(층별 카드 소유자의 실제 발동 조건을 순수 조회로 읽는 표),
+  `scripts/effects/boss_hit_telegraph_presentation.gd`(보스 머리 옆 주홍 표식, `BossSkillCardHudSpec` 구운 표식 재사용).
+  `scoring_feel_runtime` 이 효과 틱에서 창에 든 첫 틱(무장 전 4프레임마다)에만 소유자를 읽는다. 표가 읽는 소유자 필드
+  (채찍 `active`·`deactivation_active`·`post_stun_timer_frames`, 산적 `preparing`, 라우터 `active_variant`·`variant`,
+  연묘 `_psychoball_state`·`kuromi_awakening`, 비연 `collision_enabled`·`_cooldowns_paused`·`slash_cooldown`, 묵현
+  `collision_enabled`·`cooldowns_paused`·`charge_cooldown`, 퐁크 `magnetic_active`·`meditation_active`·
+  `meditation_cooldown_seconds`)를 바꾸면 `boss_hit_telegraph_smoke` 의 "예고 = 실제 발동" 대조가 RED 가 된다.
+- B7 보스 다음 스킬 게이지(연출만, 2026-10-03, 10/04 엠블럼): `scripts/stages/common/boss_next_skill_source.gd`(층 필러
+  드로어와 같은 레일 해석 표로 카드 목록을 읽고 레일 정렬로 다음 카드를 고르는 순수 조회, 캐시된 인스턴스만),
+  `scripts/effects/boss_next_skill_presentation.gd`(보스 스킬 엠블럼 판+문양·판 고리에 매달린 세로 캡슐·시전 터짐).
+  엠블럼 텍스처는 `scripts/stages/common/boss_skill_emblem_catalog.gd`(아래 엠블럼 절, 전투 진입 로딩 공통 11단계가 층별
+  준비)가 소유하고, 게이지는 표본마다 peek 만 한다(로더 일 없음, 없으면 카드 색 빛). `scoring_feel_runtime` 이 효과 틱
+  3프레임마다 읽고, 그리기는 `battle_playfield_scene_drawer`(배우 다음) → `battle_playfield_effects_drawer.
+  draw_scoring_feel_under_ball`(peek) → `scoring_feel_runtime.draw_under_ball`(공 아래 층). 층 필러 드로어의 레일 해석
+  (상태 키·`get_hud_context` 인자)이나 카탈로그의 층별 목록(`get_stage_skill_ids`)이 바뀌면 `boss_next_skill_gauge_smoke`
+  의 레일 일치·엠블럼 레그가 RED 가 된다.
+- 득점 박자: `scoreboard_state.set_impact_hold`(두루마리 시계를 세운 채 시작). 조작 커브: `paddle_bounce_velocity_step` 이
+  켜졌을 때만 `resolve_velocity` 에 17번째 인자(`curve_control`)를 싣는다(16인자 가짜 8곳 보호, GRT-048).
+- 꺼져 있으면: deps 빌더가 런타임을 만들지 않고 부트 목록이 그대로다. B6 스크립트는 런타임 인스턴스의 `_init` 에서만
+  싣는다(공 경로가 런타임 스크립트를 preload 해도 끌려오지 않게). 정리 경계는 리셋·취소·스테이지 전환뿐
+  (`match_reset_controller.reset_stage_state`), 서브 리셋 아님.
+- Checks: `scoring_feel_experiment_smoke`, `boss_stagger_gauge_smoke`, `scoring_feel_score_beat_smoke`,
+  `scoring_feel_controlled_curve_smoke`, `boss_hit_telegraph_smoke`, `boss_next_skill_gauge_smoke`,
+  `tools/run_scoring_feel_vulkan_qa.ps1`.
+  빈도 도구(CI 밖): `tools/run_scoring_feel_frequency_probe.ps1`. 설계·수치: `docs/scoring_feel_experiment.md`.
+## Accepted boss skill emblem resources (2026-10-03)
+
+- `scripts/stages/common/boss_skill_emblem_catalog.gd`: accepted metadata,
+  stage groups, cached-only queries, deduplicated loading queue, and private
+  mip-filtered `CanvasTexture` wrappers for 54 symbols plus the shared plate.
+- `scripts/core/battle_boot_resource_prewarm_controller.gd`: common step 11
+  prepares the selected stage's emblem IDs before the loading barrier opens.
+  Existing stage-plan indices and all other resource owners remain intact.
+- `assets/sprites/hud/boss_skill_emblems/boss_skill_emblem_manifest.json`
+  records accepted source hashes and geometry;
+  `scripts/stages/common/boss_skill_emblem_manifest.gd` holds the matching
+  metadata without draw-path file reads.
+- Seals: `tests/boss_skill_emblem_catalog_smoke.gd`,
+  `tools/verify_boss_skill_emblems.py`, and
+  `tools/run_boss_skill_emblem_visual_qa.ps1`. Drawing consumer: the B7 gauge
+  (`scripts/effects/boss_next_skill_presentation.gd`, scoring-feel experiment)
+  peeks the plate and symbols per sample and never schedules loads (sealed by
+  `tests/boss_next_skill_gauge_smoke.gd`). Rail-card artwork is unchanged.
+
 ## 활주구슬 주머니 경고 (2026-09-27)
 
 - `scripts/effects/hud_dash_pocket_alert_presentation.gd`: 판정·연출 시계 소유자(레지스트리 모듈

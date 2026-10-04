@@ -22,7 +22,8 @@ func apply(
 	ball_physics: Object,
 	drive_bounce_state: Object,
 	drive_speed_increase: float,
-	spin_strength: float
+	spin_strength: float,
+	mid_zone_rotation_deg: float = 35.0
 ) -> Dictionary:
 	bounce_vector = velocity_rules.apply_boss_center_preserve(
 		bounce_vector, hit_pos, incoming_dx, is_player, BOSS_CENTER_PRESERVE_THRESHOLD, MID_HIT_THRESHOLD
@@ -39,7 +40,7 @@ func apply(
 			drive_speed_increase,
 			spin_strength
 		)
-	return _apply_normal_contact_shape(speed, bounce_vector, hit_pos, accel_scale, ball_physics)
+	return _apply_normal_contact_shape(speed, bounce_vector, hit_pos, accel_scale, ball_physics, mid_zone_rotation_deg)
 
 
 func _apply_drive_contact_shape(
@@ -69,11 +70,12 @@ func _apply_normal_contact_shape(
 	bounce_vector: Vector2,
 	hit_pos: float,
 	accel_scale: float,
-	ball_physics: Object
+	ball_physics: Object,
+	mid_zone_rotation_deg: float = 35.0
 ) -> Dictionary:
 	var result: Dictionary = velocity_rules.apply_normal_contact_shape(
 		speed, bounce_vector, hit_pos, accel_scale, ball_physics,
-		CENTER_HIT_THRESHOLD, MID_HIT_THRESHOLD, SMASH_HIT_THRESHOLD
+		CENTER_HIT_THRESHOLD, MID_HIT_THRESHOLD, SMASH_HIT_THRESHOLD, mid_zone_rotation_deg
 	)
 	return {
 		"speed": float(result.get("speed", speed)),

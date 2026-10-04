@@ -1,6 +1,14 @@
 extends RefCounted
 
 const BallContextReader := preload("res://scripts/ball/ball_context_reader.gd")
+const ScoringFeelExperiment := preload("res://scripts/core/scoring_feel_experiment.gd")
+
+const NO_CURVE_CONTROL: Dictionary = {}
+const CURVE_CONTROL_ARG_COUNT := 17
+
+# resolve_velocity 가 17번째 인자(curve_control)를 받는지 스크립트별로 한 번만 잰다. 덕타이핑 가짜(16인자, 기존 스모크
+# 8곳)에 실험이 켜진 채 17인자를 보내면 호출이 깨진다(GRT-048). 받지 못하면 예전 16인자 호출로 돌아간다.
+var _curve_arity_cache: Dictionary = {}
 
 
 func apply(
@@ -38,24 +46,49 @@ func apply(
 	if _is_speed_limit_disabled(context) and not fire_weather_active:
 		max_ball_speed = INF
 
-	var bounce_result: Dictionary = paddle_bounce_state.resolve_velocity(
-		ball_vel,
-		hit_pos,
-		is_player,
-		incoming_dx,
-		outgoing_direction,
-		speed,
-		angle_rad,
-		drive_activated,
-		float(frame["accel_scale"]),
-		int(frame["vertical_bounce_count"]),
-		physics,
-		deps.get("drive_bounce_state", null),
-		float(frame["drive_speed_increase"]),
-		float(frame["ball_spin_strength"]),
-		minimum_speed,
-		max_ball_speed
-	)
+	var bounce_result: Dictionary = {}
+	var curve_control: Dictionary = _resolve_curve_control(is_player, drive_activated, deps, context)
+	if curve_control.is_empty() or not _accepts_curve_control(paddle_bounce_state):
+		bounce_result = paddle_bounce_state.resolve_velocity(
+			ball_vel,
+			hit_pos,
+			is_player,
+			incoming_dx,
+			outgoing_direction,
+			speed,
+			angle_rad,
+			drive_activated,
+			float(frame["accel_scale"]),
+			int(frame["vertical_bounce_count"]),
+			physics,
+			deps.get("drive_bounce_state", null),
+			float(frame["drive_speed_increase"]),
+			float(frame["ball_spin_strength"]),
+			minimum_speed,
+			max_ball_speed
+		)
+	else:
+		# 득점의 손맛 실험 B3(조작 커브)가 켜진 플레이어 일반 타구만 17번째 인자를 싣는다. 꺼져 있으면
+		# 위 16인자 호출 그대로다(덕타이핑 가짜 resolve_velocity 가 여럿 있다, GRT-048).
+		bounce_result = paddle_bounce_state.resolve_velocity(
+			ball_vel,
+			hit_pos,
+			is_player,
+			incoming_dx,
+			outgoing_direction,
+			speed,
+			angle_rad,
+			drive_activated,
+			float(frame["accel_scale"]),
+			int(frame["vertical_bounce_count"]),
+			physics,
+			deps.get("drive_bounce_state", null),
+			float(frame["drive_speed_increase"]),
+			float(frame["ball_spin_strength"]),
+			minimum_speed,
+			max_ball_speed,
+			curve_control
+		)
 	if frame_state != null:
 		frame_state.apply_bounce_result(frame, bounce_result)
 	var next_ball_vel: Vector2 = _get_vector2(bounce_result, "ball_vel", ball_vel)
@@ -70,6 +103,45 @@ func apply(
 
 func _get_vector2(source: Dictionary, key: String, fallback: Vector2) -> Vector2:
 	return BallContextReader.get_vector2(source, key, fallback)
+
+
+func _accepts_curve_control(paddle_bounce_state: Object) -> bool:
+	var script: Variant = paddle_bounce_state.get_script()
+	var key: Variant = script if script != null else paddle_bounce_state.get_class()
+	if _curve_arity_cache.has(key):
+		return bool(_curve_arity_cache[key])
+	var accepts := false
+	for method_value in paddle_bounce_state.get_method_list():
+		var method_info: Dictionary = method_value if method_value is Dictionary else {}
+		if str(method_info.get("name", "")) != "resolve_velocity":
+			continue
+		var args: Array = method_info.get("args", [])
+		accepts = args.size() >= CURVE_CONTROL_ARG_COUNT
+		break
+	_curve_arity_cache[key] = accepts
+	return accepts
+
+
+# 득점의 손맛 실험 B3. 켜져 있고 플레이어 일반 타구(드라이브 아님)일 때만 조작 커브 입력을 만든다.
+# player_speed 는 접촉 순간의 부호 있는 가로 속도(px/frame). 활주 중에는 0 으로 강제되므로(이동은 활주가 직접 옮김)
+# 활주 중·복귀 중 타격은 "수비 타구"로 보고 무작위 꺾임을 남긴다.
+func _resolve_curve_control(is_player: bool, drive_activated: bool, deps: Dictionary, context: Dictionary) -> Dictionary:
+	if not is_player or drive_activated:
+		return NO_CURVE_CONTROL
+	if not ScoringFeelExperiment.is_enabled(ScoringFeelExperiment.FEATURE_CONTROLLED_CURVE):
+		return NO_CURVE_CONTROL
+	var scramble := false
+	var dash_state: Object = deps.get("dash_state", null)
+	if dash_state != null:
+		if dash_state.has_method("is_active") and bool(dash_state.is_active()):
+			scramble = true
+		elif dash_state.has_method("is_recovering") and bool(dash_state.is_recovering()):
+			scramble = true
+	return {
+		"enabled": true,
+		"player_speed": float(context.get("player_speed", 0.0)),
+		"scramble": scramble,
+	}
 
 
 func _get_magnum_grip_pending_speed_cap(deps: Dictionary) -> float:

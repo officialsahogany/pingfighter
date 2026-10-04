@@ -770,6 +770,28 @@ func draw_score_concede_breach(canvas: Object, registry: Object, shake_offset: V
 	breach.draw(canvas, shake_offset)
 
 
+# 득점의 손맛 실험(B): 흔들림 게이지·무너짐·정타·결정타 빛. 파단과 같은 즉시 드로우 층·같은 shake_offset.
+# ⚠️peek 전용(핫패스): 미캐시면 그릴 것이 없다. 실험이 꺼져 있으면 런타임이 곧바로 0 을 돌려준다.
+func draw_scoring_feel(canvas: Object, registry: Object, shake_offset: Vector2, draw_context: Dictionary) -> void:
+	if not (canvas is CanvasItem):
+		return
+	var runtime: Object = _get_cached_instance(registry, "scoring_feel_runtime")
+	if runtime == null or not runtime.has_method("draw"):
+		return
+	runtime.draw(canvas as CanvasItem, shake_offset, draw_context)
+
+
+# 득점의 손맛 실험 B7: 보스 다음 스킬 게이지. 배우 바로 다음·공 효과와 공보다 먼저 그린다(보스 쪽으로 오는 공을 가리지
+# 않게). ⚠️peek 전용: 미캐시면 그릴 것이 없다. 실험이 꺼져 있으면 런타임 자체가 없다.
+func draw_scoring_feel_under_ball(canvas: Object, registry: Object, shake_offset: Vector2, draw_context: Dictionary) -> void:
+	if not (canvas is CanvasItem):
+		return
+	var runtime: Object = _get_cached_instance(registry, "scoring_feel_runtime")
+	if runtime == null or not runtime.has_method("draw_under_ball"):
+		return
+	runtime.draw_under_ball(canvas as CanvasItem, shake_offset, draw_context)
+
+
 func draw_impact_and_combo_effects(
 	canvas: CanvasItem,
 	registry: Object,
@@ -782,6 +804,7 @@ func draw_impact_and_combo_effects(
 		if impact_renderer != null:
 			impact_renderer.draw(canvas, impact_effects, shake_offset)
 	draw_score_concede_breach(canvas, registry, shake_offset)
+	draw_scoring_feel(canvas, registry, shake_offset, draw_context)
 	sync_currency_gain_rise_fx(canvas, registry, shake_offset, draw_context)
 
 	if not _is_smasher_context(draw_context):

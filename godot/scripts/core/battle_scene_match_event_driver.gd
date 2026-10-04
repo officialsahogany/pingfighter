@@ -10,6 +10,7 @@ const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const BallDependencyContext := preload("res://scripts/ball/ball_dependency_context.gd")
 const StageBossVariantCatalog := preload("res://scripts/stages/common/stage_boss_variant_catalog.gd")
 const CombatSaveOverlay := preload("res://scripts/tower_ascent/tower_combat_save_overlay.gd")
+const ScoringFeelExperiment := preload("res://scripts/core/scoring_feel_experiment.gd")
 
 # Engine code-stage id where the demo sequence stops advancing automatically.
 # Keep this as a code-stage boundary; public stage numbering can differ from
@@ -48,6 +49,14 @@ func handle_score_event(scoring_side: String, owner: Object, registry: Object) -
 	sample_start = _perf_begin(perf_logger)
 	_trigger_score_concede_breach(scoring_side, owner, registry)
 	_perf_end(perf_logger, "physics.score_event.concede_breach", sample_start)
+	# 득점의 손맛 실험(B): 결정타 자리였는지는 흐름보다 먼저 읽고(취소 경로의 reset_ball 이 헬렐레를 지우기 전),
+	# 결과는 점수가 받아들여져 스코어보드가 막 섰을 때만 적용한다(취소된 득점은 게이지를 건드리지 않는다).
+	var scoring_feel: Object = _get_scoring_feel_runtime(registry)
+	var scoring_feel_decisive := false
+	var scoreboard_was_active := false
+	if scoring_feel != null:
+		scoring_feel_decisive = bool(scoring_feel.capture_score(scoring_side, registry))
+		scoreboard_was_active = _is_scoreboard_active(registry)
 	var match_flow_driver: Object = _get_match_flow_driver(registry)
 	if match_flow_driver != null and match_flow_driver.has_method("handle_score_event"):
 		sample_start = _perf_begin(perf_logger)
@@ -57,6 +66,23 @@ func handle_score_event(scoring_side: String, owner: Object, registry: Object) -
 		else:
 			match_flow_driver.handle_score_event(registry, scoring_side, reset_ball_callback, current_stage)
 		_perf_end(perf_logger, "physics.score_event.match_flow_driver", sample_start)
+	if scoring_feel != null and not scoreboard_was_active and _is_scoreboard_active(registry):
+		scoring_feel.commit_score(scoring_side, scoring_feel_decisive, owner, registry)
+
+
+# 실험이 꺼져 있으면(기본값) null — 득점 경로가 런타임을 만들지도 부르지도 않는다.
+func _get_scoring_feel_runtime(registry: Object) -> Object:
+	if not ScoringFeelExperiment.is_any_enabled():
+		return null
+	var runtime: Object = _get_instance(registry, "scoring_feel_runtime")
+	if runtime == null or not runtime.has_method("capture_score") or not runtime.has_method("commit_score"):
+		return null
+	return runtime
+
+
+func _is_scoreboard_active(registry: Object) -> bool:
+	var scoreboard_state: Object = _get_instance(registry, "scoreboard_state")
+	return scoreboard_state != null and scoreboard_state.has_method("is_active") and bool(scoreboard_state.is_active())
 
 
 # 공이 골라인을 넘은 자리에 지는 쪽 불씨와 같은 색의 파단을 놓는다.

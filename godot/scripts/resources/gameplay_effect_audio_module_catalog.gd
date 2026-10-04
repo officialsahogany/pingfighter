@@ -21,6 +21,10 @@ const MODULES := {
 		"path": "res://scripts/effects/score_concede_breach_state.gd",
 		"label": "score concede goal-line breach presentation (W1)",
 	},
+	"scoring_feel_runtime": {
+		"path": "res://scripts/core/scoring_feel_runtime.gd",
+		"label": "scoring feel experiment runtime (proposal B: stagger, sweet spot, momentum, score beat)",
+	},
 	"battle_feedback_state": {
 		"path": "res://scripts/effects/battle_feedback_state.gd",
 		"label": "battle feedback state",

@@ -25,7 +25,8 @@ func resolve_velocity(
 	current_drive_speed_increase: float,
 	current_spin_strength: float,
 	min_ball_speed: float,
-	max_ball_speed: float
+	max_ball_speed: float,
+	curve_control: Dictionary = {}
 ) -> Dictionary:
 	return velocity_resolver.resolve_velocity(
 		ball_velocity,
@@ -43,5 +44,6 @@ func resolve_velocity(
 		current_drive_speed_increase,
 		current_spin_strength,
 		min_ball_speed,
-		max_ball_speed
+		max_ball_speed,
+		curve_control
 	)

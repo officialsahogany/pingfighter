@@ -5,6 +5,7 @@ const Warmup := preload("res://scripts/core/battle_boot_warmup_controller.gd")
 const Resources := preload("res://scripts/resources/battle_resources.gd")
 const Loader := preload("res://scripts/resources/project_resource_loader.gd")
 const Queue := preload("res://scripts/resources/boot_script_request_queue.gd")
+const ScoringFeelExperiment := preload("res://scripts/core/scoring_feel_experiment.gd")
 
 # Measured on dcde9b488 (338 / 214 / 59), Smasher S1 / Dalji, result sheets excluded.
 # Re-measured by the control tower on HEAD 58f9d9568 after FB23 R1 phase 2 landed
@@ -55,7 +56,11 @@ const Queue := preload("res://scripts/resources/boot_script_request_queue.gd")
 #   강화 카드 등장음(tower_reward_upgrade_reveal) 2종, 띵 4 유지. 순증 +1, 실측 234.
 # 2026-09-27 scripts +1: 활주구슬 주머니 경고 연출 모듈(hud_dash_pocket_alert_presentation)이 부트 7단계
 #   get_selected_character_runtime_module_keys 목록 끝에 들어가 확정 경로가 1 늘었다(호스트는 preload 라 세지 않는다). 364 -> 365.
-const MAX_CONFIRM_SCRIPTS := 365
+# 2026-10-04 scripts 365 -> 366: 득점의 손맛 실험 착지(사용자 결정 "게이지만 켜서"). 실제 플레이 기본값이 보스 다음 스킬
+#   게이지(B7)를 켜서 부트 계획에 scoring_feel_runtime 이 들어가고, 이 씰도 그 기본값으로 잰다(_run 첫 줄). 실측 366/234/78/4.
+#   연출 모듈의 로딩 오너 증가분이라 실측에 맞춘다. 텍스처 축 78 > 71 은 착지 전 HEAD(111260c0c)에서도 같은 RED 다
+#   (달지 고프레임 시트 등 코드 상수, 이번 착지와 무관). 그 축의 상한 조정은 그 착지 몫으로 남긴다.
+const MAX_CONFIRM_SCRIPTS := 366
 const MAX_CONFIRM_AUDIO := 234
 const MAX_TRANSITION_TEXTURES := 71
 const MAX_SYNTHETIC_FRAMES := 4
@@ -100,6 +105,9 @@ func _init() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
+	# 실제 플레이 기본값으로 잰다. 스크립트 스모크는 득점의 손맛 실험을 꺼진 채 돌리지만(실험 스위치 주석), 실제 플레이는
+	# 보스 다음 스킬 게이지를 기본으로 켜므로 부트 계획에 실험 런타임이 들어간다(2026-10-04 착지).
+	ScoringFeelExperiment.debug_set_features(ScoringFeelExperiment.GAME_DEFAULT_FEATURES)
 	var scripts: Dictionary = {}
 	for request in Entry.collect_script_requests("smasher", 1):
 		scripts[request["path"]] = true
@@ -132,6 +140,7 @@ func _run() -> void:
 	_expect(Loader.boot_audio_jobs.is_empty(), "seal must not enqueue/load audio")
 	_expect(Loader.get_threaded_texture_batch_request_count() == 0, "seal must not enqueue/load textures")
 	print("LOADING_I_BUDGET scripts=%d audio=%d textures=%d synthetic_frames=%d" % [scripts.size(), audio_paths.size(), textures.size(), frames])
+	ScoringFeelExperiment.debug_clear_override()
 	for failure in failures:
 		push_error(failure)
 	print("loading_i_budget_tripwire_smoke: %s failures=%d" % ["ok" if failures.is_empty() else "FAILED", failures.size()])

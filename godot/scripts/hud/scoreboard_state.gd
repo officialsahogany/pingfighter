@@ -70,6 +70,11 @@ var _ember_victory_mode := false
 var _ember_victory_finish_pending := false
 var _ember_victory_skipped := false
 var _ember_victory_fx: Node2D
+# 득점의 손맛 실험(B1 득점 박자): 두루마리가 덮기 전에 멈춘 필드를 보여 주는 시간. 이 동안 timer 는 0 에
+# 머물러 오버레이 알파·결과 스프라이트·타임라인이 전부 첫 프레임에 선다. 실험이 꺼져 있으면 늘 0 이다.
+var _impact_hold_remaining := 0.0
+const IMPACT_HOLD_EPSILON := 0.0001
+const IMPACT_HOLD_MAX_SEC := 1.0
 
 
 func _notification(what: int) -> void:
@@ -175,6 +180,7 @@ func reset() -> void:
 	pending_game_reset = false
 	last_scoring_side = ""
 	top_mini_score_sparkle_timer = 0.0
+	_impact_hold_remaining = 0.0
 
 
 func start(
@@ -203,6 +209,7 @@ func start(
 	last_scoring_side = new_last_scoring_side
 	timer = 0.0
 	animation_frame = 0
+	_impact_hold_remaining = 0.0
 	active = true
 	_score_rules.reset()
 	_score_rules.force_score(player_points, boss_points)
@@ -250,6 +257,13 @@ func update_scoreboard(delta: float) -> int:
 	if not active:
 		return UPDATE_NONE
 	if _victory_margin_transform_active or _final_victory_handoff_pending:
+		return UPDATE_NONE
+	if _impact_hold_remaining > 0.0:
+		# 득점 박자: 시계를 세우고 남은 박자만 깎는다. 넘친 몫은 버린다(한 프레임 이하).
+		# 부동소수 찌꺼기(0.4 - 0.1×4 ≈ 3e-17)가 한 프레임을 더 잡지 않게 작은 값은 0 으로 붙인다(GRT-037).
+		_impact_hold_remaining = maxf(0.0, _impact_hold_remaining - maxf(0.0, delta))
+		if _impact_hold_remaining < IMPACT_HOLD_EPSILON:
+			_impact_hold_remaining = 0.0
 		return UPDATE_NONE
 
 	timer += delta
@@ -501,6 +515,18 @@ func update_top_mini_sparkle(delta: float) -> void:
 
 func is_active() -> bool:
 	return active
+
+
+# 득점의 손맛 실험(B1): 이번 두루마리를 sec 만큼 세운 채 시작한다. start() 직후에만 의미가 있고
+# 다음 start()/reset() 이 지운다. 음수·비유한 값은 무시한다.
+func set_impact_hold(sec: float) -> void:
+	if not active or not is_finite(sec):
+		return
+	_impact_hold_remaining = clampf(sec, 0.0, IMPACT_HOLD_MAX_SEC)
+
+
+func get_impact_hold_remaining() -> float:
+	return _impact_hold_remaining
 
 
 func get_timer() -> float:

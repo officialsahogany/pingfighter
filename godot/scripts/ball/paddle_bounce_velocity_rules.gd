@@ -30,12 +30,14 @@ func apply_normal_contact_shape(
 	ball_physics: Object,
 	center_hit_threshold: float,
 	mid_hit_threshold: float,
-	smash_hit_threshold: float
+	smash_hit_threshold: float,
+	mid_zone_rotation_deg: float = 35.0
 ) -> Dictionary:
 	if abs(hit_pos) < center_hit_threshold:
 		speed *= apply_dampened_multiplier(ball_physics, speed, 1.0 + 0.03 * accel_scale)
 	elif abs(hit_pos) < mid_hit_threshold:
-		bounce_vector = bounce_vector.rotated(deg_to_rad(randf_range(-35.0, 35.0)))
+		# 기본 ±35°. 득점의 손맛 실험 B3(조작 커브)만 좁힌다(paddle_bounce_velocity_resolver).
+		bounce_vector = bounce_vector.rotated(deg_to_rad(randf_range(-mid_zone_rotation_deg, mid_zone_rotation_deg)))
 	elif abs(hit_pos) > smash_hit_threshold:
 		speed *= apply_dampened_multiplier(
 			ball_physics,
