@@ -1,0 +1,63 @@
+{
+  "asset_id": "smasher_hanryeongtan_cutin_miryang_still_v1",
+  "skill_id": "plasma",
+  "skill_name_ko": "한령탄",
+  "character": "한미량",
+  "presentation": "upper_left_half_cutin_static_illustration",
+  "runtime_path": "res://assets/ui/skill_cutin/smasher_hanryeongtan_cutin_miryang_still_v1.png",
+  "dimensions": [1536, 1024],
+  "runtime_composition": {
+    "duration_seconds": 1.2,
+    "freezes_gameplay": false,
+    "renderer": "skill_cutin_drive_renderer",
+    "trigger": "smasher_plasma_state._fire_wave",
+    "timing": "same frame as the charged projectile becomes active"
+  },
+  "source_generation": {
+    "tool": "built-in image_gen",
+    "mode": "new static raster illustration from local visual references, followed by one framing edit",
+    "generated_output": "C:/Users/woduq/.codex/generated_images/019fe403-274a-7b51-b065-7b871b8be361/exec-ed1de423-b8a7-4fd4-9de0-bdf13e4ac926.png",
+    "identity_references": [
+      "res://assets/ui/skill_cutin/smasher_magnum_grip_cutin_miryang_still_v1.png",
+      "res://assets/ui/skill_cutin/smasher_byeokryeok_yuseong_cutin_miryang_still_v1.png"
+    ],
+    "effect_reference": "res://assets/sprites/skills/hanryeongtan_vfx/hanryeongtan_core.png",
+    "prompt": "Create one new static 3:2 upper-body Han Miryang half-skill cut-in at the instant she releases a fully charged 한령탄. Preserve one navy high side ponytail, blue eyes, ivory and navy Korean-fantasy attire, black gloves, and exactly one bronze circular ritual paddle. Show one pale cyan and ivory spirit orb leaving her palm with Korean ink-brush wisps and a restrained antique seal-ring accent. Use a flat #ff00ff chroma-key background. No text, UI, scenery, lightning, sci-fi plasma, meteor, second weapon, extra character, grid, or animation sheet.",
+    "framing_edit": "Keep the illustration unchanged while scaling the subject group down about 10 percent to leave at least 40 pixels of uniform chroma margin on every edge."
+  },
+  "postprocess": {
+    "chroma_source": "res://assets/ui/skill_cutin/smasher_hanryeongtan_cutin_miryang_still_v1_source_magenta.png",
+    "helper": "C:/Users/woduq/.codex/skills/.system/imagegen/scripts/remove_chroma_key.py",
+    "key_color_observed": "#f40bf0",
+    "arguments": [
+      "--auto-key", "border",
+      "--soft-matte",
+      "--transparent-threshold", "12",
+      "--opaque-threshold", "220",
+      "--despill",
+      "--edge-contract", "1"
+    ],
+    "alpha_edge_fades": {
+      "bottom_start_y": 790,
+      "bottom_end_y": 920
+    }
+  },
+  "identity_lock": {
+    "hair": "one navy high side ponytail",
+    "eyes": "blue",
+    "outfit": "ivory and navy Korean-fantasy attire with gold and red ornaments",
+    "weapon": "exactly one bronze circular ritual paddle",
+    "action": "one pale cyan-white spirit orb released from the forward hand"
+  },
+  "qa": {
+    "rgba": true,
+    "alpha_bbox": [240, 117, 1339, 898],
+    "outer_edge_nonzero_alpha": [0, 0, 0, 0],
+    "alpha_zero_pixels": 1142574,
+    "alpha_partial_pixels": 98975,
+    "alpha_opaque_pixels": 331315,
+    "sha256": "066db3035a080153692bf4c2be18291efa464f4f09739cff6cf428e8c6782aa5",
+    "file_size_bytes": 1097552,
+    "notes": "Single static illustration. Transparent safety margins, bottom alpha fade, and dark-background visual inspection passed; no rectangular chroma edge remains."
+  }
+}

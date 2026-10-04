@@ -1,0 +1,151 @@
+{
+  "asset_id": "smasher_cheolloegyeok_cutin_mika_v2",
+  "character": "smasher",
+  "character_name": "Han Miryang / Mika",
+  "skill_id": "power_smashing",
+  "skill_name": "천뢰격",
+  "runtime_usage": "smasher_power_smashing_skill_cutin",
+  "status": "current-identity close-up AutoSprite clarity rebuild",
+  "generated_at": "2026-08-02",
+  "runtime_sheet": {
+    "path": "res://assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v2.png",
+    "format": "4096x4096 RGBA near-native AutoSprite delivery",
+    "columns": 4,
+    "rows": 4,
+    "frame_count": 16,
+    "cell_size": [1024, 1024],
+    "runtime_imported_size": [4096, 4096],
+    "runtime_imported_cell_size": [1024, 1024],
+    "runtime_import_size_limit": 0,
+    "frame_order": "left-to-right, top-to-bottom; close coil hold -> one controlled strike -> close impact hold",
+    "presentation": "fullscreen cover draw with neutral white modulation, procedural thunder frame, title and flash",
+    "supersedes": "res://assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v1.png",
+    "sha256": "2c5a9efbbab441a315fa72b6f93a289b3a060a9c435925b8c778a2933ee154fd",
+    "file_size_bytes": 20493758
+  },
+  "source_autosprite": {
+    "character_id": "cmry9jdt7000o121gvxo35gur",
+    "character_name": "Mika Thunderstrike Cutin 20260724",
+    "coil_pose_job_id": "cf_771aae0d-2ecd-451c-a038-f070eae085eb",
+    "coil_pose_id": "cmsbe22au000ytu9xaw1hvaio",
+    "coil_pose_name": "Thunder Close Coil",
+    "coil_pose_local_path": "res://.tmp/autosprite_cheolloegyeok_clarity_v2/thunder_close_coil_pose.png",
+    "impact_pose_job_id": "cf_ecb59a8b-05c6-40f4-bb28-e836233f0867",
+    "impact_pose_id": "cmsbe20xc000utu9xxfas7vua",
+    "impact_pose_name": "Thunder Close Impact",
+    "impact_pose_local_path": "res://.tmp/autosprite_cheolloegyeok_clarity_v2/thunder_close_impact_pose.png",
+    "workflow_id": "wf_99aed6ab-f8d2-485f-9ce0-5ec604eb42a8",
+    "video_id": "cmsbe3d8s001fe77m7doc5w1o",
+    "spritesheet_id": "cmsbe8prx004810ohi9hj7z3v",
+    "video_tier": "max",
+    "duration_seconds": 4,
+    "remove_bg": "ultra",
+    "with_sound": false,
+    "raw_frame_count": 32,
+    "raw_frame_size": [1024, 1024],
+    "raw_columns": 6,
+    "raw_sheet_local_path": "res://.tmp/autosprite_cheolloegyeok_clarity_v2/autosprite_thunderstrike_clarity_v2_raw_32f.png",
+    "raw_atlas_local_path": "res://.tmp/autosprite_cheolloegyeok_clarity_v2/autosprite_thunderstrike_clarity_v2_raw_32f_atlas.json",
+    "selected_source_frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 14, 16, 19, 23, 31],
+    "selection_reason": "Keep the forward coil-to-impact motion, remove the strongest transition smear, exclude the visual reverse branch at raw frames 24-30, and finish on the exact sharp impact pose at raw frame 31.",
+    "animation_prompt": "Locked medium close-up and stable camera. Hold the crisp coil, perform one short controlled down-forward strike, then hold the crisp impact pose. Face, blue eyes, bangs, hands, outfit and single bronze paddle stay sharply rendered with no body or face smear, zoom, crop drift, duplicate weapon or reverse motion. Only lightning and the paddle rim may streak."
+  },
+  "postprocess": {
+    "tool": "Pillow/NumPy deterministic fixed-transform repack and mild clarity pass",
+    "allowed_by_policy": "All runtime frames remain AutoSprite-derived; selection is monotonic and no redraw, interpolation, mirroring or per-frame recentering was applied.",
+    "fixed_transform": {
+      "source_cell_size": [1024, 1024],
+      "runtime_cell_size": [1024, 1024],
+      "content_size": [860, 860],
+      "content_offset": [82, 82],
+      "source_scale_repack": 0.83984375
+    },
+    "edge_feather": {
+      "tool": "NumPy smootherstep alpha mask",
+      "inner_source_bounds": [82, 82, 941, 941],
+      "feather_px": 130,
+      "reason": "Dissolve AutoSprite background-removal and lightning boundaries before they read as an invisible square."
+    },
+    "bottom_fade": {
+      "tool": "NumPy smootherstep alpha mask",
+      "start_y": 720,
+      "end_y": 941,
+      "reason": "The close upper-body composition exits through the lower source edge; a shared bottom fade removes the horizontal bust cut without per-frame movement."
+    },
+    "clarity_pass": {
+      "tool": "Pillow UnsharpMask",
+      "percent": 80,
+      "radius": 1.0,
+      "threshold": 2,
+      "reason": "Restore micro-edge separation lost to generation and VRAM compression while preserving the native AutoSprite pixels and avoiding synthetic upscale detail."
+    },
+    "upscale": {
+      "applied": false,
+      "policy": "The accepted AutoSprite cells are native 1024px and the fixed-transform content is 860px. Per the near-native gate, Real-ESRGAN would upscale and then downscale below native, adding smoothing without real detail."
+    }
+  },
+  "identity_lock": {
+    "required_traits": [
+      "current Han Miryang / Mika identity",
+      "one navy high side ponytail and blue eyes",
+      "ivory and navy Korean-fantasy outfit with gold and red ornaments",
+      "exactly one bronze circular ritual paddle",
+      "blue-white and gold lightning",
+      "large readable face in a stable medium close-up",
+      "decisive down-forward impact"
+    ],
+    "legacy_cyber_design_excluded": true,
+    "notes": "The former twin-tail cyber Mika and cyan sci-fi racket remain excluded."
+  },
+  "runtime_profile": {
+    "sheet_modulate_rgba": [1.0, 1.0, 1.0, 1.0],
+    "fullscreen_fill": true,
+    "fullscreen_cover": true,
+    "fullscreen_focus_y_start": 0.0,
+    "fullscreen_focus_y_end": 0.46,
+    "runtime_frame_sequence": "identity 0-15; source curation is baked into the 4x4 sheet",
+    "charge_points": [
+      [0.27, 0.16], [0.25, 0.16], [0.25, 0.15], [0.25, 0.15],
+      [0.25, 0.15], [0.30, 0.10], [0.38, 0.06], [0.42, 0.02],
+      [0.38, 0.02], [0.34, 0.16], [0.74, 0.70], [0.68, 0.70],
+      [0.65, 0.70], [0.64, 0.70], [0.68, 0.70], [0.65, 0.68]
+    ]
+  },
+  "qa": {
+    "transparent_edge_alpha_counts": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    "hard_perimeter_mean": 0.0,
+    "hard_perimeter_max": 0.0,
+    "output_sharpness_laplacian_avg": 1083.46,
+    "output_value_contrast_avg": 68.90,
+    "centroid_x_span_px": 62.09,
+    "centroid_y_span_px": 29.74,
+    "fixed_transform_note": "Centroid travel is the authored strike motion; crop, scale and placement are identical for every selected frame.",
+    "processing_report": "res://.tmp/autosprite_cheolloegyeok_clarity_v2/selected_bottom_fade_report.json",
+    "selected_contact_sheet": "res://.tmp/autosprite_cheolloegyeok_clarity_v2/selected_bottom_fade_contact.jpg",
+    "runtime_capture_qa": {
+      "capture_size": [920, 620],
+      "renderer": "Godot 4.6.2 Forward+ Vulkan, NVIDIA GeForce RTX 5070",
+      "captures": {
+        "windup": "res://.tmp/autosprite_cheolloegyeok_clarity_v2/v2_windup_runtime.png",
+        "swing": "res://.tmp/autosprite_cheolloegyeok_clarity_v2/v2_swing_runtime.png",
+        "impact": "res://.tmp/autosprite_cheolloegyeok_clarity_v2/v2_impact_runtime.png"
+      },
+      "v1_baselines": {
+        "windup": "res://.tmp/autosprite_cheolloegyeok_clarity_v2/v1_windup_runtime_baseline.png",
+        "swing": "res://.tmp/autosprite_cheolloegyeok_clarity_v2/v1_swing_runtime_baseline.png",
+        "impact": "res://.tmp/autosprite_cheolloegyeok_clarity_v2/v1_impact_runtime_baseline.png"
+      },
+      "normalized_face_160_laplacian_ratio_v2_over_v1": {
+        "windup": 2.106,
+        "swing": 1.679,
+        "impact": 1.559
+      },
+      "normalized_face_160_tenengrad_ratio_v2_over_v1": {
+        "windup": 1.241,
+        "swing": 1.041,
+        "impact": 1.066
+      },
+      "visual_result": "Accepted: larger face and weapon read, crisp eyes/hair/sleeves/bronze engraving, no visible sharpen halo, no crop jitter, no reverse branch, and intact full-screen thunder/title composition."
+    }
+  }
+}

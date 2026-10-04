@@ -1,0 +1,155 @@
+{
+  "asset_id": "smasher_binghon_bigeok_cutin_miryang_v2",
+  "skill_id": "ghost_shot",
+  "skill_name_ko": "빙혼비격",
+  "character": "한미량",
+  "promoted_at": "2026-09-05",
+  "presentation": "fullscreen_freezing_skill_cutin_paged_64f_max_realesrgan",
+  "runtime": {
+    "frame_count": 64,
+    "cutin_seconds": 1.65,
+    "active_sheet_portion": 0.71,
+    "active_sheet_seconds": 1.1715,
+    "effective_unique_fps": 54.63081519419548,
+    "page_grid": [4, 4],
+    "frames_per_page": 16,
+    "cell_size": [1280, 1280],
+    "page_size": [5120, 5120],
+    "frame_order": "page 01 through page 04; row-major within each page",
+    "fullscreen_focus_y": 0.08,
+    "baked_action": "one icy blue-violet possessed orb channels into the ritual paddle, releases forward once, then the final strike pose holds",
+    "fallback": {
+      "path": "res://assets/ui/skill_cutin/smasher_ghost_smashing_cutin_sheet.png",
+      "frame_count": 16,
+      "mapping": "The global 64-frame index is normalized into the retained 16-frame sheet only when a promoted page is unavailable."
+    }
+  },
+  "pages": [
+    {
+      "path": "res://assets/ui/skill_cutin/smasher_binghon_bigeok_cutin_miryang_v2_page_01.png",
+      "frames": [0, 15],
+      "dimensions": [5120, 5120],
+      "file_size_bytes": 37976075,
+      "md5": "a7f99e6dc60ee24d45e37152fb82c37d",
+      "sha256": "7ed4669f1de29153c21bdec7c698415b49fb97e47cf09a2b60450b931b25cff1"
+    },
+    {
+      "path": "res://assets/ui/skill_cutin/smasher_binghon_bigeok_cutin_miryang_v2_page_02.png",
+      "frames": [16, 31],
+      "dimensions": [5120, 5120],
+      "file_size_bytes": 35094926,
+      "md5": "6c3d6e44e56a4fdc09b818b102348349",
+      "sha256": "3ad7d87967a58162995d66efd42db265d10b8d0a44d5f37982997c32f59429d1"
+    },
+    {
+      "path": "res://assets/ui/skill_cutin/smasher_binghon_bigeok_cutin_miryang_v2_page_03.png",
+      "frames": [32, 47],
+      "dimensions": [5120, 5120],
+      "file_size_bytes": 33821749,
+      "md5": "5b272b2e2666506c5cfd88646531f439",
+      "sha256": "526f5af1a36835b284b60e1f5af33082520ecc96cb2d9c8e990e669d0fa7febe"
+    },
+    {
+      "path": "res://assets/ui/skill_cutin/smasher_binghon_bigeok_cutin_miryang_v2_page_04.png",
+      "frames": [48, 63],
+      "dimensions": [5120, 5120],
+      "file_size_bytes": 30581802,
+      "md5": "e8c7a6589510e90e1f7fa6f0c897375e",
+      "sha256": "6ec759b4e9411b020ea71377f0b392d1ca6ccbde85fd01b966cf4018302b9781"
+    }
+  ],
+  "source_autosprite": {
+    "tool": "AutoSprite MCP",
+    "character_id": "cmry9jdt7000o121gvxo35gur",
+    "character_name": "Mika Thunderstrike Cutin 20260724",
+    "workflow_id": "wf_e165d9df-8722-40b2-b27c-da4244e6ce68",
+    "video_id": "cmtn8xwbh000i72qr9mv52xej",
+    "spritesheet_id": "cmtn92jjt000a1433nm2910i6",
+    "start_pose_id": "cmtn8tfxb00082kcxare9vpmp",
+    "end_pose_id": "cmtn8wg59000672qrd2w0ijge",
+    "rejected_end_pose_id": "cmtn8tgk7000amambbyumfuwd",
+    "rejected_end_pose_reason": "The paddle crossed from screen-left to screen-right, which would destabilize the animated prop path.",
+    "video_tier": "max",
+    "duration_seconds": 4,
+    "remove_bg": "ultra",
+    "with_sound": false,
+    "animation_credits_used": 35,
+    "pose_credits_used": 9,
+    "total_task_credits_used": 44,
+    "raw_sheet": {
+      "path": "preview_outputs/han_miryang_binghon_bigeok_max64_autosprite_v2/binghon_bigeok_max64_raw_sheet.png",
+      "atlas": "preview_outputs/han_miryang_binghon_bigeok_max64_autosprite_v2/binghon_bigeok_max64_raw_atlas.json",
+      "dimensions": [5120, 5120],
+      "grid": [8, 8],
+      "frame_count": 64,
+      "cell_size": [640, 640],
+      "sha256": "652bae8e295dbebf45f65a7f90d9131df48e4e1b60ccca1b14cca41477a1d640"
+    },
+    "animation_prompt": "One continuous close-up. Han Miryang channels one icy blue-violet orb beside her single bronze ritual paddle at screen-left, draws it into the paddle with black-violet spirit ribbons, coils, then makes one decisive forward release. The guardian surges once behind her and the final impact holds. Fixed camera, head-to-mid-thigh crop, face and body scale. Exactly two arms, two hands, one paddle, one orb and one ponytail. No orb split, second strike, rewind, rebound, reverse motion, zoom, crop change, extra limb, duplicate weapon or text."
+  },
+  "postprocess": {
+    "script": "preview_outputs/han_miryang_cheolloegyeok_max64_autosprite_v3/build_realesrgan_candidate.py",
+    "pre_upscale_transform": {
+      "source_cell_size": [640, 640],
+      "content_size": [538, 538],
+      "content_offset": [51, 51],
+      "edge_feather_px": 81,
+      "bottom_fade_y": [450, 588],
+      "fixed_transform": true,
+      "per_frame_recenter": false
+    },
+    "alpha_bleed": "Zero-alpha RGB was filled from the nearest visible source pixel before upscaling; source alpha was resized independently and recombined afterward.",
+    "realesrgan": {
+      "executable": "tools/realesrgan/realesrgan-ncnn-vulkan.exe",
+      "model": "realesr-animevideov3",
+      "scale": 2,
+      "input_cell_size": [640, 640],
+      "runtime_cell_size": [1280, 1280]
+    }
+  },
+  "identity_lock": {
+    "required_traits": [
+      "current Han Miryang identity",
+      "one navy high ponytail and blue eyes",
+      "ivory and navy Korean-fantasy outfit",
+      "exactly two arms and two hands",
+      "exactly one bronze circular ritual paddle held at screen-left",
+      "exactly one icy blue-violet possessed orb",
+      "one black-violet guardian silhouette",
+      "stable close camera and forward-only motion"
+    ],
+    "legacy_cyber_design_excluded": true
+  },
+  "qa": {
+    "legacy_16f_rendered_1280_median_sharpness": 651.7818298339844,
+    "dedicated_runtime_1280_median_sharpness": 527.9866027832031,
+    "adjacent_diff_avg": 5.921106573135134,
+    "hard_perimeter_alpha_max": 0,
+    "all_corners_transparent": true,
+    "late_frames_closer_to_start_than_final": [],
+    "final_hold_mean_distance_to_final_f48_f63": 4.577337086200714,
+    "frame_order_preserved": true,
+    "contact_sheet": "preview_outputs/han_miryang_binghon_bigeok_max64_autosprite_v2/binghon_bigeok_max64_realesrgan_contact.png",
+    "old_comparison": "preview_outputs/han_miryang_binghon_bigeok_max64_autosprite_v2/binghon_bigeok_max64_old_vs_realesrgan.png",
+    "runtime_import": {
+      "compression_mode": "VRAM Compressed",
+      "high_quality": true,
+      "materialized_pages": 4,
+      "bptc_bytes_per_page": 26214452,
+      "astc_bytes_per_page": 26214452,
+      "status": "isolated import cache hydrated and verified"
+    },
+    "runtime_visual_qa": {
+      "renderer": "SkillCutinOverlayHost through the production Ghost Shot activation path in a non-headless Vulkan window",
+      "godot": "4.6.2-stable",
+      "resolution": [1280, 720],
+      "captures": [
+        "res://.tmp/smasher_binghon_bigeok_cutin_v2_channel_qa.png",
+        "res://.tmp/smasher_binghon_bigeok_cutin_v2_release_qa.png",
+        "res://.tmp/smasher_binghon_bigeok_cutin_v2_hold_qa.png"
+      ],
+      "gpu": "NVIDIA GeForce RTX 5070",
+      "result": "pass: production ghost_shot activation opened all four dedicated pages; stable close-up, one screen-left paddle, one forward possessed-orb release and final strike hold remained readable"
+    }
+  }
+}

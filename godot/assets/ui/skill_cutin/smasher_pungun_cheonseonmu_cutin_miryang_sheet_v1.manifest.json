@@ -1,0 +1,116 @@
+{
+  "asset_id": "smasher_pungun_cheonseonmu_cutin_miryang_sheet_v1",
+  "skill_id": "smasher_wheel",
+  "skill_name_ko": "풍운천선무",
+  "character": "한미량",
+  "generated_at": "2026-07-25",
+  "presentation": "fullscreen_freezing_skill_cutin_4x4",
+  "runtime_sheet": {
+    "path": "res://assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_sheet_v1.png",
+    "format": "4096x4096 RGBA AutoSprite-derived runtime sheet",
+    "columns": 4,
+    "rows": 4,
+    "frame_count": 16,
+    "cell_size": [1024, 1024],
+    "frame_order": "left-to-right, top-to-bottom; vortex draw-in -> celestial wheel sweep -> cloudburst landing hold",
+    "presentation": "fullscreen cover draw; runtime renderer supplies wipe, speed lines, charge aura, title and flash",
+    "supersedes": "the previous deterministic 16-cell zoom/drift expansion of one static illustration",
+    "sha256": "af9fd661b5f2ae31bba087147a4cae8ac6dd775133fc28ff6d1813077be4eabc",
+    "file_size_bytes": 18928412
+  },
+  "source_anchor": {
+    "role": "identity and first-frame pose anchor only; not expanded or interpolated into final frames locally",
+    "chroma_source": "res://assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_v1_source_green.png",
+    "clean_alpha": "res://assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_still_v1.png",
+    "tool": "built-in image_gen",
+    "generated_output": "C:/Users/woduq/.codex/generated_images/019f9138-51f8-74f0-9845-4f151c6d41c8/exec-b9428169-6b7f-4f4a-9b87-60b0c81dc8db.png",
+    "sha256": "d9a1cbbb36b07da77c4487a280363a64e266cd5fc6c20faa3701cc9d8d4c6130"
+  },
+  "source_autosprite": {
+    "tool": "AutoSprite MCP",
+    "character_id": "cms09qkz1000l12ecdprr0k9h",
+    "character_name": "Han Miryang Pungun Cutin 20260725",
+    "upload_source": "res://assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_still_v1.png",
+    "first_frame_pose_id": "cms09ql02000n12ecfh9d7329",
+    "first_frame_pose_name": "Original",
+    "last_frame_pose_job_id": "cf_edea68b0-ff9c-4e36-b819-119c528ac7b8",
+    "last_frame_pose_id": "cms09rqm5000dipl4wknefylb",
+    "last_frame_pose_name": "Cloudburst Finish",
+    "workflow_id": "wf_625685f4-cb34-4d35-a9e1-429dd3efec8a",
+    "video_id": "cms09sq42000me1w4lcpt139r",
+    "spritesheet_id": "cms09yxff000zxuvr42x0nmje",
+    "video_tier": "turbo",
+    "duration_seconds": 2,
+    "remove_bg": "ultra",
+    "with_sound": false,
+    "raw_sheet_local_path": ".tmp/autosprite_pungun_cheonseonmu/autosprite_pungun_raw_sheet.png",
+    "raw_atlas_local_path": ".tmp/autosprite_pungun_cheonseonmu/autosprite_pungun_raw_atlas.json",
+    "raw_sheet_sha256": "e85c0cb3e19d837cfaf44747c5a52d2c6ecd38972a01daf105cce2fc251c40e6",
+    "prompt": "Han Miryang performs one continuous celestial wind dance: she draws the pearl vortex inward, spins counterclockwise as clouds and cyan-gold ribbons orbit, sweeps the single bronze ritual wheel, then lands in the supplied cloudburst finish. Strong ponytail, sleeve and skirt follow-through. Stable square camera, crop and scale; exact identity and outfit; one wheel and one pearl; no cuts, zoom, reverse motion, extra limbs or props."
+  },
+  "postprocess": {
+    "tool": "Pillow/NumPy deterministic fixed-transform repack and inward smootherstep alpha feather",
+    "script": ".tmp/autosprite_power_smash/postprocess_cutin.py",
+    "allowed_by_policy": "All 16 animation frames remain AutoSprite-derived; no redraw, interpolation, mirroring or per-frame recentering was applied.",
+    "source_scale_repack": 0.84,
+    "scaled_size": [860, 860],
+    "placement_offset": [82, 82],
+    "edge_feather": {
+      "inner_source_bounds": [82, 82, 941, 941],
+      "feather_px": 130,
+      "pre_feather_backup": ".tmp/autosprite_pungun_cheonseonmu/pre_feather_4096.png"
+    },
+    "upscale": {
+      "applied": false,
+      "reason": "AutoSprite supplied native 1024px cells and the final content fits inside each 1024px runtime cell; a redundant upscale/downscale pass would add smoothing without new source detail."
+    },
+    "previous_static_sheet_backup": ".tmp/autosprite_pungun_cheonseonmu/pre_autosprite_static_sheet_4096.png"
+  },
+  "identity_lock": {
+    "required_traits": [
+      "one navy high side ponytail and blue eyes",
+      "ivory and navy Korean-fantasy attire with gold and red ornaments",
+      "dark gloves",
+      "exactly one ornate bronze circular ritual wheel",
+      "white-blue storm clouds, cyan and pale-gold wind ribbons",
+      "exactly one luminous pearl vortex"
+    ],
+    "notes": "The same Han Miryang identity persists from the uploaded first-frame anchor through the low cloudburst finishing pose."
+  },
+  "qa": {
+    "transparent_edge_alpha_counts": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    "hard_perimeter_mean": 0.0,
+    "hard_perimeter_max": 0.0,
+    "adjacent_diff_avg": 21.6896,
+    "runtime_visual_qa": {
+      "renderer": "SkillCutinOverlayHost through the Vulkan Forward+ windowed capture test",
+      "focus_y_start": 0.0,
+      "focus_y_end": 0.5,
+      "captures": [
+        "res://.tmp/smasher_pungun_cheonseonmu_cutin_windup_qa.png",
+        "res://.tmp/smasher_pungun_cheonseonmu_cutin_spin_qa.png",
+        "res://.tmp/smasher_pungun_cheonseonmu_cutin_title_qa.png"
+      ],
+      "result": "The face, single ritual wheel and pearl vortex remain readable through wind-up, raised spin and low cloudburst landing; the focus pan removes the previous mid-spin forehead crop."
+    },
+    "frame_bboxes": [
+      [94, 90, 930, 929],
+      [93, 90, 933, 929],
+      [92, 90, 934, 928],
+      [91, 90, 934, 927],
+      [91, 90, 934, 926],
+      [90, 90, 934, 926],
+      [90, 90, 934, 926],
+      [90, 90, 934, 926],
+      [90, 90, 934, 924],
+      [90, 90, 934, 922],
+      [90, 90, 934, 920],
+      [90, 90, 934, 919],
+      [90, 90, 934, 915],
+      [90, 90, 934, 914],
+      [90, 90, 934, 913],
+      [90, 90, 934, 913]
+    ],
+    "notes": "Visual sheet review confirms a monotonic full-body action, stable identity, one wheel, one pearl vortex, no reverse-frame sequence, and no hard rectangular crop edge."
+  }
+}

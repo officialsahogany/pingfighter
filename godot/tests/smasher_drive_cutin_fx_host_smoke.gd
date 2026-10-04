@@ -52,10 +52,10 @@ func _test_prewarm_and_sync() -> void:
 	var status: Dictionary = host.get_debug_status()
 	_expect(bool(status.get("particles_emitting", false)), "particles should emit during the in/hold window")
 	_expect(bool(status.get("particle_texture_ready", false)), "particle texture should be ready after prewarm")
-	_expect(_color_close(status.get("particle_color", Color.TRANSPARENT), DriveCutinFxHost.PARTICLE_COLOR), "particles should use the cyan drive color")
+	_expect(_color_close(status.get("particle_color", Color.TRANSPARENT), DriveCutinFxHost.PARTICLE_COLOR), "particles should use the blue-violet lightning color")
 	host.sync_state({"view_size": VIEW, "progress": 0.4, "enraged": true, "quality_scale": 1.0}, true)
 	status = host.get_debug_status()
-	_expect(_color_close(status.get("particle_color", Color.TRANSPARENT), DriveCutinFxHost.PARTICLE_COLOR_ENRAGED), "enraged particles should use the brighter cyan drive color")
+	_expect(_color_close(status.get("particle_color", Color.TRANSPARENT), DriveCutinFxHost.PARTICLE_COLOR_ENRAGED), "enraged particles should use the brighter lightning color")
 	host.queue_free()
 
 

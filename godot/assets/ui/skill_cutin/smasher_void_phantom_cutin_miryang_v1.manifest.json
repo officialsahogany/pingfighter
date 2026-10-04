@@ -1,0 +1,151 @@
+{
+  "asset_id": "smasher_void_phantom_cutin_miryang_v1",
+  "skill_id": "void_phantom",
+  "skill_name_ko": "허공환영",
+  "character": "한미량",
+  "promoted_at": "2026-09-05",
+  "presentation": "fullscreen_freezing_skill_cutin_paged_64f_max_realesrgan",
+  "runtime": {
+    "frame_count": 64,
+    "cutin_seconds": 1.65,
+    "active_sheet_portion": 0.71,
+    "active_sheet_seconds": 1.1715,
+    "effective_unique_fps": 54.63081519419548,
+    "page_grid": [4, 4],
+    "frames_per_page": 16,
+    "cell_size": [1280, 1280],
+    "page_size": [5120, 5120],
+    "frame_order": "page 01 through page 04; row-major within each page",
+    "baked_action": "one blue-violet orb splits once into two phantom orbs and holds",
+    "procedural_split_overlay": false,
+    "fallback": {
+      "path": "res://assets/ui/skill_cutin/smasher_ghost_smashing_cutin_sheet.png",
+      "frame_count": 16,
+      "mapping": "The global 64-frame index is normalized into the retained 16-frame ghost sheet only when a dedicated page is unavailable."
+    }
+  },
+  "pages": [
+    {
+      "path": "res://assets/ui/skill_cutin/smasher_void_phantom_cutin_miryang_v1_page_01.png",
+      "frames": [0, 15],
+      "dimensions": [5120, 5120],
+      "file_size_bytes": 37534242,
+      "md5": "b7def17429dab4d58dfaf8fb04edf676",
+      "sha256": "dcbd236c66c900f90f458a1d686a88e0b57e1c12f4b53b692f95da214e79f6f4"
+    },
+    {
+      "path": "res://assets/ui/skill_cutin/smasher_void_phantom_cutin_miryang_v1_page_02.png",
+      "frames": [16, 31],
+      "dimensions": [5120, 5120],
+      "file_size_bytes": 36416387,
+      "md5": "fc0b37401a3886544082692a6cf790e0",
+      "sha256": "94ea62044ee5852c72cd6018697bf3c7a0cefc5eb72a4142c72a7bfd53f0a29d"
+    },
+    {
+      "path": "res://assets/ui/skill_cutin/smasher_void_phantom_cutin_miryang_v1_page_03.png",
+      "frames": [32, 47],
+      "dimensions": [5120, 5120],
+      "file_size_bytes": 37801408,
+      "md5": "fb6e025421d6a232f27694634a85962b",
+      "sha256": "03d1eba81d64641d7fe4815a2d9864bcd1599d5edcd43f233d0e7fbb5107d4da"
+    },
+    {
+      "path": "res://assets/ui/skill_cutin/smasher_void_phantom_cutin_miryang_v1_page_04.png",
+      "frames": [48, 63],
+      "dimensions": [5120, 5120],
+      "file_size_bytes": 39971074,
+      "md5": "c4a09d3e6eae1c09ff68dc2ce36cb4a8",
+      "sha256": "fef44436ffbf2c882559a410c5e5ae48b6a43e688452243d78a72051816e3e0e"
+    }
+  ],
+  "source_autosprite": {
+    "tool": "AutoSprite MCP",
+    "character_id": "cmry9jdt7000o121gvxo35gur",
+    "character_name": "Mika Thunderstrike Cutin 20260724",
+    "workflow_id": "wf_7f4f616a-d7d2-4d63-b3e2-24eee04b6ea7",
+    "video_id": "cmtn7a4kp000hdhkjrg2jxdpk",
+    "spritesheet_id": "cmtn7f8n60001sxbam3nlt41t",
+    "seed_pose_id": "cmtn74sgg000xtypwsvc5ncxr",
+    "split_pose_id": "cmtn76wvf000qquhz7yws6di4",
+    "video_tier": "max",
+    "duration_seconds": 4,
+    "remove_bg": "ultra",
+    "with_sound": false,
+    "animation_credits_used": 35,
+    "pose_credits_used": 9,
+    "total_task_credits_used": 44,
+    "raw_sheet": {
+      "path": "preview_outputs/han_miryang_void_phantom_max64_autosprite_v1/void_phantom_max64_raw_sheet.png",
+      "atlas": "preview_outputs/han_miryang_void_phantom_max64_autosprite_v1/void_phantom_max64_raw_atlas.json",
+      "dimensions": [5120, 5120],
+      "grid": [8, 8],
+      "frame_count": 64,
+      "cell_size": [640, 640],
+      "sha256": "24b1eabf5f1220da248c4023d3c16df3a345e6e6b0dff1590655f10b687f63ee"
+    },
+    "animation_prompt": "Locked cinematic close-up and stable camera. One blue-violet spirit orb splits once into two phantom orbs, then holds. Forward-only motion with one paddle and the original two arms."
+  },
+  "postprocess": {
+    "script": "preview_outputs/han_miryang_cheolloegyeok_max64_autosprite_v3/build_realesrgan_candidate.py",
+    "pre_upscale_transform": {
+      "source_cell_size": [640, 640],
+      "content_size": [538, 538],
+      "content_offset": [51, 51],
+      "edge_feather_px": 81,
+      "bottom_fade_y": [450, 588],
+      "fixed_transform": true,
+      "per_frame_recenter": false
+    },
+    "alpha_bleed": "Zero-alpha RGB was filled from the nearest visible source pixel before upscaling; source alpha was resized independently and recombined afterward.",
+    "realesrgan": {
+      "executable": "tools/realesrgan/realesrgan-ncnn-vulkan.exe",
+      "model": "realesr-animevideov3",
+      "scale": 2,
+      "input_cell_size": [640, 640],
+      "runtime_cell_size": [1280, 1280]
+    }
+  },
+  "identity_lock": {
+    "required_traits": [
+      "current Han Miryang identity",
+      "one navy high ponytail and blue eyes",
+      "ivory and navy Korean-fantasy outfit",
+      "exactly two arms and two hands",
+      "exactly one bronze circular ritual paddle at screen-left",
+      "one orb splitting once into two blue-violet phantom orbs",
+      "stable close camera and forward-only motion"
+    ]
+  },
+  "qa": {
+    "old_shared_sheet_rendered_1280_median_sharpness": 651.7818298339844,
+    "dedicated_runtime_1280_median_sharpness": 648.7135009765625,
+    "adjacent_diff_avg": 5.622457497649723,
+    "hard_perimeter_alpha_max": 0,
+    "all_corners_transparent": true,
+    "late_frames_closer_to_start_than_final": [],
+    "final_hold_mean_distance_to_final_f48_f63": 1.1280569322407246,
+    "frame_order_preserved": true,
+    "contact_sheet": "preview_outputs/han_miryang_void_phantom_max64_autosprite_v1/void_phantom_max64_realesrgan_contact.png",
+    "old_comparison": "preview_outputs/han_miryang_void_phantom_max64_autosprite_v1/void_phantom_max64_old_vs_realesrgan.png",
+    "runtime_import": {
+      "compression_mode": "VRAM Compressed",
+      "high_quality": true,
+      "materialized_pages": 4,
+      "bptc_bytes_per_page": 26214452,
+      "astc_bytes_per_page": 26214452,
+      "status": "isolated import cache hydrated and verified"
+    },
+    "runtime_visual_qa": {
+      "renderer": "SkillCutinOverlayHost through a non-headless Vulkan window",
+      "godot": "4.6.2-stable",
+      "gpu": "NVIDIA GeForce RTX 5070",
+      "resolution": [1280, 720],
+      "captures": [
+        "res://.tmp/smasher_void_phantom_cutin_v1_windup_qa.png",
+        "res://.tmp/smasher_void_phantom_cutin_v1_split_qa.png",
+        "res://.tmp/smasher_void_phantom_cutin_v1_hold_qa.png"
+      ],
+      "result": "pass: all four dedicated pages resolved; stable close-up, single paddle, forward one-to-two orb split and hold remained readable without the duplicate procedural split overlay"
+    }
+  }
+}

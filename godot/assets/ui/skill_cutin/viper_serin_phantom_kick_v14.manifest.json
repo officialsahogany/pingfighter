@@ -1,0 +1,170 @@
+{
+  "status": "promoted_user_approved",
+  "user_approved": true,
+  "accepted_date": "2026-09-05",
+  "character": "viper",
+  "character_display_name": "세린",
+  "skill_id": "phantom_kick",
+  "title": "연환무영각",
+  "category": "full_skill_cutin",
+  "source": {
+    "provider": "AutoSprite Max",
+    "job_id": "wf_284a4016-a2e1-4d22-b98d-2897b9459ff6",
+    "video_id": "cmtnv09wv000ng6nf3wld5erf",
+    "lossless_sheet_id": "cmtnvcr2o0003bc508mwdic19",
+    "native_cell_size": [
+      640,
+      640
+    ],
+    "native_frame_count": 97,
+    "native_duration_seconds": 4,
+    "accepted_candidate": "preview_outputs/serin_yeonhwan_muyeonggak_upperbody_spectacle_v14",
+    "raw_sheet_sha256": "203369176143f369c5fe2308be955a5cba9e28c132d111fa97379602e262ef11",
+    "raw_atlas_sha256": "0efe4366a54375036a4755fa95b25f0921158a2bbd7b0b1ce26a331668fc93d6",
+    "selected_frame_mapping": "preview_outputs/serin_yeonhwan_muyeonggak_upperbody_spectacle_v14/source_selection.json"
+  },
+  "motion": "One knee chamber, one large diagonal foreground kick, gold-white impact, extended hold; 64 unique strictly-forward native frames selected from 97, no repeated kicks or interpolation",
+  "identity": "Current Hwangyeokjeon Serin: violet eyes, plum-black ponytail, black fur shoulders, gold clasps, silver-white sleeve piping and right-hand dagger",
+  "composition": "Upper-body-led close-up with diagonal kicking boot; supporting leg/lower hip intentionally omitted and bottom-faded",
+  "frame_count": 64,
+  "frames_per_page": 16,
+  "columns": 4,
+  "rows": 4,
+  "cell_size": [
+    1280,
+    1280
+  ],
+  "page_size": [
+    5120,
+    5120
+  ],
+  "pages": [
+    {
+      "path": "res://assets/ui/skill_cutin/viper_serin_phantom_kick_v14_page_01.png",
+      "frames": [
+        0,
+        15
+      ],
+      "md5": "a0ebbfa66f4e686c45df6fc805522692",
+      "sha256": "370e79609dcb67dee0c99e0347453faf5a701202078682627585828508ce7360"
+    },
+    {
+      "path": "res://assets/ui/skill_cutin/viper_serin_phantom_kick_v14_page_02.png",
+      "frames": [
+        16,
+        31
+      ],
+      "md5": "f68cb1b630c707ef83d7b0cca0de5bb2",
+      "sha256": "b27ba220cebc56040b9804cc5ef30ea19e275518bb14a246a09418fa0f3d3bb8"
+    },
+    {
+      "path": "res://assets/ui/skill_cutin/viper_serin_phantom_kick_v14_page_03.png",
+      "frames": [
+        32,
+        47
+      ],
+      "md5": "abf5e3a6d59f3a9cbb263cf918b4b319",
+      "sha256": "786270f399318da696db8665d8c0de90003843f1a9ca4f5a59eafa24ef76b4bf"
+    },
+    {
+      "path": "res://assets/ui/skill_cutin/viper_serin_phantom_kick_v14_page_04.png",
+      "frames": [
+        48,
+        63
+      ],
+      "md5": "5c26906a1e5c4f3e362449adf4e50049",
+      "sha256": "c02f8ff6a89cd7c28df45ce202f8437f3230d08b14c88b04423e91f14712c941"
+    }
+  ],
+  "upscale": {
+    "executable": "tools/realesrgan/realesrgan-ncnn-vulkan.exe",
+    "model": "realesr-animevideov3",
+    "scale": 2,
+    "order": "native alpha finishing and RGB bleed -> actual RGB x2 -> resized source alpha -> one fixed uniform placement",
+    "fixed_content_size": [
+      960,
+      960
+    ],
+    "fixed_offset": [
+      160,
+      220
+    ],
+    "pre_ai_rescale": false
+  },
+  "postprocess": {
+    "edge_feather": {
+      "function": "reference inward smootherstep",
+      "reference_bounds_at_1024": [
+        82,
+        82,
+        941,
+        941
+      ],
+      "reference_width_at_1024": 130,
+      "applied_before_upscale_in_inverse_fixed_layout": true,
+      "pre_feather_backup_path": "preview_outputs/serin_yeonhwan_muyeonggak_upperbody_spectacle_v14/raw_rgba_sheet.png"
+    },
+    "bottom_fade": {
+      "start_at_640": 356,
+      "end_at_640": 494,
+      "equivalent_width_at_1024": 220.8,
+      "function": "smootherstep"
+    },
+    "screen_top_fade": {
+      "start_at_640": 146,
+      "end_at_640": 166,
+      "important_hair_check": "manual all-64 source/render QA required"
+    },
+    "per_frame_recenter": false,
+    "source_edge_gate": "selected 64 source frames all zero edge alpha",
+    "hard_perimeter_mean": 0,
+    "hard_perimeter_max": 0
+  },
+  "runtime": {
+    "owner": "res://scripts/hud/skill_cutin_overlay_host.gd",
+    "presenter": "res://scripts/core/battle_skill_cutin_presenter.gd",
+    "catalog": "res://scripts/resources/battle_skill_cutin_paths.gd",
+    "prewarm": [
+      "BattleResources._get_viper_player_texture_specs",
+      "SkillCutinOverlayHost.prewarm_assets_for_character_step"
+    ],
+    "active_duration": 1.65,
+    "fullscreen_fill": true,
+    "fullscreen_cover": true,
+    "fullscreen_focus_y_start": 0.5,
+    "fullscreen_focus_y_end": 0.5,
+    "charge_points": [
+      [
+        0.78,
+        0.45
+      ]
+    ],
+    "procedural_fx": "existing purple charge rings/speed lines retained without modification; new spectacle is AutoSprite-painted bitmap FX",
+    "fallback_path": "res://assets/ui/skill_cutin/viper_phantom_kick_cutin_sheet.png",
+    "fallback_frames": 16,
+    "priority": "existing full-screen battle cut-in presenter and blocking-overlay guard unchanged",
+    "import": "high-quality VRAM BPTC/ASTC, no mipmaps, size_limit=0",
+    "estimated_bptc_page_payload_bytes_total": 104857600
+  },
+  "previous_accepted_assets": "res://assets/ui/skill_cutin/viper_serin_phantom_kick_v13.manifest.json",
+  "verification": {
+    "candidate_pass": true,
+    "production": "passed: editor-owned HQ VRAM reimport, actual skill freeze entry, staged prewarm, 64 imported-texture frames and 100 playback captures in 1920x1080 windowed Vulkan",
+    "visual_wrapper_exit": 0,
+    "visual_terminal": "serin_phantom_kick_v14_production_visual_qa: ok",
+    "visual_log": "preview_outputs/serin_yeonhwan_muyeonggak_upperbody_spectacle_v14/promotion_Visual_21460_20260905044857477.log",
+    "removed_page_reverse": "page 3 null -> legacy F10; restored -> v14 F40 GREEN",
+    "approved_source_pages_byte_identical": 4,
+    "source_frames_pixel_identical": 64,
+    "imported_cell_edge_alpha_max": 0,
+    "max_foreground_composite_mae_0_to_255": 1.4875175832775904,
+    "candidate_vs_production_screen_mae": {"dark": 0.3606762795781893, "light": 0.33260625643004116},
+    "targeted_smokes": "exit 0; viper_marshal_kick_port, smasher_power_smash_cutin, battle_skill_cutin_presenter_owner; PASS=3 FAIL=0",
+    "headless_load": "exit 0; graceful headless shutdown complete; wrapper passed",
+    "focused_warning_scan": "exit 0; 3 scripts; no GDScript warnings",
+    "verification_summary": "preview_outputs/serin_yeonhwan_muyeonggak_upperbody_spectacle_v14/production_qa/verification_summary.json",
+    "manual_visual_review": "64 cells in four contacts plus dark/light 1920x1080 captures; approved composition, face, hands, dagger, sleeve trim and kicking boot retained",
+    "evidence": "preview_outputs/serin_yeonhwan_muyeonggak_upperbody_spectacle_v14/production_qa",
+    "limits": "not whole-game or uncontended cold-entry performance certification"
+  }
+}

@@ -146,7 +146,10 @@ func _test_ball_hit_keeps_partial_cutin() -> void:
 
 func _test_renderer_contract() -> void:
 	_expect(SkillCutinDriveRenderer.SKILL_SHIELD_KITING == "shield_kiting", "drive-style renderer should expose shield_kiting skill id")
-	_expect(SkillCutinDriveRenderer.SHIELD_KITING_CHARACTER_PATH.ends_with(".png"), "Shield Kiting cut-in should expose a PNG character asset path")
+	_expect(
+		SkillCutinDriveRenderer.SHIELD_KITING_CHARACTER_PATH.ends_with("smasher_hoecheon_biryun_cutin_mika_v1.png"),
+		"Shield Kiting cut-in should use the current Hwangyeok Mika character asset"
+	)
 	var host := SkillCutinOverlayHost.new()
 	host.prewarm_assets()
 	var shield_state := SmasherShieldKitingState.new()
@@ -161,11 +164,13 @@ func _test_renderer_contract() -> void:
 
 
 func _test_frame_controller_fanout() -> void:
-	var source: String = FileAccess.get_file_as_string("res://scripts/core/battle_scene_frame_controller.gd")
-	_expect(source.find("smasher_shield_kiting_state") >= 0, "frame controller should inspect Shield Kiting state for partial cut-in")
-	_expect(source.find("draw_shield_kiting_cutin") >= 0, "frame controller should draw the Shield Kiting partial cut-in")
-	_expect(source.find("draw_shield_now") >= 0, "frame controller should gate Shield Kiting partial cut-in separately from Drive")
-	_expect(source.find("compute_shield_kiting_slide_px") >= 0, "frame controller should sync Shield Kiting particles with Shield Kiting slide timing")
+	var frame_source: String = FileAccess.get_file_as_string("res://scripts/core/battle_scene_frame_controller.gd")
+	var presenter_source: String = FileAccess.get_file_as_string("res://scripts/core/battle_drive_cutin_presenter.gd")
+	_expect(frame_source.find("BattleDriveCutinPresenter.new()") >= 0, "frame controller should delegate partial cut-ins to the shared presenter")
+	_expect(presenter_source.find("smasher_shield_kiting_state") >= 0, "cut-in presenter should inspect Shield Kiting state")
+	_expect(presenter_source.find("draw_shield_kiting_cutin") >= 0, "cut-in presenter should draw the Shield Kiting partial cut-in")
+	_expect(presenter_source.find("draw_shield_now") >= 0, "cut-in presenter should gate Shield Kiting separately from Drive")
+	_expect(presenter_source.find("compute_shield_kiting_slide_px") >= 0, "cut-in presenter should sync Shield particles with Shield slide timing")
 
 
 func _start_draw_probe() -> void:

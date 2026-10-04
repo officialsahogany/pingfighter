@@ -1,0 +1,126 @@
+{
+  "asset_id": "smasher_pungun_cheonseonmu_cutin_miryang_sheet_v3",
+  "skill_id": "smasher_wheel",
+  "skill_name_ko": "풍운천선무",
+  "character": "한미량",
+  "promoted_at": "2026-09-04",
+  "source_runtime_asset": "smasher_pungun_cheonseonmu_cutin_miryang_sheet_v2",
+  "presentation": "fullscreen_freezing_skill_cutin_paged_64f_realesrgan",
+  "runtime": {
+    "frame_count": 64,
+    "cutin_seconds": 1.65,
+    "active_sheet_portion": 0.71,
+    "active_sheet_seconds": 1.1715,
+    "effective_unique_fps": 54.63081519419548,
+    "page_grid": [4, 4],
+    "frames_per_page": 16,
+    "cell_size": [1280, 1280],
+    "page_size": [5120, 5120],
+    "frame_order": "page 01 through page 04; row-major within each page",
+    "display_reason": "fullscreen cover draws the square cell at 1280x1280 in the 1280x720 acceptance viewport, so the former 1024 cell was enlarged by the renderer",
+    "fallback": {
+      "path": "res://assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_sheet_v1.png",
+      "frame_count": 16,
+      "mapping": "global v3 frame index is normalized into the v1 frame range when a promoted page is unavailable"
+    }
+  },
+  "pages": [
+    {
+      "path": "res://assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_sheet_v3_page_01.png",
+      "frames": [0, 15],
+      "dimensions": [5120, 5120],
+      "file_size_bytes": 39893250,
+      "md5": "b99edb7fa31d938e90400d585e16bdec",
+      "sha256": "78550428ea947b23d58c1ef47d3619148aaeae7d37431deddbbc3cbdc4c4fca8"
+    },
+    {
+      "path": "res://assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_sheet_v3_page_02.png",
+      "frames": [16, 31],
+      "dimensions": [5120, 5120],
+      "file_size_bytes": 37834248,
+      "md5": "28a41aafc489b86011c8734207694394",
+      "sha256": "bad7c6e529896f820be594d544ae834267bc444f313490f0139d9c2a99ffac85"
+    },
+    {
+      "path": "res://assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_sheet_v3_page_03.png",
+      "frames": [32, 47],
+      "dimensions": [5120, 5120],
+      "file_size_bytes": 32661803,
+      "md5": "314591d98c427520ca52ee5e066a90cd",
+      "sha256": "45f3ee22bbe4711ba322436f093231a68e7efc540a2fe1765fcdfb67575370b5"
+    },
+    {
+      "path": "res://assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_sheet_v3_page_04.png",
+      "frames": [48, 63],
+      "dimensions": [5120, 5120],
+      "file_size_bytes": 34198138,
+      "md5": "72ef0b14c95e8ceb0a4d982a3402cb71",
+      "sha256": "4ca0c6094e3d3c0ea336a2f5725bf43ab058ba636d8972e1c9ee9d6382fae57a"
+    }
+  ],
+  "source_autosprite": {
+    "tool": "AutoSprite MCP",
+    "character_id": "cms09qkz1000l12ecdprr0k9h",
+    "workflow_id": "wf_5ed6f0c4-5a8d-45e1-a0c8-8b61349b1dfa",
+    "video_id": "cmtmxcbih001ltrftwhxtxqy1",
+    "spritesheet_id": "cmtmxje73000q8uhlh1m936tf",
+    "video_tier": "max",
+    "video_duration_seconds": 4.042,
+    "remove_bg": "ultra",
+    "raw_sheet": {
+      "path": "preview_outputs/han_miryang_pungun_cheonseonmu_max_crisp_lockedwheel64_autosprite_v4/pungun_max64_raw_sheet.png",
+      "dimensions": [8192, 8192],
+      "grid": [8, 8],
+      "frame_count": 64,
+      "sha256": "61f4e7652813b43f13e292d1b6c258556770c1d5be0d48bd90f15d1942f52e1c"
+    }
+  },
+  "postprocess": {
+    "input_cell_size": [1024, 1024],
+    "pre_upscale_transform": "the accepted v2 fixed placement and inward smootherstep edge feather were retained before upscaling",
+    "alpha_bleed": "each transparent RGB pixel was filled from its nearest visible source pixel; visible semi-transparent cloud and energy RGB was preserved",
+    "realesrgan": {
+      "executable": "tools/realesrgan/realesrgan-ncnn-vulkan.exe",
+      "model": "realesr-animevideov3",
+      "scale": 2,
+      "per_frame_master_size": [2048, 2048],
+      "master_frames": "preview_outputs/han_miryang_pungun_cheonseonmu_max64_realesrgan_v3/frames_master_2048"
+    },
+    "runtime_derivation": "Real-ESRGAN 2048 RGB was Lanczos-downsampled to 1280; source alpha was independently resized from 1024 to 1280 and recombined afterward",
+    "fixed_transform": true,
+    "per_frame_recenter": false
+  },
+  "qa": {
+    "comparison_resolution": [1280, 1280],
+    "v2_rendered_median_sharpness": 154.6610107421875,
+    "v3_runtime_median_sharpness": 854.3092651367188,
+    "sharpness_ratio": 5.523753278457564,
+    "v2_adjacent_diff_avg": 10.1270703890967,
+    "v3_adjacent_diff_avg": 10.822508005868821,
+    "adjacent_diff_increase_ratio": 0.06867115464318907,
+    "hard_perimeter_alpha_max": 0,
+    "all_corners_transparent": true,
+    "frame_order_preserved": true,
+    "keyframe_comparison": "preview_outputs/han_miryang_pungun_cheonseonmu_max64_realesrgan_v3/pungun_v2_vs_realesrgan_v3_keyframes.png",
+    "detail_comparison": "preview_outputs/han_miryang_pungun_cheonseonmu_max64_realesrgan_v3/pungun_v2_vs_realesrgan_v3_detail_f24.png",
+    "same_timing_comparison": "preview_outputs/han_miryang_pungun_cheonseonmu_max64_realesrgan_v3/pungun_v2_vs_realesrgan_v3_same_runtime_timing.mp4",
+    "runtime_import": {
+      "compression_mode": "VRAM Compressed",
+      "high_quality": true,
+      "bptc_bytes_per_page": 26214452,
+      "materialized_pages": 4
+    },
+    "runtime_visual_qa": {
+      "renderer": "SkillCutinOverlayHost through a non-headless Vulkan window",
+      "resolution": [1280, 720],
+      "rendering_driver": "vulkan",
+      "gpu": "NVIDIA GeForce RTX 5070",
+      "captures": [
+        "res://.tmp/smasher_pungun_cheonseonmu_cutin_windup_qa.png",
+        "res://.tmp/smasher_pungun_cheonseonmu_cutin_spin_qa.png",
+        "res://.tmp/smasher_pungun_cheonseonmu_cutin_title_qa.png"
+      ],
+      "result": "Wind-up, mid-action and title-phase frames render sharply from all promoted v3 pages without cell bleed, hard page seams or missing textures."
+    }
+  }
+}

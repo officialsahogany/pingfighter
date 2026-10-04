@@ -1,10 +1,9 @@
 extends Node2D
 
 var _perf_content_host: RefCounted = preload("res://scripts/core/battle_perf_particle_host_counter.gd").new(self)
-
-# Particle layer (piece 3 of the Smasher Drive cut-in 3-piece modular VFX).
+# Particle layer (piece 3 of the Smasher 벽력타 cut-in 3-piece modular VFX).
 # GPUParticles2D-only node, rendered IN FRONT of the immediate-mode portrait as a
-# rising cyan drive-energy sparkle. The backplate (piece 1) and arc (piece 2) are drawn
+# fast blue-violet lightning motes. The backplate (piece 1) and arc (piece 2) are drawn
 # immediate-mode behind the portrait by skill_cutin_overlay_host.draw_drive_cutin
 # (correct layering requires them in the portrait's _draw pass), so this host owns
 # only the particle node.
@@ -25,12 +24,12 @@ const PARTICLE_PATH := "res://assets/ui/skill_cutin/drive/drive_cutin_particle.p
 const REF_HEIGHT := 750.0
 const ANCHOR_X := 0.135            # cluster center-x as a fraction of view width
 const ANCHOR_Y := 0.30             # cluster center-y as a fraction of view height
-const PARTICLE_AMOUNT := 22
+const PARTICLE_AMOUNT := 18
 const PARTICLE_FIXED_FPS := 30
 const QUALITY_GATE := 0.5
 const Z_INDEX := 40
-const PARTICLE_COLOR := Color(0.42, 1.0, 0.96, 0.88)
-const PARTICLE_COLOR_ENRAGED := Color(0.70, 1.0, 1.0, 0.98)
+const PARTICLE_COLOR := Color(0.34, 0.66, 1.0, 0.84)
+const PARTICLE_COLOR_ENRAGED := Color(0.72, 0.90, 1.0, 0.98)
 
 const ACTIVE_SYNC_GRACE_MSEC := 140
 
@@ -165,20 +164,21 @@ func _make_additive_material() -> CanvasItemMaterial:
 
 
 static func _build_ember_process_material() -> ParticleProcessMaterial:
-	# Rising cyan drive sparks swirling up around the portrait (ref/750 space; the host
-	# scale maps it to screen). Gentle upward drift + lateral wander + scale fade.
+	# Narrow lightning motes snap upward around the portrait (ref/750 space; the host
+	# scale maps it to screen). Faster lift and restrained spread keep this below the
+	# full-screen 천뢰격 spectacle.
 	var mat := ParticleProcessMaterial.new()
 	mat.direction = Vector3(0.0, -1.0, 0.0)
-	mat.spread = 32.0
-	mat.gravity = Vector3(0.0, -38.0, 0.0)
-	mat.initial_velocity_min = 26.0
-	mat.initial_velocity_max = 64.0
-	mat.tangential_accel_min = -36.0
-	mat.tangential_accel_max = 36.0
-	mat.damping_min = 8.0
-	mat.damping_max = 24.0
-	mat.scale_min = 0.018
-	mat.scale_max = 0.05
+	mat.spread = 24.0
+	mat.gravity = Vector3(0.0, -46.0, 0.0)
+	mat.initial_velocity_min = 34.0
+	mat.initial_velocity_max = 82.0
+	mat.tangential_accel_min = -48.0
+	mat.tangential_accel_max = 48.0
+	mat.damping_min = 12.0
+	mat.damping_max = 30.0
+	mat.scale_min = 0.014
+	mat.scale_max = 0.042
 	mat.color = PARTICLE_COLOR
 	mat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
 	mat.emission_box_extents = Vector3(95.0, 150.0, 0.0)

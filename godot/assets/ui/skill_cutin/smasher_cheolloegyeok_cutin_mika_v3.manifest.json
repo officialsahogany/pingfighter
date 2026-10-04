@@ -1,0 +1,156 @@
+{
+  "asset_id": "smasher_cheolloegyeok_cutin_mika_v3",
+  "skill_id": "power_smashing",
+  "skill_name_ko": "천뢰격",
+  "character": "한미량",
+  "promoted_at": "2026-09-05",
+  "source_runtime_asset": "smasher_cheolloegyeok_cutin_mika_v2",
+  "presentation": "fullscreen_freezing_skill_cutin_paged_64f_max_realesrgan",
+  "runtime": {
+    "frame_count": 64,
+    "cutin_seconds": 1.65,
+    "active_sheet_portion": 0.71,
+    "active_sheet_seconds": 1.1715,
+    "effective_unique_fps": 54.63081519419548,
+    "page_grid": [4, 4],
+    "frames_per_page": 16,
+    "cell_size": [1280, 1280],
+    "page_size": [5120, 5120],
+    "frame_order": "page 01 through page 04; row-major within each page",
+    "display_reason": "Fullscreen cover draws the square cell at 1280x1280 in the 1280x720 acceptance viewport, so the native 640 cell needs a real x2 delivery upscale.",
+    "fallback": {
+      "path": "res://assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v2.png",
+      "frame_count": 16,
+      "mapping": "The global v3 frame index is normalized into the v2 frame range when a promoted page is unavailable."
+    }
+  },
+  "pages": [
+    {
+      "path": "res://assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v3_page_01.png",
+      "frames": [0, 15],
+      "dimensions": [5120, 5120],
+      "file_size_bytes": 36204092,
+      "md5": "39a76f3842d8f90ae50832cb2b96062d",
+      "sha256": "60f4f749804757c46254be4495f1a79460df243e08d314bf4d051ee4d94c7922"
+    },
+    {
+      "path": "res://assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v3_page_02.png",
+      "frames": [16, 31],
+      "dimensions": [5120, 5120],
+      "file_size_bytes": 33797458,
+      "md5": "2e596be6e80701cc817b08eca690d0b5",
+      "sha256": "a0f9d3e13374ef469b1717d437f2dc9ed4b3a580e9221baf2be47f88bdc3cc05"
+    },
+    {
+      "path": "res://assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v3_page_03.png",
+      "frames": [32, 47],
+      "dimensions": [5120, 5120],
+      "file_size_bytes": 36168566,
+      "md5": "9207f8f19a11e9e13bef49dcd810dbdd",
+      "sha256": "b29957ea83faadaae224935a7b8b131ca9ab3442803f19f7dac13a4a4969000b"
+    },
+    {
+      "path": "res://assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v3_page_04.png",
+      "frames": [48, 63],
+      "dimensions": [5120, 5120],
+      "file_size_bytes": 38357681,
+      "md5": "29da1c56f35527c5e3a4abc19476ee2c",
+      "sha256": "1ec53c7b90b23003c4a1de30a5d17268d4238394af435d12b87e1e851e4f8274"
+    }
+  ],
+  "source_autosprite": {
+    "tool": "AutoSprite MCP",
+    "character_id": "cmry9jdt7000o121gvxo35gur",
+    "character_name": "Mika Thunderstrike Cutin 20260724",
+    "workflow_id": "wf_e1d472a3-e22d-46c4-a33e-138fc6f3c334",
+    "video_id": "cmtn3zvrs0004xob9akbgc4qj",
+    "spritesheet_id": "cmtn44fkb000h8dpczhytvt2d",
+    "coil_pose_id": "cmsbe22au000ytu9xaw1hvaio",
+    "impact_pose_id": "cmsbe20xc000utu9xxfas7vua",
+    "video_tier": "max",
+    "duration_seconds": 4.042,
+    "remove_bg": "ultra",
+    "with_sound": false,
+    "credits_used": 35,
+    "raw_sheet": {
+      "path": "preview_outputs/han_miryang_cheolloegyeok_max64_autosprite_v3/cheolloegyeok_max64_raw_sheet.png",
+      "atlas": "preview_outputs/han_miryang_cheolloegyeok_max64_autosprite_v3/cheolloegyeok_max64_raw_atlas.json",
+      "dimensions": [5120, 5120],
+      "grid": [8, 8],
+      "frame_count": 64,
+      "cell_size": [640, 640],
+      "sha256": "80ae2f098b8a02ffef76c28fcad94bfc1ad9b7a000dc5a580a8fc88cf3c603b4"
+    },
+    "animation_prompt": "Locked medium close-up and stable camera. Hold the coil, perform exactly one accelerating down-forward strike, land a clean thunder impact, then hold the impact pose. Forward motion only; no reverse, rewind, rebound, repeat or second swing. Preserve Han Miryang, both hands and exactly one bronze circular ritual paddle."
+  },
+  "postprocess": {
+    "pre_upscale_transform": {
+      "source_cell_size": [640, 640],
+      "content_size": [538, 538],
+      "content_offset": [51, 51],
+      "edge_feather_px": 81,
+      "bottom_fade_y": [450, 588],
+      "fixed_transform": true,
+      "per_frame_recenter": false,
+      "reason": "Normalized carry-forward of the accepted v2 placement, inward edge feather and lower bust fade before upscaling."
+    },
+    "alpha_bleed": "Each zero-alpha RGB pixel was filled from its nearest visible source pixel before upscaling; visible source RGB was preserved.",
+    "realesrgan": {
+      "executable": "tools/realesrgan/realesrgan-ncnn-vulkan.exe",
+      "model": "realesr-animevideov3",
+      "scale": 2,
+      "input_cell_size": [640, 640],
+      "runtime_cell_size": [1280, 1280]
+    },
+    "runtime_derivation": "Real-ESRGAN produced the final 1280 RGB directly; source alpha was independently resized from 640 to 1280 and recombined afterward."
+  },
+  "identity_lock": {
+    "required_traits": [
+      "current Han Miryang identity",
+      "one navy high side ponytail and blue eyes",
+      "ivory and navy Korean-fantasy outfit with gold and red ornaments",
+      "exactly one bronze circular ritual paddle held with both existing hands",
+      "blue-white and gold lightning",
+      "stable medium close-up matching the v2 crop and apparent scale",
+      "one forward down-strike followed by an impact hold"
+    ],
+    "legacy_cyber_design_excluded": true
+  },
+  "qa": {
+    "v2_rendered_1280_median_sharpness": 504.64051818847656,
+    "v3_runtime_1280_median_sharpness": 602.6491088867188,
+    "sharpness_ratio_v3_over_v2": 1.1942146679978585,
+    "adjacent_diff_avg": 7.486042254500919,
+    "hard_perimeter_alpha_max": 0,
+    "all_corners_transparent": true,
+    "late_frames_closer_to_start_than_final": [],
+    "final_hold_mean_distance_to_final_f48_f63": 0.7574942260980606,
+    "frame_order_preserved": true,
+    "contact_sheet": "preview_outputs/han_miryang_cheolloegyeok_max64_autosprite_v3/cheolloegyeok_max64_realesrgan_contact.png",
+    "v2_comparison": "preview_outputs/han_miryang_cheolloegyeok_max64_autosprite_v3/cheolloegyeok_v2_vs_max64_realesrgan_v3.png",
+    "same_runtime_timing_preview": {
+      "path": "preview_outputs/han_miryang_cheolloegyeok_max64_autosprite_v3/cheolloegyeok_max64_realesrgan_same_runtime_timing.mp4",
+      "sha256": "b30ce5f968e6be0cf7737897c18671d17c60f6cb82e6856156bbab5157d3d5d9"
+    },
+    "runtime_import": {
+      "compression_mode": "VRAM Compressed",
+      "high_quality": true,
+      "materialized_pages": 4,
+      "bptc_bytes_per_page": 26214452,
+      "astc_bytes_per_page": 26214452,
+      "status": "loaded and verified"
+    },
+    "runtime_visual_qa": {
+      "renderer": "SkillCutinOverlayHost through a non-headless Vulkan window",
+      "godot": "4.6.2-stable",
+      "gpu": "NVIDIA GeForce RTX 5070",
+      "resolution": [1280, 720],
+      "captures": [
+        "res://.tmp/smasher_cheolloegyeok_cutin_v3_windup_qa.png",
+        "res://.tmp/smasher_cheolloegyeok_cutin_v3_swing_qa.png",
+        "res://.tmp/smasher_cheolloegyeok_cutin_v3_impact_qa.png"
+      ],
+      "result": "pass: all four pages resolved without bleed or missing textures; stable close-up, single forward strike, and impact hold remained readable"
+    }
+  }
+}

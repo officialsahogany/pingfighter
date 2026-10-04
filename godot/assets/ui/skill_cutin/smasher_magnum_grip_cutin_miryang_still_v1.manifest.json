@@ -1,0 +1,54 @@
+{
+  "asset_id": "smasher_magnum_grip_cutin_miryang_still_v1",
+  "skill_id": "magnum_grip",
+  "skill_name_ko": "흡인장",
+  "character": "한미량",
+  "presentation": "upper_left_half_cutin_static_illustration",
+  "runtime_path": "res://assets/ui/skill_cutin/smasher_magnum_grip_cutin_miryang_still_v1.png",
+  "dimensions": [1536, 1024],
+  "source_generation": {
+    "tool": "built-in image_gen",
+    "mode": "new static raster illustration from local visual references",
+    "generated_output": "C:/Users/woduq/.codex/generated_images/019f9138-51f8-74f0-9845-4f151c6d41c8/exec-bcc83778-64fb-4725-8fb2-684f867a4d4a.png",
+    "identity_reference": "res://assets/ui/skill_cutin/smasher_cheolloegyeok_cutin_mika_v1_source_magenta.png",
+    "composition_reference": "res://assets/ui/skill_cutin/drive/drive_cutin_byeokryeok_mika_v1.png",
+    "prompt": "Create one single static 3:2 upper-body skill cut-in illustration, never an AutoSprite sheet, grid, cells, or animation. Preserve Han Miryang's exact identity: one navy high side ponytail, blue eyes, ivory and navy Korean-fantasy outfit, gold and red ornaments, black gloves, and exactly one bronze circular ritual paddle. Show a controlled magnetic suction technique: both hands pull a blue-violet energy sphere inward, surrounded by cyan concentric inward rings and ribbons. Fill the frame with her face, torso, arms, hands, energy sphere, and paddle. Use a flat #00ff00 chroma-key background with no text, frame, scenery, or rectangular backdrop. Avoid twin tails, cyber or science-fiction costume, racket, demon-face shield, second weapon, lightning strike, smash pose, and AutoSprite layout."
+  },
+  "postprocess": {
+    "chroma_source": ".tmp/imagegen/smasher_magnum_grip_cutin_miryang_still_v1_green.png",
+    "helper": "C:/Users/woduq/.codex/skills/.system/imagegen/scripts/remove_chroma_key.py",
+    "key_color_observed": "#03fa03",
+    "arguments": [
+      "--auto-key", "border",
+      "--soft-matte",
+      "--transparent-threshold", "12",
+      "--opaque-threshold", "220",
+      "--despill",
+      "--edge-contract", "1"
+    ],
+    "alpha_edge_fades": {
+      "left_px": 42,
+      "top_px": 42,
+      "bottom_start_y": 820,
+      "bottom_end_y": 1023
+    }
+  },
+  "identity_lock": {
+    "hair": "one navy high side ponytail",
+    "eyes": "blue",
+    "outfit": "ivory and navy Korean-fantasy attire with gold and red ornaments",
+    "weapon": "exactly one bronze circular ritual paddle",
+    "action": "two-handed blue-violet magnetic suction orb"
+  },
+  "qa": {
+    "rgba": true,
+    "alpha_bbox": [10, 3, 1526, 1011],
+    "outer_edge_nonzero_alpha": [0, 0, 0, 0],
+    "alpha_zero_pixels": 477615,
+    "alpha_partial_pixels": 225430,
+    "alpha_opaque_pixels": 869819,
+    "sha256": "79b1a717f565927c1a3bb6994a5429bdc2087c62e69aaa89e9c9daa392bbed47",
+    "file_size_bytes": 2541929,
+    "notes": "One static illustration only; no AutoSprite frames, grid metadata, or runtime frame playback. Dark and light compositing previews passed without a visible green fringe or hard rectangular edge."
+  }
+}
