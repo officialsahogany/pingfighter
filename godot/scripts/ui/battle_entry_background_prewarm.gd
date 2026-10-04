@@ -23,8 +23,8 @@ const BattleResources := preload("res://scripts/resources/battle_resources.gd")
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
 const StageClearResultAssetLoader := preload("res://scripts/ui/stage_clear_result_asset_loader.gd")
 const Stage1PillarBackground := preload("res://scripts/stages/stage1/stage1_pillar_background.gd")
-const SkillCutinOverlayHost := preload("res://scripts/hud/skill_cutin_overlay_host.gd")
-const SkillCutinDriveRenderer := preload("res://scripts/hud/skill_cutin_drive_renderer.gd")
+const CutinPaths := preload("res://scripts/resources/battle_skill_cutin_paths.gd")
+const CutinPrewarm := preload("res://scripts/resources/battle_skill_cutin_prewarm.gd")
 const MythicAcquisitionCinematicV2 := preload("res://scripts/items/mythic_item_acquisition_cinematic_v2.gd")
 const LingpetRailCard := preload("res://scripts/stages/common/lingpet_rail_card.gd")
 const StageLandingIntro := preload("res://scripts/core/stage_landing_intro.gd")
@@ -54,6 +54,7 @@ var _jobs: Array = []
 var _job_index: int = 0
 var _built_for_character := ""
 var _built_for_stage: int = 0
+var _built_for_loadout_key := ""
 var _character_runtime: Object = PlayerCharacterRuntime.new()
 var _battle_resources: Object = BattleResources.new()
 var _allow_idle_thread_requests_for_tests := false
@@ -80,16 +81,18 @@ func clear_runtime_state() -> void:
 	_job_index = 0
 	_built_for_character = ""
 	_built_for_stage = 0
+	_built_for_loadout_key = ""
 	_reset_diagnostics()
 	_character_runtime = null
 	_battle_resources = null
 
 
 func is_finished() -> bool:
-	return _built_for_character != "" and _job_index >= _jobs.size()
+	return _built_for_character != "" and _built_for_loadout_key == _entry_loadout_key(_built_for_character) and _job_index >= _jobs.size()
 
 
 func is_idle_prewarm_settled() -> bool:
+	if _built_for_loadout_key != _entry_loadout_key(_built_for_character): return false
 	# Live menu idle deliberately stops at the first uncached job. That is a
 	# settled handoff state, not an unfinished idle task: the confirmed loading
 	# phase owns the request without violating the no-idle-thread-request seal.
@@ -145,7 +148,7 @@ static func resolve_confirmed_loading_request_limit() -> int:
 func update(character_type: String, stage_id: int = ENTRY_PREWARM_DEFAULT_STAGE) -> bool:
 	var normalized: String = _character_runtime.normalize(character_type)
 	var normalized_stage: int = max(1, stage_id)
-	if _built_for_character != normalized or _built_for_stage != normalized_stage:
+	if _built_for_character != normalized or _built_for_stage != normalized_stage or _built_for_loadout_key != _entry_loadout_key(normalized):
 		_build_jobs(normalized, normalized_stage)
 	var advances := ENTRY_PREWARM_MAX_JOB_ADVANCES_PER_UPDATE
 	while _job_index < _jobs.size() and advances > 0:
@@ -178,7 +181,7 @@ func update_for_confirmed_loading(
 ) -> bool:
 	var normalized: String = _character_runtime.normalize(character_type)
 	var normalized_stage: int = max(1, stage_id)
-	if _built_for_character != normalized or _built_for_stage != normalized_stage:
+	if _built_for_character != normalized or _built_for_stage != normalized_stage or _built_for_loadout_key != _entry_loadout_key(normalized):
 		_build_jobs(normalized, normalized_stage)
 	_request_confirmed_loading_window()
 	var advances := ENTRY_PREWARM_MAX_JOB_ADVANCES_PER_UPDATE
@@ -281,6 +284,7 @@ func _reset_diagnostics() -> void:
 
 
 func _build_jobs(character_type: String, stage_id: int) -> void:
+	_built_for_loadout_key = _entry_loadout_key(character_type)
 	_built_for_character = character_type
 	_built_for_stage = stage_id
 	_jobs.clear()
@@ -329,23 +333,18 @@ func _get_stage_runtime_threaded_paths(character_type: String, stage_id: int) ->
 		MythicAcquisitionCinematicV2.ARC_TEXTURE_PATH,
 		LingpetRailCard.TEXTURE_PATH,
 	]
-	# Mirror skill_cutin_overlay_host._build_asset_prewarm_steps: only smasher
-	# and viper own cut-in sheets; other characters prewarm none.
-	if character_type == PlayerCharacterRuntime.VIPER:
-		paths.append(SkillCutinOverlayHost.VIPER_PHANTOM_KICK_CUTIN_SHEET_PATH)
-	elif character_type == PlayerCharacterRuntime.SMASHER:
-		paths.append(SkillCutinOverlayHost.POWER_SMASHING_CUTIN_SHEET_PATH)
-		paths.append(SkillCutinOverlayHost.GHOST_SMASHING_CUTIN_SHEET_PATH)
-		paths.append(SkillCutinOverlayHost.DRIVE_BACKPLATE_PATH)
-		paths.append(SkillCutinOverlayHost.DRIVE_ARC_PATH)
-		paths.append(SkillCutinOverlayHost.DRIVE_CHARACTER_PATH)
-		paths.append(SkillCutinDriveRenderer.SHIELD_KITING_CHARACTER_PATH)
+	paths.append_array(CutinPaths.get_asset_prewarm_paths(character_type, CutinPrewarm.entry_equipped(character_type)))
+	if character_type == PlayerCharacterRuntime.SMASHER:
 		if stage_id == 1:
 			# 캐릭터 선택에서 한미량을 확정할 때마다 재생되므로 감상 이력과
 			# 무관하게 시작 A 패밀리 세 장만 메뉴 유휴 시간에 선행
 			# 프리웜한다. B/C/D는 48초 서막 재생 중 단계 스트리밍한다.
 			paths.append_array(HanMiryangPrologue.get_texture_paths())
 	return paths
+
+
+func _entry_loadout_key(character: String) -> String:
+	return CutinPrewarm.loadout_key(character, CutinPrewarm.entry_equipped(character))
 
 
 func _append_job(seen: Dictionary, job_value: Variant) -> void:

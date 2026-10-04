@@ -1,4 +1,5 @@
 extends RefCounted
+const CutinPrewarm := preload("res://scripts/resources/battle_skill_cutin_prewarm.gd")
 
 const RuntimePerkRuntimeStateAccess := preload("res://scripts/characters/runtime_perk_runtime_state_access.gd")
 
@@ -197,7 +198,8 @@ func _apply_unlock_side_effect(
 		config_key = str(character_context.get_skill_config_key(character_type))
 	var skill_config: Object = get_instance.call(registry, config_key)
 	if skill_config != null and skill_config.has_method("unlock_and_equip_skill"):
-		skill_config.unlock_and_equip_skill(unlocked_skill)
+		if bool(skill_config.unlock_and_equip_skill(unlocked_skill)):
+			CutinPrewarm.request_skill(unlocked_skill)
 	var normalized := character_type
 	if character_context != null and character_context.has_method("normalize_character_type"):
 		normalized = str(character_context.normalize_character_type(character_type))

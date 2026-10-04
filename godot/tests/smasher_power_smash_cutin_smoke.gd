@@ -313,10 +313,7 @@ func _test_cutin_host_prewarms_sheet() -> void:
 	var host := SkillCutinOverlayHost.new()
 	host.prewarm_assets()
 	var fallback_texture := ProjectResourceLoader.get_cached_texture(CUTIN_FALLBACK_SHEET_PATH)
-	_expect(fallback_texture != null, "power-smash v2 fallback should stay prewarmed")
-	if fallback_texture != null:
-		_expect(fallback_texture.get_width() == CUTIN_FALLBACK_SHEET_SIZE, "power-smash fallback width should stay 4096")
-		_expect(fallback_texture.get_height() == CUTIN_FALLBACK_SHEET_SIZE, "power-smash fallback height should stay 4096")
+	_expect(fallback_texture == null, "equipped Max64 pages should not also prewarm the unused v2 fallback")
 	for page_path in CUTIN_SHEET_PAGE_PATHS:
 		var page_texture := ProjectResourceLoader.get_cached_texture(str(page_path))
 		_expect(page_texture != null, "power-smash Max64 page should prewarm: %s" % page_path)
@@ -371,7 +368,7 @@ func _test_cutin_page_miss_uses_v2_fallback() -> void:
 
 func _test_ghost_cutin_host_prewarms_sheet() -> void:
 	var host := SkillCutinOverlayHost.new()
-	host.prewarm_assets()
+	host.prewarm_assets_for_character("smasher", ["ghost_shot", "void_phantom"])
 	var profile: Dictionary = host._get_cutin_profile("ghost_shot")
 	var cheolloegyeok_profile: Dictionary = host._get_cutin_profile("power_smashing")
 	_expect(int(profile.get("frame_count", 0)) == 64, "Binghon Bigeok should expose all 64 Max frames")
@@ -421,7 +418,7 @@ func _test_ghost_cutin_host_prewarms_sheet() -> void:
 
 func _test_void_phantom_dedicated_cutin_delivery() -> void:
 	var host := SkillCutinOverlayHost.new()
-	host.prewarm_assets()
+	host.prewarm_assets_for_character("smasher", ["void_phantom"])
 	var profile: Dictionary = host._get_cutin_profile("void_phantom")
 	var cheolloegyeok_profile: Dictionary = host._get_cutin_profile("power_smashing")
 	_expect(int(profile.get("frame_count", 0)) == 64, "Void Phantom should expose all 64 dedicated Max frames")

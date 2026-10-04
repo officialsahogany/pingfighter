@@ -122,6 +122,43 @@ py -3 godot/tools/analyze_entry_loading_log.py <로그 경로들>
 `battle_perf_log.flag`와 `battle_perf_samples.flag`가 켜진 판에서만 나온다. 진입마다 벽시계(2초 해상도),
 메인 스레드 작업, 원인 단계를 출력한다.
 
+## 장착 컷인 예열 후보 측정 (2026-10-04)
+
+기준 `0d2449a6f5b51c187cd20a5da5cc6123b5ddda63`과
+`codex/cutin-equipped-prewarm-20261004` 후보를 같은 격리 트리
+`F:/codex_tmp/bosspong_cutin_equipped_20261004`에서 비교했다.
+각 회차는 새 프로세스·새 사용자 데이터, 챔피언 Stage 1, 대기 1초,
+헤드리스 `-Legs 1 -ReadSet`이며 관측 플래그는 모두 `verbose`다.
+
+| 대상 | `read_mib` | `cpu_seconds` | `quiet_cpu_seconds` | 벽시계 초 |
+|---|---:|---:|---|---:|
+| 스매셔 변경 전 | 2273.804 | 32.672 | NA | 126.787 |
+| 스매셔 변경 후 | 1943.675 | 79.125 | NA | 140.833 |
+| 세린 변경 후 | 1824.617 | 42.797 | NA | 138.911 |
+
+스매셔의 프로세스 실측 읽기는 **330.129MiB, 14.519% 감소**했다.
+변경 후 ReadSet에서 빙혼비격·허공잔영·풍운천선무 페이지와 대체 시트는
+모두 0건이며, 천뢰격은 4페이지만 남고 v2 대체 시트는 빠졌다.
+세린 기본 진입의 팬텀킥 페이지와 대체 시트도 0건이다.
+컷인 CTEX 목록 합계의 348MiB 감소와 프로세스 실측 감소량은 별도 지표다.
+
+세 회차 모두 유효(`ok=true`, 엔진 오류 0, 래퍼 exit 0)하지만
+`contention=contended`, `quiet=0`이다. 특히 스매셔의 원시 CPU 값은
+증가했으므로 CPU·벽시계 개선을 주장하지 않는다. C 환경: 경합 없는 CPU
+인과 측정은 미확인이다. 기준 예산은 아직 승인 전 `UNBUDGETED`이며
+`entry_loading_budget.json`의 상한을 신설하거나 올리지 않았다.
+
+증거 루트: `F:/codex_tmp/cutin_equipped_evidence_20261004/`.
+각 폴더의 `summary.json`, `wrapper.log`, `leg1/read_set.tsv`를 보존한다.
+
+- 변경 전: `baseline-smasher__65948_20261004073310932`
+- 변경 후 스매셔: `after-smasher__58656_20261004073703368`
+- 변경 후 세린: `after-viper__75064_20261004074129607`
+- 집계: `cutin_readset_comparison.json`
+
+구현·회귀·첫 발동 캡처는 [후보 검증 기록](entry_loading_cutin_equipped_prewarm_result.md)에 정리한다.
+후보 착지는 관제탑이 담당한다.
+
 ## 예전 등록 개수 검사와의 관계
 
 `loading_i_budget_tripwire_smoke`(스크립트·오디오·전환 텍스처 등록 개수)는 CI에 남는다. 다만 진입 시간의

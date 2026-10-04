@@ -2,6 +2,27 @@
 
 Current development target: Godot **환격전**.
 
+장착 컷인 예열 계약 (2026-10-04):
+
+- `battle_skill_cutin_paths.gd`가 기술 ID → 페이지/대체 시트 대응의 정본이다.
+  메뉴와 부팅 호스트는 같은 장착 집합으로 이 목록을 소비한다. 페이지가 있으면
+  단일 대체 시트를 중복 예열하지 않는다. 기존 드라이브/정지 그림은 유지한다.
+- `battle_skill_cutin_prewarm.gd`가 기본 장착, 설치된 이어하기 저장 이미지,
+  복원 후 실제 기술 구성 선택 및 해금 성공 후 비동기 요청을 소유한다.
+  17단계는 복원 전이므로 `build_state[EquippedSkillSnapshot.KEY]` 또는 더 최신인
+  전투 체크포인트의 장착 상태를 읽고, 복원 후 입력 해제 전 다시 검사한다.
+- `runtime_perk_unlock_choice_apply`, `runtime_perk_level_side_effects`,
+  `runtime_perk_unlock_swap_flow`의 해금 성공은 해당 페이지 요청을 즉시 등록한다.
+  실패·교체 대기는 요청하지 않는다. 다음 층 로딩은 장착 집합별로 재검사한다.
+- 컷인 그리기는 캐시만 사용한다. 미준비 발동은 연출만 끝까지 생략하고 기술별로
+  한 번 경고한다. 논리 시간과 종료를 유지하며 새 발동/리셋은 연출 생략을 해제한다.
+  `ProjectResourceLoader`의 입장 제한·교차 경로 소유권을 우회하거나 동기 로드로
+  준비 상태를 만들지 않는다.
+- 검증: `battle_skill_cutin_equipped_prewarm_smoke`의 차가운 그리기 반증,
+  `battle_skill_cutin_unlock_resume_smoke`의 실제 디스크/Entry/복원/해금 경로,
+  `run_skill_cutin_equipped_vulkan_qa.ps1`의 첫 발동 실창 캡처와 진입 ReadSet.
+  [후보 검증 기록](entry_loading_cutin_equipped_prewarm_result.md)을 함께 확인한다.
+
 세린 `shadow_step` (2026-09-10, SW-C): 반경 안은 공 옆으로 9프레임 접근 후 타격,
 반경 밖 활성 공은 공 방향 전진이다. 상승/자연 착지는 제트팩이 소유한다.
 Python 복귀 전용 동작, 바닥 고정, 즉시 타격으로 되돌리지 않는다.

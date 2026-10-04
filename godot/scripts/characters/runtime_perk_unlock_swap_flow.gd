@@ -1,4 +1,5 @@
 extends RefCounted
+const CutinPrewarm := preload("res://scripts/resources/battle_skill_cutin_prewarm.gd")
 
 const RuntimePerkRuntimeStateAccess := preload("res://scripts/characters/runtime_perk_runtime_state_access.gd")
 
@@ -694,6 +695,7 @@ func apply_selected_swap(pending_unlock_swap: Dictionary, selected_index: int, s
 		swapped = bool(skill_config.unequip_skill(removed_skill)) and bool(skill_config.unlock_and_equip_skill(unlocked_skill))
 	if not swapped:
 		return {"ok": false}
+	CutinPrewarm.request_skill(unlocked_skill)
 	return {
 		"ok": true,
 		"choice": choice,

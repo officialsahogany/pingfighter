@@ -1,4 +1,5 @@
 extends RefCounted
+const CutinPrewarm := preload("res://scripts/resources/battle_skill_cutin_prewarm.gd")
 
 const RuntimePerkRuntimeStateAccess := preload("res://scripts/characters/runtime_perk_runtime_state_access.gd")
 
@@ -75,6 +76,7 @@ func apply_choice(
 	if not bool(skill_config.unlock_and_equip_skill(unlocked_skill)):
 		_perf_end(perf_logger, "process.runtime_perk.unlock.equip", sample_start)
 		return {"accepted": false, "blocked_reason": "unlock_equip_failed", "choice_id": choice_id}
+	CutinPrewarm.request_skill(unlocked_skill)
 	_perf_end(perf_logger, "process.runtime_perk.unlock.equip", sample_start)
 
 	var unlock_update: Dictionary = _commit_unlock_choice_level(level_side_effects, choice, runtime_skill_levels)

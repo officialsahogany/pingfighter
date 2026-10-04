@@ -2,6 +2,7 @@ extends RefCounted
 
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const BattleSkillCutinPaths := preload("res://scripts/resources/battle_skill_cutin_paths.gd")
+const CutinPrewarm := preload("res://scripts/resources/battle_skill_cutin_prewarm.gd")
 const WritheEmber := preload("res://scripts/effects/writhe_ember_material.gd")
 const DriveCutinFxHost := preload("res://scripts/hud/drive_cutin_fx_host.gd")
 const SkillCutinDriveRenderer := preload("res://scripts/hud/skill_cutin_drive_renderer.gd")
@@ -19,9 +20,9 @@ const VOID_PHANTOM_CUTIN_FALLBACK_SHEET_PATH := BattleSkillCutinPaths.SMASHER_VO
 const VOID_PHANTOM_CUTIN_SHEET_PAGE_PATHS := BattleSkillCutinPaths.SMASHER_VOID_PHANTOM_CUTIN_SHEET_PAGE_PATHS
 const PUNGUN_CHEONSEONMU_CUTIN_FALLBACK_SHEET_PATH := BattleSkillCutinPaths.SMASHER_PUNGUN_CHEONSEONMU_CUTIN_FALLBACK_SHEET_PATH
 const PUNGUN_CHEONSEONMU_CUTIN_SHEET_PAGE_PATHS := BattleSkillCutinPaths.SMASHER_PUNGUN_CHEONSEONMU_CUTIN_SHEET_PAGE_PATHS
-const MAGNUM_GRIP_CUTIN_PORTRAIT_PATH := "res://assets/ui/skill_cutin/smasher_magnum_grip_cutin_miryang_still_v1.png"
-const HANRYEONGTAN_CUTIN_PORTRAIT_PATH := "res://assets/ui/skill_cutin/smasher_hanryeongtan_cutin_miryang_still_v1.png"
-const SMASHER_OVERDRIVE_CUTIN_PORTRAIT_PATH := "res://assets/ui/skill_cutin/smasher_byeokryeok_yuseong_cutin_miryang_still_v1.png"
+const MAGNUM_GRIP_CUTIN_PORTRAIT_PATH := BattleSkillCutinPaths.SMASHER_MAGNUM_GRIP_CUTIN_CHARACTER_PATH
+const HANRYEONGTAN_CUTIN_PORTRAIT_PATH := BattleSkillCutinPaths.SMASHER_HANRYEONGTAN_CUTIN_CHARACTER_PATH
+const SMASHER_OVERDRIVE_CUTIN_PORTRAIT_PATH := BattleSkillCutinPaths.SMASHER_OVERDRIVE_CUTIN_CHARACTER_PATH
 const VIPER_PHANTOM_KICK_CUTIN_SHEET_PATH := BattleSkillCutinPaths.VIPER_PHANTOM_KICK_CUTIN_SHEET_PATH
 const VIPER_PHANTOM_KICK_CUTIN_SHEET_PAGE_PATHS := BattleSkillCutinPaths.VIPER_PHANTOM_KICK_CUTIN_SHEET_PAGE_PATHS
 const CUTIN_FRAME_COUNT := 16
@@ -110,45 +111,51 @@ var _viper_title_skill_config: Object = null
 var _asset_prewarm_step_character := ""
 var _asset_prewarm_step_index := 0
 var _asset_prewarm_steps: Array = []
-var _asset_prewarmed_characters: Dictionary = {}
+var _asset_prewarmed_loadouts: Dictionary = {}
+var _missing_cutin_warnings: Dictionary = {}
 
 
 func prewarm_assets() -> void:
 	prewarm_assets_for_character("")
 
 
-func prewarm_assets_for_character(character_type: String = "") -> void:
+func prewarm_assets_for_character(character_type: String = "", equipped: Variant = null) -> void:
 	var normalized_character: String = character_type.strip_edges().to_lower()
-	if _is_asset_prewarmed_for(normalized_character):
+	if _is_asset_prewarmed_for(normalized_character, equipped):
 		return
-	for step in _build_asset_prewarm_steps(normalized_character):
+	for step in _build_asset_prewarm_steps(normalized_character, equipped):
 		_run_asset_prewarm_step_blocking(step)
-	_mark_assets_prewarmed(normalized_character)
+	_mark_assets_prewarmed(normalized_character, equipped)
 
 
 func prewarm_assets_for_character_step(character_type: String = "") -> bool:
+	return prewarm_assets_for_loadout_step(character_type, CutinPrewarm.entry_equipped(character_type))
+
+
+func prewarm_assets_for_loadout_step(character_type: String, equipped: Array) -> bool:
 	var normalized_character: String = character_type.strip_edges().to_lower()
-	if _is_asset_prewarmed_for(normalized_character):
+	if _is_asset_prewarmed_for(normalized_character, equipped):
 		return true
-	if _asset_prewarm_step_character != normalized_character:
-		_reset_asset_prewarm_step(normalized_character)
+	if _asset_prewarm_step_character != CutinPrewarm.loadout_key(normalized_character, equipped):
+		_reset_asset_prewarm_step(normalized_character, equipped)
 	var steps: Array = _asset_prewarm_steps
 	if steps.is_empty() or _asset_prewarm_step_index >= steps.size():
-		_mark_assets_prewarmed(normalized_character)
+		_mark_assets_prewarmed(normalized_character, equipped)
 		return true
 	var step: Dictionary = steps[_asset_prewarm_step_index]
 	if not _run_asset_prewarm_step(step):
 		return false
 	_asset_prewarm_step_index += 1
 	if _asset_prewarm_step_index >= steps.size():
-		_mark_assets_prewarmed(normalized_character)
+		_mark_assets_prewarmed(normalized_character, equipped)
 		return true
 	return false
 
 
 func prewarm_runtime_nodes(_owner: Object = null) -> void:
 	var normalized_character: String = _get_owner_character_type(_owner)
-	prewarm_assets_for_character(normalized_character)
+	# The loading owner finishes the selected loadout before this node phase.
+	# Do not reintroduce a blocking/default-loadout asset pass here.
 	if not normalized_character.is_empty() and normalized_character != "smasher":
 		return
 	if not (_owner is Node):
@@ -184,6 +191,17 @@ func draw(canvas: CanvasItem, cutin_state: Object, view_size: Vector2) -> void:
 	var progress: float = cutin_state.get_progress()
 	var phase: String = cutin_state.get_phase()
 	var profile: Dictionary = _get_cutin_profile(_get_cutin_skill_name(cutin_state))
+	if cutin_state.has_method("is_presentation_suppressed") and cutin_state.is_presentation_suppressed():
+		return
+	var skill := str(profile.get("skill_name", ""))
+	if not is_cutin_ready_for_skill(skill):
+		CutinPrewarm.request_skill(skill)
+		if cutin_state.has_method("suppress_presentation"):
+			cutin_state.suppress_presentation()
+		if not _missing_cutin_warnings.has(skill):
+			_missing_cutin_warnings[skill] = true
+			push_warning("Skill cut-in not ready; skipping this presentation: " + skill)
+		return
 	SkillCutinStandardRenderer.draw(
 		canvas,
 		view_size,
@@ -213,11 +231,16 @@ func _prewarm_cutin_sheet_texture_threaded_step(path: String, label: String) -> 
 		ProjectResourceLoader.THREADED_TEXTURE_PREWARM_MAX_MSEC,
 		ProjectResourceLoader.THREADED_TEXTURE_PREWARM_MAX_POLLS,
 		false,
-		true
+		true,
+		false
 	)
 	if not bool(result.get("done", false)):
 		return false
 	var texture: Texture2D = result.get("texture", null) as Texture2D
+	# A timed-out foreign-slot waiter has not tried this path yet. Preserve
+	# the loading barrier instead of recording a null result as completion.
+	if str(result.get("phase", "")) == "foreign_slot_wait":
+		return false
 	_cutin_sheet_textures[path] = texture
 	_refresh_sheet_grid(path, texture)
 	return true
@@ -267,12 +290,16 @@ func _get_cutin_skill_name(cutin_state: Object) -> String:
 
 
 func _get_cutin_profile(skill_name: String) -> Dictionary:
+	var profile := _get_cutin_visual_profile(skill_name)
+	profile.merge(BattleSkillCutinPaths.get_skill_sheet_profile(str(profile.get("skill_name", ""))), true)
+	return profile
+
+
+func _get_cutin_visual_profile(skill_name: String) -> Dictionary:
 	if skill_name == SKILL_SMASHER_WHEEL:
 		return {
 			"skill_name": SKILL_SMASHER_WHEEL,
 			"title": "풍운천선무",
-			"sheet_path": PUNGUN_CHEONSEONMU_CUTIN_FALLBACK_SHEET_PATH,
-			"sheet_paths": PUNGUN_CHEONSEONMU_CUTIN_SHEET_PAGE_PATHS,
 			"frame_count": 64,
 			"frames_per_sheet": 16,
 			"fallback_frame_count": 16,
@@ -306,8 +333,6 @@ func _get_cutin_profile(skill_name: String) -> Dictionary:
 			# Dedicated Han Miryang art bakes the one-to-two phantom-orb split into
 			# 64 monotonic Max frames. Keep the accepted ghost sheet only as a load
 			# failure fallback; do not stack the old procedural split over the art.
-			"sheet_path": VOID_PHANTOM_CUTIN_FALLBACK_SHEET_PATH,
-			"sheet_paths": VOID_PHANTOM_CUTIN_SHEET_PAGE_PATHS,
 			"frame_count": 64,
 			"frames_per_sheet": 16,
 			"fallback_frame_count": 16,
@@ -347,8 +372,6 @@ func _get_cutin_profile(skill_name: String) -> Dictionary:
 		return {
 			"skill_name": SKILL_GHOST_SHOT,
 			"title": "빙혼비격",
-			"sheet_path": GHOST_SMASHING_CUTIN_FALLBACK_SHEET_PATH,
-			"sheet_paths": GHOST_SMASHING_CUTIN_SHEET_PAGE_PATHS,
 			"frame_count": 64,
 			"frames_per_sheet": 16,
 			"fallback_frame_count": 16,
@@ -387,8 +410,6 @@ func _get_cutin_profile(skill_name: String) -> Dictionary:
 		return {
 			"skill_name": SKILL_PHANTOM_KICK,
 			"title": "연환무영각",
-			"sheet_path": VIPER_PHANTOM_KICK_CUTIN_SHEET_PATH,
-			"sheet_paths": VIPER_PHANTOM_KICK_CUTIN_SHEET_PAGE_PATHS,
 			"frame_count": 64,
 			"frames_per_sheet": 16,
 			"fallback_frame_count": 16,
@@ -409,8 +430,6 @@ func _get_cutin_profile(skill_name: String) -> Dictionary:
 	return {
 		"skill_name": SKILL_POWER_SMASHING,
 		"title": "천뢰격",
-		"sheet_path": POWER_SMASHING_CUTIN_FALLBACK_SHEET_PATH,
-		"sheet_paths": POWER_SMASHING_CUTIN_SHEET_PAGE_PATHS,
 		"frame_count": 64,
 		"frames_per_sheet": 16,
 		"fallback_frame_count": 16,
@@ -486,12 +505,25 @@ func _fit_title_font_size(font: Font, text: String, target_size: int, max_width:
 
 
 func _get_cutin_sheet_texture(path: String) -> Texture2D:
-	if not _cutin_sheet_textures.has(path):
-		_prewarm_cutin_sheet_texture(path, "Smasher skill")
 	var texture: Variant = _cutin_sheet_textures.get(path, null)
 	if texture is Texture2D:
 		return texture
+	var cached := ProjectResourceLoader.get_cached_texture(path)
+	if cached != null:
+		_cutin_sheet_textures[path] = cached
+		_refresh_sheet_grid(path, cached)
+		return cached
+	CutinPrewarm.request_paths([path])
 	return null
+
+
+func is_cutin_ready_for_skill(skill_name: String) -> bool:
+	var paths := BattleSkillCutinPaths.get_skill_sheet_paths(skill_name)
+	if paths.is_empty(): return false
+	for path in paths:
+		if not (_cutin_sheet_textures.get(path) is Texture2D) and ProjectResourceLoader.get_cached_texture(path) == null:
+			return false
+	return true
 
 
 func _get_sheet_grid(path: String) -> Vector2i:
@@ -668,57 +700,21 @@ func _get_drive_writhe_material(enraged: bool) -> ShaderMaterial:
 	return _drive_writhe_material
 
 
-func _build_asset_prewarm_steps(normalized_character: String) -> Array:
+func _build_asset_prewarm_steps(normalized_character: String, equipped: Variant = null) -> Array:
 	var steps: Array = []
-	if normalized_character.is_empty() or normalized_character == "smasher":
-		for page_index in POWER_SMASHING_CUTIN_SHEET_PAGE_PATHS.size():
-			steps.append({
-				"kind": "cutin_sheet",
-				"path": POWER_SMASHING_CUTIN_SHEET_PAGE_PATHS[page_index],
-				"label": "Smasher power-smashing page %d" % (page_index + 1),
-			})
-		steps.append({"kind": "cutin_sheet", "path": POWER_SMASHING_CUTIN_FALLBACK_SHEET_PATH, "label": "Smasher power-smashing fallback"})
-		for page_index in GHOST_SMASHING_CUTIN_SHEET_PAGE_PATHS.size():
-			steps.append({
-				"kind": "cutin_sheet",
-				"path": GHOST_SMASHING_CUTIN_SHEET_PAGE_PATHS[page_index],
-				"label": "Smasher Binghon Bigeok page %d" % (page_index + 1),
-			})
-		steps.append({"kind": "cutin_sheet", "path": GHOST_SMASHING_CUTIN_FALLBACK_SHEET_PATH, "label": "Smasher Binghon Bigeok fallback"})
-		for page_index in VOID_PHANTOM_CUTIN_SHEET_PAGE_PATHS.size():
-			steps.append({
-				"kind": "cutin_sheet",
-				"path": VOID_PHANTOM_CUTIN_SHEET_PAGE_PATHS[page_index],
-				"label": "Smasher Void Phantom page %d" % (page_index + 1),
-			})
-		for page_index in PUNGUN_CHEONSEONMU_CUTIN_SHEET_PAGE_PATHS.size():
-			steps.append({
-				"kind": "cutin_sheet",
-				"path": PUNGUN_CHEONSEONMU_CUTIN_SHEET_PAGE_PATHS[page_index],
-				"label": "Smasher Pungun Cheonseonmu page %d" % (page_index + 1),
-			})
-		steps.append({"kind": "cutin_sheet", "path": PUNGUN_CHEONSEONMU_CUTIN_FALLBACK_SHEET_PATH, "label": "Smasher Pungun Cheonseonmu fallback"})
-	if normalized_character.is_empty() or normalized_character == "viper":
-		for page_index in VIPER_PHANTOM_KICK_CUTIN_SHEET_PAGE_PATHS.size():
-			steps.append({
-				"kind": "cutin_sheet",
-				"path": VIPER_PHANTOM_KICK_CUTIN_SHEET_PAGE_PATHS[page_index],
-				"label": "Serin phantom-kick page %d" % (page_index + 1),
-			})
-		steps.append({"kind": "cutin_sheet", "path": VIPER_PHANTOM_KICK_CUTIN_SHEET_PATH, "label": "Viper phantom-kick"})
-	if normalized_character.is_empty() or normalized_character == "smasher":
-		steps.append({"kind": "drive_texture", "path": DRIVE_BACKPLATE_PATH})
-		steps.append({"kind": "drive_texture", "path": DRIVE_ARC_PATH})
-		steps.append({"kind": "drive_texture", "path": DRIVE_CHARACTER_PATH})
-		steps.append({"kind": "drive_texture", "path": SkillCutinDriveRenderer.SHIELD_KITING_CHARACTER_PATH})
-		steps.append({"kind": "drive_texture", "path": MAGNUM_GRIP_CUTIN_PORTRAIT_PATH})
-		steps.append({"kind": "drive_texture", "path": HANRYEONGTAN_CUTIN_PORTRAIT_PATH})
-		steps.append({"kind": "drive_texture", "path": SMASHER_OVERDRIVE_CUTIN_PORTRAIT_PATH})
-		steps.append({"kind": "drive_material", "enraged": false})
-		steps.append({"kind": "drive_material", "enraged": true})
-		steps.append({"kind": "drive_host_assets"})
+	var characters: Array = ["smasher", "viper"] if normalized_character.is_empty() else [normalized_character]
+	for character_value in characters:
+		var character := str(character_value)
+		var skills: Array = CutinPrewarm.entry_equipped(character) if equipped == null or normalized_character.is_empty() else equipped
+		for path in BattleSkillCutinPaths.get_equipped_sheet_paths(character, skills):
+			steps.append({"kind": "cutin_sheet", "path": path, "label": "Equipped skill"})
+		for path in BattleSkillCutinPaths.get_always_texture_paths(character):
+			steps.append({"kind": "drive_texture", "path": path})
+		if character == "smasher":
+			steps.append({"kind": "drive_material", "enraged": false})
+			steps.append({"kind": "drive_material", "enraged": true})
+			steps.append({"kind": "drive_host_assets"})
 	return steps
-
 
 func _run_asset_prewarm_step(step: Dictionary) -> bool:
 	var kind := str(step.get("kind", ""))
@@ -755,22 +751,21 @@ func _run_asset_prewarm_step_blocking(step: Dictionary) -> void:
 			DriveCutinFxHost.prewarm_assets()
 
 
-func _reset_asset_prewarm_step(normalized_character: String) -> void:
-	_asset_prewarm_step_character = normalized_character
+func _reset_asset_prewarm_step(normalized_character: String, equipped: Array) -> void:
+	_asset_prewarm_step_character = CutinPrewarm.loadout_key(normalized_character, equipped)
 	_asset_prewarm_step_index = 0
-	_asset_prewarm_steps = _build_asset_prewarm_steps(normalized_character)
+	_asset_prewarm_steps = _build_asset_prewarm_steps(normalized_character, equipped)
 
 
-func _mark_assets_prewarmed(normalized_character: String) -> void:
+func _mark_assets_prewarmed(normalized_character: String, equipped: Variant = null) -> void:
 	_prewarmed = true
-	_asset_prewarmed_characters[normalized_character] = true
-	if normalized_character.is_empty():
-		_asset_prewarmed_characters["smasher"] = true
-		_asset_prewarmed_characters["viper"] = true
+	var skills: Array = CutinPrewarm.entry_equipped(normalized_character) if equipped == null else equipped
+	_asset_prewarmed_loadouts[CutinPrewarm.loadout_key(normalized_character, skills)] = true
 	_asset_prewarm_step_character = ""
 	_asset_prewarm_step_index = 0
 	_asset_prewarm_steps = []
 
 
-func _is_asset_prewarmed_for(normalized_character: String) -> bool:
-	return bool(_asset_prewarmed_characters.get(normalized_character, false))
+func _is_asset_prewarmed_for(normalized_character: String, equipped: Variant = null) -> bool:
+	var skills: Array = CutinPrewarm.entry_equipped(normalized_character) if equipped == null else equipped
+	return bool(_asset_prewarmed_loadouts.get(CutinPrewarm.loadout_key(normalized_character, skills), false))

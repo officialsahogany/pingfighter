@@ -1,4 +1,5 @@
 extends RefCounted
+const CutinPrewarm := preload("res://scripts/resources/battle_skill_cutin_prewarm.gd")
 
 const TowerMonkeyCombatIdentity := preload("res://scripts/tower_ascent/tower_monkey_combat_identity.gd")
 
@@ -539,6 +540,9 @@ func prewarm_stage_runtime_resources_step(owner: Object, module_getter: Callable
 	if not prewarm_victory_highlight_frame_lane_step(owner, module_getter):
 		return false
 	if stage_runtime_resources_prewarmed_for_key == prewarm_key:
+		# Equipped skills can change on the same floor or between visits.
+		if not _prewarm_equipped_skill_cutins_step(owner, module_getter):
+			return false
 		# Event themes may change while the physical stage remains 2. The first
 		# visit keeps the normal staged plan; cached rematches revalidate here.
 		if current_stage == 2 and not prewarm_stage2_pillar_background_step(module_getter):
@@ -573,6 +577,10 @@ func prewarm_stage_runtime_resources_step(owner: Object, module_getter: Callable
 		sample_start
 	)
 	if not step_complete:
+		return false
+	# A loadout can change after the selected-character phase. Keep the final
+	# loading step pending until the current equipment is ready as well.
+	if stage_runtime_prewarm_step_index + 1 >= total_steps and not _prewarm_equipped_skill_cutins_step(owner, module_getter):
 		return false
 	stage_runtime_prewarm_detail_label = ""
 	stage_runtime_prewarm_step_index += 1
@@ -863,7 +871,12 @@ func prewarm_tower_resume_after_bootstrap(owner: Object, module_getter: Callable
 	var entry: Object = selection.get("tower_resume_entry") if selection != null else null
 	if entry == null: return true
 	var tower: Object = _get_module(module_getter, TOWER_ASCENT_FLOW_OWNER_MODULE_KEY)
-	return bool(entry.prepare_step(tower, owner, owner.get("gameplay_modules")))
+	if not bool(entry.prepare_step(tower, owner, owner.get("gameplay_modules"))):
+		return false
+	if str(entry.get("state")) == "failed": return true
+	# Restore happens after step 17. Revalidate actual equipment before the
+	# bootstrap gate releases input, including combat/map resume images.
+	return _prewarm_equipped_skill_cutins_step(owner, module_getter)
 
 
 # Entry step 10 completes overflow art before input opens. Retain the existing
@@ -1733,7 +1746,7 @@ func prewarm_selected_character_runtime_resources(owner: Object, module_getter: 
 func prewarm_selected_character_runtime_resources_step(owner: Object, module_getter: Callable) -> bool:
 	var character_type := _get_selected_character_type(owner)
 	if battle_selected_character_runtime_prewarmed and battle_selected_character_runtime_prewarmed_for == character_type:
-		return true
+		return _prewarm_equipped_skill_cutins_step(owner, module_getter)
 	if selected_character_runtime_prewarm_step_character != character_type:
 		selected_character_runtime_prewarm_step_character = character_type
 		selected_character_runtime_prewarm_step_index = 0
@@ -1757,7 +1770,7 @@ func prewarm_selected_character_runtime_resources_step(owner: Object, module_get
 		lookup_start
 	)
 	var assets_start: int = _perf_begin(perf_logger)
-	var assets_complete := _prewarm_selected_character_module_assets_step(module, character_type)
+	var assets_complete := _prewarm_selected_character_module_assets_step(module, character_type, module_getter)
 	_perf_end(
 		perf_logger,
 		"process.frame.stage_runtime_prewarm.selected_character.%s.assets" % module_label,
@@ -1796,9 +1809,20 @@ func prewarm_selected_character_runtime_resources_step(owner: Object, module_get
 	return false
 
 
-func _prewarm_selected_character_module_assets_step(module: Object, character_type: String) -> bool:
+func _prewarm_equipped_skill_cutins_step(owner: Object, module_getter: Callable) -> bool:
+	var character := _get_selected_character_type(owner)
+	if character not in ["smasher", "viper"]: return true
+	var host: Object = _get_module(module_getter, "skill_cutin_overlay_host")
+	if host == null or not host.has_method("prewarm_assets_for_loadout_step"):
+		return true
+	return bool(host.prewarm_assets_for_loadout_step(character, CutinPrewarm.loading_equipped(character, module_getter)))
+
+
+func _prewarm_selected_character_module_assets_step(module: Object, character_type: String, module_getter: Callable = Callable()) -> bool:
 	if module == null:
 		return true
+	if module.has_method("prewarm_assets_for_loadout_step"):
+		return bool(module.prewarm_assets_for_loadout_step(character_type, CutinPrewarm.loading_equipped(character_type, module_getter)))
 	if module.has_method("prewarm_assets_for_character_step"):
 		return bool(module.prewarm_assets_for_character_step(character_type))
 	if module.has_method("prewarm_assets_for_character"):

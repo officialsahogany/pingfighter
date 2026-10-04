@@ -997,8 +997,8 @@ func _get_smasher_player_texture_specs(include_result_sheets: bool) -> Array:
 		_texture_spec(["player_wheel_spin_sheet"], SMASHER_WHEEL_BODY_SHEET_PATH),
 		_texture_spec(["smasher_debug_paddle_overlay_sheet"], SMASHER_DEBUG_PADDLE_OVERLAY_SHEET_PATH),
 		_imported_texture_spec(["perk_visual_part_lucky_coin"], "res://assets/sprites/items/lucky_coin.png"),
-		_imported_texture_spec(["smasher_power_smashing_cutin_sheet"], SMASHER_POWER_SMASHING_CUTIN_SHEET_PATH),
-		_imported_texture_spec(["smasher_ghost_smashing_cutin_sheet"], SMASHER_GHOST_SMASHING_CUTIN_SHEET_PATH),
+		# SkillCutinOverlayHost owns loadout-scoped paged cut-ins. Keeping the
+		# old single sheets here silently reloads unused fallbacks at entry.
 		_imported_texture_spec(["smasher_drive_cutin_backplate"], SMASHER_DRIVE_CUTIN_BACKPLATE_PATH),
 		_imported_texture_spec(["smasher_drive_cutin_arc"], SMASHER_DRIVE_CUTIN_ARC_PATH),
 		_imported_texture_spec(["smasher_drive_cutin_character"], SMASHER_DRIVE_CUTIN_CHARACTER_PATH),
@@ -1064,7 +1064,6 @@ func _get_viper_player_texture_specs(include_result_sheets: bool) -> Array:
 		_texture_spec(["viper_player_venom_edge_strike_sheet"], VIPER_PLAYER_VENOM_EDGE_STRIKE_SHEET_PATH),
 		_texture_spec(["viper_player_hit_left_strip_texture"], VIPER_PLAYER_HIT_LEFT_STRIP_PATH),
 		_texture_spec(["viper_player_hit_right_strip_texture"], VIPER_PLAYER_HIT_RIGHT_STRIP_PATH),
-		_imported_texture_spec(["viper_phantom_kick_cutin_sheet"], VIPER_PHANTOM_KICK_CUTIN_SHEET_PATH),
 	]
 	if include_result_sheets:
 		specs.append(_texture_spec(["player_victory_sheet"], VIPER_VICTORY_SHEET_PATH))

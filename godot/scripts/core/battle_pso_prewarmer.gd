@@ -48,7 +48,7 @@ const WeatherEventRenderer := preload("res://scripts/stages/common/weather_event
 const Stage2PillarAssets := preload("res://scripts/stages/stage2/stage2_pillar_assets.gd")
 const Stage3PillarBackground := preload("res://scripts/stages/stage3/stage3_pillar_background.gd")
 const Stage7AkamuPillarBackground := preload("res://scripts/stages/stage7/stage7_akamu_pillar_background.gd")
-const SkillCutinOverlayHost := preload("res://scripts/hud/skill_cutin_overlay_host.gd")
+const CutinPaths := preload("res://scripts/resources/battle_skill_cutin_paths.gd")
 const BossHitFlashVisual := preload("res://scripts/status/boss_hit_flash_visual.gd")
 const CharacterTopdownRimShader := preload("res://shaders/character_topdown_rim.gdshader")
 const ViperWallLeapBodyHeatShader := preload("res://shaders/viper_wall_leap_body_heat.gdshader")
@@ -1932,11 +1932,11 @@ func _prewarm_stage1_result_pose_textures() -> void:
 # sheet not prewarmed for the selected character returns null and is skipped
 # (per-character scope flows naturally through the cache).
 func _prewarm_skill_cutin_sheets() -> void:
-	var paths: Array = [
-		SkillCutinOverlayHost.POWER_SMASHING_CUTIN_SHEET_PATH,
-		SkillCutinOverlayHost.GHOST_SMASHING_CUTIN_SHEET_PATH,
-		SkillCutinOverlayHost.VIPER_PHANTOM_KICK_CUTIN_SHEET_PATH,
-	]
+	var paths: Array = []
+	for skill: String in CutinPaths.SKILL_SHEET_PROFILES:
+		for path in CutinPaths.get_skill_sheet_paths(skill):
+			if ProjectResourceLoader.get_cached_texture(path) != null:
+				paths.append(path)
 	for index in range(paths.size()):
 		var path := str(paths[index])
 		var texture: Texture2D = _get_texture(path)

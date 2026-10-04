@@ -4,6 +4,7 @@ const SKILL_PHANTOM_KICK := "phantom_kick"
 const END_EPSILON_SECONDS := 0.00001
 
 var _active: bool = false
+var _presentation_suppressed := false
 var _elapsed: float = 0.0
 var _duration: float = 0.0
 var _skill_name: String = SKILL_PHANTOM_KICK
@@ -11,6 +12,7 @@ var _skill_name: String = SKILL_PHANTOM_KICK
 
 func begin(freeze_duration: float, skill_name: String = SKILL_PHANTOM_KICK) -> void:
 	_active = true
+	_presentation_suppressed = false
 	_elapsed = 0.0
 	_duration = max(0.1, freeze_duration)
 	_skill_name = skill_name if skill_name != "" else SKILL_PHANTOM_KICK
@@ -26,6 +28,7 @@ func update(delta: float) -> void:
 
 func reset() -> void:
 	_active = false
+	_presentation_suppressed = false
 	_elapsed = 0.0
 	_duration = 0.0
 	_skill_name = SKILL_PHANTOM_KICK
@@ -33,6 +36,15 @@ func reset() -> void:
 
 func is_active() -> bool:
 	return _active
+
+
+func suppress_presentation() -> void:
+	# Asset readiness affects this cast's artwork only, never its logical time.
+	_presentation_suppressed = true
+
+
+func is_presentation_suppressed() -> bool:
+	return _presentation_suppressed
 
 
 func get_progress() -> float:

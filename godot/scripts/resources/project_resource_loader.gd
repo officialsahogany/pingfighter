@@ -722,7 +722,7 @@ static func prewarm_texture_threaded_step(
 				_push_threaded_texture_prewarm_stale_warning()
 			_clear_threaded_texture_waiter(path)
 			if not allow_sync_fallback:
-				return {"done": true, "texture": null, "fallback_blocked": true}
+				return {"done": true, "texture": null, "fallback_blocked": true, "phase": "foreign_slot_wait"}
 			return {"done": true, "texture": _load_threaded_texture_fallback(path, missing_warning, failed_warning, prefer_imported_fallback)}
 		if _is_threaded_texture_prewarm_stale():
 			_push_threaded_texture_prewarm_stale_warning()

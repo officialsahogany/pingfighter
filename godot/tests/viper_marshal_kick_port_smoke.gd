@@ -14,7 +14,8 @@ const ProjectResourceLoader := preload("res://scripts/resources/project_resource
 const ViperPhantomKickCutinState := preload("res://scripts/characters/viper_phantom_kick_cutin_state.gd")
 
 const PHANTOM_CUTIN_SHEET_PATH := "res://assets/ui/skill_cutin/viper_phantom_kick_cutin_sheet.png"
-const PHANTOM_CUTIN_SHEET_SIZE := 4096
+const PHANTOM_CUTIN_PAGE_PATHS := preload("res://scripts/resources/battle_skill_cutin_paths.gd").VIPER_PHANTOM_KICK_CUTIN_SHEET_PAGE_PATHS
+const PHANTOM_CUTIN_SHEET_SIZE := 5120
 
 
 class FakeInput:
@@ -392,11 +393,17 @@ func _test_phantom_kick_cutin_state() -> void:
 func _test_phantom_kick_cutin_host_prewarms_sheet() -> void:
 	var host := SkillCutinOverlayHost.new()
 	host.prewarm_assets_for_character("viper")
-	var texture := ProjectResourceLoader.get_cached_texture(PHANTOM_CUTIN_SHEET_PATH)
-	_expect(texture != null, "Viper Phantom Kick cut-in sheet should prewarm into ProjectResourceLoader cache")
-	if texture != null:
-		_expect(texture.get_width() == PHANTOM_CUTIN_SHEET_SIZE, "Viper Phantom Kick cut-in sheet width should be %d" % PHANTOM_CUTIN_SHEET_SIZE)
-		_expect(texture.get_height() == PHANTOM_CUTIN_SHEET_SIZE, "Viper Phantom Kick cut-in sheet height should be %d" % PHANTOM_CUTIN_SHEET_SIZE)
+	_expect(ProjectResourceLoader.get_cached_texture(PHANTOM_CUTIN_SHEET_PATH) == null, "default Viper should not prewarm Phantom Kick fallback")
+	for page_path: String in PHANTOM_CUTIN_PAGE_PATHS:
+		_expect(ProjectResourceLoader.get_cached_texture(page_path) == null, "default Viper should not prewarm Phantom Kick pages")
+	host.prewarm_assets_for_character("viper", ["phantom_kick"])
+	for page_path: String in PHANTOM_CUTIN_PAGE_PATHS:
+		var texture := ProjectResourceLoader.get_cached_texture(page_path)
+		_expect(texture != null, "equipped Phantom Kick page should prewarm: " + page_path)
+		if texture != null:
+			_expect(texture.get_width() == PHANTOM_CUTIN_SHEET_SIZE and texture.get_height() == PHANTOM_CUTIN_SHEET_SIZE, "Phantom Kick page should retain accepted 5120 size")
+			_expect(host._get_sheet_grid(page_path) == Vector2i(4, 4), "Phantom Kick page uses accepted 4x4 grid")
+	_expect(ProjectResourceLoader.get_cached_texture(PHANTOM_CUTIN_SHEET_PATH) == null, "equipped pages do not require legacy fallback")
 	var profile: Dictionary = host._get_cutin_profile("phantom_kick")
 	_expect(str(profile.get("sheet_path", "")) == PHANTOM_CUTIN_SHEET_PATH, "phantom_kick cut-in profile should use the Viper sheet")
 

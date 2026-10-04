@@ -200,8 +200,9 @@ func _verify_job_list_covers_entry_loading_sources() -> void:
 			"entry prewarm job list should only contain texture extensions: %s" % job_path
 		)
 	_expect(
-		paths.has(SkillCutinOverlayHost.POWER_SMASHING_CUTIN_SHEET_PATH),
-		"smasher entry prewarm should cover the smasher cut-in sheets (boot step 17)"
+		paths.has(SkillCutinOverlayHost.POWER_SMASHING_CUTIN_SHEET_PAGE_PATHS[0])
+			and not paths.has(SkillCutinOverlayHost.POWER_SMASHING_CUTIN_SHEET_PATH),
+		"smasher entry prewarm should cover equipped pages without the unused fallback (boot step 17)"
 	)
 	_expect(
 		paths.has(MythicAcquisitionCinematicV2.BACKPLATE_TEXTURE_PATH),
@@ -220,8 +221,9 @@ func _verify_job_list_covers_entry_loading_sources() -> void:
 		if viper_job_value is Dictionary:
 			viper_paths[str((viper_job_value as Dictionary).get("path", ""))] = true
 	_expect(
-		viper_paths.has(SkillCutinOverlayHost.VIPER_PHANTOM_KICK_CUTIN_SHEET_PATH),
-		"viper entry prewarm should cover the viper cut-in sheet"
+		not viper_paths.has(SkillCutinOverlayHost.VIPER_PHANTOM_KICK_CUTIN_SHEET_PATH)
+			and not viper_paths.has(SkillCutinOverlayHost.VIPER_PHANTOM_KICK_CUTIN_SHEET_PAGE_PATHS[0]),
+		"viper default entry should exclude the unequipped phantom-kick cutin"
 	)
 	_expect(
 		not viper_paths.has(SkillCutinOverlayHost.POWER_SMASHING_CUTIN_SHEET_PATH),
