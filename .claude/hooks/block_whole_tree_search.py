@@ -6,26 +6,37 @@ objects) and saturates the disk that the user's game and every other session
 read from. Measured 2026-09-23: while such searches ran, D: was 1.7% idle with
 queue 12.5; after they ended, queue 1.8.
 
-A command is denied when a shell segment reads a broad target (repo root,
-godot/, docs/, a heavy asset/cache dir, or a folder that contains the repo)
-without a filter that actually narrows the file set:
-- grep -r/-R: the repo root always; other broad targets unless every
-  --include narrows.
-- rg with --no-ignore/-u/--hidden/-a/--binary, unless -g/--iglob or -t narrows.
-- git grep: pathspecs are a union, so any broad positive pathspec without a
-  narrowing glob blocks; no pathspec means the current directory.
-- find ... -exec grep|rg, and find / git ls-files / rg --files piped into
-  xargs grep|rg, unless the file list is narrowed.
-- Get-ChildItem -Recurse piped to Select-String, and findstr /s.
-Wrappers (timeout, nice, env, stdbuf, xargs, ...), nested shells (bash -c,
-powershell -Command/-EncodedCommand, cmd /c, Invoke-Expression), cd chains,
-simple variables, redirections and heredoc/here-string bodies are handled.
+Targets
+- root: the repo root, a folder that contains a repo, a drive root, or a
+  scratch root (D:/tmp, ...). Walkers (grep -r, find, Get-ChildItem -Recurse,
+  findstr /s) are refused there even with a file-type filter, because the walk
+  itself crosses .git and .godot. git grep (index) and rg (skips hidden and
+  ignored folders) may search the root when a filter narrows the file set.
+- container: godot/ and docs/. Allowed with a narrowing filter.
+- heavy: asset, cache, build and log folders, and every top-level or godot/
+  folder that is not on the light allowlist (fail closed). Allowed with a
+  narrowing filter.
+- light: everything else (godot/scripts, tools, docs/sprites, ...).
 
-A file-name pattern narrows only when every brace alternative ends in a
-literal, non-binary extension (*.gd, *_smoke.gd, *.{gd,tscn}) or is a literal
-name. '*', '*.*', '*.png' and 'test_*' do not narrow.
+A filter narrows only when every alternative ends in a literal non-binary
+extension (*.gd, *_smoke.gd, *.{gd,tscn}) or names one file. '*', '*.*',
+'*.png' and 'test_*' do not. Unions (git pathspecs, find -o branches, several
+--include) narrow only when every member does.
 
-Escape hatch: ALLOW_WHOLE_TREE_SEARCH=1 anywhere in the command.
+Shell handling: quotes, escapes, line continuations, comments, heredocs and
+here-strings (bodies fed to a shell are checked), command substitution (also
+inside double quotes), wrappers (timeout, nice, ionice, env, stdbuf, xargs,
+...), reserved words (if/then/do/while/!/{), eval, nested shells (bash -c,
+powershell -Command and -EncodedCommand, cmd /c and //c, Invoke-Expression),
+cd/pushd/Set-Location with subshell scoping and `cd -`, simple and loop
+variables, and file lists that find / git ls-files / git ls-tree / rg --files /
+fd / ls / echo feed through filters into xargs, while-read loops or $(...)
+operands. Walk targets that stay unresolved (unknown variables or
+substitutions) are treated as broad.
+
+Escape hatch: an unquoted ALLOW_WHOLE_TREE_SEARCH=1 assignment
+(`ALLOW_WHOLE_TREE_SEARCH=1 grep ...`, `export ...`, `$env:ALLOW_WHOLE_TREE_SEARCH=1`),
+to be used only when the user explicitly asked for a whole-tree search.
 Internal errors allow the call (fail open) unless WHOLE_TREE_HOOK_STRICT=1,
 which the regression test sets so parser crashes surface.
 The settings.json prefilter must stay a superset of every word checked here;
@@ -33,59 +44,90 @@ tools/test_block_whole_tree_search_hook.py runs the real settings command.
 """
 
 import base64
+import glob as globmod
 import json
 import os
 import re
 import sys
 
-ESCAPE_HATCH = "ALLOW_WHOLE_TREE_SEARCH=1"
+ESCAPE_NAME = "ALLOW_WHOLE_TREE_SEARCH"
 STRICT_ENV = "WHOLE_TREE_HOOK_STRICT"
-MAX_DEPTH = 4
+MAX_DEPTH = 6
+UNKNOWN = "\x00U\x00"   # value we cannot know (unset variable, opaque substitution)
+NARROW = "\x00N\x00"    # file list produced by a search/listing whose own targets were checked
+MARK_RE = re.compile("\x00(S\\d+|U|N)\x00")
 
-HEAVY_EXACT = {"", "godot", "docs"}
-HEAVY_PREFIXES = (
-    "godot/assets",
-    "godot/.godot",
-    "godot/.tmp",
-    "godot/godot",
-    "docs/art_candidates",
-    "docs/qa_evidence",
-    "art_sources",
-    "images",
-    ".git",
-    ".tmp",
-)
+# Folder classes (repo-relative, lower case). Sizes from `git ls-files --debug`, 2026-10-04.
+LIGHT_TOP = frozenset((
+    "tools", "scripts", "tests", ".claude", ".github", ".githooks", ".vscode", ".agents", "hooks", "mcp", "config",
+    "core", "entities", "managers", "game_logic", "game_mechanics", "game_state", "item_effects", "ui",
+    "utils", "ai", "events", "rendering", "network", "tutorial", "migration", "replay", "skills",
+    "stages", "achievement", "modes", "deploy", "repositories", "optimization", "services", "soldier",
+    "new_features", "steam", "packaging", "data", "localization", "downtown", "effects", "presentation",
+))
+LIGHT_GODOT = frozenset(("scripts", "scenes", "tests", "tools", "addons", "shaders", "docs", "developtool",
+                         "localization", "data", "resources", "i18n"))
+# Heavy whether or not they exist in this checkout; other unknown folders are heavy only if they exist.
+KNOWN_HEAVY_TOP = frozenset((
+    ".git", ".tmp", ".codex", ".codex_tmp", ".local_tools", ".venv_win", ".autocommit", ".pytest_cache",
+    "__pycache__", "node_modules", "_work", "art_sources", "images", "bgm", "screenshots", "items", "sounds",
+    "fonts", "font", "introstory", "background_remover", "assets", "backgrounds", "chat", "intro", "facecard",
+    "stagevideo", "build", "dist", "exports", "trailer_exports", "output", "temp", "tmp", "logs",
+    "legacy_backups", "crash_dumps", "replays", "generated_audio", "promo_work", "portfolio",
+    "pitch_deck_aicon_2026", "brochure_assets_current", "exhibition", "tmp_smasher_exports", "aibuisnessfull",
+    "aibuisnessfull2", "outwork",
+))
+KNOWN_HEAVY_GODOT = frozenset((".godot", ".tmp", ".codex_tmp", "assets", "builds", "codex_logs", "godot", "logs",
+                               "preview_outputs", "test_artifacts", "tmp", "voice", "lingpet"))
+HEAVY_DOCS = frozenset(("art_candidates", "qa_evidence", "qa", "references"))
+HEAVY_CLAUDE = frozenset(("worktrees",))
+SCRATCH_ROOTS = frozenset(("d:/tmp", "d:/codex_tmp", "e:/codex_tmp", "c:/codex_gate_trees", "c:/codex_tmp",
+                           "c:/claude_tmp"))
+HEAVY_SEGMENTS = frozenset((
+    ".git", ".godot", ".tmp", "assets", "art_candidates", "qa_evidence", "art_sources", "images",
+    "screenshots", "builds", "build", "dist", "exports", "logs", "tmp", "temp", "output", "worktrees", "bgm",
+    "sounds", "items", "voice", "preview_outputs", "test_artifacts", "codex_logs",
+))
 HEAVY_EXTS = frozenset((
     "png", "webp", "jpg", "jpeg", "gif", "bmp", "tga", "tif", "tiff", "exr", "hdr", "psd", "kra",
     "ora", "ico", "ctex", "ctexarray", "stex", "res", "scn", "mesh", "wav", "ogg", "mp3", "flac",
     "m4a", "mp4", "webm", "mov", "avi", "mkv", "zip", "7z", "rar", "gz", "tgz", "xz", "bz2", "tar",
     "pck", "exe", "dll", "so", "pdb", "lib", "obj", "bin", "dat", "npz", "npy", "pt", "pth", "ckpt",
     "safetensors", "onnx", "ttf", "otf", "woff", "woff2", "pdf", "hwp", "hwpx", "docx", "xlsx",
-    "pptx", "sqlite", "db", "pack", "idx", "log", "blend", "fbx", "glb",
+    "pptx", "sqlite", "db", "pack", "idx", "log", "blend", "fbx", "glb", "asd", "pyz",
 ))
 
 WILDCARD = re.compile(r"[*?\[]")
 EXT_RE = re.compile(r"^(?P<stem>.*)\.(?P<ext>[A-Za-z0-9_+-]+)$")
+REGEX_EXT_RE = re.compile(r"(?:\\\.|\[\.\]|\.)\(?(?:\?:)?([A-Za-z0-9_|]+)\)?(?:\$|\\b)?$")
 ASSIGN_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
-PS_ASSIGN_RE = re.compile(r"^\$(?:env:)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$", re.I | re.S)
 REDIR_ONLY_RE = re.compile(r"^(?:\d+|&|\*)?(?:>>?|<)(?:&\d*-?)?$")
 REDIR_ATTACHED_RE = re.compile(r"^(?:\d+|&|\*)?(?:>>?|<)\S")
-HEREDOC_RE = re.compile(r"(?<!<)<<(?!<)-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
-VAR_RE = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}|\$(?:env:)?([A-Za-z_][A-Za-z0-9_]*)", re.I)
+VAR_RE = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)(\}|[^}]*\})|\$(?:env:)?([A-Za-z_][A-Za-z0-9_]*)", re.I)
 CMD_VAR_RE = re.compile(r"%([A-Za-z_][A-Za-z0-9_]*)%")
-FINDSTR_OPT = re.compile(r"^/{1,2}([A-Za-z]+)(?::(.*))?$")
+FINDSTR_OPT = re.compile(r"^(?:/{1,2}|-)([A-Za-z]+)(?::(.*))?$")
+PS_EXT_FILTER = re.compile(r"extension\s*-c?i?(?:eq|like|in|match)\s*['\"]?\.?([a-z0-9]+)['\"]?")
+PS_NAME_FILTER = re.compile(r"name\s*-c?i?like\s*['\"]([^'\"]+)['\"]")
+PS_READERS_TEXT = re.compile(r"readall(?:text|lines|bytes)|\[(?:system\.)?io\.file\]|streamreader")
 
 GREP_WORDS = {"grep", "egrep", "fgrep"}
+SEARCH_WORDS = GREP_WORDS | {"rg", "findstr", "select-string", "sls"}
 POSIX_SHELLS = {"bash", "sh", "zsh", "dash", "ksh"}
 PWSH_WORDS = {"powershell", "pwsh"}
 CD_WORDS = {"cd", "pushd", "chdir", "set-location", "sl", "push-location"}
 GCI_WORDS = {"get-childitem", "gci", "ls", "dir"}
-SLS_WORDS = {"select-string", "sls"}
+CONTENT_READERS = {"select-string", "sls", "get-content", "gc", "cat", "type"}
 IEX_WORDS = {"invoke-expression", "iex"}
+FOREACH_WORDS = {"foreach-object", "%", "foreach"}
+PASS_THROUGH = {"sort", "uniq", "head", "tail", "tr", "cat", "sed", "awk", "cut", "tee", "rev", "nl",
+                "shuf", "column", "dos2unix", "unix2dos"}
 SIMPLE_WRAPPERS = {"nohup", "time", "command", "builtin", "exec", "sudo", "doas", "unbuffer",
                    "winpty", "chronic"}
+RESERVED_SKIP = {"if", "then", "else", "elif", "do", "while", "until", "!", "{", "coproc"}
+RESERVED_END = {"fi", "done", "esac", "}", "function"}
+NAME_PROPS = {"name", "fullname", "basename", "directoryname", "pspath", "pschildname"}
 
-BREAKS = {"bash": set("|;&\n()`"), "powershell": set("|;\n(){}"), "cmd": set("|&\n()")}
+BREAKS = {"bash": set("|;&\n()"), "powershell": set("|;\n(){}"), "cmd": set("|&\n()")}
 ESC = {"bash": "\\", "powershell": "`", "cmd": "^"}
 STATEMENT_SEPS = {";", "\n", "&&", "||", "&"}
 
@@ -150,30 +192,71 @@ LSFILES_LONG = {
     "--recurse-submodules": False, "--abbrev": False, "--debug": False, "--deduplicate": False,
     "--sparse": False, "--format": False,
 }
+LSTREE_LONG = {"--name-only": False, "--name-status": False, "--full-name": False, "--full-tree": False,
+               "--abbrev": False, "--format": False, "--long": False, "--object-only": False}
+FD_SHORT_ARG = set("edtEcjxXS")
+FD_LONG = {name: True for name in ("--extension", "--max-depth", "--type", "--exclude", "--size",
+                                    "--changed-within", "--changed-before", "--owner", "--exec",
+                                    "--exec-batch", "--threads", "--max-results", "--glob-pattern")}
 GCI_PARAMS = ("-path", "-literalpath", "-filter", "-include", "-exclude", "-recurse", "-depth",
               "-force", "-name", "-attributes", "-directory", "-file", "-hidden", "-readonly",
-              "-system", "-followsymlink")
-GCI_VALUE = {"-path", "-literalpath", "-filter", "-include", "-exclude", "-depth", "-attributes"}
+              "-system", "-followsymlink", "-erroraction", "-warningaction", "-informationaction",
+              "-errorvariable", "-warningvariable", "-informationvariable", "-outvariable", "-outbuffer",
+              "-pipelinevariable", "-verbose", "-debug")
+GCI_ALIASES = {"-r": "-recurse", "-s": "-recurse", "-rec": "-recurse", "-ad": "-directory",
+               "-d": "-directory", "-af": "-file", "-ah": "-hidden", "-h": "-hidden", "-ar": "-readonly",
+               "-as": "-system", "-ea": "-erroraction", "-wa": "-warningaction",
+               "-infa": "-informationaction", "-ev": "-errorvariable", "-wv": "-warningvariable",
+               "-iv": "-informationvariable", "-ov": "-outvariable", "-ob": "-outbuffer",
+               "-pv": "-pipelinevariable", "-vb": "-verbose", "-db": "-debug", "-lp": "-literalpath",
+               "-pspath": "-literalpath"}
+GCI_VALUE = {"-path", "-literalpath", "-filter", "-include", "-exclude", "-depth", "-attributes",
+             "-erroraction", "-warningaction", "-informationaction", "-errorvariable", "-warningvariable",
+             "-informationvariable", "-outvariable", "-outbuffer", "-pipelinevariable"}
 PS_VALUE_OPTS = {"-executionpolicy", "-ex", "-ep", "-windowstyle", "-w", "-configurationname",
                  "-inputformat", "-if", "-outputformat", "-of", "-version", "-v", "-psconsolefile",
                  "-settingsfile", "-custompipename"}
 PS_CWD_OPTS = {"-workingdirectory", "-wd"}
-FIND_NAME_PREDS = {"-name", "-iname"}
-FIND_PATH_PREDS = {"-path", "-ipath", "-wholename", "-iwholename"}
-FIND_REGEX_PREDS = {"-regex", "-iregex"}
+FIND_TESTS_1 = {"-name", "-iname", "-path", "-ipath", "-wholename", "-iwholename", "-regex", "-iregex",
+                "-lname", "-ilname", "-type", "-xtype", "-size", "-mtime", "-mmin", "-atime", "-amin",
+                "-ctime", "-cmin", "-newer", "-anewer", "-cnewer", "-perm", "-user", "-group", "-uid",
+                "-gid", "-links", "-inum", "-samefile", "-used", "-maxdepth", "-mindepth", "-fstype",
+                "-context", "-printf", "-fprint", "-fprint0", "-fls", "-regextype", "-files0-from",
+                "-newerXY"}
+FIND_OUTPUT = {"-print", "-print0", "-printf", "-fprint", "-fprint0", "-fprintf", "-ls", "-fls"}
 FIND_EXEC = {"-exec", "-execdir", "-ok", "-okdir"}
-FIND_PAREN = {"(", ")", "!", "\\(", "\\)", "\\!", ","}
 
 
 class Ctx(object):
-    def __init__(self, cwd, shell, variables, known_roots):
+    def __init__(self, cwd, shell, variables, known_roots, scopes, cache):
         self.cwd = cwd
         self.shell = shell
         self.vars = variables
         self.known_roots = known_roots
+        self.scopes = scopes
+        self.cache = cache
+        self.oldpwd = cwd
+        self.cwd_stack = []
+        self.loop_scope = None
 
     def at(self, cwd):
-        return Ctx(cwd, self.shell, self.vars, self.known_roots)
+        other = Ctx(cwd, self.shell, self.vars, self.known_roots, self.scopes, self.cache)
+        other.loop_scope = self.loop_scope
+        return other
+
+    def key(self, name):
+        return name.lower() if self.shell == "powershell" else name
+
+    def mark(self, scope):
+        tag = "S%d" % len(self.scopes)
+        self.scopes[tag] = scope
+        return "\x00%s\x00" % tag
+
+
+class Analysis(object):
+    def __init__(self):
+        self.reason = None
+        self.out_scope = None
 
 
 # --- paths -----------------------------------------------------------------
@@ -202,45 +285,74 @@ def resolve(cwd, p):
 _ROOT_CACHE = {}
 
 
-def project_root(path):
-    """Nearest enclosing git worktree that is this Godot project, else None."""
-    cur, seen, root = path, [], None
+def git_root(path):
+    """Nearest folder holding .git, with whether it is this Godot project."""
+    cur, seen, found = path, [], (None, False)
     for _ in range(32):
         key = cur.lower()
         if key in _ROOT_CACHE:
-            root = _ROOT_CACHE[key]
+            found = _ROOT_CACHE[key]
             break
         seen.append(key)
         if os.path.exists(cur + "/.git"):
-            root = cur if os.path.isfile(cur + "/godot/project.godot") else None
+            found = (cur, os.path.isfile(cur + "/godot/project.godot"))
             break
         parent = os.path.dirname(cur)
         if not parent or parent == cur:
             break
         cur = parent
     for key in seen:
-        _ROOT_CACHE[key] = root
-    return root
+        _ROOT_CACHE[key] = found
+    return found
+
+
+def project_root(path):
+    root, is_project = git_root(path)
+    return root if is_project else None
 
 
 def classify(ctx, p):
-    """Return (label, rootlike) when p is a broad search target, else None."""
+    """Return (label, kind) for a broad search target, kind in root/container/heavy; else None."""
+    if "\x00" in p:
+        return None   # callers handled scope/unknown markers first; what is left is a NARROW list
     full = resolve(ctx.cwd, p)
     if os.path.isfile(full):
         return None
+    leaf = EXT_RE.match(full.rsplit("/", 1)[-1])
+    if leaf and leaf.group("stem") and not os.path.isdir(full):
+        return None   # names one file (maybe not created yet), not a folder
+    low = full.lower().rstrip("/")
+    if re.match(r"^[a-z]:$", low) or low in SCRATCH_ROOTS:
+        return (full, "root")
     root = project_root(full)
     if root is None:
-        low = full.lower().rstrip("/")
         for known in ctx.known_roots:
             if known.lower().startswith(low + "/"):
-                return ("저장소를 품은 상위 폴더 " + full, True)
+                return ("저장소를 품은 상위 폴더 " + full, "root")
         return None
     rel = os.path.relpath(full, root).replace("\\", "/")
     rel = "" if rel == "." else rel.lower().rstrip("/")
     if rel == "":
-        return ("저장소 루트", True)
-    if rel in HEAVY_EXACT or any(rel == pre or rel.startswith(pre + "/") for pre in HEAVY_PREFIXES):
-        return (rel, False)
+        return ("저장소 루트", "root")
+    parts = rel.split("/")
+    top = parts[0]
+    if top in ("godot", "docs"):
+        if len(parts) == 1:
+            return (rel, "container")
+        sub = parts[1]
+        if top == "docs":
+            return (rel, "heavy") if sub in HEAVY_DOCS else None
+        if sub in LIGHT_GODOT:
+            return None
+        if sub in KNOWN_HEAVY_GODOT or os.path.isdir(root + "/godot/" + sub):
+            return (rel, "heavy")
+        return None
+    if top == ".claude":
+        return (rel, "heavy") if len(parts) > 1 and parts[1] in HEAVY_CLAUDE else None
+    if top in LIGHT_TOP:
+        return None
+    if top in KNOWN_HEAVY_TOP or os.path.isdir(root + "/" + top):
+        return (rel, "heavy")
     return None
 
 
@@ -264,22 +376,39 @@ def expand_braces(pat, limit=64):
 
 
 def name_pattern_narrows(pat):
-    """True when every alternative selects a concrete non-binary file type."""
+    """True when every alternative selects a concrete non-binary file type or one name."""
     pat = pat.strip().replace("\\", "/")
-    if not pat:
+    if not pat or "\x00" in pat:
         return False
     for alt in expand_braces(pat):
         base = alt.rstrip("/").rsplit("/", 1)[-1]
         if not base:
             return False
+        if not WILDCARD.search(base):
+            continue   # one literal name, whatever its extension
         m = EXT_RE.match(base)
-        if m:
-            if m.group("ext").lower() in HEAVY_EXTS:
-                return False
-            continue
-        if WILDCARD.search(base):
+        if not m or m.group("ext").lower() in HEAVY_EXTS:
             return False
     return True
+
+
+def file_glob_narrows(op):
+    """A shell glob operand that only names files of a concrete type (`dir/*.gd`), not folders."""
+    if not WILDCARD.search(op) or "\x00" in op:
+        return False
+    for alt in expand_braces(op.replace("\\", "/")):
+        m = EXT_RE.match(alt.rstrip("/").rsplit("/", 1)[-1])
+        if not m or not m.group("stem") or m.group("ext").lower() in HEAVY_EXTS:
+            return False
+    return True
+
+
+def regex_narrows(rx):
+    m = REGEX_EXT_RE.search(rx.strip().strip("'\""))
+    if not m:
+        return False
+    exts = [e for e in m.group(1).split("|") if e]
+    return bool(exts) and all(e.lower() not in HEAVY_EXTS for e in exts)
 
 
 def glob_base(p):
@@ -293,33 +422,214 @@ def target_bases(p):
     return [glob_base(alt) if WILDCARD.search(alt) else alt for alt in expand_braces(p)]
 
 
+def expanded_bases(ctx, p):
+    """Like target_bases, but expands directory globs (`*/assets`) the way the shell would."""
+    out = []
+    for alt in expand_braces(p):
+        if not WILDCARD.search(alt) or "\x00" in alt:
+            out.append(alt if not WILDCARD.search(alt) else glob_base(alt))
+            continue
+        norm = alt.replace("\\", "/").replace("**", "*")
+        if sum(1 for seg in norm.split("/") if WILDCARD.search(seg)) <= 2:
+            pattern = norm if re.match(r"^[a-zA-Z]:|^/", norm) else ctx.cwd.rstrip("/") + "/" + norm
+            try:
+                matches = []
+                for hit in globmod.iglob(norm_path(pattern)):
+                    matches.append(hit.replace("\\", "/"))
+                    if len(matches) >= 256:
+                        break
+            except Exception:
+                matches = []
+            if matches:
+                out.extend(matches)
+                continue
+        out.append(glob_base(alt))
+    return out
+
+
+def path_pattern_narrows(ctx, pat):
+    """find -path / -wholename: an extension, a light literal prefix, or a light literal folder."""
+    if name_pattern_narrows(pat):
+        return True
+    p = pat.replace("\\", "/")
+    m = WILDCARD.search(p)
+    prefix = p[:m.start()] if m else p
+    if "/" in prefix:
+        base = prefix.rsplit("/", 1)[0]
+        if base not in ("", ".") and classify(ctx, base) is None:
+            return True
+    rest = p[m.start():] if m else ""
+    return any(seg and not WILDCARD.search(seg) and seg.lower() not in HEAVY_SEGMENTS
+               for seg in rest.split("/")[1:])
+
+
+def marker_info(ctx, s):
+    """(scope_reason, unresolved) carried by substitution / variable markers in an operand."""
+    scope, unresolved = None, False
+    for m in MARK_RE.finditer(s):
+        if m.group(1) == "U":
+            unresolved = True
+        elif scope is None:
+            scope = ctx.scopes.get(m.group(1))
+    if unresolved and scope is None and ctx.loop_scope:
+        scope = ctx.loop_scope
+    return scope, unresolved
+
+
+def clean(s):
+    return MARK_RE.sub("$(...)", s)
+
+
 # --- shell text --------------------------------------------------------------
 
+def scan_substitution(text, i, shell):
+    """text[i:] starts with `$(` or `@(`; return the index just past the matching `)`."""
+    esc, depth, quote, j, n = ESC[shell], 0, None, i + 1, len(text)
+    while j < n:
+        ch = text[j]
+        if quote:
+            if ch == esc and quote == '"' and j + 1 < n:
+                j += 2
+                continue
+            if ch == quote:
+                quote = None
+        elif ch in "'\"":
+            quote = ch
+        elif ch == esc and j + 1 < n:
+            j += 2
+            continue
+        elif ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+            if depth == 0:
+                return j + 1
+        j += 1
+    return n
+
+
+def scan_backtick(text, i):
+    j, n = i + 1, len(text)
+    while j < n:
+        if text[j] == "\\" and j + 1 < n:
+            j += 2
+            continue
+        if text[j] == "`":
+            return j + 1
+        j += 1
+    return n
+
+
+def substitutions(text, shell):
+    """Inner commands of $(...) (and backticks in bash) outside single quotes."""
+    if shell == "cmd":
+        return []
+    out, quote, i, n = [], None, 0, len(text)
+    while i < n:
+        ch = text[i]
+        if quote == "'":
+            if ch == "'":
+                quote = None
+            i += 1
+            continue
+        if ch == ESC[shell] and i + 1 < n:
+            i += 2
+            continue
+        if ch == '"':
+            quote = None if quote == '"' else '"'
+            i += 1
+            continue
+        if ch == "'" and quote is None:
+            quote = "'"
+            i += 1
+            continue
+        if text.startswith("$(", i) or (shell == "powershell" and text.startswith("@(", i)):
+            j = scan_substitution(text, i, shell)
+            out.append(text[i + 2:j - 1])
+            i = j
+            continue
+        if shell == "bash" and ch == "`":
+            j = scan_backtick(text, i)
+            out.append(text[i + 1:j - 1])
+            i = j
+            continue
+        i += 1
+    return out
+
+
+def find_heredocs(line):
+    """Quote-aware `<<DELIM` operators in a bash line: [(delimiter, quoted)]."""
+    res, quote, i, n = [], None, 0, len(line)
+    while i < n:
+        ch = line[i]
+        if quote:
+            if ch == "\\" and quote == '"' and i + 1 < n:
+                i += 2
+                continue
+            if ch == quote:
+                quote = None
+            i += 1
+            continue
+        if ch == "\\" and i + 1 < n:
+            i += 2
+            continue
+        if ch in "'\"":
+            quote = ch
+            i += 1
+            continue
+        if line.startswith("<<", i) and not line.startswith("<<<", i) and (i == 0 or line[i - 1] != "<"):
+            j = i + 2
+            if j < n and line[j] == "-":
+                j += 1
+            while j < n and line[j] in " \t":
+                j += 1
+            m = re.match(r"(['\"])([^'\"]+)\1|\\?([A-Za-z_][A-Za-z0-9_]*)", line[j:])
+            if m:
+                res.append((m.group(2) or m.group(3), bool(m.group(1)) or line[j:j + 1] == "\\"))
+                i = j + m.end()
+                continue
+        i += 1
+    return res
+
+
 def strip_heredocs(command, shell):
-    if "<<" not in command and "@'" not in command and '@"' not in command:
-        return command
-    out, pending, here_ps = [], [], None
+    """Remove heredoc / here-string bodies; return (text, [(owner_line, quoted, body)])."""
+    if shell == "cmd" or ("<<" not in command and "@'" not in command and '@"' not in command):
+        return command, []
+    out, bodies, pending, here_ps, cur = [], [], [], None, None
     for line in command.split("\n"):
         if here_ps:
             stripped = line.lstrip()
             if stripped.startswith(here_ps):
-                out.append(stripped[len(here_ps):])
-                here_ps = None
+                bodies.append(cur)
+                cur, here_ps = None, None
+                out.append(stripped[2:])
+            else:
+                cur[2].append(line)
             continue
         if pending:
-            if line.strip() == pending[0]:
+            if line.strip() == pending[0][0]:
                 pending.pop(0)
+                bodies.append(cur)
+                cur = (pending[0][2], pending[0][1], []) if pending else None
+            else:
+                cur[2].append(line)
             continue
         tail = line.rstrip()
         if shell == "powershell" and tail.endswith(("@'", '@"')):
-            # Keep the statement balanced: `$x = @'` becomes `$x = ''`.
             here_ps = tail[-1] + "@"
+            cur = (None, tail[-1] == "'", [])
             out.append(tail[:-2] + tail[-1] * 2)
             continue
         out.append(line)
         if shell == "bash":
-            pending.extend(m.group(2) for m in HEREDOC_RE.finditer(line))
-    return "\n".join(out)
+            for delim, quoted in find_heredocs(line):
+                pending.append((delim, quoted, line))
+            if pending:
+                cur = (pending[0][2], pending[0][1], [])
+    if cur is not None:
+        bodies.append(cur)
+    return "\n".join(out), [(owner, quoted, "\n".join(lines)) for owner, quoted, lines in bodies]
 
 
 def split_segments(command, shell):
@@ -329,19 +639,34 @@ def split_segments(command, shell):
     i, n = 0, len(command)
     while i < n:
         ch = command[i]
-        if quote:
+        if quote == "'":
             buf.append(ch)
-            if ch == esc and quote == '"' and shell != "cmd" and i + 1 < n:
-                buf.append(command[i + 1])
-                i += 2
-                continue
-            if ch == quote:
+            if ch == "'":
                 quote = None
             i += 1
             continue
-        if ch == esc and i + 1 < n:
+        if quote == '"':
+            if ch == esc and shell != "cmd" and i + 1 < n:
+                buf.append(command[i:i + 2])
+                i += 2
+                continue
+            if ch == '"':
+                quote = None
+            elif command.startswith("$(", i) and shell != "cmd":
+                j = scan_substitution(command, i, shell)
+                buf.append(command[i:j])
+                i = j
+                continue
+            elif ch == "`" and shell == "bash":
+                j = scan_backtick(command, i)
+                buf.append(command[i:j])
+                i = j
+                continue
             buf.append(ch)
-            buf.append(command[i + 1])
+            i += 1
+            continue
+        if ch == esc and i + 1 < n:
+            buf.append(command[i:i + 2])
             i += 2
             continue
         if ch in "'\"" and not (shell == "cmd" and ch == "'"):
@@ -349,9 +674,27 @@ def split_segments(command, shell):
             buf.append(ch)
             i += 1
             continue
+        if shell != "cmd" and (command.startswith("$(", i) or (shell == "powershell" and command.startswith("@(", i))):
+            j = scan_substitution(command, i, shell)
+            buf.append(command[i:j])
+            i = j
+            continue
+        if shell == "bash" and ch == "`":
+            j = scan_backtick(command, i)
+            buf.append(command[i:j])
+            i = j
+            continue
+        last = buf[-1][-1] if buf else " "
+        if ch == "#" and shell != "cmd" and last.isspace():
+            nl = command.find("\n", i)
+            i = n if nl < 0 else nl
+            continue
         if ch in breaks:
-            if ch == "&" and ((buf and buf[-1] in "<>") or command[i + 1:i + 2] == ">"):
+            if ch == "&" and (last in "<>" or command[i + 1:i + 2] == ">"):
                 buf.append(ch)
+                i += 1
+                continue
+            if ch == "\n" and not "".join(buf).strip():
                 i += 1
                 continue
             op = command[i:i + 2] if command[i:i + 2] in ("||", "&&") else ch
@@ -375,52 +718,98 @@ def statement_ids(segs):
 
 
 def tokenize(text, shell):
-    """Return [(value, was_quoted)] with quotes and escapes removed."""
+    """Return [(value, quoted, single_quoted_only)]; $(...) and backticks stay inside the value."""
     esc = ESC[shell]
-    toks, buf, quoted, in_tok, quote = [], [], False, False, None
+    toks, buf, quoted, in_tok, quote, unsingle = [], [], False, False, None, False
     i, n = 0, len(text)
+
+    def push():
+        toks.append(("".join(buf), quoted, quoted and not unsingle))
+
     while i < n:
         ch = text[i]
-        if quote:
-            if ch == quote:
+        if quote == "'":
+            if ch == "'":
+                quote = None
+            else:
+                buf.append(ch)
+            i += 1
+            continue
+        if quote == '"':
+            unsingle = True
+            if ch == '"':
                 quote = None
                 i += 1
                 continue
-            if quote == '"' and ch == esc and shell != "cmd" and i + 1 < n:
+            if shell != "cmd" and text.startswith("$(", i):
+                j = scan_substitution(text, i, shell)
+                buf.append(text[i:j])
+                i = j
+                continue
+            if shell == "bash" and ch == "`":
+                j = scan_backtick(text, i)
+                buf.append(text[i:j])
+                i = j
+                continue
+            if ch == esc and shell != "cmd" and i + 1 < n:
                 nxt = text[i + 1]
-                if shell == "powershell" or nxt in '"\\$`\n':
+                if nxt == "\n":
+                    i += 2
+                    continue
+                if shell == "powershell" or nxt in '"\\$`':
                     buf.append(nxt)
                     i += 2
                     continue
             buf.append(ch)
             i += 1
             continue
+        if ch == esc and i + 1 < n:
+            nxt = text[i + 1]
+            if nxt == "\n":
+                i += 2
+                continue
+            if nxt == "\r" and text[i + 2:i + 3] == "\n":
+                i += 3
+                continue
+            buf.append(nxt)
+            in_tok, quoted, unsingle = True, True, True
+            i += 2
+            continue
         if ch.isspace():
             if in_tok:
-                toks.append(("".join(buf), quoted))
-                buf, quoted, in_tok = [], False, False
+                push()
+                buf, quoted, in_tok, unsingle = [], False, False, False
             i += 1
             continue
+        if ch == "#" and not in_tok and shell != "cmd":
+            break
         in_tok = True
         if ch in "'\"" and not (shell == "cmd" and ch == "'"):
             quote, quoted = ch, True
             i += 1
             continue
-        if ch == esc and i + 1 < n:
-            buf.append(text[i + 1])
-            quoted = True
-            i += 2
+        unsingle = True
+        if shell != "cmd" and (text.startswith("$(", i) or (shell == "powershell" and text.startswith("@(", i))):
+            j = scan_substitution(text, i, shell)
+            buf.append(text[i:j])
+            i = j
+            continue
+        if shell == "bash" and ch == "`":
+            j = scan_backtick(text, i)
+            buf.append(text[i:j])
+            i = j
             continue
         buf.append(ch)
         i += 1
     if in_tok:
-        toks.append(("".join(buf), quoted))
+        push()
     return toks
 
 
 def strip_redirections(toks):
     out, skip = [], False
-    for value, quoted in toks:
+    for tok in toks:
+        value, quoted = tok[0], tok[1]
         if skip:
             skip = False
             continue
@@ -430,56 +819,8 @@ def strip_redirections(toks):
                 continue
             if REDIR_ATTACHED_RE.match(value):
                 continue
-        out.append((value, quoted))
+        out.append(tok)
     return out
-
-
-def expand_vars(value, ctx):
-    if "$" in value:
-        def rep(m):
-            name = m.group(1) or m.group(2)
-            if name.upper() == "PWD":
-                return ctx.cwd
-            if name in ctx.vars:
-                return ctx.vars[name]
-            env = os.environ.get(name)
-            return env if env is not None else m.group(0)
-        value = VAR_RE.sub(rep, value)
-    if ctx.shell == "cmd" and "%" in value:
-        value = CMD_VAR_RE.sub(lambda m: ctx.vars.get(m.group(1), os.environ.get(m.group(1), m.group(0))), value)
-    return value
-
-
-def assignment_prefix(raw, ctx):
-    """Record pure assignments (returns []); strip `$x =` before a PowerShell command."""
-    if ctx.shell == "powershell":
-        if raw[0].startswith("$") and not raw[0].lower().startswith("$_"):
-            if len(raw) >= 2 and raw[1] == "=":
-                name, rhs = raw[0][1:], raw[2:]
-            elif raw[0].endswith("=") and len(raw[0]) > 2:
-                name, rhs = raw[0][1:-1], raw[1:]
-            else:
-                return raw
-            if name.lower().startswith("env:"):
-                name = name[4:]
-            looks_literal = len(rhs) <= 1 and (not rhs or re.match(r"^[\$'\"./~\\]|^[A-Za-z]:|^\d", rhs[0]))
-            if looks_literal:
-                ctx.vars[name] = expand_vars(rhs[0], ctx) if rhs else ""
-                return []
-            return rhs
-        return raw
-    words = raw
-    if words[0] in ("export", "declare", "local", "typeset", "readonly") or \
-            (ctx.shell == "cmd" and words[0].lower() == "set"):
-        words = [w for w in words[1:] if not w.startswith("-")]
-        if not words:
-            return []
-    if all(ASSIGN_RE.match(w) for w in words):
-        for w in words:
-            name, _, val = w.partition("=")
-            ctx.vars[name] = expand_vars(val, ctx)
-        return []
-    return raw
 
 
 def command_base(token):
@@ -487,8 +828,171 @@ def command_base(token):
     return base[:-4] if base.endswith(".exe") else base
 
 
+def known_command_value(tokens, ctx):
+    """Values of a few commands agents use to name folders (repo root, cwd, joined paths)."""
+    t = [x.lower() for x in tokens]
+    if len(t) >= 3 and t[0] == "git" and t[-2:] == ["rev-parse", "--show-toplevel"]:
+        cwd = ctx.cwd
+        if len(t) == 5 and tokens[1] == "-C":
+            cwd = resolve(cwd, tokens[2])
+        root, _ = git_root(resolve(cwd, "."))
+        return root or UNKNOWN
+    if t in (["pwd"], ["get-location"], ["(get-location).path"], ["$pwd.path"]):
+        return ctx.cwd
+    if t and t[0] == "join-path" and len(tokens) >= 3:
+        args = [a for a in tokens[1:] if not a.startswith("-")]
+        if len(args) >= 2:
+            return resolve(resolve(ctx.cwd, expand_value(args[0], ctx)), expand_value(args[1], ctx))
+    if t and t[0] in ("resolve-path", "convert-path", "realpath") and len(tokens) == 2:
+        return resolve(ctx.cwd, expand_value(tokens[1], ctx))
+    return None
+
+
+LIST_WORDS = GREP_WORDS | {"rg", "find", "git", "fd", "fdfind"}
+
+
+def substitution_value(inner, ctx, depth):
+    """Value of $(inner): a known path, a broad file-list scope marker, NARROW or UNKNOWN."""
+    toks = [v for v, _, _ in tokenize(inner.strip(), ctx.shell)]
+    if toks:
+        known = known_command_value(toks, ctx)
+        if known is not None:
+            return known
+    sub = analyze(inner, ctx.cwd, ctx.shell, depth + 1, ctx)
+    if sub.out_scope:
+        return ctx.mark(sub.out_scope)
+    segs = [s for s in split_segments(inner, ctx.shell) if s[0].strip()]
+    word, args = None, []
+    for text, _ in reversed(segs):
+        word, args = peek(text, ctx)
+        if word not in PASS_THROUGH:
+            break
+    if word in LIST_WORDS and not sub.reason:
+        return NARROW   # its own targets were checked: the list it prints is narrow
+    if word in ("ls", "echo", "printf") and len(segs) == 1:
+        ops = [a for a in args if not a.startswith("-")]
+        if word == "printf" and ops:
+            ops = ops[1:]
+        ops = [expand_value(o, ctx, depth) for o in ops] or (["."] if word == "ls" else [])
+        if ops and ctx.shell == "bash":
+            return ops[0] if len(ops) == 1 else "{%s}" % ",".join(ops)
+    return UNKNOWN
+
+
+def expand_value(value, ctx, depth=0, single=False):
+    """Expand substitutions and variables; unknown parts become markers."""
+    if single or ("$" not in value and "`" not in value and "%" not in value):
+        return value
+    out, i, n = [], 0, len(value)
+    while i < n:
+        if value.startswith("$(", i) or (ctx.shell == "powershell" and value.startswith("@(", i)):
+            j = scan_substitution(value, i, ctx.shell)
+            out.append(substitution_value(value[i + 2:j - 1], ctx, depth))
+            i = j
+            continue
+        if ctx.shell == "bash" and value[i] == "`":
+            j = scan_backtick(value, i)
+            out.append(substitution_value(value[i + 1:j - 1], ctx, depth))
+            i = j
+            continue
+        m = VAR_RE.match(value, i)
+        if m:
+            name = m.group(1) or m.group(3)
+            key = ctx.key(name)
+            if ctx.shell == "powershell" and name.lower() in ("true", "false", "null"):
+                out.append(m.group(0))
+            elif m.group(1) and m.group(2) != "}":
+                out.append(UNKNOWN)   # ${name:0:40}, ${name%x}, ... : not worth emulating
+            elif key in ctx.vars:
+                out.append(ctx.vars[key])
+            elif name.upper() == "PWD":
+                out.append(ctx.cwd)
+            elif os.environ.get(name) is not None:
+                out.append(os.environ[name])
+            else:
+                out.append(UNKNOWN)
+            i = m.end()
+            continue
+        out.append(value[i])
+        i += 1
+    text = "".join(out)
+    if ctx.shell == "cmd" and "%" in text:
+        text = CMD_VAR_RE.sub(lambda mm: ctx.vars.get(mm.group(1), os.environ.get(mm.group(1), UNKNOWN)), text)
+    return text
+
+
+def record_assignment(name, raw_value, ctx, depth):
+    if name.lower().startswith("env:"):
+        name = name[4:]
+    ctx.vars[ctx.key(name)] = expand_value(raw_value, ctx, depth)
+
+
+def assignment_prefix(toks, ctx, depth):
+    """Record pure assignments (returns []); strip `$x =` before a PowerShell command."""
+    raw = [t[0] for t in toks]
+    if ctx.shell == "powershell":
+        single = re.match(r"^\$([A-Za-z_][\w:]*)=(.+)$", raw[0], re.S)
+        if single and len(raw) == 1:
+            record_assignment(single.group(1), single.group(2), ctx, depth)   # $t='C:\x' (no spaces)
+            return []
+        if raw[0].startswith("$") and not raw[0].lower().startswith("$_"):
+            if len(raw) >= 2 and raw[1] == "=":
+                name, rhs = raw[0][1:], toks[2:]
+            elif raw[0].endswith("=") and len(raw[0]) > 2:
+                name, rhs = raw[0][1:-1], toks[1:]
+            else:
+                return toks
+            rhs_raw = [t[0] for t in rhs]
+            known = known_command_value(rhs_raw, ctx) if rhs_raw else None
+            if known is not None:
+                ctx.vars[ctx.key(name.split(":")[-1])] = known
+                return []
+            literal = not rhs or (len(rhs) == 1 and (rhs[0][1] or re.match(r"^[\$./~\\]|^[A-Za-z]:|^\d", rhs_raw[0])))
+            if literal:
+                record_assignment(name, rhs_raw[0] if rhs_raw else "", ctx, depth)
+                return []
+            ctx.vars[ctx.key(name.split(":")[-1])] = UNKNOWN
+            return rhs
+        return toks
+    words = toks
+    if raw[0] in ("export", "declare", "local", "typeset", "readonly") or \
+            (ctx.shell == "cmd" and raw[0].lower() == "set"):
+        words = [t for t in toks[1:] if not t[0].startswith("-")]
+        if not words:
+            return []
+    if all(ASSIGN_RE.match(t[0]) for t in words):
+        for t in words:
+            name, _, val = t[0].partition("=")
+            record_assignment(name, val, ctx, depth)
+        return []
+    return toks
+
+
+def hatch_requested(segs, shell):
+    for text, _ in segs:
+        toks = tokenize(text, shell)
+        if shell == "powershell":
+            joined = " ".join(t[0] for t in toks[:3])
+            if re.match(r"^\$env:%s\s*=\s*1$" % ESCAPE_NAME, joined, re.I):
+                return True
+            continue
+        i = 0
+        while i < len(toks):
+            value, quoted = toks[i][0], toks[i][1]
+            if value in ("export", "env", "set") and not quoted:
+                i += 1
+                continue
+            if not quoted and ASSIGN_RE.match(value):
+                if value == ESCAPE_NAME + "=1":
+                    return True
+                i += 1
+                continue
+            break
+    return False
+
+
 def unwrap(values, ctx):
-    """Skip env assignments and wrapper commands; return the real command."""
+    """Skip env assignments, reserved words and wrappers; return the real command."""
     i, n = 0, len(values)
     from_stdin, cwd, literal = False, ctx.cwd, False
 
@@ -512,7 +1016,11 @@ def unwrap(values, ctx):
             i += 1
             continue
         base = command_base(t)
-        if base == "&":
+        if ctx.shell == "bash" and t in RESERVED_SKIP:
+            i += 1
+        elif ctx.shell == "bash" and t in RESERVED_END:
+            return None
+        elif base == "&":
             i += 1
         elif base == "timeout":
             i = skip_opts(i + 1, TIMEOUT_ARG) + 1
@@ -525,6 +1033,8 @@ def unwrap(values, ctx):
         elif base == "xargs":
             from_stdin = True
             i = skip_opts(i + 1, XARGS_ARG)
+        elif base == "eval" and ctx.shell == "bash":
+            return result("eval", [], (" ".join(values[i + 1:]), "bash"))
         elif base == "env":
             j = i + 1
             while j < n:
@@ -554,6 +1064,12 @@ def unwrap(values, ctx):
         else:
             return result(base, values[i + 1:])
     return None
+
+
+def join_for_cmd(args):
+    if len(args) == 1:
+        return args[0]
+    return " ".join('"%s"' % a if re.search(r"[\s|&<>()^]", a) else a for a in args)
 
 
 def nested_command(word, args):
@@ -591,8 +1107,8 @@ def nested_command(word, args):
         return None
     if word == "cmd":
         for i, a in enumerate(args):
-            if a.lower() in ("/c", "/k", "/r"):
-                return (" ".join(args[i + 1:]), "cmd")
+            if re.match(r"^/{1,2}[ckr]$", a.lower()):
+                return (join_for_cmd(args[i + 1:]), "cmd")
         return None
     if word in IEX_WORDS:
         rest = [a for a in args if a.lower() not in ("-command", "-c")]
@@ -600,23 +1116,26 @@ def nested_command(word, args):
     return None
 
 
-def peek_word(text, ctx):
+def peek(text, ctx):
+    """(word, args) of a segment without side effects."""
     toks = strip_redirections(tokenize(text, ctx.shell))
-    raw = [v for v, _ in toks]
+    raw = [t[0] for t in toks]
     if not raw:
-        return None
+        return None, []
     if ctx.shell == "powershell" and raw[0].startswith("$") and len(raw) >= 3 and raw[1] == "=":
         raw = raw[2:]
-    un = unwrap(raw, Ctx(ctx.cwd, ctx.shell, dict(ctx.vars), ctx.known_roots))
-    return un["word"] if un else None
+    un = unwrap(raw, ctx.at(ctx.cwd))
+    return (un["word"], un["args"]) if un else (None, [])
 
 
 def cd_target(args, shell):
-    rest = [a for a in args if not a.startswith("-") and not (shell == "cmd" and a.lower() == "/d")]
     if not args:
         return "~"
+    rest = [a for a in args if not a.startswith("-") and not (shell == "cmd" and a.lower() == "/d")]
     if rest:
         return rest[0]
+    if args == ["-"]:
+        return "-"
     for i, a in enumerate(args):
         if a.lower() in ("-path", "-literalpath") and i + 1 < len(args):
             return args[i + 1]
@@ -677,17 +1196,37 @@ def parse_opts(args, short_arg, long_table, abbrev=False):
     return flags, values, pos
 
 
+# --- reasons -----------------------------------------------------------------
+
+def root_walk_reason(tool, label):
+    return ("%s 가 %s 를 훑으면 확장자를 좁혀도 .git·.godot 까지 디렉터리를 전부 돕니다; 루트에서는 "
+            "`git grep -nI <pat> -- '*.gd'` 나 `rg -g '*.gd' <pat>` 를 쓰세요" % (tool, label))
+
+
+def broad_reason(tool, label, how):
+    return "%s 가 %s 전체를 읽는데 %s 가 구체적인 확장자(예: '*.gd')로 좁혀지지 않았습니다" % (tool, label, how)
+
+
+def unresolved_reason(tool, operand):
+    return ("%s 의 검색 대상 %r 를 정적으로 알 수 없습니다(변수·명령 치환); 경로를 직접 쓰거나 "
+            "좁은 하위 폴더로 바꾸세요" % (tool, clean(operand)))
+
+
 # --- checks ----------------------------------------------------------------------
 
-def check_grep(ctx, args, from_stdin):
+def check_grep(ctx, args, from_stdin, extra=()):
     flags, vals, pos = parse_opts(args, GREP_SHORT_ARG, GREP_LONG, abbrev=True)
-    recursive = any(f in ("-r", "-R", "--recursive", "--dereference-recursive") for f in flags)
+    recursive = any(f in ("-r", "-R", "--recursive", "--dereference-recursive") for f in flags) or \
+        any(n in ("-d", "--directories") and v == "recurse" for n, v in vals)
     has_pat = any(n in ("-e", "-f", "--regexp", "--file") for n, _ in vals)
-    operands = pos if has_pat else pos[1:]
+    operands = (pos if has_pat else pos[1:]) + list(extra)
     includes = [v for n, v in vals if n == "--include"]
     narrowed = bool(includes) and all(name_pattern_narrows(v) for v in includes)
     if not recursive:
         for op in operands:
+            scope, _ = marker_info(ctx, op)
+            if scope:
+                return scope
             if "**" in op and not name_pattern_narrows(op):
                 for base in target_bases(op):
                     hit = classify(ctx, base)
@@ -697,17 +1236,21 @@ def check_grep(ctx, args, from_stdin):
     if not operands and not from_stdin:
         operands = ["."]
     for op in operands:
-        if WILDCARD.search(op) and name_pattern_narrows(op):
+        scope, unresolved = marker_info(ctx, op)
+        if scope:
+            return scope
+        if unresolved:
+            return unresolved_reason("grep -r", op)
+        if file_glob_narrows(op):
             continue
-        for base in target_bases(op):
+        for base in expanded_bases(ctx, op):
             hit = classify(ctx, base)
             if not hit:
                 continue
-            if hit[1]:
-                return "grep -r 를 %s 에 돌리면 .git 오브젝트·PNG·.godot 까지 전부 훑습니다" % hit[0]
+            if hit[1] == "root":
+                return root_walk_reason("grep -r", hit[0])
             if not narrowed:
-                return ("grep -r 가 %s 전체를 읽는데 --include 가 구체적인 확장자(예: '*.gd')로 "
-                        "좁혀지지 않았습니다" % hit[0])
+                return broad_reason("grep -r", hit[0], "--include")
     return None
 
 
@@ -717,7 +1260,7 @@ def rg_filters_narrow(vals):
     if positive:
         return all(name_pattern_narrows(g) for g in positive)
     types = [v for n, v in vals if n in ("-t", "--type")]
-    if not types or any(t.lower() == "all" for t in types):
+    if not types or any(t.lower() == "all" or t.lower() in HEAVY_EXTS for t in types):
         return False
     for added in (v for n, v in vals if n == "--type-add"):
         name, _, spec = added.partition(":")
@@ -726,22 +1269,38 @@ def rg_filters_narrow(vals):
     return True
 
 
-def check_rg(ctx, args, from_stdin, stdin_piped):
+def check_rg(ctx, args, from_stdin, stdin_piped, extra=()):
     flags, vals, pos = parse_opts(args, RG_SHORT_ARG, RG_LONG)
     if "--files" in flags or "--type-list" in flags:
         return None
-    if not any(f in RG_UNRESTRICT for f in flags) or rg_filters_narrow(vals):
-        return None
+    unrestricted = any(f in RG_UNRESTRICT for f in flags)
+    hidden = "--hidden" in flags or "-." in flags or flags.count("-u") >= 2 or flags.count("--unrestricted") >= 2
+    narrowed = rg_filters_narrow(vals)
+    skips_git = any(n in ("-g", "--glob", "--iglob") and re.match(r"^!(\*\*/)?\.git(/\*\*|/)?$", v)
+                    for n, v in vals)
     has_pat = any(n in ("-e", "-f", "--regexp", "--file") for n, _ in vals)
-    operands = pos if has_pat else pos[1:]
+    operands = (pos if has_pat else pos[1:]) + list(extra)
     if not operands and not (from_stdin or stdin_piped):
         operands = ["."]
     for op in operands:
-        for base in target_bases(op):
+        scope, unresolved = marker_info(ctx, op)
+        if scope:
+            return scope
+        if unresolved:
+            if unrestricted and not narrowed:
+                return unresolved_reason("rg", op)
+            continue
+        for base in expanded_bases(ctx, op):
             hit = classify(ctx, base)
-            if hit:
-                return ("rg 무시 해제(--no-ignore/-u/--hidden/-a)가 %s 전체에 걸렸는데 -g/-t 가 "
-                        "구체적인 확장자로 좁혀지지 않았습니다" % hit[0])
+            if not hit:
+                continue
+            if hit[1] == "root" and hidden and not skips_git:
+                return "rg --hidden 이 %s 에서 .git 까지 훑습니다(-g '!.git' 로 빼세요)" % hit[0]
+            if unrestricted and not narrowed:
+                return broad_reason("rg 무시 해제(--no-ignore/-u/--hidden/-a)", hit[0], "-g/-t")
+            if hit[1] == "heavy" and not narrowed:
+                return ("rg 가 %s 를 직접 지정해서 .gitignore 와 상관없이 읽습니다; -g '*.gd' 처럼 "
+                        "확장자로 좁히세요" % hit[0])
     return None
 
 
@@ -750,10 +1309,28 @@ def rg_files_scope(ctx, args):
     if "--files" not in flags or rg_filters_narrow(vals):
         return None
     for op in pos or ["."]:
+        scope, unresolved = marker_info(ctx, op)
+        if scope:
+            return scope
         for base in target_bases(op):
             hit = classify(ctx, base)
             if hit:
-                return "rg --files 가 %s 전체 목록을 만들어 xargs 검색에 넘깁니다" % hit[0]
+                return "rg --files 가 %s 전체 목록을 만들어 검색 명령에 넘깁니다" % hit[0]
+    return None
+
+
+def fd_scope(ctx, args):
+    flags, vals, pos = parse_opts(args, FD_SHORT_ARG, FD_LONG)
+    exts = [v for n, v in vals if n in ("-e", "--extension")]
+    if exts and all(e.lower().lstrip(".") not in HEAVY_EXTS and not WILDCARD.search(e) for e in exts):
+        return None
+    if ("-g" in flags or "--glob" in flags) and pos and name_pattern_narrows(pos[0]):
+        return None
+    for op in pos[1:] or ["."]:
+        for base in target_bases(op):
+            hit = classify(ctx, base)
+            if hit:
+                return "fd 가 %s 전체 목록을 만들어 검색 명령에 넘깁니다" % hit[0]
     return None
 
 
@@ -787,13 +1364,18 @@ def parse_pathspec(spec, literal):
     return exclude, top, glob, pattern
 
 
-def pathspec_scope(ctx, specs, literal):
+def pathspec_scope(ctx, specs, literal, object_store=False):
     """Label of the first broad target in a pathspec union, else None."""
     positives = [ps for ps in (parse_pathspec(s, literal) for s in specs) if not ps[0]]
     if not positives:
         positives = [(False, False, False, "")]
     root = project_root(resolve(ctx.cwd, "."))
     for _, top, glob, pattern in positives:
+        scope, unresolved = marker_info(ctx, pattern)
+        if scope:
+            return scope
+        if unresolved:
+            return "정적으로 알 수 없는 경로 %r" % clean(pattern)
         base_ctx = ctx.at(root) if (top and root) else ctx
         if glob and WILDCARD.search(pattern):
             if name_pattern_narrows(pattern):
@@ -803,13 +1385,15 @@ def pathspec_scope(ctx, specs, literal):
             bases = [pattern or "."]
         for base in bases:
             hit = classify(base_ctx, base)
+            if hit and object_store and hit[1] != "root" and (hit[0] == "godot" or hit[0].startswith("godot/")):
+                continue
             if hit:
                 return hit[0]
     return None
 
 
 def check_git(ctx, args, literal):
-    """Return (reason, producer_scope) for git grep / git ls-files."""
+    """Return (reason, producer_scope) for git grep / ls-files / ls-tree."""
     cwd, i, n = ctx.cwd, 0, len(args)
     while i < n:
         a = args[i]
@@ -829,18 +1413,34 @@ def check_git(ctx, args, literal):
         return None, None
     sub, rest, sctx = args[i], args[i + 1:], ctx.at(cwd)
     if sub == "grep":
+        before, specs = rest, None
         if "--" in rest:
             k = rest.index("--")
-            before, specs = rest[:k], rest[k + 1:]
-        else:
-            before, specs = rest, None
-        _, vals, pos = parse_opts(before, GITGREP_SHORT_ARG, GITGREP_LONG, abbrev=True)
+            _, head_vals, head_pos = parse_opts(rest[:k], GITGREP_SHORT_ARG, GITGREP_LONG, abbrev=True)
+            if not head_pos and not any(n in ("-e", "-f") for n, _ in head_vals) and k + 1 < len(rest):
+                # `--` only ended the options before the pattern; a later `--` starts the pathspecs.
+                tail = rest[k + 2:]
+                before = rest[:k] + ["-e", rest[k + 1]]
+                if "--" in tail:
+                    k2 = tail.index("--")
+                    before, specs = before + tail[:k2], tail[k2 + 1:]
+                else:
+                    before = before + tail
+            else:
+                before, specs = rest[:k], rest[k + 1:]
+        gflags, vals, pos = parse_opts(before, GITGREP_SHORT_ARG, GITGREP_LONG, abbrev=True)
+        has_pat = any(n in ("-e", "-f") for n, _ in vals)
+        cands = pos if has_pat else pos[1:]
         if specs is None:
-            has_pat = any(n in ("-e", "-f") for n, _ in vals)
-            cands = pos if has_pat else pos[1:]
-            specs = [c for c in cands
-                     if WILDCARD.search(c) or c.startswith(":") or os.path.exists(resolve(cwd, c))]
-        scope = pathspec_scope(sctx, specs, literal)
+            specs = [c for c in cands if WILDCARD.search(c) or c.startswith(":") or "\x00" in c
+                     or os.path.exists(resolve(cwd, c))]
+            revs = [c for c in cands if c not in specs]
+        else:
+            revs = cands
+        # A revision or --cached reads blobs from the object store, where godot/'s big files are
+        # small LFS pointers; docs/ and other folders keep real image blobs.
+        object_store = "--cached" in gflags or bool(revs)
+        scope = pathspec_scope(sctx, specs, literal, object_store)
         if scope:
             return ("git grep 범위에 %s 가 통째로 들어갑니다(경로 조건은 합집합이라 넓은 경로가 하나라도 "
                     "있으면 전체를 읽습니다)" % scope), None
@@ -848,82 +1448,185 @@ def check_git(ctx, args, literal):
     if sub == "ls-files":
         _, _, pos = parse_opts(rest, LSFILES_SHORT_ARG, LSFILES_LONG, abbrev=True)
         scope = pathspec_scope(sctx, pos, literal)
-        if scope:
-            return None, "git ls-files 가 %s 전체 목록을 만들어 xargs 검색에 넘깁니다" % scope
+        return None, ("git ls-files 가 %s 전체 목록을 만들어 검색 명령에 넘깁니다" % scope) if scope else None
+    if sub == "ls-tree":
+        flags, _, pos = parse_opts(rest, set(), LSTREE_LONG, abbrev=True)
+        if "-r" not in flags and "-t" not in flags:
+            return None, None
+        scope = pathspec_scope(sctx, pos[1:], literal)
+        return None, ("git ls-tree 가 %s 전체 목록을 만들어 검색 명령에 넘깁니다" % scope) if scope else None
     return None, None
 
 
+def parse_find_expr(tokens):
+    """Parse a find expression into ('or'|'and'|'not'|'prim', ...) nodes."""
+    pos = [0]
+
+    def peek_tok():
+        return tokens[pos[0]] if pos[0] < len(tokens) else None
+
+    def take():
+        tok = tokens[pos[0]]
+        pos[0] += 1
+        return tok
+
+    def parse_or():
+        items = [parse_and()]
+        while peek_tok() in ("-o", "-or", ","):
+            take()
+            items.append(parse_and())
+        return ("or", items) if len(items) > 1 else items[0]
+
+    def parse_and():
+        items = []
+        while True:
+            tok = peek_tok()
+            if tok is None or tok in ("-o", "-or", ",", ")", "\\)"):
+                break
+            if tok in ("-a", "-and"):
+                take()
+                continue
+            items.append(parse_unary())
+        return ("and", items) if len(items) != 1 else items[0]
+
+    def parse_unary():
+        tok = take()
+        if tok in ("!", "\\!", "-not"):
+            return ("not", parse_unary() if peek_tok() is not None else ("prim", "-true", []))
+        if tok in ("(", "\\("):
+            inner = parse_or()
+            if peek_tok() in (")", "\\)"):
+                take()
+            return inner
+        if tok in FIND_EXEC:
+            cmd = []
+            while peek_tok() is not None and peek_tok() not in (";", "\\;", "+"):
+                cmd.append(take())
+            if peek_tok() is not None:
+                take()
+            return ("prim", tok, cmd)
+        if tok == "-fprintf":
+            return ("prim", tok, [take(), take()] if pos[0] + 1 < len(tokens) else [])
+        if tok in FIND_TESTS_1 and peek_tok() is not None:
+            return ("prim", tok, [take()])
+        return ("prim", tok, [])
+
+    tree = parse_or()
+    while pos[0] < len(tokens):
+        take()
+    return tree
+
+
+def find_branches(node, limit=64):
+    """DNF: list of branches, each a list of (primitive, positive)."""
+    kind = node[0]
+    if kind == "prim":
+        return [[(node, True)]]
+    if kind == "not":
+        inner = node[1]
+        return [[(inner, False)]] if inner[0] == "prim" else [[(("prim", "-opaque", []), False)]]
+    if kind == "or":
+        out = []
+        for child in node[1]:
+            out.extend(find_branches(child, limit))
+        return out[:limit]
+    branches = [[]]
+    for child in node[1]:
+        branches = [b + c for b in branches for c in find_branches(child, limit)][:limit]
+    return branches
+
+
+def exec_runs_search(cmd):
+    if not cmd:
+        return False
+    un = unwrap(cmd, Ctx(".", "bash", {}, set(), {}, {}))
+    if not un:
+        return False
+    word = un["word"]
+    if word in SEARCH_WORDS:
+        return True
+    return word in POSIX_SHELLS and re.search(r"\b(e|f)?grep\b|\brg\b", " ".join(un["args"])) is not None
+
+
 def check_find(ctx, args):
-    """Return (runs_search_command, scope_reason)."""
+    """Return (reason when find itself drives a search, producer scope)."""
     i, n = 0, len(args)
     while i < n and args[i] in ("-H", "-L", "-P"):
         i += 1
     if i < n and args[i] == "-D":
         i += 2
-    if i < n and args[i].startswith("-O"):
+    if i < n and re.match(r"^-O\d?$", args[i]):
         i += 1
     starts = []
-    while i < n and not args[i].startswith("-") and args[i] not in FIND_PAREN:
+    while i < n and not args[i].startswith("-") and args[i] not in ("(", ")", "!", "\\(", "\\)", "\\!", ","):
         starts.append(args[i])
         i += 1
-    expr = args[i:]
-    pats, has_or, has_regex, exec_cmd, negate = [], False, False, None, False
-    j = 0
-    while j < len(expr):
-        t = expr[j]
-        if t in ("!", "\\!", "-not"):
-            negate = True
-            j += 1
-            continue
-        if t in ("-o", "-or"):
-            has_or, negate = True, False
-            j += 1
-            continue
-        if (t in FIND_NAME_PREDS or t in FIND_PATH_PREDS or t in FIND_REGEX_PREDS) and j + 1 < len(expr):
-            if not negate:
-                if t in FIND_REGEX_PREDS:
-                    has_regex = True
-                else:
-                    pats.append(expr[j + 1])
-            negate = False
-            j += 2
-            continue
-        if t in FIND_EXEC:
-            k, cmd = j + 1, []
-            while k < len(expr) and expr[k] not in (";", "\\;", "+"):
-                cmd.append(expr[k])
-                k += 1
-            if exec_cmd is None and cmd:
-                exec_cmd = cmd
-            negate = False
-            j = k + 1
-            continue
-        negate = False
-        j += 1
-    if has_or:
-        narrowed = bool(pats) and not has_regex and all(name_pattern_narrows(p) for p in pats)
-    else:
-        narrowed = any(name_pattern_narrows(p) for p in pats)
-    scope = None
-    if not narrowed:
+    tree = parse_find_expr(args[i:]) if i < n else ("and", [])
+    branches = find_branches(tree)
+    prims = [p for b in branches for p, _ in b]
+    shallow = any(p[1] == "-maxdepth" and p[2] and p[2][0].isdigit() and int(p[2][0]) <= 1 for p in prims)
+    has_action = any(p[1] in FIND_EXEC or p[1] in FIND_OUTPUT or p[1] == "-delete" for p in prims)
+
+    def branch_narrowed(branch):
+        for prim, positive in branch:
+            if not positive:
+                continue
+            name, pargs = prim[1], prim[2]
+            if name in ("-name", "-iname") and pargs and name_pattern_narrows(pargs[0]):
+                return True
+            if name in ("-path", "-ipath", "-wholename", "-iwholename") and pargs and \
+                    path_pattern_narrows(ctx, pargs[0]):
+                return True
+            if name in ("-regex", "-iregex") and pargs and regex_narrows(pargs[0]):
+                return True
+        return False
+
+    def relevant(predicate):
+        out = []
+        for b in branches:
+            names = [p[1] for p, _ in b]
+            if "-prune" in names and not any(predicate(p) for p, _ in b):
+                continue
+            if any(predicate(p) for p, _ in b):
+                out.append(b)
+        return out
+
+    def scope_for(rel_branches, tool):
+        if shallow or (rel_branches and all(branch_narrowed(b) for b in rel_branches)):
+            narrowed = True
+        else:
+            narrowed = False
         for start in starts or ["."]:
-            hit = next((h for h in (classify(ctx, b) for b in target_bases(start)) if h), None)
-            if hit:
-                scope = ("find 가 %s 전체를 확장자 조건(-name '*.gd' 등) 없이 검색 명령에 넘깁니다" % hit[0])
-                break
-    runs_search = False
-    if exec_cmd:
-        b = command_base(exec_cmd[0])
-        runs_search = (b in GREP_WORDS or b in ("rg", "findstr") or
-                       (b in POSIX_SHELLS and re.search(r"\b(e|f)?grep\b|\brg\b", " ".join(exec_cmd)) is not None))
-    return runs_search, scope
+            scope, unresolved = marker_info(ctx, start)
+            if scope:
+                return scope
+            if unresolved:
+                return unresolved_reason(tool, start)
+            for base in expanded_bases(ctx, start):
+                hit = classify(ctx, base)
+                if not hit:
+                    continue
+                if hit[1] == "root" and not shallow:
+                    return root_walk_reason(tool, hit[0])
+                if not narrowed:
+                    return broad_reason(tool, hit[0], "-name")
+        return None
+
+    search_branches = relevant(lambda p: p[1] in FIND_EXEC and exec_runs_search(p[2]))
+    reason = scope_for(search_branches, "find -exec 검색") if search_branches else None
+    if has_action:
+        out_branches = relevant(lambda p: p[1] in FIND_OUTPUT)
+    else:
+        out_branches = [b for b in branches if "-prune" not in [p[1] for p, _ in b]]
+    out_scope = scope_for(out_branches, "find 목록") if (out_branches or not has_action) else None
+    return reason, out_scope
 
 
-def canon_ps_param(token, params):
+def canon_ps_param(token, params, aliases):
     name, colon, val = token.partition(":")
     low = name.lower()
-    if low in ("-r", "-rec", "-recu", "-recur", "-recurs"):
-        low = "-recurse"
+    if low in aliases:
+        low = aliases[low]
     elif low not in params:
         cands = [p for p in params if p.startswith(low)]
         if len(cands) == 1:
@@ -931,17 +1634,30 @@ def canon_ps_param(token, params):
     return low, (val if colon else None)
 
 
+def merge_ps_commas(args):
+    """`-Path a, b` / `a ,b` arrive as several tokens; PowerShell binds them as one array."""
+    out = []
+    for a in args:
+        if out and (out[-1].endswith(",") or a.startswith(",")):
+            out[-1] = out[-1] + a
+        else:
+            out.append(a)
+    return out
+
+
 def split_ps_list(value):
     return [x.strip().strip("'\"") for x in value.split(",") if x.strip()]
 
 
-def check_gci(ctx, args):
-    paths, filters, includes, pos, recurse = [], [], [], [], False
+def gci_parse(args):
+    paths, filters, includes, pos = [], [], [], []
+    recurse, names_only = False, False
+    args = merge_ps_commas(args)
     i = 0
     while i < len(args):
         a = args[i]
         if a.startswith("-") and len(a) > 1 and not re.match(r"^-\d", a):
-            name, attached = canon_ps_param(a, GCI_PARAMS)
+            name, attached = canon_ps_param(a, GCI_PARAMS, GCI_ALIASES)
             if name in GCI_VALUE:
                 if attached is not None:
                     val = attached
@@ -956,10 +1672,12 @@ def check_gci(ctx, args):
                 elif name == "-include":
                     includes.extend(split_ps_list(val))
                 elif name == "-depth":
-                    recurse = True
+                    recurse = not val.strip().isdigit() or int(val.strip()) > 0
                 continue
             if name == "-recurse":
                 recurse = attached is None or attached.strip().lower() not in ("$false", "0", "false")
+            elif name == "-name":
+                names_only = attached is None or attached.strip().lower() not in ("$false", "0", "false")
             i += 1
             continue
         pos.append(a)
@@ -969,17 +1687,88 @@ def check_gci(ctx, args):
             paths = split_ps_list(pos[0])
         if len(pos) > 1 and not filters:
             filters.append(pos[1])
-    if not recurse:
+    return paths, filters, includes, recurse, names_only
+
+
+def statement_reads_content(segs, sids, sid, ctx, skip=None):
+    for j, (text, _) in enumerate(segs):
+        if sids[j] != sid or j == skip:
+            continue
+        if PS_READERS_TEXT.search(text.lower()) or peek(text, ctx)[0] in CONTENT_READERS:
+            return True
+    return False
+
+
+def gci_feeds_reader(segs, sids, idx, ctx):
+    """Does this Get-ChildItem's output reach a content reader (same statement, or via `$v = gci ...`)?"""
+    sid = sids[idx]
+    if statement_reads_content(segs, sids, sid, ctx, skip=idx):
+        return True
+    first = next(text for j, (text, _) in enumerate(segs) if sids[j] == sid and text.strip())
+    m = re.match(r"^\s*\$([A-Za-z_]\w*)\s*=", first)
+    if not m:
+        return False
+    var = re.compile(r"\$%s\b" % re.escape(m.group(1)), re.I)
+    later = {sids[j] for j, (text, _) in enumerate(segs) if sids[j] > sid and var.search(text)}
+    return any(statement_reads_content(segs, sids, s, ctx) for s in later)
+
+
+def check_gci(ctx, args, segs, sids, idx, has_reader):
+    paths, filters, includes, recurse, names_only = gci_parse(args)
+    if not recurse or names_only or not has_reader:
         return None
-    if (filters and all(name_pattern_narrows(f) for f in filters)) or \
-            (includes and all(name_pattern_narrows(x) for x in includes)):
+    statement = [j for j in range(len(segs)) if sids[j] == sids[idx]]
+    later = [segs[j][0] for j in statement if j > idx]
+    for text in later:
+        low = text.strip().lower()
+        if re.match(r"^\.(%s)\b" % "|".join(NAME_PROPS), low) or re.match(r"^\$_\.(full)?name\s*$", low):
+            return None
+        word, sargs = peek(text, ctx)
+        lowered = [a.lower() for a in sargs]
+        if word == "select-object" and any(a.startswith("-exp") for a in lowered) and \
+                any(a in NAME_PROPS for a in lowered):
+            return None
+        if word in FOREACH_WORDS and lowered and lowered[0] in NAME_PROPS:
+            return None
+        if word in ("select-string", "sls"):
+            for k, a in enumerate(lowered):
+                if a.startswith("-inc") and k + 1 < len(sargs) and \
+                        all(name_pattern_narrows(x) for x in split_ps_list(" ".join(merge_ps_commas(sargs[k + 1:k + 3])))):
+                    return None
+    statement_text = " ".join(segs[j][0] for j in statement).lower()
+    ext = PS_EXT_FILTER.search(statement_text)
+    if ext and ext.group(1) not in HEAVY_EXTS:
         return None
+    name_filter = PS_NAME_FILTER.search(statement_text)
+    if name_filter and name_pattern_narrows(name_filter.group(1)):
+        return None
+    leaf_narrow = paths and all(WILDCARD.search(p.replace("\\", "/").rsplit("/", 1)[-1]) and
+                                name_pattern_narrows(p) for p in paths)
+    narrowed = leaf_narrow or (filters and all(name_pattern_narrows(f) for f in filters)) or \
+        (includes and all(name_pattern_narrows(x) for x in includes))
     for p in paths or ["."]:
+        scope, unresolved = marker_info(ctx, p)
+        if scope:
+            return scope
+        if unresolved:
+            return unresolved_reason("Get-ChildItem -Recurse", p)
         for base in target_bases(p):
             hit = classify(ctx, base)
-            if hit:
-                return ("Get-ChildItem -Recurse | Select-String 이 %s 전체를 읽는데 -Filter/-Include 가 "
-                        "구체적인 확장자로 좁혀지지 않았습니다" % hit[0])
+            if not hit:
+                continue
+            if hit[1] == "root":
+                return root_walk_reason("Get-ChildItem -Recurse", hit[0])
+            if not narrowed:
+                return broad_reason("Get-ChildItem -Recurse 후 내용 읽기", hit[0], "-Filter/-Include")
+    return None
+
+
+def check_sls(ctx, args):
+    """Select-String -Path fed from a broad file list ($_ from a producer, $(...) operand)."""
+    for a in args:
+        scope, _ = marker_info(ctx, a)
+        if scope:
+            return scope
     return None
 
 
@@ -989,15 +1778,20 @@ def check_findstr(ctx, args):
         m = FINDSTR_OPT.match(a)
         if m:
             letters, val = m.group(1).lower(), m.group(2)
-            if letters in ("c", "g"):
-                search_given = True
-            elif letters == "d" and val is not None:
-                dirs = [d for d in val.split(";") if d]
-            elif letters == "f":
-                return None
-            elif "s" in letters and len(letters) <= 3:
-                recursive = True
-            continue
+            if val is not None:
+                if letters in ("c", "g"):
+                    search_given = True
+                elif letters == "d":
+                    dirs = [d for d in val.split(";") if d]
+                elif letters == "f":
+                    return None
+                continue
+            if set(letters) <= set("belrsixvnmop"):
+                if "s" in letters:
+                    recursive = True
+                continue
+            if letters in ("offline", "off"):
+                continue
         if not search_given:
             search_given = True
             continue
@@ -1008,13 +1802,32 @@ def check_findstr(ctx, args):
         f2 = f.replace("\\", "/")
         name = f2.rsplit("/", 1)[-1]
         dpart = f2.rsplit("/", 1)[0] if "/" in f2 else "."
-        if name_pattern_narrows(name):
-            continue
         for d in dirs or ["."]:
             hit = classify(ctx, resolve(resolve(ctx.cwd, d), dpart))
-            if hit:
-                return ("findstr /s 가 %s 전체를 읽는데 파일 마스크가 구체적인 확장자로 "
-                        "좁혀지지 않았습니다" % hit[0])
+            if not hit:
+                continue
+            if hit[1] == "root":
+                return root_walk_reason("findstr /s", hit[0])
+            if not name_pattern_narrows(name):
+                return broad_reason("findstr /s", hit[0], "파일 마스크")
+    return None
+
+
+def pipe_filter_scope(word, args, prev):
+    """Scope that flows through a pipeline stage that only filters names."""
+    if prev is None:
+        return None
+    if word in PASS_THROUGH:
+        return prev
+    if word in GREP_WORDS or word in ("rg", "findstr"):
+        lowered = [a.lower() for a in args]
+        if any(a in ("-v", "--invert-match", "/v", "//v") or (a.startswith("-") and not a.startswith("--")
+                                                                 and "v" in a[1:]) for a in lowered):
+            return prev
+        pats = [a for a in args if not a.startswith(("-", "/"))]
+        if pats and pats[0] in ("", ".", ".*", "^", "$"):
+            return prev
+        return None
     return None
 
 
@@ -1030,66 +1843,166 @@ def known_project_roots(cwd):
     return roots
 
 
-def evaluate(command, cwd, shell="bash", depth=0, variables=None, known=None):
-    """Return a deny reason for the command, or None to allow it."""
-    if ESCAPE_HATCH in command or depth > MAX_DEPTH:
-        return None
+def analyze(command, cwd, shell, depth=0, parent=None):
+    res = Analysis()
+    if depth > MAX_DEPTH:
+        return res
     cwd = resolve(norm_path(cwd or os.getcwd()), ".")
-    if known is None:
-        known = known_project_roots(cwd)
-    ctx = Ctx(cwd, shell, dict(variables or {}), known)
-    segs = split_segments(strip_heredocs(command, shell), shell)
+    if parent is None:
+        ctx = Ctx(cwd, shell, {}, known_project_roots(cwd), {}, {})
+    else:
+        ctx = Ctx(cwd, shell, dict(parent.vars), parent.known_roots, parent.scopes, parent.cache)
+        ctx.loop_scope = parent.loop_scope
+    key = (command, cwd, shell)
+    if key in ctx.cache:
+        return ctx.cache[key]
+    ctx.cache[key] = res
+    text, bodies = strip_heredocs(command, shell)
+    segs = split_segments(text, shell)
+    if depth == 0 and hatch_requested(segs, shell):
+        return res
     sids = statement_ids(segs)
     infos = [None] * len(segs)
-    for idx, (text, sep) in enumerate(segs):
-        raw = [v for v, _ in strip_redirections(tokenize(text, shell))]
-        if not raw:
+    for idx, (seg, sep) in enumerate(segs):
+        if shell == "bash":
+            if sep == "(":
+                ctx.cwd_stack.append(ctx.cwd)
+            elif sep == ")" and ctx.cwd_stack:
+                ctx.cwd = ctx.cwd_stack.pop()
+        piped = sep == "|"
+        prev = infos[idx - 1] if (piped and idx > 0) else None
+        info = {"scope": None, "operands": None}
+        infos[idx] = info
+        for inner in substitutions(seg, shell):
+            sub = analyze(inner, ctx.cwd, shell, depth + 1, ctx)
+            if sub.reason:
+                res.reason = sub.reason
+                return res
+        toks = strip_redirections(tokenize(seg, shell))
+        if not toks:
+            if prev:
+                info.update(prev)
             continue
-        raw = assignment_prefix(raw, ctx)
-        if not raw:
+        raw = [t[0] for t in toks]
+        # Loop headers bind their variables; while-read loops inherit a piped file list.
+        if shell == "bash" and raw[0] in ("for", "select") and len(raw) >= 3 and raw[2] == "in":
+            items = [expand_value(t[0], ctx, depth, t[2]) for t in toks[3:]]
+            ctx.vars[raw[1]] = items[0] if len(items) == 1 else "{%s}" % ",".join(items)
             continue
-        un = unwrap([expand_vars(v, ctx) for v in raw], ctx)
+        if shell == "bash" and raw[0] == "while" and len(raw) > 1 and raw[1] == "read" and prev:
+            ctx.loop_scope = prev["scope"]
+            continue
+        if shell == "bash" and raw[0] == "done":
+            ctx.loop_scope = None
+        if shell == "powershell" and len(raw) >= 3 and raw[0].startswith("$") and raw[1].lower() == "in":
+            items = split_ps_list(" ".join(merge_ps_commas(raw[2:])))
+            first = command_base(raw[2]) if raw[2:] else ""
+            if items and not (first in GCI_WORDS or ("-" in first and not toks[2][1])):
+                ctx.vars[ctx.key(raw[0][1:])] = ",".join(expand_value(x, ctx, depth) for x in items)
+                continue
+            toks = toks[2:]
+            raw = raw[2:]
+        if shell == "powershell" and len(toks) == 1 and (toks[0][1] or "," in raw[0]) and \
+                idx + 1 < len(segs) and segs[idx + 1][1] == "|":
+            items = split_ps_list(raw[0])
+            info["operands"] = items
+            info["items"] = items
+            continue
+        toks = assignment_prefix(toks, ctx, depth)
+        if not toks:
+            continue
+        values = [expand_value(t[0], ctx, depth, t[2]) for t in toks]
+        un = unwrap(values, ctx)
         if un is None:
             continue
         word, args, sctx = un["word"], un["args"], ctx.at(un["cwd"])
-        info = {"scope": None}
-        infos[idx] = info
+        from_stdin = un["from_stdin"]
+        if word in FOREACH_WORDS and prev and shell == "powershell":
+            if prev.get("items"):
+                ctx.vars["_"] = ",".join(prev["items"])
+            elif prev["scope"]:
+                ctx.vars["_"] = ctx.mark(prev["scope"])
+            continue
         nested = un["nested"] or nested_command(word, args)
         if nested:
-            reason = evaluate(nested[0], sctx.cwd, nested[1], depth + 1, ctx.vars, known)
-            if reason:
-                return reason
+            if from_stdin and prev and prev["scope"] and re.search(
+                    r"\b(e|f)?grep\b|\brg\b|findstr|select-string", nested[0], re.I):
+                res.reason = prev["scope"]
+                return res
+            sub = analyze(nested[0], sctx.cwd, nested[1], depth + 1, ctx)
+            if sub.reason:
+                res.reason = sub.reason
+                return res
             continue
         if word in CD_WORDS:
             target = cd_target(args, shell)
-            if target is not None:
-                ctx.cwd = resolve(ctx.cwd, target)
+            if target == "-":
+                ctx.cwd, ctx.oldpwd = ctx.oldpwd, ctx.cwd
+            elif target is not None and "\x00" not in target:
+                ctx.oldpwd, ctx.cwd = ctx.cwd, resolve(ctx.cwd, target)
             continue
-        piped = sep == "|"
-        prev = infos[idx - 1] if piped and idx > 0 else None
+        extra = tuple(prev["operands"] or ()) if (from_stdin and prev) else ()
         reason = None
         if word in GREP_WORDS:
-            reason = check_grep(sctx, args, un["from_stdin"])
+            reason = check_grep(sctx, args, from_stdin, extra)
+            info["scope"] = pipe_filter_scope(word, args, prev["scope"] if prev else None)
         elif word == "rg":
-            info["scope"] = rg_files_scope(sctx, args)
-            reason = check_rg(sctx, args, un["from_stdin"], piped)
+            reason = check_rg(sctx, args, from_stdin, piped and not from_stdin, extra)
+            info["scope"] = rg_files_scope(sctx, args) or pipe_filter_scope(word, args, prev["scope"] if prev else None)
         elif word == "git":
             reason, info["scope"] = check_git(sctx, args, un["literal"])
         elif word == "find":
-            runs_search, info["scope"] = check_find(sctx, args)
-            if runs_search:
-                reason = info["scope"]
-        elif word in GCI_WORDS:
-            if any(sids[j] == sids[idx] and peek_word(segs[j][0], ctx) in SLS_WORDS
-                   for j in range(len(segs)) if j != idx):
-                reason = check_gci(sctx, args)
+            reason, info["scope"] = check_find(sctx, args)
+        elif word in ("fd", "fdfind"):
+            info["scope"] = fd_scope(sctx, args)
+        elif word in GCI_WORDS and shell == "powershell":
+            reason = check_gci(sctx, args, segs, sids, idx, gci_feeds_reader(segs, sids, idx, ctx))
+        elif word in ("select-string", "sls"):
+            reason = check_sls(sctx, args)
         elif word == "findstr":
             reason = check_findstr(sctx, args)
-        if not reason and un["from_stdin"] and (word in GREP_WORDS or word == "rg") and prev:
+            info["scope"] = pipe_filter_scope(word, args, prev["scope"] if prev else None)
+        elif word in ("echo", "printf", "ls") and shell == "bash":
+            ops = [a for a in args if not a.startswith("-")]
+            if word == "printf" and ops:
+                ops = ops[1:]
+            info["operands"] = ops or (["."] if word == "ls" else [])
+        elif word in PASS_THROUGH and prev:
+            info["scope"] = prev["scope"]
+            info["operands"] = prev["operands"]
+        if not reason and from_stdin and prev and prev["scope"] and word in SEARCH_WORDS:
             reason = prev["scope"]
         if reason:
-            return reason
-    return None
+            res.reason = reason
+            return res
+    last = infos[-1] if infos else None
+    res.out_scope = last["scope"] if last else None
+    for owner, quoted, body in bodies:
+        if owner is not None:
+            word, oargs = None, []
+            for seg_text, _ in split_segments(owner, "bash"):
+                if "<<" in seg_text:
+                    word, oargs = peek(seg_text, ctx)
+                    break
+            oargs = [a for a in oargs if not a.startswith("<<")]
+            if word in POSIX_SHELLS and nested_command(word, oargs) is None and \
+                    not [a for a in oargs if not a.startswith("-")]:
+                sub = analyze(body, ctx.cwd, "bash", depth + 1, ctx)
+                if sub.reason:
+                    res.reason = sub.reason
+                    return res
+        if not quoted:
+            for inner in substitutions(body, shell):
+                sub = analyze(inner, ctx.cwd, shell, depth + 1, ctx)
+                if sub.reason:
+                    res.reason = sub.reason
+                    return res
+    return res
+
+
+def evaluate(command, cwd, shell="bash"):
+    """Return a deny reason for the command, or None to allow it."""
+    return analyze(command, cwd, shell).reason
 
 
 def deny_message(reason):
@@ -1097,14 +2010,14 @@ def deny_message(reason):
         "전체 트리 텍스트 검색 차단: " + reason + ". "
         "저장소가 있는 D:는 사용자 게임·다른 세션과 같이 쓰는 USB 디스크라, 이런 검색 1건이 10~135GB를 "
         "읽어 디스크를 포화시킵니다(2026-09-23 실측: 검색 중 D: 유휴 1.7%·큐 12.5, 끝난 뒤 큐 1.8). "
-        "좁은 하위 경로(godot/scripts, godot/scenes, godot/tests, godot/tools, docs/<폴더>)를 주거나 "
+        "좁은 하위 경로(godot/scripts, godot/scenes, godot/tests, godot/tools, tools, docs/<폴더>)를 주거나 "
         "구체적인 확장자로 좁히세요: `grep -rnI <pat> godot --include='*.gd'`, `rg -n <pat> godot/scripts`, "
-        "`rg -g '*.gd' <pat>`, `git grep -nI <pat> -- '*.gd' '*.md'`, "
         "`find godot -name '*.gd' -exec grep -l <pat> {} +`, "
-        "`Get-ChildItem godot -Recurse -Filter *.gd | Select-String <pat>`. "
-        "'*', '*.*', '*.png' 같은 패턴은 좁힌 것으로 치지 않습니다. 오래 걸릴 검색은 `timeout 120` 으로 "
-        "감싸세요. 정말 전체가 필요하면(사용자가 플레이 중이 아닐 때만) 명령에 "
-        "ALLOW_WHOLE_TREE_SEARCH=1 을 넣으세요."
+        "`Get-ChildItem godot -Recurse -Filter *.gd | Select-String <pat>`. 저장소 루트 전체는 .git·.godot 를 "
+        "훑지 않는 `git grep -nI <pat> -- '*.gd' '*.md'` 나 `rg -g '*.gd' <pat>` 로 보세요(grep -r·find·"
+        "Get-ChildItem·findstr 로 루트를 훑는 것은 확장자를 좁혀도 막습니다). '*', '*.*', '*.png' 같은 패턴은 "
+        "좁힌 것으로 치지 않습니다. 오래 걸릴 검색은 `timeout 120` 으로 감싸세요. 사용자가 전체 검색을 "
+        "명시적으로 요청한 경우에만 명령 앞에 ALLOW_WHOLE_TREE_SEARCH=1 을 붙이세요."
     )
 
 

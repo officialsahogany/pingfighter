@@ -33,7 +33,9 @@ player-facing rebranding. In particular, preserve `godot/project.godot`
   root, `godot/`, or `docs/` reads 10-135 GB and saturates the disk that the
   user's game and every session read from. Search named subdirectories or
   narrow to a concrete extension (`--include='*.gd'`, `-g '*.gd'`, `-t`, or a
-  `-- '*.gd'` pathspec; `*`, `*.*`, and `*.png` do not narrow), and wrap long
+  `-- '*.gd'` pathspec; `*`, `*.*`, and `*.png` do not narrow). At the repo
+  root use `git grep` or `rg`; `grep -r`, `find`, `Get-ChildItem -Recurse`,
+  and `findstr /s` walk `.git` and `.godot` even when narrowed. Wrap long
   searches in `timeout 120`. Claude sessions enforce this through
   `.claude/hooks/block_whole_tree_search.py`.
 - Commit only within the scope the user has authorized for this task.
