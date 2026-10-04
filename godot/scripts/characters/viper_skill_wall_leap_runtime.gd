@@ -272,7 +272,7 @@ func is_command_armable_from_owner(owner: Object, registry: Object) -> bool:
 			return false
 		if str(viper_runtime.get("chaos_state")) == "startup":
 			return false
-	return not is_ball_unavailable_from_owner(owner, registry)
+	return not is_raid_ball_unavailable_from_owner(owner, registry)
 
 
 func force_return(reason: String, deps: Dictionary = {}) -> bool:
@@ -286,13 +286,13 @@ func force_return(reason: String, deps: Dictionary = {}) -> bool:
 func observe_ball_availability(context: Dictionary, deps: Dictionary) -> bool:
 	if not is_active():
 		return false
-	if not is_ball_unavailable(context, deps):
+	if not _is_raid_ball_unavailable(context, deps):
 		return false
 	return force_return(str(context.get("ball_unavailable_reason", "ball_unavailable")), deps)
 
 
 func observe_ball_availability_from_owner(owner: Object, registry: Object) -> bool:
-	if not is_active() or not is_ball_unavailable_from_owner(owner, registry):
+	if not is_active() or not is_raid_ball_unavailable_from_owner(owner, registry):
 		return false
 	return force_return("live_ball_unavailable", {"audio": _peek(registry, "game_audio")})
 
@@ -322,9 +322,30 @@ func is_ball_unavailable(context: Dictionary, deps: Dictionary) -> bool:
 	return false
 
 
+# 검기파도 이 판정을 빌려 쓴다. 오너의 공 소유 플래그는 검기파 자기 부착이 세우는 값이라
+# 여기에는 싣지 않는다(실으면 부착 중 관측점마다 검기파가 스스로 초기화된다).
 func is_ball_unavailable_from_owner(owner: Object, registry: Object) -> bool:
 	if owner == null:
 		return true
+	return is_ball_unavailable(_build_owner_ball_context(owner, registry), _build_owner_ball_deps(registry))
+
+
+# 월담야습 진입 게이트와 관측점이 함께 읽는 라이브 판정(설계 §2.2 "진입 게이트와 강제귀환이
+# 같은 술어"). 플레이어 조작 config 에는 오너의 공 소유(skip_ball_motion_step)와 퍽 재개
+# 정지가 실리지 않아, 진입은 통과하고 같은 프레임 공 경로 관측이 강제귀환하면서 기력 180과
+# 쿨타임만 쓰고 제자리로 돌아오던 틈을 여기서 막는다.
+func is_raid_ball_unavailable_from_owner(owner: Object, registry: Object) -> bool:
+	if owner == null:
+		return true
+	var context := _build_owner_ball_context(owner, registry)
+	context["skip_ball_motion_step"] = owner.get("skip_ball_motion_step") == true
+	var perk_state: Object = _peek(registry, "runtime_perk_state")
+	if perk_state != null and perk_state.has_method("get_ball_resume_context"):
+		context.merge(perk_state.get_ball_resume_context(), true)
+	return _is_raid_ball_unavailable(context, _build_owner_ball_deps(registry))
+
+
+func _build_owner_ball_context(owner: Object, registry: Object) -> Dictionary:
 	var context := {
 		"ball_active": owner.get("ball_active") == true,
 		"waiting_for_serve": _round_waiting(_peek(registry, "round_flow_state")),
@@ -341,11 +362,34 @@ func is_ball_unavailable_from_owner(owner: Object, registry: Object) -> bool:
 	var perk_state: Object = _peek(registry, "runtime_perk_state")
 	if perk_state != null and perk_state.has_method("get_ball_collision_context"):
 		context.merge(perk_state.get_ball_collision_context(), true)
-	return is_ball_unavailable(context, {
+	return context
+
+
+func _build_owner_ball_deps(registry: Object) -> Dictionary:
+	return {
+		"registry": registry,
 		"power_state": _peek(registry, "smasher_power_smash_state"),
 		"stage3_boss_skill_state": _peek(registry, "stage3_boss_skill_state"),
 		"stage7_akamu_state": _peek(registry, "stage7_akamu_state"),
-	})
+	}
+
+
+# HUD 구슬 범퍼 눌림(hud_bumper_dwell_state, 2026-09-15)은 6~8프레임 공을 소유(skip)하지만
+# 반드시 반사 속도로 놓아 주는 튕김 연출이다. 설계 §2.2 가 막으려던 "공이 내려오지 않는 창"이
+# 아니므로 월담야습의 강제귀환·진입 차단 사유에서 뺀다. 공이 HUD 구슬에 닿을 때마다 잠입이
+# 진입 X 로 끌려 내려오던 회귀(사용자 2026-10-05)가 이 경로였다.
+func _is_raid_ball_unavailable(context: Dictionary, deps: Dictionary) -> bool:
+	if bool(context.get("skip_ball_motion_step", false)) and _is_hud_bumper_dwell_owning_ball(deps):
+		var availability := context.duplicate()
+		availability["skip_ball_motion_step"] = false
+		return is_ball_unavailable(availability, deps)
+	return is_ball_unavailable(context, deps)
+
+
+func _is_hud_bumper_dwell_owning_ball(deps: Dictionary) -> bool:
+	var value: Variant = deps.get("hud_bumper_dwell_state", null)
+	var dwell: Object = value as Object if typeof(value) == TYPE_OBJECT and is_instance_valid(value) else _peek(deps.get("registry", null), "hud_bumper_dwell_state")
+	return dwell != null and dwell.has_method("is_active") and bool(dwell.is_active())
 
 
 func get_actor_draw_context() -> Dictionary:
@@ -487,10 +531,14 @@ func _can_enter(runtime: Object, special_gauge: float, config: Dictionary, deps:
 	if runtime._has_viper_attack_motion_active() or runtime.chaos_state == "startup":
 		return false
 	var skill_config: Object = runtime.visibility_query.get_viper_skill_config(deps)
+	# 실전 deps 에는 액터 드라이버가 배틀 오너를 싣는다. 관측점과 같은 라이브 출처로 막아야
+	# 공 소유·정지 중 진입이 기력·쿨타임만 쓰고 즉시 귀환하지 않는다(설계 §2.2 (a)).
+	var owner: Object = deps.get("owner", null)
 	return (
 		runtime.visibility_query.is_skill_equipped(skill_config, SKILL_ID)
 		and runtime.visibility_query.is_configured_skill_ready(SKILL_ID, deps, now_msec)
-		and not is_ball_unavailable(config, deps)
+		and not _is_raid_ball_unavailable(config, deps)
+		and not (owner != null and is_raid_ball_unavailable_from_owner(owner, deps.get("registry", null)))
 	)
 
 
@@ -522,7 +570,7 @@ func _update_active(runtime: Object, delta: float, player_pos: Vector2, special_
 	var safe_delta := maxf(0.0, delta)
 	if _return_sound_pending and _play_return_sound(deps):
 		_return_sound_pending = false
-	if state != STATE_RETURN and is_ball_unavailable(config, deps):
+	if state != STATE_RETURN and _is_raid_ball_unavailable(config, deps):
 		force_return("player_update_ball_unavailable", deps)
 	match state:
 		STATE_INFILTRATE_IN:

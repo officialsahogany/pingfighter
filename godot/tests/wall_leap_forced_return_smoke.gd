@@ -8,6 +8,7 @@ const PaddleBounceController := preload("res://scripts/ball/paddle_bounce_contro
 const PaddleBounceState := preload("res://scripts/ball/paddle_bounce_state.gd")
 const Stage3BossSkillState := preload("res://scripts/stages/stage3/stage3_boss_skill_state.gd")
 const BattleFrameFlowController := preload("res://scripts/core/battle_frame_flow_controller.gd")
+const HudObstacleFixture := preload("res://tests/support/hud_obstacle_fixture.gd")
 
 class FlowCallbacks:
 	extends RefCounted
@@ -31,6 +32,7 @@ func _init() -> void:
 	_verify_previous_frame_commit_observation_a()
 	_verify_boss_ai_same_frame_commit()
 	_verify_real_boss_contact_observation_b()
+	_verify_hud_bumper_dwell_keeps_raid()
 	_finish()
 
 
@@ -125,6 +127,54 @@ func _verify_real_boss_contact_observation_b() -> void:
 	BallUpdateController.new().update(1.0 / 60.0, context, deps)
 	_expect(stage3.is_psychoball_hitstop_active(), "real boss paddle contact must call register_boss_hit and start psychoball")
 	_expect(str(fixture["runtime"].get_snapshot().get("wall_leap_raid_state", "")) == "return", "post-step live observation B must see same-frame psychoball commit")
+
+
+# 2026-10-05 회귀: 1334 전장에서 공이 HUD 구슬에 닿으면 범퍼 눌림이 6~8프레임 공을 소유(skip)하는데,
+# 이것을 "공 없음"으로 읽어 잠입이 진입 X 로 끌려 내려왔다. 실제 공 업데이트(HUD 장애물·범퍼 눌림
+# 실물)를 관통해 눌림 내내 잠입이 유지되고, 같은 하네스에서 눌림이 아닌 공 소유는 여전히 강제귀환함을 본다.
+func _verify_hud_bumper_dwell_keeps_raid() -> void:
+	var raid: Dictionary = _support.make_fixture()
+	_support.enter(raid)
+	_support.advance_to_infiltrating(raid)
+	var hud := HudObstacleFixture.new()
+	hud.context["selected_character_type"] = "viper"
+	hud.deps["viper_skill_runtime"] = raid["runtime"]
+	var orb: Dictionary = {}
+	for value in hud.context.get("hud_obstacles", []):
+		var obstacle: Dictionary = value
+		if str(obstacle.get("id", "")) == "player_gauge":
+			orb = obstacle
+	_expect(not orb.is_empty(), "1334 HUD layout must publish the player gauge orb")
+	if orb.is_empty():
+		return
+	var center: Vector2 = orb.get("center", Vector2.ZERO)
+	var toward_field := (Vector2(667.0, 375.0) - center).normalized()
+	hud.context["ball_pos"] = center + toward_field * (float(orb.get("radius", 55.0)) + 14.3 + 18.0)
+	hud.context["ball_vel"] = -toward_field * 6.0
+	var dwell_frames := 0
+	var released := false
+	for _frame in range(60):
+		hud.tick()
+		if hud.dwell.is_active():
+			dwell_frames += 1
+			var during: Dictionary = raid["runtime"].get_snapshot()
+			if str(during.get("wall_leap_raid_state", "")) != "infiltrating":
+				break
+		elif dwell_frames > 0:
+			released = true
+			break
+	var snapshot: Dictionary = raid["runtime"].get_snapshot()
+	_expect(dwell_frames >= 2, "live ball must enter a HUD bumper dwell to avoid a vacuous GREEN (frames=%d)" % dwell_frames)
+	_expect(released, "the bumper dwell must release the ball inside the leg")
+	_expect(str(snapshot.get("wall_leap_raid_state", "")) == "infiltrating", "HUD bumper dwell must not force the raid home (state=%s)" % str(snapshot.get("wall_leap_raid_state", "")))
+	_expect(str(snapshot.get("wall_leap_raid_forced_return_reason", "")) == "", "HUD bumper dwell must not record a forced-return reason")
+	# 반증 다리: 같은 하네스에서 범퍼 눌림이 아닌 공 소유(흑점·포획 등)는 그대로 강제귀환한다.
+	hud.context["skip_ball_motion_step"] = true
+	hud.tick()
+	var owned: Dictionary = raid["runtime"].get_snapshot()
+	_expect(not hud.dwell.is_active(), "reverse leg must run without a live bumper dwell")
+	_expect(str(owned.get("wall_leap_raid_state", "")) == "return", "non-dwell ball ownership must still force the raid home")
+	_expect(str(owned.get("wall_leap_raid_forced_return_reason", "")) == "ball_unavailable", "non-dwell ball ownership must keep the ball path reason")
 
 
 func _observe_with_ball_controller(fixture: Dictionary, overrides: Dictionary, extra_deps: Dictionary = {}) -> void:

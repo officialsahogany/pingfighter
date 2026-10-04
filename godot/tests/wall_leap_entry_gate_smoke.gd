@@ -3,6 +3,62 @@ extends SceneTree
 const Support := preload("res://tests/wall_leap_test_support.gd")
 const Stage3BossSkillState := preload("res://scripts/stages/stage3/stage3_boss_skill_state.gd")
 const ViperSkillConfig := preload("res://scripts/characters/viper_skill_config.gd")
+const BattleSceneActorUpdateDriver := preload("res://scripts/core/battle_scene_actor_update_driver.gd")
+const ViperPlayerController := preload("res://scripts/characters/viper_player_controller.gd")
+const HudBumperDwellState := preload("res://scripts/ball/hud_bumper_dwell_state.gd")
+const SmasherDashState := preload("res://scripts/characters/smasher_dash_state.gd")
+
+
+class DriverOwner:
+	extends RefCounted
+	var selected_character_type := "viper"
+	var ball_active := true
+	var skip_ball_motion_step := false
+	var special_gauge := 500.0
+	var player_pos := Vector2(300.0, 680.0)
+	var player_speed := 0.0
+	var gameplay_frame_counter := 0
+	var current_stage := 1
+
+
+class DriverContextBuilder:
+	extends RefCounted
+	var deps: Dictionary = {}
+	func build_player_control_deps(_registry: Object, _character_type: String, _current_stage: int = 0) -> Dictionary:
+		return deps.duplicate()
+
+
+class DriverConfigBuilder:
+	extends RefCounted
+	var config: Dictionary = {}
+	func build_config(_owner: Object, _registry: Object, _character_type: String, _context_builder: Object) -> Dictionary:
+		return config.duplicate(true)
+
+
+class DriverResultApplier:
+	extends RefCounted
+	var calls := 0
+	func apply_player_result(owner: Object, _registry: Object, result: Dictionary) -> void:
+		calls += 1
+		if result.has("special_gauge"):
+			owner.set("special_gauge", float(result["special_gauge"]))
+		if result.has("player_pos"):
+			owner.set("player_pos", result["player_pos"])
+	func apply_boss_result(_owner: Object, _registry: Object, _result: Dictionary) -> void:
+		pass
+
+
+class StopwatchItemRuntime:
+	extends RefCounted
+	func get_ball_collision_context() -> Dictionary:
+		return {"stopwatch_freeze_active": true}
+
+
+class PerkResumeState:
+	extends RefCounted
+	func get_ball_resume_context() -> Dictionary:
+		return {"perk_resume_freeze_active": true}
+
 
 var _support := Support.new()
 var _failures: Array[String] = []
@@ -23,6 +79,7 @@ func _init() -> void:
 	_verify_denied("gauge_179", func(f): f["special_gauge"] = 179.0)
 	_verify_denied("dash_flight", func(f): f["dash"].active = true)
 	_verify_single_activation_cost()
+	_verify_production_driver_entry_gate()
 	_finish()
 
 
@@ -58,6 +115,78 @@ func _verify_single_activation_cost() -> void:
 	_support.route_once(blast, {"secondary_action_pressed": true, "secondary_action_just_pressed": true})
 	_expect(str(blast["runtime"].get_snapshot().get("wall_leap_raid_state", "")) == "fuse", "blast follow-up must activate at zero remaining gauge")
 	_expect(is_zero_approx(float(blast["special_gauge"])), "blast follow-up must not spend additional gauge")
+
+
+# 위 _verify_denied 의 skip/스톱워치 다리는 픽스처 config 에 키를 직접 넣는다. 실전 플레이어 조작
+# config 에는 그 키가 없어 진입이 통과하고 같은 프레임 공 경로가 강제귀환했다(기력 180·쿨타임만
+# 소모, 2026-10-05). 실제 액터 드라이버(update_player_control)가 deps 에 배틀 오너를 싣는 경로로
+# 오너의 공 소유·시간 정지·무공 재개 정지가 진입을 막는지, 범퍼 눌림 소유는 막지 않는지 본다.
+func _verify_production_driver_entry_gate() -> void:
+	var control: Dictionary = _drive_entry(func(_owner: DriverOwner, _registry: Object): pass)
+	_expect_entered(control, "driver control leg (no live ownership)")
+	var owned: Dictionary = _drive_entry(func(owner: DriverOwner, _registry: Object): owner.skip_ball_motion_step = true)
+	_expect_blocked(owned, "owner ball ownership (black hole / carry / capture)")
+	var dwell := HudBumperDwellState.new()
+	dwell.begin("player_gauge", Vector2(147.0, 595.0), Vector2.UP, Vector2(0.0, -8.0), Vector2(147.0, 650.0), 55.0)
+	_expect(dwell.is_active(), "dwell leg must start a live bumper dwell")
+	var dwell_owned: Dictionary = _drive_entry(func(owner: DriverOwner, registry: Object):
+		owner.skip_ball_motion_step = true
+		registry.instances["hud_bumper_dwell_state"] = dwell
+	)
+	_expect_entered(dwell_owned, "HUD bumper dwell ownership")
+	var stopwatch: Dictionary = _drive_entry(func(_owner: DriverOwner, registry: Object): registry.instances["active_item_runtime"] = StopwatchItemRuntime.new())
+	_expect_blocked(stopwatch, "active-item stopwatch freeze")
+	var perk_resume: Dictionary = _drive_entry(func(_owner: DriverOwner, registry: Object): registry.instances["runtime_perk_state"] = PerkResumeState.new())
+	_expect_blocked(perk_resume, "runtime perk resume freeze")
+	# 수호령 탑승 우클릭 중재도 같은 판정이어야 막힌 진입이 버튼만 삼키지 않는다.
+	_expect(not bool(owned["fixture"]["runtime"].is_command_armable(owned["owner"], owned["fixture"]["registry"])), "blocked live ownership must not claim RMB from the mount")
+	_expect(bool(dwell_owned["fixture"]["runtime"].wall_leap_state.is_raid_ball_unavailable_from_owner(dwell_owned["owner"], dwell_owned["fixture"]["registry"])) == false, "bumper dwell must not read as live ball loss")
+
+
+func _drive_entry(configure: Callable) -> Dictionary:
+	var fixture: Dictionary = _support.make_fixture()
+	var owner := DriverOwner.new()
+	var registry: Object = fixture["registry"]
+	# 진입이 막히면 컨트롤러가 일반 이동(대시 입력 포함)까지 돌므로 실제 대시 상태를 쓴다.
+	fixture["deps"]["dash_state"] = SmasherDashState.new()
+	var context_builder := DriverContextBuilder.new()
+	context_builder.deps = fixture["deps"]
+	var config_builder := DriverConfigBuilder.new()
+	config_builder.config = fixture["context"].duplicate(true)
+	config_builder.config["special_gauge"] = owner.special_gauge
+	var applier := DriverResultApplier.new()
+	registry.instances.merge({
+		"battle_update_context": context_builder,
+		"battle_scene_player_control_config_builder": config_builder,
+		"battle_scene_actor_update_result_applier": applier,
+		"viper_player_controller": ViperPlayerController.new(),
+		"viper_input_reader": fixture["input"],
+	}, true)
+	configure.call(owner, registry)
+	fixture["input"].snapshot = {"secondary_action_pressed": true, "secondary_action_just_pressed": true}
+	BattleSceneActorUpdateDriver.new().update_player_control(owner, registry, 1.0 / 60.0)
+	fixture["input"].snapshot = {}
+	# 레지스트리 → 컨텍스트 빌더 → deps → 레지스트리 순환을 끊는다(RefCounted 누수 방지).
+	context_builder.deps = {}
+	registry.instances.erase("battle_update_context")
+	return {"fixture": fixture, "owner": owner, "applier": applier}
+
+
+func _expect_entered(driven: Dictionary, label: String) -> void:
+	var owner: DriverOwner = driven["owner"]
+	var state := str(driven["fixture"]["runtime"].get_snapshot().get("wall_leap_raid_state", ""))
+	_expect((driven["applier"] as DriverResultApplier).calls == 1, "%s must reach the production result applier" % label)
+	_expect(state == "infiltrate_in", "%s must enter through the production driver (state=%s)" % [label, state])
+	_expect(is_equal_approx(owner.special_gauge, 320.0), "%s must spend the single 180 entry cost (gauge=%.1f)" % [label, owner.special_gauge])
+
+
+func _expect_blocked(driven: Dictionary, label: String) -> void:
+	var owner: DriverOwner = driven["owner"]
+	var state := str(driven["fixture"]["runtime"].get_snapshot().get("wall_leap_raid_state", ""))
+	_expect((driven["applier"] as DriverResultApplier).calls == 1, "%s must reach the production result applier" % label)
+	_expect(state == "idle", "%s must block entry instead of entering and returning (state=%s)" % [label, state])
+	_expect(is_equal_approx(owner.special_gauge, 500.0), "%s must not spend gauge (gauge=%.1f)" % [label, owner.special_gauge])
+	_expect(driven["fixture"]["skill_state"].cooldowns.is_empty(), "%s must not start the 40 s cooldown" % label)
 
 
 func _expect(condition: bool, message: String) -> void:
