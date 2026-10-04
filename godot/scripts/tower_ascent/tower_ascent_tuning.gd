@@ -194,6 +194,16 @@ const TEMP_ROUTE_PICKUP_MIN_PATH_CENTER_GAP := 38.0
 const TEMP_ROUTE_PICKUP_ROUTE_ORIGIN := Vector2(380.0, 665.0)
 const TEMP_ROUTE_PICKUP_PLACEMENT_ATTEMPTS := 96
 const TEMP_ROUTE_PICKUP_FALLBACK_GRID_STEP := Vector2(58.0, 54.0)
+# 오색 영기 구슬(무지개 자석 구체, 사용자 2026-10-05): 노드 선택 경로에 드물게 나오는 특수 보너스. 공이 맞히면
+# 그 경로에 남은 무혼·불씨·금화가 플레이어에게 천천히 끌려와(약 5초) 도착하는 순간 지급된다. 등장 판정은 경로
+# 진입당 한 번이고 불씨처럼 별도 스트림이라 기존 금화·무혼·아이템 자리와 게임플레이 RNG 는 그대로다.
+const ROUTE_MAGNET_ORB_CHANCE := 0.10
+const ROUTE_MAGNET_ORB_DRAW_RADIUS := 24.0
+# 판정 반지름 + 공 반지름(약 14.3) < TEMP_ROUTE_PICKUP_MIN_PATH_CENTER_GAP(38): 발사 지점→노드 직선 통로를 비켜 놓인
+# 구슬은 곧장 노드로 쏜 공에 닿지 않는다(다른 픽업과 같은 보장).
+const ROUTE_MAGNET_ORB_HIT_RADIUS := 22.0
+# 끌려오는 보너스가 모이는 자리 = 플레이어 패들 가운데에서 이만큼 위(몸 쪽).
+const ROUTE_MAGNET_ANCHOR_OFFSET := Vector2(0.0, -26.0)
 
 # TEMP: the map-view overlay establishes the information hierarchy while its
 # final mobile/readability sizing is still product-tuning work.

@@ -21,6 +21,11 @@ const ROUTE_SCATTER_KIND_COUNT_LANES := {
 const SAMRA_MANSANG_PERK_ID := "samra_mansang"
 const SAMRA_MANSANG_LANE_ID := "route_scatter_count_bonus_pct"
 
+# 오색 영기 구슬(무지개 자석 구체) 등장 확률 덮어쓰기. 테스트·QA 전용이며 음수면 튜닝 값을 쓴다.
+var _route_magnet_orb_chance_override := -1.0
+# 끌려온 보너스를 지급하는 동안만 Vector2(플레이어 자리), 평소엔 null(파열은 픽업 자리).
+var _route_magnet_feedback_position: Variant = null
+
 const REENTRY_PROGRESS_FIELDS: Array[String] = [
 	"active_phase_index",
 	"current_node_id",
@@ -709,7 +714,8 @@ func _enter_route_aim(finish_on_empty: bool = false) -> bool:
 		_run_state,
 		PlayfieldWidthPolicy.get_width(_active_owner),
 		_route_scatter_count_scale(),
-		_route_scatter_kind_count_scales()
+		_route_scatter_kind_count_scales(),
+		_route_magnet_orb_chance()
 	)
 	if not bool(pickup_roll.get("accepted", false)):
 		push_warning(
@@ -737,6 +743,8 @@ func _enter_route_aim(finish_on_empty: bool = false) -> bool:
 
 func _update_route_serve(delta: float) -> void:
 	_route_pickup_feedback_state.advance(delta)
+	# 오색 영기 구슬의 끌림은 공 비행·노드 도착 섬광과 무관하게 같은 틱 시계로 돌고, 도착한 보너스는 이 틱에 지급된다.
+	_advance_route_magnet(delta)
 	if _route_arrival_flash_state.is_active():
 		# The ball owner has already finished selection. Keep only its route-local
 		# audio cooldown clock alive while input and physics remain fully locked.
@@ -744,6 +752,8 @@ func _update_route_serve(delta: float) -> void:
 		var arrival_target_id: String = str(
 			_route_arrival_flash_state.get_target_id()
 		)
+		# 끌려오는 보너스가 남아 있으면 섬광이 끝나도 경로 결정을 미룬다(전부 지급된 틱에 결정).
+		_route_arrival_flash_state.set_completion_hold(_route_pickup_state.is_magnet_active())
 		if _route_arrival_flash_state.advance(delta):
 			_resolve_route_target(arrival_target_id)
 		return
@@ -792,6 +802,24 @@ func get_route_pickup_feedback_draw_models() -> Array[Dictionary]:
 
 func get_route_pickup_feedback_debug_snapshot() -> Dictionary:
 	return _route_pickup_feedback_state.get_debug_snapshot()
+
+
+# 오색 영기 구슬(떠 있는 구슬·끌림) 표시 모델. 경로 픽업 상태가 소유하고 렌더러는 읽기만 한다.
+func get_route_magnet_visual_model() -> Dictionary:
+	return _route_pickup_state.get_magnet_visual_model()
+
+
+func get_route_magnet_debug_snapshot() -> Dictionary:
+	return _route_pickup_state.get_magnet_debug_snapshot()
+
+
+func is_route_magnet_active() -> bool:
+	return _route_pickup_state.is_magnet_active()
+
+
+# 테스트·QA 전용: 다음 경로 진입부터 오색 영기 구슬 등장 확률을 덮어쓴다(음수 = 튜닝 값으로 복귀).
+func debug_set_route_magnet_orb_chance(chance: float) -> void:
+	_route_magnet_orb_chance_override = chance
 
 
 func is_route_arrival_flash_active() -> bool:
@@ -906,6 +934,9 @@ func _collect_route_pickup_contacts(pickup_ids: Variant) -> void:
 						_active_owner,
 						_active_registry
 					))
+			TowerAscentRoutePickupState.KIND_MAGNET_ORB:
+				# 구슬 자체는 재화를 주지 않는다. 남은 무혼·불씨·금화를 플레이어에게 끌어오는 것이 보상이다.
+				accepted = true
 		if accepted and _route_pickup_state.consume(pickup_id):
 			if pickup_kind in [
 				TowerAscentRoutePickupState.KIND_GOLD,
@@ -913,7 +944,7 @@ func _collect_route_pickup_contacts(pickup_ids: Variant) -> void:
 			]:
 				_route_pickup_feedback_state.spawn(
 					pickup_kind,
-					_vector2(pickup.get("position", Vector2.ZERO)),
+					_route_contact_feedback_position(pickup),
 					awarded_amount
 				)
 				_play_route_currency_collect_sound()
@@ -921,6 +952,76 @@ func _collect_route_pickup_contacts(pickup_ids: Variant) -> void:
 			elif pickup_kind == TowerAscentRoutePickupState.KIND_EMBER:
 				_play_route_ember_pickup_sound()
 				_play_currency_gain_rise(pickup_kind)
+			elif pickup_kind == TowerAscentRoutePickupState.KIND_MAGNET_ORB:
+				_begin_route_magnet_pull(_vector2(pickup.get("position", Vector2.ZERO)))
+
+
+# 오색 영기 구슬(무지개 자석 구체, 사용자 2026-10-05): 공이 구슬을 지나간 접촉에서 한 번. 경로에 남은 무혼·불씨·금화가
+# 플레이어에게 천천히 끌려오기 시작한다(지급은 도착 틱마다 접촉 소유자가 한다).
+func _begin_route_magnet_pull(orb_position: Vector2) -> void:
+	if int(_route_pickup_state.start_magnet_pull(orb_position, _route_magnet_anchor())) < 0:
+		return
+	_play_route_magnet_orb_sound()
+
+
+# 경로 틱마다: 끌림 시계를 돌리고, 이번 틱에 플레이어에게 닿은 보너스를 공 접촉과 같은 소유자로 지급한다
+# (도착 자리 = 플레이어라 파열·보상 문구·솟구침이 플레이어에서 터진다).
+func _advance_route_magnet(delta: float) -> void:
+	_collect_route_magnet_arrivals(
+		_route_pickup_state.advance_magnet(maxf(0.0, delta), _route_magnet_anchor())
+	)
+
+
+func _collect_route_magnet_arrivals(arrivals: Array[Dictionary]) -> void:
+	if arrivals.is_empty():
+		return
+	var arrival_ids: Array[String] = []
+	for arrival in arrivals:
+		arrival_ids.append(str(arrival.get("id", "")))
+	# 도착 지급 동안만 파열 자리를 플레이어로 덮어쓴다(픽업 좌표는 저장 검증을 위해 원래 자리 그대로).
+	_route_magnet_feedback_position = arrivals[0].get("position", null)
+	_collect_route_pickup_contacts(arrival_ids)
+	_route_magnet_feedback_position = null
+
+
+# 공 접촉은 픽업 자리, 오색 영기 구슬 도착은 플레이어 자리에서 파열·보상 문구가 터진다.
+func _route_contact_feedback_position(pickup: Dictionary) -> Vector2:
+	if _route_magnet_feedback_position is Vector2:
+		return _route_magnet_feedback_position
+	return _vector2(pickup.get("position", Vector2.ZERO))
+
+
+# 끌려오는 보너스가 모이는 자리: 플레이어 패들 가운데에서 살짝 위(몸 쪽). 소유자가 없는 픽스처는 경로 획득 기준점.
+func _route_magnet_anchor() -> Vector2:
+	var fallback := TowerAscentTuning.route_acquisition_target(PlayfieldWidthPolicy.get_width(_active_owner))
+	if _active_owner == null:
+		return fallback
+	var player_pos: Variant = _active_owner.get("player_pos")
+	if not player_pos is Vector2:
+		return fallback
+	var width_value: Variant = _active_owner.get("player_paddle_width")
+	var height_value: Variant = _active_owner.get("player_paddle_height")
+	var paddle_size := Vector2(
+		maxf(1.0, float(width_value)) if (width_value is float or width_value is int) else 155.0,
+		maxf(1.0, float(height_value)) if (height_value is float or height_value is int) else 50.0
+	)
+	return (player_pos as Vector2) + paddle_size * 0.5 + TowerAscentTuning.ROUTE_MAGNET_ANCHOR_OFFSET
+
+
+func _route_magnet_orb_chance() -> float:
+	if _route_magnet_orb_chance_override >= 0.0:
+		return clampf(_route_magnet_orb_chance_override, 0.0, 1.0)
+	# 소유자가 없거나 Node 가 아닌 픽스처 흐름은 기존 경로 픽업 구성을 결정적으로 유지한다(경로 픽업 상태의 픽스처 레인과
+	# 같은 규칙). 구슬은 실제 전투 소유자에서 굴리고, 테스트는 debug_set_route_magnet_orb_chance 로 명시적으로 켠다.
+	if _active_owner == null or not (_active_owner is Node):
+		return 0.0
+	return TowerAscentTuning.ROUTE_MAGNET_ORB_CHANCE
+
+
+func _play_route_magnet_orb_sound() -> void:
+	var game_audio := _get_registry_instance(_active_registry, "game_audio")
+	if game_audio != null and game_audio.has_method("play_lucky_coin_spawn"):
+		game_audio.call("play_lucky_coin_spawn")
 
 
 # 취금결(gold)·낙성결(muhon) 종류별 개수 배율 {"gold": 1+pct/100, "muhon": 1+pct/100}. 미보유·미등록이면 항목을 넣지 않는다.
@@ -998,6 +1099,8 @@ func _resolve_route_target(target_id: String) -> void:
 		# A combat selection restores the stage-owned background before the first
 		# transition frame. The departed noncombat arena must never bleed into battle.
 		_clear_retained_noncombat_node_background()
+	# 도착 섬광이 끌림 종료까지 결정을 미루므로 보통은 남은 비행이 없다. 다른 경로로 바로 결정되면 지금 지급한다.
+	_collect_route_magnet_arrivals(_route_pickup_state.flush_magnet())
 	_route_serve_runtime.finish_selection()
 	_route_pickup_state.clear_route()
 	_route_pickup_feedback_state.clear()

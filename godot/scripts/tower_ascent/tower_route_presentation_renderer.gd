@@ -30,6 +30,10 @@ const TowerAscentRoutePickupFeedbackState := preload(
 	"res://scripts/tower_ascent/tower_ascent_route_pickup_feedback_state.gd"
 )
 
+const TowerAscentRouteMagnetState := preload(
+	"res://scripts/tower_ascent/tower_ascent_route_magnet_state.gd"
+)
+
 const TowerRouteCollisionFxHost := preload(
 	"res://scripts/tower_ascent/tower_route_collision_fx_host.gd"
 )
@@ -198,12 +202,15 @@ func _draw_route_aim(canvas: Object, flow: Object, width: float = 760.0, height:
 			canvas.draw_rect(label_rect, GOLD, false, 1.5)
 			canvas.draw_string(font, label_rect.position + Vector2(0.0, 21.0), fallback_label, HORIZONTAL_ALIGNMENT_CENTER, label_rect.size.x, 16, PAPER)
 	_draw_route_pickups(canvas, flow)
+	# 오색 영기 구슬에 끌려오는 보너스는 원래 아이콘 그대로 비행 자리에서 그린다(빛과 꼬리는 호스트 가산 레이어).
+	_draw_route_magnet_flights(canvas, flow)
 	if canvas is Node and _sync_route_collision_fx_host(canvas as Node, flow, width):
 		# 가산 halo/piece 는 전용 호스트 레이어가 그린다(2026-09-19); 보상 문구만 즉시 드로우에 남는다.
 		_draw_route_pickup_reward_text(canvas, flow)
 	else:
 		_draw_route_pickup_feedback(canvas, flow)
 		_draw_route_arrival_flash(canvas, flow)
+		_draw_route_magnet_fallback(canvas, flow)
 	_draw_route_aim_gauge(canvas, flow)
 	_draw_route_wind_indicator(canvas, flow, width)
 	var hint_x := width * 0.5 - 300.0
@@ -253,48 +260,105 @@ func _draw_route_pickups(canvas: Object, flow: Object) -> void:
 	for pickup_variant in flow.get_route_pickups():
 		var pickup: Dictionary = pickup_variant
 		var visual := build_route_pickup_visual_spec(pickup)
-		var center: Vector2 = visual.get("center", Vector2.ZERO)
-		var radius: float = float(visual.get("radius", 4.0))
-		match str(visual.get("kind", "")):
-			TowerAscentRoutePickupState.KIND_EMBER:
-				if _ember_pickup_drawer != null and _ember_pickup_drawer.has_method("draw_ember_pickup"):
-					_ember_pickup_drawer.draw_ember_pickup(canvas, center, radius, 1.0)
-				else:
-					canvas.draw_circle(center, radius, Color(0.25, 0.85, 0.95))
-			TowerAscentRoutePickupState.KIND_GOLD:
-				_balances._draw_gold_coin_icon(canvas, center, radius * 1.55, 1.0)
-			TowerAscentRoutePickupState.KIND_MUHON:
-				var backplate_radius := float(visual.get("backplate_radius", radius))
-				canvas.draw_circle(center, backplate_radius, Color(0.12, 0.01, 0.035, 0.88))
-				canvas.draw_circle(
-					center,
-					backplate_radius,
-					Color(1.0, 0.42, 0.46, 0.92),
-					false,
-					2.0
-				)
-				CommonStarpointVisualHost.draw_muhon_fallback(
-					canvas,
-					center,
-					float(visual.get("muhon_radius", radius * 0.84)),
-					1.0,
-					0.92,
-					false,
-					0.0
-				)
-			TowerAscentRoutePickupState.KIND_ACTIVE_ITEM:
-				canvas.draw_circle(center, radius, Color(CINNABAR_DARK, 0.72))
-				canvas.draw_circle(center, radius, GOLD, false, 2.0)
-				var icon_size := Vector2.ONE * radius * 1.82
-				canvas.draw_texture_rect(
-					ROUTE_PICKUP_BAG_TEXTURE,
-					Rect2(center - icon_size * 0.5, icon_size),
-					false
-				)
+		# 오색 영기 구슬은 셰이더 재질을 든 호스트 레이어(없으면 _draw_route_magnet_fallback)가 그린다.
+		_draw_route_pickup_icon(
+			canvas,
+			str(visual.get("kind", "")),
+			visual.get("center", Vector2.ZERO),
+			float(visual.get("radius", 4.0)),
+			float(visual.get("backplate_radius", float(visual.get("radius", 4.0)))),
+			float(visual.get("muhon_radius", float(visual.get("radius", 4.0)) * 0.84))
+		)
+
+
+func _draw_route_pickup_icon(
+	canvas: Object,
+	kind: String,
+	center: Vector2,
+	radius: float,
+	backplate_radius: float,
+	muhon_radius: float
+) -> void:
+	match kind:
+		TowerAscentRoutePickupState.KIND_EMBER:
+			if _ember_pickup_drawer != null and _ember_pickup_drawer.has_method("draw_ember_pickup"):
+				_ember_pickup_drawer.draw_ember_pickup(canvas, center, radius, 1.0)
+			else:
+				canvas.draw_circle(center, radius, Color(0.25, 0.85, 0.95))
+		TowerAscentRoutePickupState.KIND_GOLD:
+			_balances._draw_gold_coin_icon(canvas, center, radius * 1.55, 1.0)
+		TowerAscentRoutePickupState.KIND_MUHON:
+			canvas.draw_circle(center, backplate_radius, Color(0.12, 0.01, 0.035, 0.88))
+			canvas.draw_circle(
+				center,
+				backplate_radius,
+				Color(1.0, 0.42, 0.46, 0.92),
+				false,
+				2.0
+			)
+			CommonStarpointVisualHost.draw_muhon_fallback(
+				canvas,
+				center,
+				muhon_radius,
+				1.0,
+				0.92,
+				false,
+				0.0
+			)
+		TowerAscentRoutePickupState.KIND_ACTIVE_ITEM:
+			canvas.draw_circle(center, radius, Color(CINNABAR_DARK, 0.72))
+			canvas.draw_circle(center, radius, GOLD, false, 2.0)
+			var icon_size := Vector2.ONE * radius * 1.82
+			canvas.draw_texture_rect(
+				ROUTE_PICKUP_BAG_TEXTURE,
+				Rect2(center - icon_size * 0.5, icon_size),
+				false
+			)
 
 
 func debug_draw_route_pickups(canvas: Object, flow: Object) -> void:
 	_draw_route_pickups(canvas, flow)
+
+
+# 오색 영기 구슬에 끌려오는 무혼·불씨·금화: 붙잡혀 떠는 동안과 비행 중에 원래 아이콘을 비행 자리·배율로 그린다.
+# 상태 소유 모델을 읽기만 한다(그리기 경로 할당 없음). 도착한 보너스는 그 틱에 지급되고 여기서 빠진다.
+func _draw_route_magnet_flights(canvas: Object, flow: Object) -> int:
+	var model := _route_magnet_model(flow)
+	if not bool(model.get("magnet_active", false)):
+		return 0
+	var drawn := 0
+	for flight_variant in model.get("flights", []):
+		var flight: Dictionary = flight_variant
+		if int(flight.get("state", TowerAscentRouteMagnetState.STATE_WAITING)) == TowerAscentRouteMagnetState.STATE_ARRIVED:
+			continue
+		var radius := maxf(4.0, float(flight.get("draw_radius", TowerAscentTuning.TEMP_ROUTE_PICKUP_DRAW_RADIUS))) * float(flight.get("scale", 1.0))
+		var flight_position: Vector2 = flight["position"]
+		_draw_route_pickup_icon(canvas, str(flight.get("kind", "")), flight_position, radius, radius * 1.02, radius * 0.84)
+		drawn += 1
+	return drawn
+
+
+func debug_draw_route_magnet_flights(canvas: Object, flow: Object) -> int:
+	return _draw_route_magnet_flights(canvas, flow)
+
+
+# 호스트가 아직 없거나(지연 부착 첫 프레임) 노드가 아닌 캔버스: 구슬·끌림의 재질 없는 대체 그림.
+func _draw_route_magnet_fallback(canvas: Object, flow: Object) -> int:
+	var model := _route_magnet_model(flow)
+	if model.is_empty():
+		return 0
+	return _route_collision_fx_renderer.draw_magnet_fallback(canvas, model)
+
+
+func debug_draw_route_magnet_fallback(canvas: Object, flow: Object) -> int:
+	return _draw_route_magnet_fallback(canvas, flow)
+
+
+func _route_magnet_model(flow: Object) -> Dictionary:
+	if flow == null or not flow.has_method("get_route_magnet_visual_model"):
+		return {}
+	var model: Variant = flow.get_route_magnet_visual_model()
+	return model if model is Dictionary else {}
 
 
 func build_route_pickup_visual_spec(pickup: Dictionary) -> Dictionary:
@@ -426,7 +490,7 @@ func _sync_route_collision_fx_host(canvas: Node, flow: Object, width: float) -> 
 		"game_offset": layout.get("game_offset", Vector2.ZERO),
 		"render_scale": layout.get("render_scale", 1.0),
 		"width": width,
-	})
+	}, _route_magnet_model(flow))
 	return true
 
 

@@ -1199,6 +1199,34 @@ Current implementation target: Godot **환격전**.
   부정 입력 무음, 피어남 틱 = 불꽃 첫 그림 틱, 경로로 떠날 때 페이드 1회, 이어하기 4경우, 도중 닫기, 실 GameAudio와
   생산 호출 경로).
 
+### 오색 영기 구슬(무지개 자석 구체) (2026-10-05)
+
+- `tower_ascent/tower_ascent_route_pickup_state.gd`: 픽업 종류 `magnet_orb`(id `route_pickup_magnet_orb_00`)와 등장 판정.
+  경로 진입 `begin(..., magnet_orb_chance)` 이 불씨처럼 별도 스트림(`hash("seed:state:magnet_orb")`)으로 한 번 굴려 맨 뒤에
+  놓는다(기존 픽업 자리·순서·돌려주는 게임플레이 RNG 불변). 끌림은 `start_magnet_pull`·`advance_magnet`·`flush_magnet`
+  으로 위임하고, 끌림 중 픽업은 `get_pickups`·`get_pickup` 에서 빠지며 `clear_route` 가 도착 전까지 남긴다. 픽업 좌표는
+  원래 자리 그대로다(경로 저장 검증 = 배치 영역 안 좌표).
+- `tower_ascent/tower_ascent_route_magnet_state.gd`(신규, 픽업 상태가 소유): 끌림 시간표(가까운 것부터 1.70~4.70 s 도착,
+  5.0 s 종료), 비행 위치·꼬리·표시 모델, 끌림 중 id 집합. 게임플레이 RNG 를 쓰지 않는다(휘어짐·떨림 = id 해시).
+- `tower_ascent/tower_ascent_flow_map_progress.gd`: 등장 확률 소유 `_route_magnet_orb_chance`(실제 전투 소유자 =
+  `tower_ascent_tuning.gd::ROUTE_MAGNET_ORB_CHANCE` 0.10, 픽스처 흐름 0, `debug_set_route_magnet_orb_chance` 덮어쓰기).
+  구슬 접촉 → 끌림 시작·`play_lucky_coin_spawn`. 경로 틱마다 도착분을 공 접촉과 같은 소유자
+  `_collect_route_pickup_contacts` 로 지급한다(파열 자리만 플레이어로 덮어씀). 도착 섬광 완료 보류로 끌림이 끝나는 틱에
+  경로를 결정하고, 결정 경계에서 남은 비행을 flush 한다. 끌림 중에는 경로 인스턴스 스냅샷을 내지 않는다.
+- `tower_ascent/tower_ascent_route_arrival_flash_state.gd`: `set_completion_hold` — 보류 중엔 섬광을 다 그려도 완료
+  사건을 내지 않고, 풀리는 틱에 한 번 낸다.
+- 표시: `tower_route_collision_fx_host.gd` 클립 자식 = 충돌 halo → magnet glow(셰이더 없는 가산 CanvasItemMaterial)
+  → orb(`shaders/playfield/tower_route_magnet_orb.gdshader`, MIX, 정점색 r 터짐·g 시계·b 색상) → 충돌 piece →
+  magnet spark. `tower_ascent_route_collision_fx_renderer.gd` 가 재질·텍스처 프리웜과 `draw_magnet_*` 를 소유하고 4점 사각은
+  재사용 배열 `draw_primitive`(GRT-066). 충돌 셰이더는 알파를 두 번 곱해(GRT-065) 자석 빛에 쓰지 않는다.
+  `tower_route_presentation_renderer.gd` 는 끌려오는 보너스를 원래 아이콘으로 비행 자리에 즉시 드로우하고, 호스트가 없으면
+  재질 없는 대체 원을 그린다.
+- PSO: 구슬 셰이더는 `battle_pso.step33` 소유. `TowerRouteCollisionFxHost.build_pso_warm_node` 가 구슬·가산 빛 재질을 든
+  레이어를 3프레임 그리고 비운다.
+- 씰: `tests/tower_route_magnet_orb_smoke.gd`(등장 스트림 격리, 시간표, 접촉 소유자 지급, 실제 흐름 결정 보류, 섬광 보류,
+  경로 정리·초기화, 호스트 다섯 레이어, 즉시 드로우, PSO 예열 노드, 저장 스냅샷 가드). 실화면
+  `tools/run_tower_route_magnet_orb_vulkan_qa.ps1`(실제 main.tscn 승리 → 경로 → 구슬 → 시점별 캡처·지급 단언).
+
 ### 사운드작업3 수호령 소환·귀환 큐 (2026-09-12)
 
 - `audio/lingpet_combat_audio.gd`: `guardian_summon`(guardian_summon_cast.wav)·

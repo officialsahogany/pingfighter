@@ -14,6 +14,8 @@ var _active := false
 var _target_id := ""
 var _elapsed_sec := 0.0
 var _completion_edge_emitted := false
+# 오색 영기 구슬에 끌려오는 보너스가 남아 있는 동안 흐름이 켠다: 섬광은 다 그려도 완료 사건(경로 결정)을 내지 않는다.
+var _completion_held := false
 var _visual_model: Dictionary = {}
 var _presentation_rng := RandomNumberGenerator.new()
 var _particles: Array[Dictionary] = []
@@ -140,6 +142,9 @@ func advance(delta: float) -> bool:
 	_update_visual_model()
 	if _elapsed_sec + 0.000001 < DURATION_SEC:
 		return false
+	if _completion_held:
+		# 섬광 그림은 이미 다 사라졌다(release = 0). 보류가 풀리는 틱에 같은 완료 사건을 한 번 낸다.
+		return false
 	_active = false
 	_visual_model["active"] = false
 	_particles.clear()
@@ -155,6 +160,7 @@ func reset() -> void:
 	_target_id = ""
 	_elapsed_sec = 0.0
 	_completion_edge_emitted = false
+	_completion_held = false
 	_visual_model.clear()
 	_particles.clear()
 	_next_effect_id = 1
@@ -164,6 +170,14 @@ func reset() -> void:
 
 func is_active() -> bool:
 	return _active
+
+
+func set_completion_hold(held: bool) -> void:
+	_completion_held = held
+
+
+func is_completion_held() -> bool:
+	return _completion_held
 
 
 func get_target_id() -> String:
@@ -234,6 +248,7 @@ func get_debug_snapshot() -> Dictionary:
 		"elapsed_sec": _elapsed_sec,
 		"duration_sec": DURATION_SEC,
 		"completion_edge_emitted": _completion_edge_emitted,
+		"completion_held": _completion_held,
 		"max_active_effects": MAX_ACTIVE_EFFECTS,
 		"particle_count": _particles.size(),
 		"particle_ids": particle_ids,

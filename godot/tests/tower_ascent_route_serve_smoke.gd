@@ -1313,6 +1313,9 @@ func _verify_physics_gate_frame_path_moves_serves_and_hits() -> void:
 	motion_stepper.trace = frame_trace
 	game_audio.trace = frame_trace
 	var flow := TowerAscentFlowOwner.new()
+	# 이 다리는 궤적·도착 섬광 타이밍 씰이다. 오색 영기 구슬의 끌림은 경로 결정을 미루므로 여기서는 끈다
+	# (구슬·보류 계약은 tower_route_magnet_orb_smoke 가 맡는다).
+	flow.debug_set_route_magnet_orb_chance(0.0)
 	var registry := _new_fixture_registry()
 	registry.instances = {
 		"tower_ascent_flow_owner": flow,

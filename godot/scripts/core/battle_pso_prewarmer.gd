@@ -128,6 +128,9 @@ const CommandoFirearmHudRainbowFxHost := preload(
 const TowerAscentRouteCollisionFxRenderer := preload(
 	"res://scripts/tower_ascent/tower_ascent_route_collision_fx_renderer.gd"
 )
+const TowerRouteCollisionFxHost := preload(
+	"res://scripts/tower_ascent/tower_route_collision_fx_host.gd"
+)
 const Stage6TetriserBeamFxHost := preload(
 	"res://scripts/stages/stage6/stage6_tetriser_beam_fx_host.gd"
 )
@@ -155,6 +158,7 @@ const SHADER_PSO_COVERAGE := {
 	"res://shaders/playfield/starpoint_drop.gdshader": "battle_pso.step10",
 	"res://shaders/playfield/starpoint_soft_halo.gdshader": "battle_pso.step10",
 	"res://shaders/playfield/tower_route_collision_fx.gdshader": "battle_pso.step33",
+	"res://shaders/playfield/tower_route_magnet_orb.gdshader": "battle_pso.step33",
 	"res://shaders/runtime_perk_hud_activation_aura.gdshader": "battle_pso.step24",
 	"res://shaders/stage3_alice_mirror_field.gdshader": "battle_pso.step28",
 	"res://shaders/stage3_alice_mirror_glass.gdshader": "battle_pso.step28",
@@ -2147,6 +2151,16 @@ func _prewarm_tower_route_collision_fx_shader() -> void:
 			{"position": Vector2(268.0, 418.0), "size": 4.0, "rotation": 0.6},
 		],
 	})
+	# 오색 영기 구슬(2026-10-05): 구슬 셰이더 재질과 경로 가산 재질을 실제로 든 예열 레이어를 자식으로 붙인다(이 스텝은
+	# _draw 안이라 트리 추가는 지연). 레이어는 PSO_WARM_FRAMES 동안 떠 있는 구슬·터지는 구슬을 그린 뒤 스스로 비운다.
+	if _tower_route_magnet_pso_warm == null or not is_instance_valid(_tower_route_magnet_pso_warm):
+		_tower_route_magnet_pso_warm = TowerRouteCollisionFxHost.build_pso_warm_node(_tower_route_collision_fx_renderer)
+		call_deferred("add_child", _tower_route_magnet_pso_warm)
+
+
+var _tower_route_magnet_pso_warm: Node2D = null
+
+
 # 배치 V2 — stage6 테트리서 초인 광선 / 크리스탈 실드 셰이더 PSO.
 # 새 프리웜 함수는 파일 끝에 추가한다(기존 함수 사이에 끼우지 않는다).
 func _prewarm_stage6_tetriser_beam_crystal_shader_states() -> void:

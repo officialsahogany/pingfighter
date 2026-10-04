@@ -6551,6 +6551,15 @@ the glow/burst/sparkle textures and two additive shader materials, then consumes
 every live particle without stride LOD. It restores the caller material after
 draw and retains a filled no-outline fallback for non-CanvasItem fixtures;
 resource preparation and particle construction must never move into `_draw`.
+The rare rainbow magnet orb (`magnet_orb`, 2026-10-05) is a route pickup rolled
+on its own hashed stream after every other pickup, so existing layouts and the
+returned gameplay RNG never change. `tower_ascent_route_magnet_state.gd`, owned
+by the pickup state, schedules the pull (nearest first, arrivals 1.70-4.70s,
+done at 5.0s) and keeps pulled pickups out of contact and static drawing until
+they arrive; map progression then grants them through the same
+`_collect_route_pickup_contacts` owner and holds the arrival-flash completion
+until the pull ends. The collision host draws it on two shaderless additive
+`CanvasItemMaterial` layers around a MIX orb-shader layer (`battle_pso.step33`).
 `battle_scene_match_flow_driver.gd` may enter the flow
 only after victory loot finishes and resumes the unchanged legacy result flow
 when the slice completes or cannot start. The central physics gate keeps normal

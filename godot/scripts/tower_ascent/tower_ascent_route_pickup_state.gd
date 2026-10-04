@@ -7,16 +7,24 @@ const ActiveItemCatalog := preload("res://scripts/items/active_item_catalog.gd")
 const TowerAscentTuning := preload(
 	"res://scripts/tower_ascent/tower_ascent_tuning.gd"
 )
+const TowerAscentRouteMagnetState := preload(
+	"res://scripts/tower_ascent/tower_ascent_route_magnet_state.gd"
+)
 
 const KIND_GOLD := "gold"
 const KIND_MUHON := "muhon"
 const KIND_EMBER := "ember"
 const KIND_ACTIVE_ITEM := "active_item"
+# 오색 영기 구슬(무지개 자석 구체, 사용자 2026-10-05): 맞으면 남은 무혼·불씨·금화를 플레이어에게 끌어온다.
+const KIND_MAGNET_ORB := "magnet_orb"
+# 자석이 끌어오는 종류. 액티브 아이템 주머니는 슬롯이 차면 획득이 거절되는 경로라 공으로만 줍는다.
+const MAGNET_PULL_KINDS: Array[String] = [KIND_GOLD, KIND_MUHON, KIND_EMBER]
 const FIXTURE_FALLBACK_ACTIVE_ITEM_NAME := "gauge_charge"
 
 var _spawn_pool: Object = ActiveItemFieldSpawnPool.new()
 var _pickups: Array[Dictionary] = []
 var _roll_count := 0
+var _magnet: Object = TowerAscentRouteMagnetState.new()
 
 
 func prewarm_candidates(perf_logger: Object = null) -> void:
@@ -44,11 +52,14 @@ func begin(
 	run_state: Object = null,
 	width: float = TowerAscentTuning.PlayfieldWidthPolicy.DEFAULT_PLAYFIELD_WIDTH,
 	count_scale: float = 1.0,
-	kind_count_scales: Dictionary = {}
+	kind_count_scales: Dictionary = {},
+	magnet_orb_chance: float = 0.0
 ) -> Dictionary:
 	# count_scale: 삼라만상 — 금화·무혼·불씨 전부에 걸리는 배율.
 	# kind_count_scales: 낙성결(muhon)·취금결(gold) 종류별 배율 {"gold": 1.4, "muhon": 1.3}.
 	# 두 배율은 곱으로 겹친다(삼라만상 ×4 × 낙성결 3성 ×2.2 = ×8.8). 불씨는 count_scale 만 받는다.
+	# magnet_orb_chance: 오색 영기 구슬 등장 확률(흐름이 튜닝 값을 넘긴다; 0 = 굴리지 않음).
+	_magnet.reset()
 	clear_route()
 	var eligible_candidates := _eligible_active_candidates(active_candidates)
 	if eligible_candidates.is_empty():
@@ -123,6 +134,14 @@ func begin(
 			for index in range(scaled_pickup_count(1, count_scale)):
 				if not _append_pickup(KIND_EMBER, index, targets, ember_rng, "", width):
 					break
+	if magnet_orb_chance > 0.0:
+		# 오색 영기 구슬: 불씨처럼 별도 스트림에서 경로 진입당 한 번 굴리고 맨 뒤에 놓는다. 기존 금화·무혼·아이템·불씨의
+		# 자리·순서와 돌려주는 게임플레이 RNG 상태가 그대로다. 자리가 없으면 그 경로에는 나오지 않는다(best-effort).
+		var orb_rng := RandomNumberGenerator.new()
+		orb_rng.seed = absi(hash("%d:%d:magnet_orb" % [seed_value, state_value]))
+		if orb_rng.randf() < clampf(magnet_orb_chance, 0.0, 1.0):
+			_append_pickup(KIND_MAGNET_ORB, 0, targets, orb_rng, "", width)
+	_sync_orb_visual()
 	_roll_count += 1
 	return {
 		"accepted": true,
@@ -135,24 +154,38 @@ func begin(
 	}
 
 
+# 경로 위에 놓인 픽업을 걷는다. 끌려오는 중인 보너스(자석 비행)는 플레이어 몫으로 확정된 것이라 도착할 때까지 남는다.
 func clear_route() -> void:
-	_pickups.clear()
+	if _magnet.is_active():
+		var pulled: Array[Dictionary] = []
+		for pickup in _pickups:
+			if not bool(pickup.get("consumed", false)) and _magnet.is_pulling(str(pickup.get("id", ""))):
+				pulled.append(pickup)
+		_pickups.assign(pulled)
+	else:
+		_pickups.clear()
+	_sync_orb_visual()
 
 
 func reset() -> void:
 	clear_route()
 	_roll_count = 0
+	_magnet.reset()
 
 
+# 경로 위에서 공이 닿을 수 있는 픽업. 오색 영기 구슬에 끌려오는 중인 보너스는 비행 그림이 따로 그리므로 뺀다.
 func get_pickups() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for pickup in _pickups:
-		if not bool(pickup.get("consumed", false)):
+		if not bool(pickup.get("consumed", false)) and not _magnet.is_pulling(str(pickup.get("id", ""))):
 			result.append(pickup.duplicate(true))
 	return result
 
 
+# 끌려오는 중인 보너스는 도착 전까지 접촉 지급 대상이 아니다(도착 틱에 플레이어 자리로 옮겨진 뒤 지급된다).
 func get_pickup(pickup_id: String) -> Dictionary:
+	if _magnet.is_pulling(pickup_id):
+		return {}
 	for pickup in _pickups:
 		if str(pickup.get("id", "")) == pickup_id:
 			return pickup.duplicate(true)
@@ -172,6 +205,71 @@ func consume(pickup_id: String) -> bool:
 
 func get_roll_count() -> int:
 	return _roll_count
+
+
+static func is_magnet_pull_kind(kind: String) -> bool:
+	return MAGNET_PULL_KINDS.has(kind)
+
+
+# 오색 영기 구슬이 맞은 직후(흐름이 구슬을 consume 한 뒤): 경로에 남은 무혼·불씨·금화를 전부 자석 비행에 넘긴다.
+# 넘긴 픽업은 consumed 가 아니라 "끌림 중"이 되어 공 접촉·정적 그리기에서만 빠지고, 도착 틱에 플레이어 자리로 옮겨져
+# 흐름의 접촉 소유자가 한 번만 지급한다. 반환 = 끌려오는 보너스 수(이미 끌림이 진행 중이면 -1).
+func start_magnet_pull(orb_position: Vector2, anchor: Vector2) -> int:
+	if _magnet.is_active():
+		return -1
+	var pulled: Array[Dictionary] = []
+	for pickup in _pickups:
+		if bool(pickup.get("consumed", false)) or not is_magnet_pull_kind(str(pickup.get("kind", ""))):
+			continue
+		if pulled.size() >= TowerAscentRouteMagnetState.MAX_FLIGHTS:
+			break
+		pulled.append(pickup.duplicate(true))
+	_magnet.begin(orb_position, TowerAscentTuning.ROUTE_MAGNET_ORB_DRAW_RADIUS, anchor, pulled)
+	_sync_orb_visual()
+	return pulled.size()
+
+
+# 흐름이 경로 틱마다 부른다. 반환 = 이번 틱에 플레이어에게 닿은 보너스(다음 호출 전까지 유효). 닿은 보너스는
+# 끌림 중 집합에서 빠져 다시 접촉 지급 대상이 된다 — 흐름은 같은 틱에 그 id 들로 접촉 소유자를 부른다. 픽업 좌표는
+# 원래 자리 그대로다(경로 저장 검증은 배치 영역 안 좌표만 받는다). 도착 자리는 사건의 position 이 들고 간다.
+func advance_magnet(delta: float, anchor: Vector2) -> Array[Dictionary]:
+	_sync_orb_visual()
+	return _magnet.advance(delta, anchor)
+
+
+# 경로가 비정상으로 끝나는 경계용: 아직 날아오는 보너스를 지금 전부 도착 처리해 돌려준다.
+func flush_magnet() -> Array[Dictionary]:
+	return _magnet.flush()
+
+
+func is_magnet_pulling(pickup_id: String) -> bool:
+	return _magnet.is_pulling(pickup_id)
+
+
+func is_magnet_active() -> bool:
+	return _magnet.is_active()
+
+
+func get_magnet_visual_model() -> Dictionary:
+	return _magnet.get_visual_model()
+
+
+func get_magnet_debug_snapshot() -> Dictionary:
+	return _magnet.get_debug_snapshot()
+
+
+# 경로에 떠 있는(아직 안 맞은) 구슬을 표시 모델에 옮긴다. 픽업 수만큼 훑을 뿐 할당은 없다.
+func _sync_orb_visual() -> void:
+	for pickup in _pickups:
+		if bool(pickup.get("consumed", false)) or str(pickup.get("kind", "")) != KIND_MAGNET_ORB:
+			continue
+		_magnet.set_orb(
+			true,
+			_vector2(pickup.get("position", Vector2.ZERO)),
+			float(pickup.get("draw_radius", TowerAscentTuning.ROUTE_MAGNET_ORB_DRAW_RADIUS))
+		)
+		return
+	_magnet.set_orb(false)
 
 
 # 개수 배율 적용(반올림, 기본 개수 밑으로는 내려가지 않는다).
@@ -202,12 +300,21 @@ func _append_pickup(
 		if kind == KIND_GOLD
 		else 1
 	)
+	var is_orb := kind == KIND_MAGNET_ORB
 	var pickup := {
 		"id": "route_pickup_%s_%02d" % [kind, index],
 		"kind": kind,
 		"position": position,
-		"draw_radius": TowerAscentTuning.TEMP_ROUTE_PICKUP_DRAW_RADIUS,
-		"hit_radius": TowerAscentTuning.TEMP_ROUTE_PICKUP_HIT_RADIUS,
+		"draw_radius": (
+			TowerAscentTuning.ROUTE_MAGNET_ORB_DRAW_RADIUS
+			if is_orb
+			else TowerAscentTuning.TEMP_ROUTE_PICKUP_DRAW_RADIUS
+		),
+		"hit_radius": (
+			TowerAscentTuning.ROUTE_MAGNET_ORB_HIT_RADIUS
+			if is_orb
+			else TowerAscentTuning.TEMP_ROUTE_PICKUP_HIT_RADIUS
+		),
 		"amount": amount,
 		"consumed": false,
 	}

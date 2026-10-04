@@ -141,7 +141,7 @@ func _count_scale_owner() -> void:
 	_expect(is_equal_approx(route._route_scatter_count_scale(), 4.0), "owned: count scale 4.0 (%s)" % route._route_scatter_count_scale())
 	# 호출 경로: 경로 진입이 배율을 배치 begin 에 넘긴다(GRT-048 caller-path).
 	var source: String = FileAccess.get_file_as_string("res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd")
-	_expect(source.contains("PlayfieldWidthPolicy.get_width(_active_owner),\n\t\t_route_scatter_count_scale(),\n\t\t_route_scatter_kind_count_scales()\n\t)"), "_begin_route_aim passes the count scale and the per-kind scales into _route_pickup_state.begin")
+	_expect(source.contains("PlayfieldWidthPolicy.get_width(_active_owner),\n\t\t_route_scatter_count_scale(),\n\t\t_route_scatter_kind_count_scales()"), "_begin_route_aim passes the count scale and the per-kind scales into _route_pickup_state.begin")
 	_expect(PickupState.scaled_pickup_count(2, 4.0) == 8 and PickupState.scaled_pickup_count(5, 4.0) == 20 and PickupState.scaled_pickup_count(3, 1.0) == 3 and PickupState.scaled_pickup_count(3, 0.5) == 3 and PickupState.scaled_pickup_count(0, 4.0) == 0, "scaled_pickup_count: ×4 rounds, never below base, zero stays zero")
 
 
