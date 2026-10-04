@@ -20,6 +20,10 @@ const BODY_END := 1.00
 const SMOKE_END := 1.45
 const SETTLE_TIME := 1.50
 const MAX_COLUMNS := 6
+# 혼란의 틈(날씨)은 한 라운드에 한쪽에서 여러 불씨를 끈다. 전광판은 그 쪽별 from→to(payload.burns)를
+# 받아 오른쪽 불씨부터 이 간격으로 차례로 태운다. 평소 득점은 한 개라 지연 0(기존과 같은 시간표).
+const BURN_STAGGER := 0.24
+const EMPTY_BURNS: Dictionary = {}
 
 # Painted-atlas burn-out timeline (scroll timer seconds).
 const FLARE_START := SHAKE_START
@@ -90,6 +94,46 @@ static func empties_a_side(event: Dictionary) -> bool:
 	return not event.is_empty() and str(event.get("kind", "")) == "round" and int(event.get("to", -1)) == 0
 
 
+# 라운드 요약(혼란의 틈)으로 어느 쪽이든 0 이 되는가.
+static func burns_empty_a_side(burns: Dictionary) -> bool:
+	for side: String in ["player", "boss"]:
+		var entry: Dictionary = burns.get(side, EMPTY_BURNS)
+		if not entry.is_empty() and int(entry.get("from", 0)) > 0 and int(entry.get("to", -1)) == 0:
+			return true
+	return false
+
+
+# 차례로 태우는 데 더 드는 시간(불씨 n 개면 (n-1) × 간격).
+static func burn_stagger_span(burn_count: int) -> float:
+	return BURN_STAGGER * float(maxi(0, burn_count - 1))
+
+
+# 불씨 index 의 소멸 지연(초). 타지 않는 불씨는 -1. 오른쪽 끝(count-1)부터 0, 간격, 간격×2.. 순서로 탄다.
+# 그림 아틀라스·절차 폴백 두 경로가 이 한 함수로 시간표를 정한다.
+static func burn_delay(count: int, index: int, burn_to: int, losing: bool) -> float:
+	if not losing or index < maxi(0, burn_to) or index >= count:
+		return -1.0
+	return BURN_STAGGER * float(count - 1 - index)
+
+
+# 한쪽의 소멸 구간 Vector2i(from, to). 태울 불씨가 없으면 (-1, -1). 라운드 요약이 있으면 그것만 본다
+# (마지막 득점의 단일 사건도 요약 안에 들어 있다).
+static func resolve_side_burn(payload: Dictionary, side: String) -> Vector2i:
+	var burns: Dictionary = payload.get("burns", EMPTY_BURNS)
+	if not burns.is_empty():
+		var entry: Dictionary = burns.get(side, EMPTY_BURNS)
+		if entry.is_empty():
+			return Vector2i(-1, -1)
+		var from_value := maxi(0, int(entry.get("from", 0)))
+		var to_value := clampi(int(entry.get("to", from_value)), 0, from_value)
+		return Vector2i(from_value, to_value) if from_value > to_value else Vector2i(-1, -1)
+	var event: Dictionary = payload.get("event", EMPTY_BURNS)
+	if str(event.get("side", "")) != side:
+		return Vector2i(-1, -1)
+	var from_count := maxi(0, int(event.get("from", int(payload.get(side, 0)))))
+	return Vector2i(from_count, maxi(0, from_count - 1)) if from_count > 0 else Vector2i(-1, -1)
+
+
 static func is_ready() -> bool:
 	if atlas_texture() != null:
 		return true
@@ -112,8 +156,8 @@ static func draw(
 
 
 static func display_count(payload: Dictionary, side: String) -> int:
-	var event: Dictionary = payload.event
-	return maxi(0, int(event.get("from", payload[side]))) if str(event.get("side", "")) == side else maxi(0, int(payload[side]))
+	var burn := resolve_side_burn(payload, side)
+	return burn.x if burn.x >= 0 else maxi(0, int(payload[side]))
 
 
 static func shared_flame_size(player_rect: Rect2, boss_rect: Rect2, payload: Dictionary) -> Vector2:
@@ -182,17 +226,23 @@ static func _draw_side(
 	timer: float, alpha: float, static_lod: bool, size: Vector2
 ) -> void:
 	var event: Dictionary = payload.event
-	var losing := str(event.get("side", "")) == side
-	var count := maxi(0, int(event.get("from", current))) if losing else maxi(0, current)
+	var burns: Dictionary = payload.get("burns", EMPTY_BURNS)
+	var burn := resolve_side_burn(payload, side)
+	var losing := burn.x >= 0
+	var count := burn.x if losing else maxi(0, current)
+	# 꺼지는 불씨 구간 [burn_to, count): 평소 득점은 맨 끝 하나, 혼란의 틈 요약은 여러 개.
+	var burn_to := burn.y if losing else count
 	var winner_pulse := 0.0
-	if not event.is_empty() and not losing and timer >= SHAKE_START and timer < EVAPORATE_START:
+	if (not event.is_empty() or not burns.is_empty()) and not losing and timer >= SHAKE_START and timer < EVAPORATE_START:
 		winner_pulse = sin((timer - SHAKE_START) / (EVAPORATE_START - SHAKE_START) * PI)
 	if atlas != null:
-		_draw_side_atlas(canvas, atlas, field, count, side, losing, timer, alpha, static_lod, size, winner_pulse)
+		_draw_side_atlas(canvas, atlas, field, count, side, losing, timer, alpha, static_lod, size, winner_pulse, burn_to)
 	else:
-		_draw_side_procedural(canvas, field, count, side, losing, timer, alpha, static_lod, size, winner_pulse)
+		_draw_side_procedural(canvas, field, count, side, losing, timer, alpha, static_lod, size, winner_pulse, burn_to)
 	if current <= 0:
-		_draw_defeat_emblem(canvas, field, losing, timer, alpha, static_lod)
+		# 패배 엠블럼은 마지막으로 꺼지는 불씨의 소멸이 끝난 뒤에 찍힌다.
+		var emblem_delay := burn_stagger_span(count - burn_to) if losing else 0.0
+		_draw_defeat_emblem(canvas, field, losing, timer - emblem_delay, alpha, static_lod)
 
 
 # 피드백28 C7: 비워진 쪽의 패배 엠블럼. 이번 스크롤에 비워졌으면(losing) 소멸 연출 뒤 페이드인,
@@ -236,15 +286,16 @@ static func _ease_out(p: float) -> float:
 
 static func _draw_side_atlas(
 	canvas: Object, atlas: Texture2D, field: Rect2, count: int, side: String, losing: bool,
-	timer: float, alpha: float, static_lod: bool, size: Vector2, winner_pulse: float
+	timer: float, alpha: float, static_lod: bool, size: Vector2, winner_pulse: float, burn_to: int = -1
 ) -> void:
 	var region := _flame_region(side)
 	var white := Color(1.0, 1.0, 1.0, alpha)
+	var first_burn := burn_to if burn_to >= 0 else count - 1
 	for index in count:
 		var center := flame_center(field, count, index, size)
-		var last := losing and index == count - 1
-		if last:
-			_draw_burn_out(canvas, atlas, center, size, side, timer, alpha, static_lod)
+		var delay := burn_delay(count, index, first_burn, losing)
+		if delay >= 0.0:
+			_draw_burn_out(canvas, atlas, center, size, side, timer - delay, alpha, static_lod)
 			continue
 		var quad := size
 		if winner_pulse > 0.0:
@@ -350,13 +401,17 @@ static func _draw_burn_out(
 
 static func _draw_side_procedural(
 	canvas: Object, field: Rect2, count: int, side: String, losing: bool,
-	timer: float, alpha: float, static_lod: bool, size: Vector2, winner_pulse: float
+	timer_base: float, alpha: float, static_lod: bool, size: Vector2, winner_pulse: float, burn_to: int = -1
 ) -> void:
 	var core: Color = Row.PLAYER_CORE_COLOR if side == "player" else Row.BOSS_CORE_COLOR
 	var halo: Color = Row.PLAYER_HALO_COLOR if side == "player" else Row.BOSS_HALO_COLOR
+	var first_burn := burn_to if burn_to >= 0 else count - 1
 	for index in count:
 		var center := flame_center(field, count, index, size)
-		var last := losing and index == count - 1
+		var delay := burn_delay(count, index, first_burn, losing)
+		var last := delay >= 0.0
+		# 꺼지지 않는 불씨는 지연 없이 같은 시계.
+		var timer := timer_base - maxf(0.0, delay)
 		var body_alpha := alpha
 		var body_size := size
 		var body_center := center

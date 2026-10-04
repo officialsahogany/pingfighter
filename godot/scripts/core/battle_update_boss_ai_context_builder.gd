@@ -107,8 +107,20 @@ func build_context(owner: Object, registry: Object) -> Dictionary:
 		var prediction_velocity: Variant = context.get("ball_vel", Vector2.ZERO)
 		context["ball_vel"] = (prediction_velocity as Vector2) * prediction_motion_multiplier if prediction_velocity is Vector2 else Vector2.ZERO
 		context["wall_leap_prediction_motion_multiplier"] = prediction_motion_multiplier
+	_apply_weather_rift_target(context, registry)
 	rope_context.apply(context, owner, registry, true)
 	return context
+
+
+# 혼란의 틈: 본 공이 주차된 동안 보스는 틈의 공 중 가장 급한 공을 쫓는다(허공환영 기만과 같은 공 키 치환).
+# 날고 있는 공이 없으면 손대지 않는다(ball_active=false 라 보스는 가운데로 돌아가 다음 발사를 기다린다).
+# 벽 도약 예측 배율(위)은 본 공 전용이라 그 뒤에 덮는다. 캐시 조회만 한다(핫 패스 생성 없음).
+func _apply_weather_rift_target(context: Dictionary, registry: Object) -> void:
+	if registry == null or not registry.has_method("get_cached_instance"):
+		return
+	var weather: Object = registry.get_cached_instance("weather_event_state")
+	if weather != null and weather.has_method("apply_rift_boss_ai_context"):
+		weather.apply_rift_boss_ai_context(context)
 
 
 func _build_base_context(owner: Object, registry: Object, current_stage: int, character_type: String) -> Dictionary:

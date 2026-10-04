@@ -58,7 +58,9 @@ func sync() -> void:
 		last_event = _last_run_event
 
 
-func accept_score(scoring_side: String) -> void:
+# live=true: 라운드가 끝나지 않은 채 꺼지는 불씨(혼란의 틈의 공 하나를 놓침). 상단 미니판은 서브 대기가
+# 아니어도 그 자리에서 흔들고 끈다(ember_round_presentation). 기록 종류는 그대로 "round" 다.
+func accept_score(scoring_side: String, live: bool = false) -> void:
 	if not rules_active or _score == null or not _score.is_ember_mode():
 		return
 	if scoring_side == "boss":
@@ -67,6 +69,10 @@ func accept_score(scoring_side: String) -> void:
 		last_event = {"side": "boss", "from": boss_current, "to": maxi(0, boss_current - 1),
 			"msec": Time.get_ticks_msec(), "kind": "round"}
 	sync()
+	if live:
+		# 런 상태의 기록 사전은 건드리지 않는다(다음 sync 는 같은 기록이라 이 사본을 덮지 않는다).
+		last_event = last_event.duplicate()
+		last_event["live"] = true
 
 
 func should_hold_final(presentation: Object, current_msec: int = -1) -> bool:

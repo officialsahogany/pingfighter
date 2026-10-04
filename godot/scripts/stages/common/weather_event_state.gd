@@ -7,11 +7,18 @@ const WeatherEventPayloadFactory := preload("res://scripts/stages/common/weather
 const WeatherEventRenderBudget := preload("res://scripts/stages/common/weather_event_render_budget.gd")
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 
-const WEATHER_TYPES := ["breeze", "gust", "fire", "ice", "rain", "hail", "sand"]
+const WEATHER_TYPES := ["breeze", "gust", "fire", "ice", "rain", "hail", "sand", "rift"]
 # 빙결 얼음 띠 높이(위 보스 쪽·아래 플레이어 쪽). 렌더러 ICE_RINK_HEIGHT 와 같은 값(씰이 대조).
 const ICE_RINK_HEIGHT := 56.0
 const WEATHER_DURATION_WEIGHTS := [1, 1, 1, 1, 1, 2, 2, 2, 3, 3]
 const WEATHER_EVENT_PROBABILITY := 0.10
+# 혼란의 틈(사용자 2026-10-05): 가운데 틈에서 공 3개를 1개씩 쏜다. 공·발사 시계·보스 표적은
+# weather_rift_state.gd, 점수·불씨·서브·본 공 주차는 weather_rift_round_bridge.gd 가 소유한다.
+# 놓칠 때마다 불씨가 즉시 꺼지는 규칙이라 불씨 규칙 전투에서만 무작위로 굴린다(옛 7점제의 일부
+# 페이즈 임계는 정확히 같은 점수(==)라 한 라운드에 여러 점이 오르면 건너뛴다). 디버그 강제는 어디서나.
+const WEATHER_RIFT := "rift"
+const RIFT_MESSAGE_COLOR := Color(0.80, 0.70, 1.0, 1.0)
+const WeatherRiftState := preload("res://scripts/stages/common/weather_rift_state.gd")
 const WEATHER_RENDER_PARTICLE_LIMIT := WeatherEventRenderBudget.WEATHER_RENDER_PARTICLE_LIMIT
 const WIND_RENDER_PARTICLE_LIMIT := WeatherEventRenderBudget.WIND_RENDER_PARTICLE_LIMIT
 const LOD_ACTIVE_THRESHOLD := WeatherEventRenderBudget.LOD_ACTIVE_THRESHOLD
@@ -177,12 +184,14 @@ var _phase := 0.0
 var _presentation_wind_visual_only := false
 var _presentation_wind_particle_target := -1
 var _presentation_wind_rng := RandomNumberGenerator.new()
+var _rift_state := WeatherRiftState.new()
 
 
 var field_width := FIELD_WIDTH
 
 
 func reset() -> void:
+	_rift_state.clear()
 	weather_event_active = false
 	weather_event_type = ""
 	weather_event_direction = 0
@@ -305,6 +314,9 @@ func advance_round_start(owner: Object = null, registry: Object = null) -> Dicti
 			result["message"] = end_text
 			return result
 		result["remaining_rounds"] = weather_event_remaining_rounds
+		if weather_event_type == WEATHER_RIFT:
+			# 틈이 다음 라운드에도 열려 있으면 새 라운드의 공 3개를 다시 장전한다.
+			_arm_rift_for_round()
 		_sync_owner_and_physics(owner, registry)
 		return result
 
@@ -312,7 +324,7 @@ func advance_round_start(owner: Object = null, registry: Object = null) -> Dicti
 		_sync_owner_and_physics(owner, registry)
 		return result
 
-	var next_type: String = WEATHER_TYPES[randi() % WEATHER_TYPES.size()]
+	var next_type: String = _roll_weather_type(registry)
 	var start_result: Dictionary = force_start_weather_event(next_type, 0, 0, owner, registry)
 	result.merge(start_result, true)
 	return result
@@ -341,6 +353,7 @@ func force_start_weather_event(
 	weather_event_type = next_type
 	weather_event_direction = _roll_wind_direction(direction)
 	weather_event_remaining_rounds = _resolve_duration(next_type, duration_rounds)
+	_arm_rift_for_round()
 	warning_timer_frames = WARNING_FRAMES
 	end_timer_frames = 0.0
 	warning_text = _get_start_text(next_type, weather_event_direction)
@@ -382,6 +395,7 @@ func force_end_weather_event(
 		and ended_type == "sand"
 		and not sand_wall_depths.is_empty()
 	)
+	_rift_state.clear()
 	weather_event_active = false
 	weather_event_type = ""
 	weather_event_direction = 0
@@ -939,7 +953,7 @@ func _has_wind_motion() -> bool:
 func _resolve_duration(next_type: String, duration_rounds: int) -> int:
 	if duration_rounds > 0:
 		return duration_rounds
-	if next_type == "gust" or next_type == "sand":
+	if next_type == "gust" or next_type == "sand" or next_type == WEATHER_RIFT:
 		return 1
 	return int(WEATHER_DURATION_WEIGHTS[randi() % WEATHER_DURATION_WEIGHTS.size()])
 
@@ -1031,7 +1045,8 @@ func _spawn_weather_particles(fps_scale: float) -> void:
 		target = GUST_VISUAL_PARTICLE_TARGET
 	if _presentation_wind_visual_only and _presentation_wind_particle_target >= 0:
 		target = _presentation_wind_particle_target
-	if weather_event_type == "sand":
+	# 혼란의 틈은 날씨 입자가 없다(틈·공 연출은 weather_rift_renderer 가 그린다). 아래 기본 분기는 바람 입자다.
+	if weather_event_type == "sand" or weather_event_type == WEATHER_RIFT:
 		return
 	var spawn_budget: int = min(max(0, target - weather_particles.size()), max(1, int(ceil(fps_scale * 5.0))))
 	for _i in range(spawn_budget):
@@ -2255,6 +2270,8 @@ func _get_start_text(next_type: String, direction: int) -> String:
 			return LanguageSettings.translate_text("우박이 떨어집니다")
 		"sand":
 			return LanguageSettings.translate_text("사막화가 시작됩니다")
+		WEATHER_RIFT:
+			return LanguageSettings.translate_text("혼란의 틈! 공 3개를 모두 막으세요")
 	return ""
 
 
@@ -2274,6 +2291,8 @@ func _get_end_text(ended_type: String) -> String:
 			return LanguageSettings.translate_text("우박이 그쳤습니다")
 		"sand":
 			return LanguageSettings.translate_text("모래가 가라앉았습니다")
+		WEATHER_RIFT:
+			return LanguageSettings.translate_text("혼란의 틈이 닫혔습니다")
 	return ""
 
 
@@ -2293,6 +2312,8 @@ func _get_weather_color(next_type: String) -> Color:
 			return Color(215.0 / 255.0, 240.0 / 255.0, 1.0, 1.0)
 		"sand":
 			return Color(224.0 / 255.0, 190.0 / 255.0, 120.0 / 255.0, 1.0)
+		WEATHER_RIFT:
+			return RIFT_MESSAGE_COLOR
 	return Color.WHITE
 
 
@@ -2336,3 +2357,62 @@ func _get_dict(value: Variant) -> Dictionary:
 	if value is Dictionary:
 		return value
 	return {}
+
+
+# --- 혼란의 틈(rift) ------------------------------------------------------------------------
+# 공·발사 시계·보스 표적은 _rift_state(weather_rift_state.gd)가, 점수·불씨·서브 가로채기·본 공 주차는
+# weather_rift_round_bridge.gd 가 소유한다. 이 파사드는 날씨 수명(시작·라운드 재장전·종료)만 잇는다.
+
+func get_rift_state() -> Object:
+	return _rift_state
+
+
+func is_rift_active() -> bool:
+	return is_weather_active() and weather_event_type == WEATHER_RIFT and _rift_state.is_active()
+
+
+# 틈이 열려 이번 라운드 발사(서브 신호)를 기다리는가.
+func is_rift_open() -> bool:
+	return is_rift_active() and _rift_state.is_open()
+
+
+func is_rift_barrage_active() -> bool:
+	return is_rift_active() and _rift_state.is_barrage_active()
+
+
+# 보스 AI 컨텍스트의 공 키를 틈의 표적 공으로 바꾼다(battle_update_boss_ai_context_builder 가 물리
+# 프레임당 한 번 부른다). 날고 있는 공이 없으면 false 이고 컨텍스트는 그대로다.
+func apply_rift_boss_ai_context(context: Dictionary) -> bool:
+	if not is_rift_barrage_active():
+		return false
+	return _rift_state.apply_boss_ai_context(context)
+
+
+# 바알의 장화처럼 날씨를 흡수하는 효과가 삼킬 수 있는 날씨인가. 혼란의 틈은 기상이 아니라 차원의
+# 틈이고, 흡수하면 본 공이 주차된 채 라운드에 공이 하나도 남지 않으므로 흡수 대상이 아니다.
+func is_weather_absorbable() -> bool:
+	return is_weather_active() and weather_event_type != WEATHER_RIFT
+
+
+func _arm_rift_for_round() -> void:
+	if weather_event_type != WEATHER_RIFT or _presentation_wind_visual_only:
+		_rift_state.clear()
+		return
+	# 발사 방향은 틈마다 받은 시드 하나로 굴린다(전역 RNG 소비 = 장전 1회당 randi() 1회).
+	_rift_state.arm(field_width, randi())
+
+
+# 혼란의 틈은 WEATHER_TYPES 맨 끝이다. 불씨 규칙 전투가 아니면 그 앞 7종에서 굴린다(난수 소비는 같은
+# randi() 1회라 7점제 전투의 날씨 분포·난수 흐름은 그대로다).
+func _roll_weather_type(registry: Object) -> String:
+	var count := WEATHER_TYPES.size()
+	if not _is_ember_rules_battle(registry):
+		count -= 1
+	return str(WEATHER_TYPES[randi() % count])
+
+
+func _is_ember_rules_battle(registry: Object) -> bool:
+	if registry == null or not registry.has_method("get_cached_instance"):
+		return false
+	var score: Object = registry.get_cached_instance("match_score_state")
+	return score != null and score.has_method("is_ember_mode") and bool(score.is_ember_mode())

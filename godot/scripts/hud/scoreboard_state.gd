@@ -63,8 +63,13 @@ var _final_victory_handoff_pending := false
 var _score_rules: Object = MatchScoreState.new()
 var _ember_projection: Object = null
 var _ember_round_event: Dictionary = {}
+# 혼란의 틈(날씨) 라운드 요약: 쪽별 {from, to}. 한 라운드에 여러 불씨가 꺼진 경우만 다리
+# (weather_rift_round_bridge)가 최종 득점 직후 넘긴다. 다음 start()/reset() 이 지운다.
+var _ember_round_burns: Dictionary = {}
 var _ember_burn_out_cued := false
 var _ember_burn_out_cue_pending := false
+# 첫 소멸음 뒤에 차례로 울린 추가 소멸음 수(꺼지는 불씨마다 한 번).
+var _ember_burn_out_extra_cues := 0
 const EMPTY_EMBER_EVENT: Dictionary = {}
 var _ember_victory_mode := false
 var _ember_victory_finish_pending := false
@@ -165,8 +170,10 @@ func reset() -> void:
 	combat_checkpoint_gate = null
 	_ember_projection = null
 	_ember_round_event.clear()
+	_ember_round_burns.clear()
 	_ember_burn_out_cued = false
 	_ember_burn_out_cue_pending = false
+	_ember_burn_out_extra_cues = 0
 	_score_rules.reset()
 	_reset_victory_margin_transform()
 	active = false
@@ -194,8 +201,10 @@ func start(
 ) -> void:
 	_reset_victory_margin_transform()
 	_ember_round_event.clear()
+	_ember_round_burns.clear()
 	_ember_burn_out_cued = false
 	_ember_burn_out_cue_pending = false
+	_ember_burn_out_extra_cues = 0
 	player_points = new_player_points
 	boss_points = new_boss_points
 	win_goal = max(1, new_win_goal)
@@ -269,8 +278,15 @@ func update_scoreboard(delta: float) -> int:
 	timer += delta
 	animation_frame = int(floor(timer * 60.0))
 	if not _ember_burn_out_cued and timer >= EMBER_BURN_OUT_CUE_TIME and has_ember_burn_out():
-		# One cue per scroll, raised on the update that crosses the flare start.
+		# One cue per burning flame, raised on the update that crosses its flare start.
 		_ember_burn_out_cued = true
+		_ember_burn_out_cue_pending = true
+	elif (
+		_ember_burn_out_cued
+		and _ember_burn_out_extra_cues < get_ember_burn_count() - 1
+		and timer >= EMBER_BURN_OUT_CUE_TIME + EmberPanel.BURN_STAGGER * float(_ember_burn_out_extra_cues + 1)
+	):
+		_ember_burn_out_extra_cues += 1
 		_ember_burn_out_cue_pending = true
 	if timer < get_total_duration():
 		return UPDATE_NONE
@@ -543,8 +559,10 @@ func get_total_duration() -> float:
 	if has_ember_burn_out():
 		# The delayed burn-out must settle before the scroll closes (SETTLE_V2 + delay < total).
 		# 피드백28 C7: 한쪽을 비우는 소멸이면 패배 엠블럼이 읽힐 만큼 더 머문다.
-		var emblem_hold: float = EMBER_DEFEAT_EMBLEM_HOLD if EmberPanel.empties_a_side(get_ember_round_event()) else 0.0
-		return SCOREBOARD_TOTAL_DURATION + EMBER_BURN_OUT_DELAY + emblem_hold
+		var empties: bool = EmberPanel.empties_a_side(get_ember_round_event()) or EmberPanel.burns_empty_a_side(get_ember_round_burns())
+		var emblem_hold: float = EMBER_DEFEAT_EMBLEM_HOLD if empties else 0.0
+		# 여러 불씨를 차례로 태우면 마지막 불씨가 다 꺼질 때까지 그만큼 더 머문다.
+		return SCOREBOARD_TOTAL_DURATION + EMBER_BURN_OUT_DELAY + emblem_hold + EmberPanel.burn_stagger_span(get_ember_burn_count())
 	return SCOREBOARD_TOTAL_DURATION
 
 
@@ -584,8 +602,38 @@ func get_ember_round_event() -> Dictionary:
 	return _ember_round_event
 
 
+# 혼란의 틈 최종 득점 직후 다리가 부른다. 쪽별 {from, to} 중 실제로 줄어든 쪽만 남긴다.
+func apply_round_burn_summary(burns: Dictionary) -> void:
+	_ember_round_burns.clear()
+	for side: String in ["player", "boss"]:
+		var entry: Dictionary = burns.get(side, EMPTY_EMBER_EVENT)
+		var from_value := maxi(0, int(entry.get("from", 0)))
+		var to_value := clampi(int(entry.get("to", from_value)), 0, from_value)
+		if from_value > to_value:
+			_ember_round_burns[side] = {"from": from_value, "to": to_value}
+
+
+func get_ember_round_burns() -> Dictionary:
+	if not has_ember_display_projection():
+		return EMPTY_EMBER_EVENT
+	return _ember_round_burns
+
+
+# 이번 두루마리에서 한쪽이 잃는 불씨의 최대 개수(차례 소멸 시간·소멸음 수의 근거). 평소 득점은 1.
+func get_ember_burn_count() -> int:
+	var burns := get_ember_round_burns()
+	if not burns.is_empty():
+		var count := 0
+		for side: String in ["player", "boss"]:
+			var entry: Dictionary = burns.get(side, EMPTY_EMBER_EVENT)
+			if not entry.is_empty():
+				count = maxi(count, int(entry.get("from", 0)) - int(entry.get("to", 0)))
+		return count
+	return 0 if get_ember_round_event().is_empty() else 1
+
+
 func has_ember_burn_out() -> bool:
-	return is_ember_mode() and not get_ember_round_event().is_empty()
+	return is_ember_mode() and (not get_ember_round_event().is_empty() or not get_ember_round_burns().is_empty())
 
 
 func get_ember_burn_out_delay() -> float:

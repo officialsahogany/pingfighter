@@ -8,6 +8,7 @@ const WEATHER_OPTIONS := [
 	{"id": "rain", "name": "비", "desc": "이동 속도 감소", "tone": Color(0.45, 0.64, 1.0, 1.0)},
 	{"id": "hail", "name": "우박", "desc": "충돌 파편과 얼음 조각", "tone": Color(0.82, 0.96, 1.0, 1.0)},
 	{"id": "sand", "name": "모래폭풍", "desc": "벽에 쌓이는 모래 지대", "tone": Color(0.96, 0.72, 0.32, 1.0)},
+	{"id": "rift", "name": "혼란의 틈", "desc": "가운데 틈에서 공 3개 발사", "tone": Color(0.80, 0.70, 1.0, 1.0)},
 	{"id": "", "name": "해제", "desc": "현재 날씨 이벤트 종료", "tone": Color(0.78, 0.82, 0.88, 1.0)},
 ]
 
@@ -139,8 +140,8 @@ func _draw_card(canvas: CanvasItem, font: Font, rect: Rect2, option: Dictionary,
 	canvas.draw_rect(rect, border, false, 2.0 if selected else 1.0)
 	canvas.draw_rect(Rect2(rect.position, Vector2(rect.size.x, 4.0)), Color(tone.r, tone.g, tone.b, 0.80))
 
-	@warning_ignore("incompatible_ternary")
-	var key_text := str((_get_weather_index(weather_id) + 1) if weather_id != "" else "8")
+	# 숫자 키는 카드 순서 그대로(해제 카드도 목록 안의 자리 번호). 카드를 더해도 표기가 어긋나지 않는다.
+	var key_text := str(_get_weather_index(weather_id) + 1)
 	canvas.draw_string(font, rect.position + Vector2(12.0, 24.0), key_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 14, Color(tone.r, tone.g, tone.b, 0.94))
 	canvas.draw_string(font, rect.position + Vector2(34.0, 25.0), str(option.get("name", "")), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 46.0, 17, Color(0.94, 0.98, 1.0))
 	canvas.draw_string(font, rect.position + Vector2(12.0, 56.0), str(option.get("desc", "")), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 24.0, 12, Color(0.68, 0.78, 0.86))

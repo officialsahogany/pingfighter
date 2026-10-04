@@ -1,14 +1,35 @@
 extends RefCounted
 
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
+const WeatherRiftRoundBridge := preload("res://scripts/core/weather_rift_round_bridge.gd")
 
 var _method_accepts_argument_count_cache: Dictionary = {}
+var _rift_bridge: Object = WeatherRiftRoundBridge.new()
 
 
 func update_weather(owner: Object, registry: Object, delta: float) -> void:
 	var weather: Object = _get_weather(registry)
 	if weather != null and weather.has_method("update"):
 		weather.update(owner, registry, delta)
+
+
+# 혼란의 틈: 서브 콜백이 본 공을 내보내기 전에 묻는다. true 면 이번 서브는 틈의 발사가 맡았다.
+func try_begin_rift_serve(owner: Object, registry: Object) -> bool:
+	return _rift_bridge.try_begin_serve(_get_weather(registry), owner, registry)
+
+
+# 혼란의 틈 공 세 개의 물리 틱. update_ball 콜백 끝(패들 이동 뒤, 본 공과 같은 자리)에서 부른다.
+func update_rift_balls(owner: Object, registry: Object, delta: float) -> void:
+	_rift_bridge.update(_get_weather(registry), owner, registry, delta)
+
+
+# 모든 득점 경로가 모이는 경계(battle_scene_match_event_driver.handle_score_event)에서 부른다.
+func on_score_boundary(registry: Object) -> void:
+	_rift_bridge.on_score_boundary(_get_weather(registry))
+
+
+func get_rift_bridge() -> Object:
+	return _rift_bridge
 
 
 func on_round_start(owner: Object, registry: Object) -> Dictionary:
@@ -46,7 +67,9 @@ func debug_cycle_weather_event(owner: Object, registry: Object) -> Dictionary:
 	var weather: Object = _get_weather(registry)
 	if weather == null or not weather.has_method("debug_cycle_weather_event"):
 		return {"handled": false}
-	return weather.debug_cycle_weather_event(owner, registry)
+	var result: Dictionary = weather.debug_cycle_weather_event(owner, registry)
+	_release_rift_ball_if_closed(weather, owner, registry)
+	return result
 
 
 func debug_force_weather_event(weather_type: String, owner: Object, registry: Object) -> Dictionary:
@@ -55,9 +78,19 @@ func debug_force_weather_event(weather_type: String, owner: Object, registry: Ob
 		return {"handled": false}
 	var result: Variant = weather.debug_force_weather_event(weather_type, owner, registry)
 	var result_dict: Dictionary = result if result is Dictionary else {"handled": true}
+	_release_rift_ball_if_closed(weather, owner, registry)
 	if bool(result_dict.get("started", false)):
 		_arm_baal_boots_if_needed(owner, registry, weather)
 	return result_dict
+
+
+# 디버그 전환이 날고 있던 혼란의 틈을 닫았으면 주차한 본 공을 서브 대기로 되돌린다(라운드에 공이 0개로 남지 않게).
+func _release_rift_ball_if_closed(weather: Object, owner: Object, registry: Object) -> void:
+	if not _rift_bridge.parked:
+		return
+	if weather != null and weather.has_method("is_rift_barrage_active") and bool(weather.is_rift_barrage_active()):
+		return
+	_rift_bridge.release_parked_ball(owner, registry)
 
 
 func _arm_baal_boots_if_needed(owner: Object, registry: Object, weather: Object) -> void:

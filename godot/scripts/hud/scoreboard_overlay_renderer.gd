@@ -7,6 +7,7 @@ const ScoreboardOverlayScorePanelRenderer := preload("res://scripts/hud/scoreboa
 const ScoreboardOverlayFooterRenderer := preload("res://scripts/hud/scoreboard_overlay_footer_renderer.gd")
 const ScoreboardOverlayVictoryRenderer := preload("res://scripts/hud/scoreboard_overlay_victory_renderer.gd")
 const ScoreboardOverlayAzaleaPetalRenderer := preload("res://scripts/hud/scoreboard_overlay_azalea_petal_renderer.gd")
+const EmberPanelBurns := preload("res://scripts/hud/scoreboard_overlay_ember_panel_renderer.gd")
 
 const DIM_ALPHA := 180.0 / 255.0
 const WideFloor := preload("res://scripts/stages/common/wide_floor_extension.gd")
@@ -28,7 +29,7 @@ var score_panel_renderer: Object = ScoreboardOverlayScorePanelRenderer.new()
 var footer_renderer: Object = ScoreboardOverlayFooterRenderer.new()
 var victory_renderer: Object = ScoreboardOverlayVictoryRenderer.new()
 var petal_renderer: Object = ScoreboardOverlayAzaleaPetalRenderer.new()
-var _ember_panel_payload: Dictionary = {"active": false, "player": 0, "boss": 0, "timer": 0.0, "event": {}}
+var _ember_panel_payload: Dictionary = {"active": false, "player": 0, "boss": 0, "timer": 0.0, "event": {}, "burns": {}}
 
 
 func draw(
@@ -206,6 +207,8 @@ func _build_ember_panel_payload(hud_state: Object) -> Dictionary:
 		var burn_out_delay: float = float(hud_state.get_ember_burn_out_delay()) if hud_state.has_method("get_ember_burn_out_delay") else 0.0
 		_ember_panel_payload.timer = float(hud_state.get_timer()) - burn_out_delay
 		_ember_panel_payload.event = hud_state.get_ember_round_event()
+		# 혼란의 틈 라운드 요약(쪽별 from→to). 평소 득점은 빈 사전이라 위 단일 사건만 쓴다.
+		_ember_panel_payload.burns = hud_state.get_ember_round_burns() if hud_state.has_method("get_ember_round_burns") else EmberPanelBurns.EMPTY_BURNS
 	return _ember_panel_payload
 
 

@@ -159,6 +159,9 @@ func try_arm_from_weather(
 	var weather: Object = runtime._get_instance(registry, "weather_event_state")
 	if weather == null:
 		return
+	# 혼란의 틈은 기상이 아니라 차원의 틈이다. 흡수하면 본 공이 주차된 채 라운드에 공이 남지 않는다.
+	if weather.has_method("is_weather_absorbable") and not bool(weather.is_weather_absorbable()):
+		return
 	var weather_active := true
 	if weather.has_method("is_weather_active"):
 		weather_active = bool(weather.is_weather_active())
@@ -184,6 +187,10 @@ func begin_absorb(
 ) -> void:
 	var weather: Object = runtime._get_instance(registry, "weather_event_state")
 	if weather == null:
+		runtime.baal_boots_weather_state.cancel_pending_activation()
+		return
+	# 앞 라운드에 장전된 흡수가 혼란의 틈 라운드에 터지면 안 된다(틈은 흡수 대상이 아니다).
+	if weather.has_method("is_weather_absorbable") and not bool(weather.is_weather_absorbable()):
 		runtime.baal_boots_weather_state.cancel_pending_activation()
 		return
 	var active_weather_type := weather_type

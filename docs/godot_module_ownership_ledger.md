@@ -5173,6 +5173,31 @@ This section is intentionally long; use search to find the nearest owner.
   texture pieces without moving the gameplay rules out of the weather state
   owners; shared render-budget thresholds come from
   `weather_event_render_budget.gd`.
+- `scripts/stages/common/weather_rift_state.gd`
+  Owns the 혼란의 틈 (`rift`) weather runtime under `weather_event_state.gd`:
+  open/barrage/closing phases, the three rift-ball slots (launched one at a
+  time at 70% of the stage serve speed, ±55° around vertical), their
+  allocation-free physics (walls, wide HUD bumpers, paddle deflection with a
+  4% speed-up capped at the serve speed, goal lines), boss-AI target
+  selection with hysteresis, and the per-tick event list plus presentation
+  trail/burst rings. It never touches score, embers, the scoreboard, the
+  serve, or the parked main ball.
+- `scripts/stages/common/weather_rift_renderer.gd`
+  Owns the procedural rift VFX drawn from `weather_event_renderer.gd`: the
+  tear, veil, mist, fissure glints, spirit-fire wisps, rift balls with trails
+  and orbiting motes, and launch/paddle/wall/miss/dissolve flares. Its four
+  textures bake once in the weather renderer's boot prewarm list; draw only
+  submits quads (no `draw_set_transform`, wall-clock presentation clock).
+- `scripts/core/weather_rift_round_bridge.gd`
+  Owns the rift's match-flow bridge, held by
+  `battle_scene_weather_update_driver.gd`: serve interception (the rift starts
+  firing instead of the main ball, which is parked off-screen), the per-frame
+  rift tick from the `update_ball` callback, immediate ember deductions for
+  non-final misses (score state + `ember_run_life_state.accept_score(side,
+  live=true)` + top-mini sparkle + concede breach + burn-out cue), routing of
+  the round's last miss, match-ending misses, and Odin-penalty player misses
+  through `battle_scene_match_event_driver.handle_score_event`, the scoreboard
+  round burn summary, score-boundary dissolve, and debug-clear release.
 - `scripts/stages/common/starpoint_bonus_drop_policy.gd`
   Owns shared Star Detector bonus-drop policy for stage starpoint reward
   sources: mythic item runtime lookup through direct deps, context registry,

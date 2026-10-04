@@ -42,6 +42,11 @@ func handle_score_event(scoring_side: String, owner: Object, registry: Object) -
 	var sample_start: int = _perf_begin(perf_logger)
 	_restore_pending_active_item_throw(owner, registry)
 	_perf_end(perf_logger, "physics.score_event.restore_pending_throw", sample_start)
+	# 혼란의 틈: 어떤 득점 경로든 라운드 경계다. 아직 날던 틈의 공은 점수 없이 흩는다
+	# (틈의 최종 득점은 이 함수를 부르기 전에 이미 흩었다).
+	var weather_driver: Object = _get_instance(registry, "battle_scene_weather_update_driver")
+	if weather_driver != null and weather_driver.has_method("on_score_boundary"):
+		weather_driver.on_score_boundary(registry)
 	# 실점 파단(연출 조사 2026-09-23 P1): 모든 득점 경로가 이 한 지점으로 모인다
 	# (볼 이벤트 프로세서의 두 분기 + 스테이지5 홍련 바닥 미스 우회 경로). 여기서
 	# 발동해야 경로마다 중복 배선하지 않고 빠뜨리지도 않는다. 반드시 _reset_ball

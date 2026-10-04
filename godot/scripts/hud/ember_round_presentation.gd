@@ -269,7 +269,9 @@ static func update_presentation(deps: Dictionary, now_msec: int = -1) -> void:
 	if pickup_elapsed >= INTRO_SCALE_IN_MSEC + INTRO_FADE_MSEC:
 		_pickup_started_msec = -1
 		pickup_elapsed = -1.0
-	var animating: bool = strength > 0.0 and (waiting or is_final_extinguish_running(now))
+	# 혼란의 틈의 즉시 차감(live)은 서브 대기가 아니어도 그 자리에서 흔들고 끈다.
+	var live_round: bool = bool(_round_event.get("live", false))
+	var animating: bool = strength > 0.0 and (waiting or live_round or is_final_extinguish_running(now))
 	var elapsed: float = float(now - _round_started_msec) if animating and _round_started_msec >= 0 else -1.0
 	var intro_elapsed: float = float(now - _intro_started_msec) if animating and _intro_started_msec >= 0 else -1.0
 	_last_display_player = _resolve_display_number(state, SIDE_PLAYER, elapsed)

@@ -3582,6 +3582,8 @@ const EXACT_TEXT_EN := {
 	"소나기가 그쳤습니다": "The shower stops",
 	"우박이 그쳤습니다": "The hail stops",
 	"모래가 가라앉았습니다": "The sand settles",
+	"혼란의 틈! 공 3개를 모두 막으세요": "Rift of Chaos! Block all 3 balls",
+	"혼란의 틈이 닫혔습니다": "The Rift of Chaos has closed",
 	"제한 없음": "Unlimited",
 	"약함": "Weak",
 	"낮음": "Low",
@@ -4343,6 +4345,8 @@ const EXACT_TEXT_ZH := {
 	"소나기가 그쳤습니다": "阵雨停止",
 	"우박이 그쳤습니다": "冰雹停止",
 	"모래가 가라앉았습니다": "沙尘沉降",
+	"혼란의 틈! 공 3개를 모두 막으세요": "混乱裂隙！挡住全部3个球",
+	"혼란의 틈이 닫혔습니다": "混乱裂隙已闭合",
 	"제한 없음": "无限制",
 	"약함": "弱",
 	"낮음": "低",
@@ -5104,6 +5108,8 @@ const EXACT_TEXT_JA := {
 	"소나기가 그쳤습니다": "にわか雨が止みました",
 	"우박이 그쳤습니다": "雹が止みました",
 	"모래가 가라앉았습니다": "砂が落ち着きました",
+	"혼란의 틈! 공 3개를 모두 막으세요": "混沌の裂け目！3つのボールをすべて防いでください",
+	"혼란의 틈이 닫혔습니다": "混沌の裂け目が閉じました",
 	"제한 없음": "制限なし",
 	"약함": "弱い",
 	"낮음": "低い",
@@ -5865,6 +5871,8 @@ const EXACT_TEXT_ES := {
 	"소나기가 그쳤습니다": "La lluvia cesa",
 	"우박이 그쳤습니다": "El granizo cesa",
 	"모래가 가라앉았습니다": "La arena se asienta",
+	"혼란의 틈! 공 3개를 모두 막으세요": "¡Grieta del caos! Bloquea las 3 pelotas",
+	"혼란의 틈이 닫혔습니다": "La grieta del caos se ha cerrado",
 	"제한 없음": "Ilimitado",
 	"약함": "Débil",
 	"낮음": "Bajo",
@@ -6315,6 +6323,8 @@ const EXACT_TEXT_PT_BR_OVERRIDES := {
 	"강함": "Forte",
 	"최대": "Máximo",
 	"초": "s",
+	"혼란의 틈! 공 3개를 모두 막으세요": "Fenda do caos! Bloqueie as 3 bolas",
+	"혼란의 틈이 닫혔습니다": "A fenda do caos se fechou",
 }
 
 const EXACT_TEXT_RU := EXACT_TEXT_EN
@@ -6748,6 +6758,8 @@ const EXACT_TEXT_RU_OVERRIDES := {
 	"강함": "Сильная",
 	"최대": "Максимум",
 	"초": "с",
+	"혼란의 틈! 공 3개를 모두 막으세요": "Разлом хаоса! Отбейте все 3 мяча",
+	"혼란의 틈이 닫혔습니다": "Разлом хаоса закрылся",
 }
 
 const QUALITY_PREFIXES_EN := {

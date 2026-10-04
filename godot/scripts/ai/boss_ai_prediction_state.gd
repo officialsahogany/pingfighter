@@ -70,9 +70,13 @@ var kick_read_failure_offset: float = 0.0
 # 절반 소화한 프레임에서 살아 있는 래치를 잘못 해제한다.
 var kick_read_flinch_frames: float = 0.0
 var _turn_inertia_resolver: Object = null
+# 혼란의 틈(날씨)처럼 공이 여러 개면 보스가 쫓는 공이 바뀐다. 컨텍스트의 표적 일련번호가 바뀌면 그
+# 공의 접근은 새 기회이므로 접근 결정(실수 굴림)을 다시 한다(GRT-011: 기회당 1회). 본 공은 키가 없어 늘 0.
+var _prediction_target_serial := 0
 
 
 func reset(context: Dictionary = {}) -> void:
+	_prediction_target_serial = 0
 	_reset_approach_decision()
 	acknowledge_kick_read_events(context)
 
@@ -112,6 +116,10 @@ func predict_future_x(
 	boss_paddle_width: float,
 	context: Dictionary = {}
 ) -> float:
+	var target_serial := int(context.get("prediction_target_serial", 0))
+	if target_serial != _prediction_target_serial:
+		_prediction_target_serial = target_serial
+		_reset_approach_decision()
 	var effective_ball_vel: Vector2 = ball_vel * float(context.get("ball_impact_boost", 1.0))
 	var predict_frame: float = _get_predict_frames(effective_ball_vel)
 	# 인자 play_left/right는 '공 반사 경계'(홀로그램 기만 프레임은 분신의

@@ -1,6 +1,7 @@
 extends RefCounted
 
 const WeatherEventRenderBudget := preload("res://scripts/stages/common/weather_event_render_budget.gd")
+const WeatherRiftRenderer := preload("res://scripts/stages/common/weather_rift_renderer.gd")
 
 const FIELD_WIDTH := 760.0
 const FIELD_HEIGHT := 750.0
@@ -81,6 +82,11 @@ const PREWARM_TEXTURE_KEYS := [
 	"sand_grain",
 	"sand_wall",
 	"message_scanline",
+	# 혼란의 틈(weather_rift_renderer.TEXTURE_KEYS): 부트 프리웜에서 굽고 draw 는 캐시만 읽는다.
+	"rift_glow",
+	"rift_tear",
+	"rift_rim",
+	"rift_mist",
 ]
 
 # Every generated texture here is deterministic (hash-based, no RNG), so bakes are
@@ -90,6 +96,8 @@ static var _shared_texture_cache: Dictionary = {}
 
 var _texture_cache: Dictionary = {}
 var _prewarm_texture_index := 0
+var _rift_renderer := WeatherRiftRenderer.new()
+var _rift_textures: Array = [null, null, null, null]
 
 
 var _field_width := FIELD_WIDTH
@@ -124,6 +132,7 @@ func draw(weather: Object, canvas: CanvasItem, shake_offset: Vector2 = Vector2.Z
 	_draw_field_overlay(canvas, context, shake_offset, effect_lod_scale)
 	_draw_sand_segments(weather, canvas, shake_offset, effect_lod_scale)
 	_draw_particles(weather, canvas, shake_offset, effect_lod_scale)
+	_draw_rift(weather, canvas, shake_offset, effect_lod_scale)
 	_draw_weather_message(canvas, context)
 
 
@@ -207,6 +216,9 @@ func _draw_field_overlay(canvas: CanvasItem, context: Dictionary, shake_offset: 
 		"breeze", "gust":
 			var alpha: float = 0.045 if weather_type == "breeze" else 0.075
 			canvas.draw_rect(rect, Color(0.55, 0.78, 1.0, alpha))
+		"rift":
+			# 옅은 보랏빛 기운만 깐다. 어두운 바닥 워시는 그 위를 지나는 공을 묻는다.
+			canvas.draw_rect(rect, Color(0.42, 0.30, 0.70, 0.045))
 
 
 # 빙결 바닥 그리기 계획(씰 감사용, 캔버스 없이 계산): 띠 2장(위=보스, 아래=플레이어)·테두리 2장·광택 띠 유무.
@@ -909,6 +921,23 @@ func _draw_fire_spark_particle(
 	canvas.draw_circle(end, max(1.0, size * 0.45), Color(1.0, 0.94, 0.52, 0.68 * visible_alpha))
 
 
+# 혼란의 틈: 틈·혼구·섬광(weather_rift_renderer). 텍스처는 이 렌더러의 공유 캐시에서 빌린다.
+func _draw_rift(weather: Object, canvas: CanvasItem, shake_offset: Vector2, effect_lod_scale: float) -> void:
+	_rift_renderer.last_draw_count = 0
+	if not weather.has_method("get_rift_state"):
+		return
+	var rift: Object = weather.get_rift_state()
+	if rift == null or not bool(rift.is_active()):
+		return
+	for index in WeatherRiftRenderer.TEXTURE_KEYS.size():
+		_rift_textures[index] = _get_texture(str(WeatherRiftRenderer.TEXTURE_KEYS[index]))
+	_rift_renderer.draw(rift, canvas, _rift_textures, shake_offset, effect_lod_scale)
+
+
+func get_rift_draw_count() -> int:
+	return _rift_renderer.last_draw_count
+
+
 func _draw_weather_message(canvas: CanvasItem, context: Dictionary) -> void:
 	var text: String = str(context.get("warning_text", ""))
 	var timer: float = float(context.get("warning_timer_frames", 0.0))
@@ -972,6 +1001,8 @@ func _build_texture(key: String) -> Texture2D:
 			return _make_sand_wall_texture(SAND_WALL_TEXTURE_WIDTH, SAND_WALL_TEXTURE_HEIGHT)
 		"message_scanline":
 			return _make_scanline_texture(16, 8)
+		"rift_glow", "rift_tear", "rift_rim", "rift_mist":
+			return WeatherRiftRenderer.bake_texture(key)
 	return _make_radial_texture(16, Color(1.0, 1.0, 1.0, 0.0), Color.WHITE)
 
 
@@ -1365,6 +1396,8 @@ func _get_weather_color(weather_type: String) -> Color:
 			return Color(215.0 / 255.0, 240.0 / 255.0, 1.0, 1.0)
 		"sand":
 			return Color(224.0 / 255.0, 190.0 / 255.0, 120.0 / 255.0, 1.0)
+		"rift":
+			return Color(0.80, 0.70, 1.0, 1.0)
 	return Color.WHITE
 
 

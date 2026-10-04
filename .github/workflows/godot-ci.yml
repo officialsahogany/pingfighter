@@ -521,6 +521,7 @@ env:
     res://tests/battle_scene_overlay_frame_perf_smoke.gd
     res://tests/lingpet_duration_field_gauge_smoke.gd
     res://tests/weather_event_render_budget_smoke.gd
+    res://tests/weather_rift_event_smoke.gd
     res://tests/player_rain_wetness_lifecycle_smoke.gd
     res://tests/battle_fx_scope_contract_smoke.gd
     res://tests/battle_fx_map_boundary_smoke.gd

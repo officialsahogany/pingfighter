@@ -5317,6 +5317,43 @@ ice. Particle emission remains behind the focused owner's start signal and at
 the established position before later sand/wind processing. Do not restore the
 raw ice-motion fields or duplicate its movement math in the facade.
 
+### Weather rift (혼란의 틈) boundary
+
+User rule (2026-10-05): a dimensional rift opens at the field centre and fires
+three balls one at a time in random directions at 70% of the serve speed; each
+ball a side fails to guard puts out one of that side's embers immediately on
+the top HUD, and the round's scoreboard shows every ember lost in it.
+
+- `weather_event_state.gd` keeps the weather lifecycle only: `rift` is the last
+  `WEATHER_TYPES` entry, rolls only in ember-rule battles (seven-point battles
+  roll the first seven types with the same single `randi()`), lasts one round,
+  re-arms a fresh rift on continuing rounds, has no weather particles, and is
+  not absorbable (`is_weather_absorbable()`; Baal's Boots never arms on it).
+- `weather_rift_state.gd` owns rift physics and boss-target selection. The
+  rift tick runs once per physics frame from the `update_ball` callback, after
+  paddles move, exactly where the main ball would step; scoreboard, modal,
+  hitstop, and freeze lanes skip it with the main ball.
+- `weather_rift_round_bridge.gd` owns the match seam. The serve callback asks
+  the weather driver first; a rift round closes serve wait with
+  `round_flow_state.begin_serve()` and parks the main ball (Odin's-Eye
+  pattern) instead of applying the serve snapshot. A non-final miss is an
+  immediate deduction (`score_for` + live ember event); it deliberately skips
+  round-boundary reactions (perk-fusion point loss, Adversity Armor, Foul
+  Whistle, stage score reactions), which run once on the round's final score.
+  The last miss, a match-ending miss, and a player miss under the Odin penalty
+  go through `battle_scene_match_event_driver.handle_score_event`, after which
+  the bridge hands the scoreboard a per-side `{from, to}` burn summary. Every
+  accepted-score boundary dissolves any rift balls still flying.
+- The boss AI context builder swaps the ball keys for the most urgent rift ball
+  (exact reflected prediction, no boost) after all merges, and the prediction
+  state re-rolls its per-approach mistake when `prediction_target_serial`
+  changes. With no rift ball in flight the parked ball leaves the boss drifting
+  to centre.
+- Presentation: `ember_round_presentation.gd` animates `live` deduction events
+  outside serve wait; the scoreboard ember panel burns every flame in a
+  summary range right to left with one `burn_delay()` schedule shared by the
+  painted and procedural paths.
+
 ### Stage 3 playfield rendering boundary
 
 `stage3_playfield_renderer.gd` remains the CanvasItem-facing composition

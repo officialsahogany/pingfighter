@@ -200,6 +200,15 @@ func _update_lingpet(delta: float, owner: Object, registry: Object) -> void:
 func _serve_ball(owner: Object, registry: Object) -> void:
 	var perf_logger: Object = _get_perf_logger(registry)
 	var sample_start: int = _perf_begin(perf_logger)
+	# 혼란의 틈: 틈이 열린 라운드의 서브는 본 공 대신 틈의 발사를 시작한다(weather_rift_round_bridge).
+	var weather_driver: Object = _get_instance(registry, "battle_scene_weather_update_driver")
+	if (
+		weather_driver != null
+		and weather_driver.has_method("try_begin_rift_serve")
+		and bool(weather_driver.try_begin_rift_serve(owner, registry))
+	):
+		_perf_end(perf_logger, "physics.callback.serve_ball", sample_start)
+		return
 	var ball_driver: Object = _get_instance(registry, "battle_scene_ball_update_driver")
 	if ball_driver != null:
 		ball_driver.serve_ball(owner, registry)
@@ -224,6 +233,10 @@ func _update_ball(delta: float, owner: Object, registry: Object) -> void:
 			_get_score_event_callback(owner, registry),
 			_get_round_restart_callback(owner, registry)
 		)
+	# 혼란의 틈 공 세 개: 본 공과 같은 자리(패들 이동 뒤)에서 한 틱. 틈이 없으면 바로 돌아간다.
+	var weather_driver: Object = _get_instance(registry, "battle_scene_weather_update_driver")
+	if weather_driver != null and weather_driver.has_method("update_rift_balls"):
+		weather_driver.update_rift_balls(owner, registry, delta)
 	_perf_end(perf_logger, "physics.callback.ball", sample_start)
 
 
