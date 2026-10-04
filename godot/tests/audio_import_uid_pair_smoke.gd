@@ -18,6 +18,8 @@ const AUDIO_PATHS := [
 	"res://assets/sounds/tower_reward_upgrade_delta_ping_2.wav",
 	"res://assets/sounds/tower_reward_upgrade_delta_ping_3.wav",
 	"res://assets/sounds/tower_reward_upgrade_delta_ping_4.wav",
+	"res://assets/sounds/tower_campfire_wisp_merge.wav",
+	"res://assets/sounds/tower_campfire_ignite.wav",
 ]
 
 var _failures: Array[String] = []

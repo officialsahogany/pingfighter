@@ -27,6 +27,9 @@ const IGNITION_TOTAL_SEC := IGNITION_GATHER_SEC + IGNITION_BLOOM_SEC
 const FLAME_FRAME_INTERVAL_SEC := 0.08
 const FLAME_FRAME_COUNT := 16
 const FLAME_LOOP_DURATION_SEC := FLAME_FRAME_INTERVAL_SEC * float(FLAME_FRAME_COUNT)
+# The click autosaves at elapsed 0, so a resumed run replays the gather from its start.
+# Only that restore (within three 60 Hz ticks) replays the wisp merge from its beginning.
+const IGNITION_MERGE_REPLAY_MAX_SEC := 0.05
 
 var _enabled := false
 var _phase := PHASE_CLOSED
@@ -42,18 +45,27 @@ var _dialogue_pointer_armed := false
 var _dialogue_pointer_region := -1
 var _route_ready := false
 var _rpg_dialogue: Object = TowerRpgDialogueState.new()
+# Ignition sound: the click plays the wisp merge and the first tick that draws the
+# flame (the bloom-stage predicate) plays the catch. A restored ignition replays
+# its sound only when its gather replays, and leaving the node fades either cue.
+var _audio: Object = null
+var _ignite_cue_pending := false
+var _merge_replay_pending := false
+var _ignition_cues_started := false
 
 
 func configure(
 	enabled: bool,
 	intro_lines: Array = [],
 	restored_action_id: String = "",
-	restored_result_lines: Array = []
+	restored_result_lines: Array = [],
+	audio: Object = null
 ) -> void:
 	reset()
 	_enabled = enabled
 	if not _enabled:
 		return
+	_audio = audio
 	_intro_lines = _string_array(intro_lines)
 	_configure_intro_monologue()
 	_phase = PHASE_DORMANT
@@ -68,6 +80,10 @@ func configure(
 
 
 func reset() -> void:
+	_stop_ignition_cues()
+	_audio = null
+	_ignite_cue_pending = false
+	_merge_replay_pending = false
 	_enabled = false
 	_phase = PHASE_CLOSED
 	_intro_lines.clear()
@@ -131,6 +147,9 @@ func ignite() -> bool:
 	_phase = PHASE_INTRO if not _intro_lines.is_empty() else PHASE_MENU
 	if _phase == PHASE_INTRO:
 		_configure_intro_monologue()
+	_ignite_cue_pending = true
+	_ignition_cues_started = true
+	_play_audio("play_tower_campfire_wisp_merge")
 	return true
 
 
@@ -229,7 +248,16 @@ func advance(delta: float) -> bool:
 	var safe_delta := minf(0.5, maxf(0.0, delta))
 	var changed := false
 	if _phase not in [PHASE_CLOSED, PHASE_DORMANT] and safe_delta > 0.0:
+		if _merge_replay_pending:
+			# Restores happen behind the loading cover; the gather replays from this tick.
+			_merge_replay_pending = false
+			_ignition_cues_started = true
+			_play_audio("play_tower_campfire_wisp_merge")
 		_ignition_elapsed_sec += safe_delta
+		if _ignite_cue_pending and _ignition_elapsed_sec >= IGNITION_GATHER_SEC:
+			_ignite_cue_pending = false
+			_ignition_cues_started = true
+			_play_audio("play_tower_campfire_ignite")
 		if _ignition_elapsed_sec >= IGNITION_TOTAL_SEC + FLAME_LOOP_DURATION_SEC:
 			_ignition_elapsed_sec = IGNITION_TOTAL_SEC + fposmod(
 				_ignition_elapsed_sec - IGNITION_TOTAL_SEC,
@@ -365,6 +393,8 @@ func get_debug_state() -> Dictionary:
 		"ignition_stage": _ignition_stage(),
 		"ignition_elapsed_sec": _ignition_elapsed_sec,
 		"flame_frame_index": _flame_frame_index(),
+		"ignite_cue_pending": _ignite_cue_pending,
+		"merge_replay_pending": _merge_replay_pending,
 		"wisp_active": _ignition_stage() in [
 			IGNITION_STAGE_GATHER,
 			IGNITION_STAGE_BLOOM,
@@ -455,6 +485,14 @@ func restore_state(value: Variant) -> bool:
 	_fire_hovered = false
 	_fire_pressed = false
 	_dialogue_pointer_armed = false
+	_ignite_cue_pending = (
+		_phase in [PHASE_INTRO, PHASE_MENU]
+		and _ignition_elapsed_sec < IGNITION_GATHER_SEC
+	)
+	_merge_replay_pending = (
+		_ignite_cue_pending
+		and _ignition_elapsed_sec <= IGNITION_MERGE_REPLAY_MAX_SEC
+	)
 	return true
 
 
@@ -540,3 +578,15 @@ func _configure_dialogue_for_phase() -> void:
 		_configure_intro_monologue()
 	else:
 		_rpg_dialogue.reset()
+
+
+func _play_audio(method: String) -> void:
+	if _audio != null and is_instance_valid(_audio) and _audio.has_method(method):
+		_audio.call(method)
+
+
+func _stop_ignition_cues() -> void:
+	if not _ignition_cues_started:
+		return
+	_ignition_cues_started = false
+	_play_audio("stop_tower_campfire_sounds")

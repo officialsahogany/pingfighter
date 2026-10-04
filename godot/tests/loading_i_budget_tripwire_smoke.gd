@@ -60,8 +60,10 @@ const ScoringFeelExperiment := preload("res://scripts/core/scoring_feel_experime
 #   게이지(B7)를 켜서 부트 계획에 scoring_feel_runtime 이 들어가고, 이 씰도 그 기본값으로 잰다(_run 첫 줄). 실측 366/234/78/4.
 #   연출 모듈의 로딩 오너 증가분이라 실측에 맞춘다. 텍스처 축 78 > 71 은 착지 전 HEAD(111260c0c)에서도 같은 RED 다
 #   (달지 고프레임 시트 등 코드 상수, 이번 착지와 무관). 그 축의 상한 조정은 그 착지 몫으로 남긴다.
+# 2026-10-05 audio 234 -> 236: 모닥불 노드 점화 연출의 도깨비불 모임(tower_campfire_wisp_merge)과 불 붙음
+#   (tower_campfire_ignite) 2종. game_ui_feedback_audio step 0 확정 경로에 실리는 콘텐츠 증가분이라 실측 236.
 const MAX_CONFIRM_SCRIPTS := 366
-const MAX_CONFIRM_AUDIO := 234
+const MAX_CONFIRM_AUDIO := 236
 const MAX_TRANSITION_TEXTURES := 71
 const MAX_SYNTHETIC_FRAMES := 4
 const REVERSE_ENV := "LOADING_I_BUDGET_REVERSE"

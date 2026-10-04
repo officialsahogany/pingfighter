@@ -432,7 +432,8 @@ func get_guardian_spring_presentation_debug_state() -> Dictionary:
 
 func configure_campfire_presentation(
 	restored_action_id: String = "",
-	restored_result_lines: Array = []
+	restored_result_lines: Array = [],
+	audio: Object = null
 ) -> bool:
 	var enabled := _node_kind == "rest"
 	_campfire_presentation.configure(
@@ -446,7 +447,8 @@ func configure_campfire_presentation(
 			),
 		],
 		restored_action_id,
-		restored_result_lines
+		restored_result_lines,
+		audio
 	)
 	if enabled:
 		_status_text = TowerAscentNodeModalLocalization.text(

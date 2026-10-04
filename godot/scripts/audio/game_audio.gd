@@ -4132,6 +4132,23 @@ func play_tower_route_ember_pickup() -> void:
 	game_ui_feedback_audio.play_cue("tower_route_ember_pickup")
 
 
+func play_tower_campfire_wisp_merge() -> void:
+	game_ui_feedback_audio.play_cue(GameUiFeedbackAudio.TOWER_CAMPFIRE_WISP_MERGE_CUE)
+
+
+func play_tower_campfire_ignite() -> void:
+	game_ui_feedback_audio.play_cue(GameUiFeedbackAudio.TOWER_CAMPFIRE_IGNITE_CUE)
+
+
+# Leaving the campfire node mid-sequence fades whichever ignition cue is still sounding.
+func stop_tower_campfire_sounds() -> void:
+	for cue_id: String in [
+		GameUiFeedbackAudio.TOWER_CAMPFIRE_WISP_MERGE_CUE,
+		GameUiFeedbackAudio.TOWER_CAMPFIRE_IGNITE_CUE,
+	]:
+		game_ui_feedback_audio.fade_out_cue(cue_id, GameUiFeedbackAudio.TOWER_CAMPFIRE_FADE_OUT_SEC)
+
+
 func play_ui_move() -> void:
 	_play_with_pitch(ui_move_sfx, randf_range(0.96, 1.05))
 

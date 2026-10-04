@@ -1103,7 +1103,8 @@ func _configure_campfire_presentation() -> void:
 	)
 	_node_modal_state.configure_campfire_presentation(
 		committed_action_id,
-		_rest_node.build_presentation_lines(committed_action_id)
+		_rest_node.build_presentation_lines(committed_action_id),
+		_get_cached_node_modal_render_module("game_audio")
 	)
 
 

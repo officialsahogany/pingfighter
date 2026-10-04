@@ -1178,6 +1178,27 @@ Current implementation target: Godot **환격전**.
   페이드, 생산 구매 1회·카드 선택음 0, 교체 틱 등장음 1회, 띵 = 렌더러 delta_emphasis_count, 여러 줄·상한·가드,
   건너뛰기·클릭·리셋, 생산 호출 경로의 실 플레이어).
 
+### 모닥불 점화 연출 효과음 (2026-10-05)
+
+- `audio/game_ui_feedback_audio.gd`: 합성 `tower_campfire_wisp_merge`(1.0 s, gain -2dB)와 `tower_campfire_ignite`
+  (4.0 s, gain -2dB) 큐 사양, step 0 프리웜 경로, 떠날 때 페이드 `TOWER_CAMPFIRE_FADE_OUT_SEC` 0.2 s.
+  부트 확정 오디오 예산 234 -> 236.
+- `audio/game_audio.gd`: `play_tower_campfire_wisp_merge` / `play_tower_campfire_ignite`,
+  `stop_tower_campfire_sounds`(두 큐 페이드).
+- 발화는 `tower_ascent/tower_campfire_presentation_state.gd` 한 곳: `ignite()`(첫 클릭)가 모임 소리를 내고,
+  `advance()` 가 연출 시계가 `IGNITION_GATHER_SEC`(0.72 s)를 처음 넘는 틱, 곧 렌더러가 불꽃을 처음 그리는 bloom
+  판정과 같은 틱에 불 붙음 소리를 낸다. `reset()`(노드 열기·닫기 공용)은 실제로 울린 적이 있을 때만 페이드한다.
+  복원은 클릭이 남긴 저장(시계 0)에서만 복원 뒤 첫 진행 틱에 모임을 다시 내고 피어남을 기다린다. 이어하기 로딩
+  동안은 프레임 처리가 막혀 진행 틱이 없다. 타는 중·결과·불 붙이기 전 장면의 복원은 무음이다.
+- 오디오 주입은 `tower_ascent_flow_node_progress.gd` `_configure_campfire_presentation()` 이 노드 모달 캐시 모듈
+  `game_audio` 를 `configure_campfire_presentation(..., audio)` 로 넘긴다(샘터와 같은 조회).
+- 원본: `tools/synth_tower_campfire_ignition_sfx_20261005.py --ship A`(시드 고정, 바이트 동일 재현). 후보 A 신령·
+  B 자연·C 의식. 도깨비불 세 시작점, 0.72/0.36 s, 모이는 높이를 렌더러 값 그대로 옮겨 좌우 위치와 세기를 몬다.
+  미리보기 `D:/tmp/campfire_ignition_sfx_1005/`.
+- 씰: `tests/tower_campfire_ignition_audio_smoke.gd`(GRT-036 컨테이너, 연출 상수 락스텝, 실제 탑 흐름 클릭 1회와
+  부정 입력 무음, 피어남 틱 = 불꽃 첫 그림 틱, 경로로 떠날 때 페이드 1회, 이어하기 4경우, 도중 닫기, 실 GameAudio와
+  생산 호출 경로).
+
 ### 사운드작업3 수호령 소환·귀환 큐 (2026-09-12)
 
 - `audio/lingpet_combat_audio.gd`: `guardian_summon`(guardian_summon_cast.wav)·
