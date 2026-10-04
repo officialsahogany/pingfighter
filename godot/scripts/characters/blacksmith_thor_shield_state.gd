@@ -448,11 +448,19 @@ func get_ball_collision_context(context: Dictionary = {}) -> Dictionary:
 		_last_player_size = _get_vector2(context, "player_paddle_size", _last_player_size)
 	if not is_guard_active():
 		return {}
-	var rect: Rect2 = _get_shield_rect()
+	var box: Dictionary = _get_shield_box()
+	var rect: Rect2 = _get_shield_box_bounds(box)
 	var open_ratio: float = get_open_ratio()
 	return {
 		"blacksmith_thor_shield_active": true,
+		# The rect only bounds the drawn plate (broad phase). Tilted it balloons (a 64
+		# degree swing makes it ~5x taller than the plate), so the ball detector judges
+		# the plate itself: this oriented box (center, unit long axis, half length /
+		# half visible thickness). User 2026-10-04: the swing hit range ballooned.
 		"blacksmith_thor_shield_rect": rect,
+		"blacksmith_thor_shield_box_center": box["center"],
+		"blacksmith_thor_shield_box_axis": box["axis_right"],
+		"blacksmith_thor_shield_box_half": box["half_size"],
 		"blacksmith_thor_shield_paddle_w": rect.size.x,
 		"blacksmith_umbrella_open": umbrella_open,
 		"blacksmith_umbrella_anim_timer": umbrella_anim_timer,
@@ -794,13 +802,18 @@ func _play_audio(deps: Dictionary, method: String) -> void:
 
 
 func _get_shield_rect() -> Rect2:
-	# Derive the ball-collision rect from the SAME integrated overlay metrics that
-	# draw() renders the stretch-shield PNG with, so the judged range tracks the
-	# visible shield (position, length, swing shift) exactly. Previously the rect
-	# came from an independent paddle-baseline formula (BASE_SHIELD_* at
-	# player_pos.y+8) while the art is drawn lifted overhead via the integrated
-	# metrics, so the hitbox sat ~120px below the picture. No shake offset here:
-	# the hitbox should not jitter with screen shake even though the art does.
+	return _get_shield_box_bounds(_get_shield_box())
+
+
+func _get_shield_box() -> Dictionary:
+	# The visible plate as an oriented box, from the SAME integrated overlay metrics
+	# that draw() renders the stretch-shield PNG with, so the judged shape tracks the
+	# visible shield (position, length, tilt, swing) exactly. Previously the rect came
+	# from an independent paddle-baseline formula (BASE_SHIELD_* at player_pos.y+8)
+	# while the art is drawn lifted overhead, so the hitbox sat ~120px below the
+	# picture. No shake offset: the hitbox should not jitter with screen shake even
+	# though the art does. The plate PNG's visible band (rows 30-162 of 192) is
+	# centred, so the box is centred on the drawn quad.
 	var metrics: Dictionary = _get_integrated_thor_shield_overlay_metrics()
 	var center: Vector2 = _get_vector2(
 		metrics,
@@ -810,19 +823,25 @@ func _get_shield_rect() -> Rect2:
 	var draw_width: float = max(18.0, float(metrics.get("shield_width", BASE_SHIELD_WIDTH)))
 	var draw_height: float = max(18.0, float(metrics.get("shield_height", BASE_SHIELD_HEIGHT)))
 	var visible_height: float = max(18.0, draw_height * INTEGRATED_STRETCH_VISIBLE_HEIGHT_RATIO)
-	# The shield PNG is drawn as a TILTED quad along the metrics axes (up to 75
-	# degrees when folded). Judge with the axis-aligned bounding box of that
-	# same rotated visible quad so the hitbox keeps tracking the picture in the
-	# folded / mid-open states; at full deploy the tilt is ~0 and this reduces
-	# to the plain width x visible-height rect.
-	var axis_right: Vector2 = _get_vector2(metrics, "axis_right", Vector2(1.0, 0.0))
-	var axis_down: Vector2 = _get_vector2(metrics, "axis_down", Vector2(0.0, 1.0))
-	var half_right: Vector2 = axis_right * draw_width * 0.5
-	var half_down: Vector2 = axis_down * visible_height * 0.5
+	return {
+		"center": center,
+		"axis_right": _get_vector2(metrics, "axis_right", Vector2(1.0, 0.0)).normalized(),
+		"half_size": Vector2(draw_width * 0.5, visible_height * 0.5),
+	}
+
+
+static func _get_shield_box_bounds(box: Dictionary) -> Rect2:
+	# Axis-aligned bound of the oriented plate box (up to ~95 degrees tilted while
+	# folding, up to 64 degrees in the swing). At full deploy the tilt is ~0 and this
+	# is the plain width x visible-height rect.
+	var axis_right: Vector2 = box["axis_right"]
+	var axis_down := Vector2(-axis_right.y, axis_right.x)
+	var half: Vector2 = box["half_size"]
 	var half_extent := Vector2(
-		abs(half_right.x) + abs(half_down.x),
-		abs(half_right.y) + abs(half_down.y)
+		absf(axis_right.x) * half.x + absf(axis_down.x) * half.y,
+		absf(axis_right.y) * half.x + absf(axis_down.y) * half.y
 	)
+	var center: Vector2 = box["center"]
 	return Rect2(center - half_extent, half_extent * 2.0)
 
 

@@ -64,6 +64,7 @@ func _init() -> void:
 	_verify_swing_level_trigger_and_sequence_gates()
 	_verify_guard_turn_brakes_before_reversing()
 	_verify_guard_collision_replaces_paddle_hitbox()
+	_verify_swing_hitbox_follows_tilted_plate()
 	_verify_swing_pose_winds_up_then_sweeps_continuously()
 	_verify_guard_blocks_do_not_start_paddle_swing()
 	_verify_guard_pose_outranks_paddle_hit_sheet()
@@ -869,6 +870,86 @@ func _verify_guard_collision_replaces_paddle_hitbox() -> void:
 	_expect(str(unguarded.get("event", "")) == "player_paddle", "Control: without the shield the same ball hits the paddle body")
 	var shield_hit: Dictionary = detector.check_paddles(shield_rect.get_center(), Vector2(0.0, 12.0), ball_size, guard_context)
 	_expect(bool(shield_hit.get("blacksmith_thor_shield_hit", false)), "With the Thor Shield up the shield rect is the player's hitbox")
+
+
+func _verify_swing_hitbox_follows_tilted_plate() -> void:
+	# User 2026-10-04: "토르쉴드펼쳤을땐 괜찮은데, 스윙으로 휘두를때 타격범위가 급 커짐". The published
+	# rect only bounds the plate; tilted in the swing it balloons (64 degrees -> ~5x taller).
+	# Only a ball on the drawn plate may hit, and the hit seats it on the plate's upper face.
+	var detector: Object = BallMotionCollisionDetector.new()
+	var pos := Vector2(302.5, 700.0)
+	var paddle := Vector2(155.0, 50.0)
+	# Level guard: the plate box equals the rect, so nothing changes there.
+	var level: Object = BlacksmithThorShieldState.new()
+	level.update_input(0.0, _up_input(), 1000, 75.0, pos, _default_config(), {})
+	level.update_input(0.80, _idle_input(), 1800, 75.0, pos, _default_config(), {})
+	var level_context: Dictionary = level.get_ball_collision_context({"player_pos": pos, "player_paddle_size": paddle})
+	var level_rect: Rect2 = level_context.get("blacksmith_thor_shield_rect", Rect2())
+	var level_hit: Dictionary = detector.check_paddles(level_rect.get_center(), Vector2(0.0, 12.0), 20.0, _shield_hit_context(level_context, pos, paddle))
+	_expect(bool(level_hit.get("blacksmith_thor_shield_hit", false)), "Level guard: a ball on the plate should hit the shield")
+	_expect(level_hit.get("blacksmith_thor_shield_rect", Rect2()) == level_rect, "Level guard: the contact rect should stay the plate rect, got %s" % str(level_hit.get("blacksmith_thor_shield_rect", null)))
+	# Drive a real swing and keep the steepest plate.
+	var swing: Object = BlacksmithThorShieldState.new()
+	swing.update_input(0.0, _up_input(), 1000, 75.0, pos, _default_config(), {})
+	swing.update_input(0.80, _idle_input(), 1800, 75.0, pos, _default_config(), {})
+	var chord := {"up_just_pressed": false, "action_just_pressed": true, "action_pressed": true, "blacksmith_swing_direction": 1}
+	swing.update_input(0.0, chord, 1900, 75.0, pos, _default_config(), {})
+	var steepest := 0.0
+	var context: Dictionary = {}
+	for step in range(90):
+		swing.update_input(1.0 / 60.0, _idle_input(), 1900 + step * 16, 75.0, pos, _default_config(), {})
+		var candidate: Dictionary = swing.get_ball_collision_context({"player_pos": pos, "player_paddle_size": paddle})
+		var candidate_axis: Vector2 = candidate.get("blacksmith_thor_shield_box_axis", Vector2.RIGHT)
+		var tilt: float = absf(rad_to_deg(atan2(candidate_axis.y, candidate_axis.x)))
+		if tilt > steepest:
+			steepest = tilt
+			context = candidate
+	_expect(steepest > 45.0, "Fixture: the swing should tilt the plate past 45 degrees, got %.1f" % steepest)
+	var rect: Rect2 = context.get("blacksmith_thor_shield_rect", Rect2())
+	var center: Vector2 = context.get("blacksmith_thor_shield_box_center", Vector2.ZERO)
+	var axis_right: Vector2 = context.get("blacksmith_thor_shield_box_axis", Vector2.RIGHT)
+	var half: Vector2 = context.get("blacksmith_thor_shield_box_half", Vector2.ZERO)
+	var axis_down := Vector2(-axis_right.y, axis_right.x)
+	_expect(rect.size.y > half.y * 2.0 * 3.0, "Fixture: the swinging plate's bound should balloon past 3x its thickness, got %.1f vs %.1f" % [rect.size.y, half.y * 2.0])
+	var collision: Dictionary = _shield_hit_context(context, pos, paddle)
+	# Balls in the bound's empty corners, 60px off either face of the plate, must miss.
+	for side in [-1.0, 1.0]:
+		var probe: Vector2 = center + axis_down * (half.y + 60.0) * side
+		_expect(rect.has_point(probe), "Fixture: the %s probe should sit inside the ballooned bound" % ("upper" if side < 0.0 else "lower"))
+		var probe_hit: Dictionary = detector.check_paddles(probe, Vector2(0.0, 12.0), 20.0, collision)
+		_expect(probe_hit.is_empty(), "A ball in the empty %s corner of the swinging plate's bound must not hit, got %s" % ["upper" if side < 0.0 else "lower", str(probe_hit.get("event", ""))])
+	# A ball on the plate's lower half still hits, seated on the plate's upper face above it
+	# (far below the bound's top, which the old seat used).
+	var low_side: float = -1.0 if axis_right.y < 0.0 else 1.0
+	var on_plate: Vector2 = center + axis_right * (half.x * 0.5 * low_side)
+	var plate_hit: Dictionary = detector.check_paddles(on_plate, Vector2(0.0, 12.0), 20.0, collision)
+	_expect(str(plate_hit.get("event", "")) == "player_paddle" and bool(plate_hit.get("blacksmith_thor_shield_hit", false)), "A ball on the swinging plate should hit the shield")
+	var contact: Rect2 = plate_hit.get("blacksmith_thor_shield_rect", Rect2())
+	var face_y: float = _scan_box_top_y(center, axis_right, axis_down, half, on_plate.x, rect.position.y, rect.end.y)
+	_expect(absf(contact.position.y - face_y) <= 0.5, "The hit should seat the ball on the plate's upper face (%.2f), got %.2f" % [face_y, contact.position.y])
+	_expect(contact.position.y > rect.position.y + 40.0, "The seat must not be the ballooned bound's top (%.1f), got %.1f" % [rect.position.y, contact.position.y])
+
+
+func _shield_hit_context(shield_context: Dictionary, pos: Vector2, paddle: Vector2) -> Dictionary:
+	var collision_context: Dictionary = {
+		"player_pos": pos,
+		"player_paddle_size": paddle,
+		"player_collision_cooldown": 0.0,
+		"boss_collision_cooldown": 0.0,
+	}
+	collision_context.merge(shield_context, true)
+	return collision_context
+
+
+# Independent of the detector's edge walk: scan down the column until the point is inside the box.
+func _scan_box_top_y(center: Vector2, axis_right: Vector2, axis_down: Vector2, half: Vector2, x: float, from_y: float, to_y: float) -> float:
+	var y: float = from_y
+	while y <= to_y:
+		var local: Vector2 = Vector2(x, y) - center
+		if absf(local.dot(axis_right)) <= half.x and absf(local.dot(axis_down)) <= half.y:
+			return y
+		y += 0.05
+	return INF
 
 
 func _shield_center_x(state: Object) -> float:

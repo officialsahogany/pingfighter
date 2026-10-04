@@ -204,13 +204,19 @@ func _resolve_player_collision_result(base_rect: Rect2, ball_rect: Rect2, contex
 	if bool(context.get("blacksmith_thor_shield_active", false)):
 		var shield_rect: Rect2 = _as_rect2(context.get("blacksmith_thor_shield_rect", Rect2()), Rect2())
 		if shield_rect.size.x > 0.0 and shield_rect.size.y > 0.0 and shield_rect.intersects(ball_rect):
-			return {
-				"hit": true,
-				"rect": shield_rect,
-				"paddle_w": max(1.0, float(context.get("blacksmith_thor_shield_paddle_w", shield_rect.size.x))),
-				"blacksmith_thor_shield_hit": true,
-				"blacksmith_thor_shield_gauge_gain": float(context.get("blacksmith_umbrella_gauge_gain", 60.0)),
-			}
+			# The rect only bounds the drawn plate (broad phase). A tilted or swinging plate
+			# leaves the bound's corners empty, so only a ball touching the plate's oriented
+			# box hits; the contact rect's top is the plate's upper face over the ball, where
+			# the post-hit seat puts it (user 2026-10-04: the swing hit range ballooned).
+			var shield_contact: Rect2 = _resolve_thor_shield_contact(shield_rect, ball_rect, context)
+			if shield_contact.size.x > 0.0:
+				return {
+					"hit": true,
+					"rect": shield_contact,
+					"paddle_w": max(1.0, float(context.get("blacksmith_thor_shield_paddle_w", shield_rect.size.x))),
+					"blacksmith_thor_shield_hit": true,
+					"blacksmith_thor_shield_gauge_gain": float(context.get("blacksmith_umbrella_gauge_gain", 60.0)),
+				}
 	else:
 		var base_hit_rect: Rect2 = _resolve_player_collision_rect(base_rect, ball_rect, context)
 		if bool(context.get("player_guard_available", true)) and base_hit_rect.intersects(ball_rect):
@@ -647,6 +653,72 @@ func check_lingpet_bone_barrier(ball_pos: Vector2, ball_vel: Vector2, ball_size:
 			"reflect_speed_mult": reflect_speed_mult,
 		}
 	return {}
+
+
+# 벼리 토르 실드 plate contact (user 2026-10-04). The shield state publishes the drawn
+# plate as an oriented box (center, unit long axis, half length / half visible thickness).
+# Returns the contact rect (the bound's x-span, top on the plate's upper face over the
+# ball), or an empty rect when the ball only overlaps the bound's empty corners. A state
+# without the box keys keeps the bound itself as the contact.
+func _resolve_thor_shield_contact(shield_rect: Rect2, ball_rect: Rect2, context: Dictionary) -> Rect2:
+	var half_value: Variant = context.get("blacksmith_thor_shield_box_half", null)
+	if not (half_value is Vector2):
+		return shield_rect
+	var half: Vector2 = half_value
+	var center: Vector2 = _as_vector2(context.get("blacksmith_thor_shield_box_center", null), shield_rect.get_center())
+	var axis: Vector2 = _as_vector2(context.get("blacksmith_thor_shield_box_axis", null), Vector2.RIGHT)
+	if axis.length_squared() < 0.000001:
+		return shield_rect
+	axis = axis.normalized()
+	var down := Vector2(-axis.y, axis.x)
+	if not _rect_overlaps_oriented_box(ball_rect, center, axis, down, half):
+		return Rect2()
+	var seat_x: float = clampf(ball_rect.get_center().x, shield_rect.position.x, shield_rect.end.x)
+	var top_y: float = _oriented_box_top_y_at(center, axis * half.x, down * half.y, seat_x)
+	return Rect2(shield_rect.position.x, top_y, shield_rect.size.x, maxf(1.0, shield_rect.size.y - (top_y - shield_rect.position.y)))
+
+
+# Separating-axis test of an axis-aligned rect against an oriented box. With an untilted
+# box it is exactly Rect2.intersects, so the level guard judges as before.
+func _rect_overlaps_oriented_box(rect: Rect2, center: Vector2, axis: Vector2, down: Vector2, half: Vector2) -> bool:
+	var rect_half: Vector2 = rect.size * 0.5
+	var offset: Vector2 = rect.get_center() - center
+	if absf(offset.x) > rect_half.x + absf(axis.x) * half.x + absf(down.x) * half.y:
+		return false
+	if absf(offset.y) > rect_half.y + absf(axis.y) * half.x + absf(down.y) * half.y:
+		return false
+	if absf(offset.dot(axis)) > half.x + absf(axis.x) * rect_half.x + absf(axis.y) * rect_half.y:
+		return false
+	return absf(offset.dot(down)) <= half.y + absf(down.x) * rect_half.x + absf(down.y) * rect_half.y
+
+
+# Highest point (smallest y) of the oriented box on the vertical line at x, or its highest
+# corner when x is outside its span. Walks the four edges without allocating.
+func _oriented_box_top_y_at(center: Vector2, half_axis: Vector2, half_down: Vector2, x: float) -> float:
+	var top: float = INF
+	var highest_corner: float = INF
+	for corner_index in range(4):
+		var p: Vector2 = center + _box_corner_offset(corner_index, half_axis, half_down)
+		var q: Vector2 = center + _box_corner_offset((corner_index + 1) % 4, half_axis, half_down)
+		highest_corner = minf(highest_corner, p.y)
+		var span: float = q.x - p.x
+		if absf(span) < 0.0001:
+			continue
+		var t: float = (x - p.x) / span
+		if t >= 0.0 and t <= 1.0:
+			top = minf(top, lerpf(p.y, q.y, t))
+	return top if top < INF else highest_corner
+
+
+func _box_corner_offset(index: int, half_axis: Vector2, half_down: Vector2) -> Vector2:
+	match index:
+		0:
+			return -half_axis - half_down
+		1:
+			return half_axis - half_down
+		2:
+			return half_axis + half_down
+	return -half_axis + half_down
 
 
 func _as_vector2(value: Variant, fallback: Vector2) -> Vector2:
