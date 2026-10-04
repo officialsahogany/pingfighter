@@ -106,8 +106,14 @@ REDIR_ATTACHED_RE = re.compile(r"^(?:\d+|&|\*)?(?:>>?|<)\S")
 VAR_RE = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)(\}|[^}]*\})|\$(?:env:)?([A-Za-z_][A-Za-z0-9_]*)", re.I)
 CMD_VAR_RE = re.compile(r"%([A-Za-z_][A-Za-z0-9_]*)%")
 FINDSTR_OPT = re.compile(r"^(?:/{1,2}|-)([A-Za-z]+)(?::(.*))?$")
-PS_EXT_FILTER = re.compile(r"extension\s*-c?i?(?:eq|like|in|match)\s*['\"]?\.?([a-z0-9]+)['\"]?")
-PS_NAME_FILTER = re.compile(r"name\s*-c?i?like\s*['\"]([^'\"]+)['\"]")
+# One comparison on a file-name property inside a Where-Object condition, with its whole value list.
+PS_COMP_RE = re.compile(
+    r"(?:\$_\.|\$psitem\.)?\b(?P<prop>extension|name|fullname|basename)\s*"
+    r"-(?P<op>[ci]?(?:eq|ne|in|notin|like|notlike|match|notmatch))\b\s*"
+    r"(?P<rhs>(?:'[^']*'|\"[^\"]*\"|[^\s'\",(){}|]+)(?:\s*,\s*(?:'[^']*'|\"[^\"]*\"|[^\s'\",(){}|]+))*)",
+    re.I)
+PS_ANY_COMP_RE = re.compile(
+    r"-[ci]?(?:eq|ne|lt|le|gt|ge|in|notin|like|notlike|match|notmatch|contains|notcontains)\b", re.I)
 PS_READERS_TEXT = re.compile(r"readall(?:text|lines|bytes)|\[(?:system\.)?io\.file\]|streamreader")
 
 GREP_WORDS = {"grep", "egrep", "fgrep"}
@@ -1690,62 +1696,173 @@ def gci_parse(args):
     return paths, filters, includes, recurse, names_only
 
 
-def statement_reads_content(segs, sids, sid, ctx, skip=None):
-    for j, (text, _) in enumerate(segs):
-        if sids[j] != sid or j == skip:
-            continue
-        if PS_READERS_TEXT.search(text.lower()) or peek(text, ctx)[0] in CONTENT_READERS:
+def ps_values(rhs):
+    return [a or b or c for a, b, c in re.findall(r"'([^']*)'|\"([^\"]*)\"|([^\s'\",]+)", rhs)]
+
+
+def ps_ext_value_narrows(op, value):
+    v = value.strip()
+    if op.endswith("match"):
+        if regex_narrows(v):
             return True
+        v = re.sub(r"^\^|\$$", "", v).lstrip("\\")
+    elif op.endswith("like"):
+        v = v.lstrip("*")
+    v = v.lstrip(".")
+    return bool(re.match(r"^[A-Za-z0-9_+-]+$", v)) and v.lower() not in HEAVY_EXTS
+
+
+def ps_name_value_narrows(op, value):
+    if op.endswith("match"):
+        return regex_narrows(value)
+    return name_pattern_narrows(value)
+
+
+def ps_condition_narrows(text):
+    """Does a Where-Object condition keep only concrete non-binary file types?
+
+    Every comparison on Extension/Name counts with its whole value list (`-in '.gd','.png'` does
+    not narrow). Under -and one positive narrowing test is enough; under -or/-xor every
+    alternative must be one, and negations are not allowed.
+    """
+    comps = list(PS_COMP_RE.finditer(text))
+    if not comps:
+        return False
+    low = text.lower()
+    has_or = re.search(r"-x?or\b", low) is not None
+    negated_any = re.search(r"-not\b", low) is not None or re.search(r"(?<![!=<>])!(?!=)", text) is not None
+    results = []
+    for c in comps:
+        op = c.group("op").lower()
+        if op[0] in "ci" and op[1:] in ("eq", "ne", "in", "notin", "like", "notlike", "match", "notmatch"):
+            op = op[1:]
+        before = text[:c.start()].rstrip().rstrip("(").rstrip().lower()
+        negated = op.startswith("n") or before.endswith("-not") or before.endswith("!")
+        values = ps_values(c.group("rhs"))
+        if c.group("prop").lower() == "extension":
+            ok = bool(values) and all(ps_ext_value_narrows(op, v) for v in values)
+        else:
+            ok = bool(values) and all(ps_name_value_narrows(op, v) for v in values)
+        results.append(ok and not negated)
+    if has_or:
+        return (not negated_any and all(results) and
+                len(PS_ANY_COMP_RE.findall(text)) == len(comps))
+    return any(results)
+
+
+def sls_include_narrows(sargs):
+    lowered = [a.lower() for a in sargs]
+    for k, a in enumerate(lowered):
+        if a.startswith("-inc") and k + 1 < len(sargs):
+            values = split_ps_list(merge_ps_commas(sargs[k + 1:])[0])
+            if values and all(name_pattern_narrows(v) for v in values):
+                return True
     return False
 
 
-def gci_feeds_reader(segs, sids, idx, ctx):
-    """Does this Get-ChildItem's output reach a content reader (same statement, or via `$v = gci ...`)?"""
-    sid = sids[idx]
-    if statement_reads_content(segs, sids, sid, ctx, skip=idx):
+def sls_reads_by_path(lowered):
+    return any(a.startswith("-pa") or a.startswith("-li") or a == "-lp" for a in lowered)
+
+
+def name_conversion(text, word, lowered):
+    low = text.strip().lower()
+    props = "|".join(NAME_PROPS)
+    if re.match(r"^\.(%s)\b" % props, low) or re.match(r"^\$(_|psitem)\.(%s)\s*$" % props, low):
         return True
-    first = next(text for j, (text, _) in enumerate(segs) if sids[j] == sid and text.strip())
-    m = re.match(r"^\s*\$([A-Za-z_]\w*)\s*=", first)
-    if not m:
-        return False
-    var = re.compile(r"\$%s\b" % re.escape(m.group(1)), re.I)
-    later = {sids[j] for j, (text, _) in enumerate(segs) if sids[j] > sid and var.search(text)}
-    return any(statement_reads_content(segs, sids, s, ctx) for s in later)
+    if word == "select-object" and any(a.startswith("-exp") for a in lowered) and any(a in NAME_PROPS for a in lowered):
+        return True
+    return word in FOREACH_WORDS and any(a in NAME_PROPS for a in lowered)
 
 
-def check_gci(ctx, args, segs, sids, idx, has_reader):
-    paths, filters, includes, recurse, names_only = gci_parse(args)
-    if not recurse or names_only or not has_reader:
-        return None
-    statement = [j for j in range(len(segs)) if sids[j] == sids[idx]]
-    later = [segs[j][0] for j in statement if j > idx]
-    for text in later:
-        low = text.strip().lower()
-        if re.match(r"^\.(%s)\b" % "|".join(NAME_PROPS), low) or re.match(r"^\$_\.(full)?name\s*$", low):
-            return None
+def gci_pipeline(segs, sids, idx, ctx, names_start):
+    """Follow Get-ChildItem's output through its own pipeline, in order.
+
+    Returns (reads_content, narrowed_by_a_later_filter, ends_as_names). FileInfo objects become
+    plain names after `.FullName`, `Select-Object -ExpandProperty Name`, `% FullName`, ...;
+    Select-String on names only searches the names, but Get-Content, [IO.File]::ReadAll* or
+    Select-String -Path read the files again.
+    """
+    state = "names" if names_start else "files"
+    reads, narrowed = False, False
+    order = [j for j in range(idx + 1, len(segs)) if sids[j] == sids[idx]]
+
+    def reader(text, word, lowered):
+        if PS_READERS_TEXT.search(text.lower()) or word in ("get-content", "gc", "cat", "type"):
+            return True
+        return word in ("select-string", "sls") and (state == "files" or sls_reads_by_path(lowered))
+
+    k = 0
+    while k < len(order):
+        text = segs[order[k]][0]
+        k += 1
+        if not text.strip():
+            continue
         word, sargs = peek(text, ctx)
         lowered = [a.lower() for a in sargs]
-        if word == "select-object" and any(a.startswith("-exp") for a in lowered) and \
-                any(a in NAME_PROPS for a in lowered):
-            return None
-        if word in FOREACH_WORDS and lowered and lowered[0] in NAME_PROPS:
-            return None
+        if reader(text, word, lowered):
+            reads = True
+            if word in ("select-string", "sls") and sls_include_narrows(sargs):
+                narrowed = True
+            continue
+        if name_conversion(text, word, lowered):
+            state = "names"
+            continue
+        if word in ("where-object", "?", "where"):
+            condition, depth = [" ".join(sargs)], 0
+            while k < len(order) and segs[order[k]][1] in ("{", "}", "(", ")") and (depth > 0 or segs[order[k]][1] == "{"):
+                sep = segs[order[k]][1]
+                depth += 1 if sep == "{" else (-1 if sep == "}" else 0)
+                if depth <= 0 and sep == "}":
+                    break
+                inner = segs[order[k]][0]
+                iword, iargs = peek(inner, ctx)
+                if reader(inner, iword, [a.lower() for a in iargs]):
+                    reads = True
+                condition.append(inner)
+                k += 1
+            if ps_condition_narrows(" ".join(condition)):
+                narrowed = True
+    return reads, narrowed, state == "names"
+
+
+def later_statement_use(segs, sids, idx, ctx):
+    """How later statements read `$v` assigned from this Get-ChildItem: 'content', 'strings' or None."""
+    sid = sids[idx]
+    first = next((text for j, (text, _) in enumerate(segs) if sids[j] == sid and text.strip()), "")
+    m = re.match(r"^\s*\$([A-Za-z_]\w*)\s*=", first)
+    if not m:
+        return None
+    var = re.compile(r"\$%s\b" % re.escape(m.group(1)), re.I)
+    using = {sids[j] for j, (text, _) in enumerate(segs) if sids[j] > sid and var.search(text)}
+    use = None
+    for j, (text, _) in enumerate(segs):
+        if sids[j] not in using:
+            continue
+        word, sargs = peek(text, ctx)
+        lowered = [a.lower() for a in sargs]
+        if PS_READERS_TEXT.search(text.lower()) or word in ("get-content", "gc", "cat", "type") or \
+                (word in ("select-string", "sls") and sls_reads_by_path(lowered)):
+            return "content"
         if word in ("select-string", "sls"):
-            for k, a in enumerate(lowered):
-                if a.startswith("-inc") and k + 1 < len(sargs) and \
-                        all(name_pattern_narrows(x) for x in split_ps_list(" ".join(merge_ps_commas(sargs[k + 1:k + 3])))):
-                    return None
-    statement_text = " ".join(segs[j][0] for j in statement).lower()
-    ext = PS_EXT_FILTER.search(statement_text)
-    if ext and ext.group(1) not in HEAVY_EXTS:
+            use = "strings"
+    return use
+
+
+def check_gci(ctx, args, segs, sids, idx):
+    paths, filters, includes, recurse, names_only = gci_parse(args)
+    if not recurse:
         return None
-    name_filter = PS_NAME_FILTER.search(statement_text)
-    if name_filter and name_pattern_narrows(name_filter.group(1)):
-        return None
+    reads, later_narrowed, ends_as_names = gci_pipeline(segs, sids, idx, ctx, names_only)
+    if not reads:
+        use = later_statement_use(segs, sids, idx, ctx)
+        reads = use == "content" or (use == "strings" and not ends_as_names)
+    if not reads:
+        return None   # a listing or a search over names only: no file contents are read
     leaf_narrow = paths and all(WILDCARD.search(p.replace("\\", "/").rsplit("/", 1)[-1]) and
                                 name_pattern_narrows(p) for p in paths)
-    narrowed = leaf_narrow or (filters and all(name_pattern_narrows(f) for f in filters)) or \
+    narrowed = later_narrowed or leaf_narrow or (filters and all(name_pattern_narrows(f) for f in filters)) or \
         (includes and all(name_pattern_narrows(x) for x in includes))
+    # The root check comes first: a narrowing filter does not stop the walk through .git/.godot.
     for p in paths or ["."]:
         scope, unresolved = marker_info(ctx, p)
         if scope:
@@ -1853,7 +1970,9 @@ def analyze(command, cwd, shell, depth=0, parent=None):
     else:
         ctx = Ctx(cwd, shell, dict(parent.vars), parent.known_roots, parent.scopes, parent.cache)
         ctx.loop_scope = parent.loop_scope
-    key = (command, cwd, shell)
+    # Variables and the loop scope are part of the key: `p=godot/scripts; $(grep -r x "$p")` must
+    # not answer for a later `p=godot; $(grep -r x "$p")`.
+    key = (command, cwd, shell, frozenset(ctx.vars.items()), ctx.loop_scope)
     if key in ctx.cache:
         return ctx.cache[key]
     ctx.cache[key] = res
@@ -1956,7 +2075,7 @@ def analyze(command, cwd, shell, depth=0, parent=None):
         elif word in ("fd", "fdfind"):
             info["scope"] = fd_scope(sctx, args)
         elif word in GCI_WORDS and shell == "powershell":
-            reason = check_gci(sctx, args, segs, sids, idx, gci_feeds_reader(segs, sids, idx, ctx))
+            reason = check_gci(sctx, args, segs, sids, idx)
         elif word in ("select-string", "sls"):
             reason = check_sls(sctx, args)
         elif word == "findstr":

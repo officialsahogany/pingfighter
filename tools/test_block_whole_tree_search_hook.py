@@ -390,6 +390,37 @@ CASES = [
     (A, "Bash", "", "timeout 60 grep -rl \"x\" godot/localization godot/data 2>/dev/null | head"),
     (A, "Bash", "", "grep -n needle $(git ls-files godot/scripts)"),
     (A, "Bash", "", "git grep -n \"OVERTIME_LABEL_TEXT\" HEAD -- godot | head"),
+    # 2026-10-04 review of e61305a3f: four regressions, plus neighbours on both sides
+    (B, "PowerShell", "", "Get-ChildItem godot -Recurse -File |\n  Where-Object { $_.Extension -in '.gd','.png' } |\n"
+                          "  Select-String needle"),
+    (B, "PowerShell", "", "Get-ChildItem godot -Recurse -File | Select-String \"Extension -eq gd\""),
+    (B, "PowerShell", "", "Get-ChildItem godot -Recurse -File |\n  Select-Object -ExpandProperty FullName |\n"
+                          "  ForEach-Object { Get-Content -LiteralPath $_ } |\n  Select-String needle"),
+    (B, "Bash", "", "p=godot/scripts; x=$(grep -r needle \"$p\")\np=godot; x=$(grep -r needle \"$p\")"),
+    (B, "PowerShell", "", "Get-ChildItem . -Recurse -File |\n  Select-String -Pattern needle -Include *.gd"),
+    (B, "PowerShell", "", "Get-ChildItem . -Recurse -File | Where-Object Extension -eq '.gd' | Select-String needle"),
+    (B, "PowerShell", "", "Get-ChildItem godot -Recurse -File | Where-Object Extension -in '.gd','.png' | Select-String x"),
+    (B, "PowerShell", "", "Get-ChildItem godot -Recurse -File | Where-Object { $_.Extension -eq '.gd' -or "
+                          "$_.Length -lt 100 } | Select-String needle"),
+    (B, "PowerShell", "", "Get-ChildItem godot -Recurse -File | Where-Object { -not ($_.Extension -eq '.png') } | "
+                          "Select-String needle"),
+    (B, "PowerShell", "", "Get-ChildItem godot -Recurse -File | Where-Object { $_.Extension -ne '.png' } | "
+                          "Select-String needle"),
+    (B, "PowerShell", "", "Get-ChildItem godot -Recurse -File | ForEach-Object FullName | ForEach-Object { "
+                          "Select-String -Path $_ -Pattern needle }"),
+    (B, "PowerShell", "", "$names = (Get-ChildItem godot -Recurse -File).FullName; $names | ForEach-Object { Get-Content $_ }"),
+    (A, "PowerShell", "", "Get-ChildItem godot -Recurse -File | Where-Object { $_.Extension -in '.gd','.tscn' } | "
+                          "Select-String needle"),
+    (A, "PowerShell", "", "Get-ChildItem godot -Recurse -File | Where-Object { $_.Extension -eq '.gd' -and "
+                          "$_.Length -lt 100000 } | Select-String needle"),
+    (A, "PowerShell", "", "Get-ChildItem godot -Recurse -File | Where-Object { -not $_.PSIsContainer -and "
+                          "$_.Extension -eq '.gd' } | Select-String needle"),
+    (A, "PowerShell", "", "Get-ChildItem godot -Recurse -File | Where-Object { $_.Extension -eq '.gd' -or "
+                          "$_.Extension -eq '.tscn' } | Select-String needle"),
+    (A, "PowerShell", "", "Get-ChildItem godot -Recurse -File | Where-Object Name -like '*_smoke.gd' | Select-String x"),
+    (A, "PowerShell", "", "Get-ChildItem godot -Recurse | Select-String -Include *.gd -Pattern needle"),
+    (A, "PowerShell", "", "$names = (Get-ChildItem godot -Recurse).FullName; $names | Select-String needle"),
+    (A, "Bash", "", "p=godot/scripts; x=$(grep -r needle \"$p\")\np=godot/tests; x=$(grep -r needle \"$p\")"),
     (A, "PowerShell", "", "$orph = Get-Content 'D:\\tmp\\orphans.txt'; foreach ($d in $orph) { $p = Join-Path "
                           "'D:\\codex_tmp' $d; (Get-ChildItem $p -Recurse -File -Force | Measure-Object -Property "
                           "Length -Sum).Sum }"),
