@@ -302,6 +302,8 @@ func build(context: Dictionary, deps: Dictionary, perf_logger: Object = null) ->
 	var has_blacksmith_thor_shield_stretch_texture: bool = blacksmith_thor_shield_stretch_texture is Texture2D
 	var blacksmith_stun_sheet: Variant = _get_value(textures, "blacksmith_player_stun_sheet") if is_blacksmith else null
 	var has_blacksmith_stun_sheet: bool = blacksmith_stun_sheet is Texture2D
+	var blacksmith_guard_walk_left_sheet: Variant = _get_value(textures, "blacksmith_player_guard_walk_left_sheet") if is_blacksmith else null
+	var blacksmith_guard_walk_right_sheet: Variant = _get_value(textures, "blacksmith_player_guard_walk_right_sheet") if is_blacksmith else null
 	var blacksmith_thor_shield_open_ratio: float = _get_blacksmith_thor_shield_open_ratio(context)
 	var blacksmith_thor_shield_deploy_active: bool = (
 		is_blacksmith
@@ -316,6 +318,17 @@ func build(context: Dictionary, deps: Dictionary, perf_logger: Object = null) ->
 		int(round(blacksmith_thor_shield_open_ratio * float(BLACKSMITH_THOR_SHIELD_DEPLOY_FRAME_COUNT - 1))),
 		0,
 		BLACKSMITH_THOR_SHIELD_DEPLOY_FRAME_COUNT - 1
+	)
+	# 벼리 가드 걷기(2026-10-04): 실드를 다 펼쳐 가드가 섰고(접는 중·스윙 중 아님) 두 방향 시트가
+	# 있을 때만 렌더러가 실제 이동(player_move_active)을 보고 게걸음 시트를 고른다. 들기·접기
+	# 애니메이션과 스윙은 들기 시트가 그대로 몸을 맡는다.
+	var blacksmith_guard_walk_ready: bool = (
+		blacksmith_thor_shield_deploy_active
+		and bool(context.get("blacksmith_umbrella_deployed", false))
+		and not bool(context.get("blacksmith_umbrella_retracting", false))
+		and not bool(context.get("blacksmith_umbrella_swing_active", false))
+		and blacksmith_guard_walk_left_sheet is Texture2D
+		and blacksmith_guard_walk_right_sheet is Texture2D
 	)
 	var viper_wall_cling_left_sheet: Variant = _get_value(textures, "viper_player_wall_cling_left_sheet") if is_viper else null
 	var viper_wall_cling_right_sheet: Variant = _get_value(textures, "viper_player_wall_cling_right_sheet") if is_viper else null
@@ -633,6 +646,13 @@ func build(context: Dictionary, deps: Dictionary, perf_logger: Object = null) ->
 		"blacksmith_stun_grid_cols": 4,
 		"blacksmith_stun_cell_width": 160.0,
 		"blacksmith_stun_cell_height": 160.0,
+		"blacksmith_guard_walk_left_sheet": blacksmith_guard_walk_left_sheet,
+		"blacksmith_guard_walk_right_sheet": blacksmith_guard_walk_right_sheet,
+		"blacksmith_guard_walk_ready": blacksmith_guard_walk_ready,
+		"blacksmith_guard_walk_frame_count": 8,
+		"blacksmith_guard_walk_grid_cols": 4,
+		"blacksmith_guard_walk_cell_width": 160.0,
+		"blacksmith_guard_walk_cell_height": 160.0,
 		"blacksmith_thor_shield_deploy_active": blacksmith_thor_shield_deploy_active,
 		"blacksmith_thor_shield_deploy_frame": blacksmith_thor_shield_deploy_frame,
 		"blacksmith_thor_shield_deploy_frame_count": BLACKSMITH_THOR_SHIELD_DEPLOY_FRAME_COUNT,

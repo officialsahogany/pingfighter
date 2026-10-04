@@ -386,6 +386,41 @@ func draw(
 	# animation still finishing when ↑ is pressed cannot flash the attack sheet
 	# over the rising shield.
 	if bool(context.get("blacksmith_thor_shield_deploy_active", false)):
+		# 벼리 가드 걷기(2026-10-04): 가드가 다 선 채 움직이면 방패를 머리 위에 받친 게걸음
+		# 시트(방향별 4x2 8칸)를 그린다. 칸은 일반 걷기와 같은 거리계(player_sprite_frame)라
+		# 25% 속도에서 칸당 약 0.2초로 넘어가고, 벽에 막혀 못 가면 멈춘다(GRT-012). 멈추면 아래
+		# 들기 시트 15칸(가드 정지)이다. 덧그림은 들기 칸 번호와 섞이지 않게 별도 동작 id 로 그린다.
+		if player_move_active and bool(context.get("blacksmith_guard_walk_ready", false)):
+			var guard_walk_texture = context.get(
+				"blacksmith_guard_walk_left_sheet" if int(context.get("player_walk_direction", 1)) < 0 else "blacksmith_guard_walk_right_sheet",
+				null
+			)
+			if guard_walk_texture is Texture2D:
+				var guard_walk_texture_typed: Texture2D = guard_walk_texture
+				var guard_walk_cols: int = int(context.get("blacksmith_guard_walk_grid_cols", 4))
+				var guard_walk_frame_count: int = maxi(1, int(context.get("blacksmith_guard_walk_frame_count", 8)))
+				var guard_walk_frame: int = posmod(int(context.get("player_sprite_frame", 0)), guard_walk_frame_count)
+				var guard_walk_cell_w: float = float(context.get("blacksmith_guard_walk_cell_width", 160.0))
+				var guard_walk_cell_h: float = float(context.get("blacksmith_guard_walk_cell_height", 160.0))
+				_draw_texture_with_customization_overlays(
+					canvas,
+					guard_walk_texture_typed,
+					player_visual_rect,
+					_get_cell_region(guard_walk_frame, guard_walk_cols, guard_walk_cell_w, guard_walk_cell_h),
+					context,
+					"thor_shield_walk",
+					guard_walk_frame,
+					_get_walk_direction(context),
+					{
+						"grid_cols": guard_walk_cols,
+						"grid_rows": 2,
+						"frame_count": guard_walk_frame_count,
+						"cell_width": guard_walk_cell_w,
+						"cell_height": guard_walk_cell_h,
+					},
+					true
+				)
+				return
 		var thor_shield_texture = context.get("blacksmith_thor_shield_deploy_sheet", null)
 		if thor_shield_texture is Texture2D:
 			var thor_shield_texture_typed: Texture2D = thor_shield_texture

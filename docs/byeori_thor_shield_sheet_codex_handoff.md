@@ -283,3 +283,18 @@ No part of the shield, hammer, hair, or body may touch or cross any cell edge.
 
 막히면 분류(A 생성 품질 / B 정체성 / C 런타임 / D 환경 / E 사용자 결정)해 기록하고 다음 항목으로 넘어간다.
 기록된 막힘은 끝난 항목으로 친다.
+
+### 12.3 승격 기록 (2026-10-04, 사용자 수락 "수락, 승격·연결")
+
+- 수락 후보: Codex `fdde4576f`(브랜치 `codex/byeori-guard-walk-20261004`, `art_sources/byeori_guard_walk_20261004/`과
+  `v2/`). 왼쪽은 v1 모양에 반투명 테두리 색만 정리한 v2, 오른쪽은 새로 만든 v2(원본 `right_v2_c` 0·11·13·15·24·35·37·39칸,
+  넓은 자세 하강 4px·가장 깊은 3·7칸 6px). 관제탑 재검: 정리 범위는 반투명 픽셀 RGB 뿐(알파·불투명·투명 바이트 동일),
+  반투명 자홍 초과 1.08·1.54, 보라 픽셀 0.
+- 배치(`godot/assets/sprites/characters/blacksmith/`): `byeori_guard_walk_left_v2_4x2_160_clean.png`,
+  `byeori_guard_walk_right_v2_4x2_160_clean.png`. 에디터 포커스 임포트, 형제 시트와 같은 무손실·밉맵 없음.
+- 연결: 경로 `BLACKSMITH_PLAYER_GUARD_WALK_LEFT/RIGHT_SHEET_PATH`, `battle_resources` 벼리 텍스처 목록(부팅·전환 프리웜과
+  동기 로드가 같은 목록). 문맥 빌더 `blacksmith_guard_walk_ready` = 실드를 다 펼침(`blacksmith_umbrella_deployed`)이고 접는
+  중·스윙 중이 아니며 두 시트가 있음. 렌더러는 들기 분기 안에서 `player_move_active` 이고 준비됐으면 이동 방향 시트를 그리고,
+  칸은 일반 걷기 거리계 `player_sprite_frame`(칸당 18px, 가드 25% 속도에서 약 0.2초)로 8칸 반복한다. 멈추면 들기 15칸.
+  덧그림 동작 id 는 `thor_shield_walk`(앵커 없음, 들기 칸 번호와 섞이지 않음).
+- 몸 여백 표 `player_sprite_body_insets.gd`: 생성기를 다시 돌려 두 시트 행만 넣었다.

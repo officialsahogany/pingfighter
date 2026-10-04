@@ -7,6 +7,7 @@ const BattleUpdateEffectsSpriteContextBuilder := preload("res://scripts/core/bat
 const BallUpdateOwnerSnapshot := preload("res://scripts/ball/ball_update_owner_snapshot.gd")
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
 const Stage1PlayerSpriteRenderer := preload("res://scripts/stages/stage1/stage1_player_sprite_renderer.gd")
+const BlacksmithThorShieldState := preload("res://scripts/characters/blacksmith_thor_shield_state.gd")
 
 const IDLE_SHEET_PATH := "res://assets/sprites/characters/blacksmith/byeori_idle_v2_4x2_160_clean.png"
 const WALK_LEFT_SHEET_PATH := "res://assets/sprites/characters/blacksmith/byeori_walk_left_dense_4x2_160_clean.png"
@@ -20,6 +21,8 @@ const THOR_SHIELD_STRETCH_TEXTURE_PATH := "res://assets/sprites/characters/black
 const VICTORY_SHEET_PATH := "res://assets/sprites/characters/blacksmith/byeori_victory_v1_49f_7x7_160_clean.png"
 const DEFEAT_SHEET_PATH := "res://assets/sprites/characters/blacksmith/byeori_defeat_v1_49f_7x7_160_clean.png"
 const STUN_SHEET_PATH := "res://assets/sprites/characters/blacksmith/byeori_stun_v2_8f_4x2_160_clean.png"
+const GUARD_WALK_LEFT_SHEET_PATH := "res://assets/sprites/characters/blacksmith/byeori_guard_walk_left_v2_4x2_160_clean.png"
+const GUARD_WALK_RIGHT_SHEET_PATH := "res://assets/sprites/characters/blacksmith/byeori_guard_walk_right_v2_4x2_160_clean.png"
 const RUNTIME_SHEET_SIZE := Vector2(640.0, 320.0)
 const RUNTIME_ATTACK_SHEET_SIZE := Vector2(640.0, 640.0)
 const RUNTIME_THOR_SHIELD_STRETCH_SIZE := Vector2(512.0, 192.0)
@@ -244,6 +247,7 @@ func _init() -> void:
 	_expect(renderer.call("_get_player_directional_dash_texture", left_dash_context) == dash_left_texture, "left dash should select the Blacksmith shield-side dash sheet")
 	_expect(renderer.call("_get_player_directional_dash_texture", right_dash_context) == dash_right_texture, "right dash should select the Blacksmith hammer-side dash sheet")
 	_verify_blacksmith_stun_sheet(textures, renderer)
+	_verify_blacksmith_guard_walk(textures, renderer)
 	_verify_dash_hold_sequence(renderer, left_dash_context, right_dash_context)
 	_expect(renderer.call("_get_blacksmith_thor_shield_deploy_sprite_region", shield_open_context) == Rect2(480.0, 480.0, 160.0, 160.0), "open Thor Shield should sample the final 4x4 deploy cell")
 	_expect(renderer.call("_get_blacksmith_thor_shield_deploy_sprite_region", shield_mid_context) == Rect2(0.0, 320.0, 160.0, 160.0), "mid Thor Shield should sample the row-major middle deploy cell")
@@ -346,6 +350,70 @@ func _verify_blacksmith_stun_sheet(textures: Dictionary, renderer: Object) -> vo
 	_expect(not bool(calm.get("blacksmith_stun_sheet_active", true)), "Without stun Byeori must not pick the stun sheet")
 	var calm_resolved: Dictionary = renderer.resolve_current_sprite(calm, Rect2(Vector2(500.0, 600.0), BLACKSMITH_DRAW_SIZE), false, Vector2(500.0, 700.0), Vector2(155.0, 50.0), Vector2.ZERO)
 	_expect(calm_resolved.get("texture", null) != stun_texture, "Without stun the renderer must not draw the stun sheet")
+
+
+# Byeori guard walk (2026-10-04): under a fully raised Thor Shield the moving body draws the
+# overhead-shield sidestep sheets (4x2, 8 cells) on the walk odometer clock. Standing still keeps
+# deploy cell 15, and the raise / fold animation and the swing keep the deploy sheet.
+func _verify_blacksmith_guard_walk(textures: Dictionary, renderer: Object) -> void:
+	var left_direct: Texture2D = load(GUARD_WALK_LEFT_SHEET_PATH)
+	var right_direct: Texture2D = load(GUARD_WALK_RIGHT_SHEET_PATH)
+	_expect(_is_runtime_sheet(left_direct), "Blacksmith left guard-walk sheet should load as 4x2 160px runtime cells")
+	_expect(_is_runtime_sheet(right_direct), "Blacksmith right guard-walk sheet should load as 4x2 160px runtime cells")
+	var left_texture: Variant = textures.get("blacksmith_player_guard_walk_left_sheet", null)
+	var right_texture: Variant = textures.get("blacksmith_player_guard_walk_right_sheet", null)
+	_expect(_resource_path_of(left_texture) == GUARD_WALK_LEFT_SHEET_PATH, "BattleResources left guard-walk sheet should be %s, got %s" % [GUARD_WALK_LEFT_SHEET_PATH, _resource_path_of(left_texture)])
+	_expect(_resource_path_of(right_texture) == GUARD_WALK_RIGHT_SHEET_PATH, "BattleResources right guard-walk sheet should be %s, got %s" % [GUARD_WALK_RIGHT_SHEET_PATH, _resource_path_of(right_texture)])
+	var deploy_texture: Variant = textures.get("blacksmith_player_thor_shield_deploy_sheet", null)
+	var rect := Rect2(Vector2(500.0, 600.0), BLACKSMITH_DRAW_SIZE)
+	var builder := BattleDrawActorContext.new()
+	var guard_input := {
+		"selected_character_type": "blacksmith",
+		"textures": textures,
+		"blacksmith_umbrella_open": true,
+		"blacksmith_umbrella_open_ratio": 1.0,
+		"blacksmith_umbrella_deployed": true,
+	}
+	var guard: Dictionary = builder.build(guard_input, {})
+	_expect(bool(guard.get("blacksmith_guard_walk_ready", false)), "A fully raised Thor Shield should ready the guard-walk sheets")
+	for direction in [-1, 1]:
+		var side: String = "left" if direction < 0 else "right"
+		var expected_texture: Variant = left_texture if direction < 0 else right_texture
+		for clock in range(10):
+			var moving: Dictionary = guard.merged({"player_walk_direction": direction, "player_sprite_frame": clock}, true)
+			var resolved: Dictionary = renderer.resolve_current_sprite(moving, rect, true, Vector2(500.0, 700.0), Vector2(155.0, 50.0), Vector2.ZERO)
+			var cell: int = clock % 8
+			var expected_region := Rect2(float(cell % 4) * 160.0, floorf(float(cell) / 4.0) * 160.0, 160.0, 160.0)
+			_expect(resolved.get("texture", null) == expected_texture, "Guard walk to the %s at walk clock %d should draw the %s guard-walk sheet" % [side, clock, side])
+			_expect(resolved.get("region", Rect2()) == expected_region, "Guard walk clock %d should sample cell %d (%s), got %s" % [clock, cell, str(expected_region), str(resolved.get("region", null))])
+	var standing: Dictionary = renderer.resolve_current_sprite(guard.merged({"player_walk_direction": 1, "player_sprite_frame": 3}, true), rect, false, Vector2(500.0, 700.0), Vector2(155.0, 50.0), Vector2.ZERO)
+	_expect(standing.get("texture", null) == deploy_texture and standing.get("region", Rect2()) == Rect2(480.0, 480.0, 160.0, 160.0), "Standing under the guard should keep deploy cell 15, got %s" % str(standing.get("region", null)))
+	var keep_deploy := {
+		"raising": {"blacksmith_umbrella_open_ratio": 0.60, "blacksmith_umbrella_deployed": false},
+		"folding": {"blacksmith_umbrella_retracting": true, "blacksmith_umbrella_open_ratio": 0.60, "blacksmith_umbrella_deployed": false},
+		"swinging": {"blacksmith_umbrella_swing_active": true},
+	}
+	for label in keep_deploy:
+		var phase_context: Dictionary = builder.build(guard_input.merged(keep_deploy[label], true), {})
+		_expect(not bool(phase_context.get("blacksmith_guard_walk_ready", true)), "Guard walk must not be ready while %s" % label)
+		var phase_resolved: Dictionary = renderer.resolve_current_sprite(phase_context.merged({"player_walk_direction": 1, "player_sprite_frame": 3}, true), rect, true, Vector2(500.0, 700.0), Vector2(155.0, 50.0), Vector2.ZERO)
+		_expect(phase_resolved.get("texture", null) == deploy_texture, "Moving while %s should keep the deploy sheet" % label)
+	var lowered: Dictionary = builder.build({"selected_character_type": "blacksmith", "textures": textures}, {})
+	_expect(not bool(lowered.get("blacksmith_guard_walk_ready", true)), "With the Thor Shield down the guard walk must not be ready")
+	var lowered_walk: Dictionary = renderer.resolve_current_sprite(lowered.merged({"player_walk_direction": -1, "player_sprite_frame": 3}, true), rect, true, Vector2(500.0, 700.0), Vector2(155.0, 50.0), Vector2.ZERO)
+	_expect(lowered_walk.get("texture", null) == textures.get("blacksmith_player_walk_left_sheet", null), "With the Thor Shield down moving left should draw the normal left-walk sheet")
+	# Live route: the real Thor Shield state, raised through update_input, reaches the actor
+	# context through the scene-context merge of its blacksmith_umbrella_* snapshot.
+	var shield: Object = BlacksmithThorShieldState.new()
+	var shield_config := {"paddle_width": 155.0, "paddle_height": 50.0}
+	shield.update_input(0.0, {"up_just_pressed": true}, 1000, 0.0, Vector2(500.0, 700.0), shield_config, {})
+	var live_builder := BattleDrawContext.new()
+	var raising_live: Dictionary = live_builder.build_actor_context(live_builder.build_scene_context(FakeOwner.new(textures), Vector2.ZERO, FakeRegistry.new({"blacksmith_thor_shield_state": shield})), {})
+	_expect(bool(raising_live.get("blacksmith_thor_shield_deploy_active", false)), "Fixture: the live raise should activate the deploy sheet")
+	_expect(not bool(raising_live.get("blacksmith_guard_walk_ready", true)), "The live raise animation must keep the deploy sheet, not the guard walk")
+	shield.update_input(0.80, {}, 1800, 0.0, Vector2(500.0, 700.0), shield_config, {})
+	var guard_live: Dictionary = live_builder.build_actor_context(live_builder.build_scene_context(FakeOwner.new(textures), Vector2.ZERO, FakeRegistry.new({"blacksmith_thor_shield_state": shield})), {})
+	_expect(bool(guard_live.get("blacksmith_guard_walk_ready", false)), "The live fully raised Thor Shield should ready the guard-walk sheets")
 
 
 class FakeStatusEffectState extends RefCounted:
