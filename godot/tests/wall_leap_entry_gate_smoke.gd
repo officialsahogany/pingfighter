@@ -83,6 +83,7 @@ func _init() -> void:
 	_verify_single_activation_cost()
 	_verify_production_driver_entry_gate()
 	_verify_blackhole_overrides_dwell_entry()
+	_verify_blackhole_first_frame_blocks_entry()
 	_verify_ricochet_carry_overrides_dwell_exemption()
 	_finish()
 
@@ -179,6 +180,33 @@ func _drive_blackhole_entry(with_dwell: bool) -> void:
 	_expect(hud.dwell.is_active() == with_dwell, "%s must keep the bumper dwell state of the leg" % label)
 	_expect_blocked(driven, label)
 	# 흑점 겹침 레지스트리는 정적이다. 다음 다리의 같은 자리 흑점이 이 흑점과 겹쳐 소모되지 않게 내린다.
+	runtime._reset_chaos_spear_runtime(true)
+	hud.deps.erase("viper_skill_runtime")
+
+
+# 리뷰 2026-10-05 첫 프레임: 흑점은 효과 갱신에서 형성되고 다음 공 업데이트에서야 공을 끌어온다. 실전 프레임
+# 흐름은 플레이어 조작이 공 업데이트보다 먼저라, 형성 직후 틱의 오너 skip 은 아직 false 다. 그 틱의 우클릭도
+# 기력·쿨타임 없이 막혀야 하고, 이어지는 공 업데이트가 실제로 공을 흑점에 넘기는 것으로 그 창이 실재함을 보인다.
+func _verify_blackhole_first_frame_blocks_entry() -> void:
+	var hud := HudObstacleFixture.new()
+	hud.context["selected_character_type"] = "viper"
+	var driven: Dictionary = _drive_entry(func(owner: DriverOwner, registry: Object):
+		var runtime: Object = registry.instances["viper_skill_runtime"]
+		hud.deps["viper_skill_runtime"] = runtime
+		runtime.chaos_state = "impact"
+		runtime.chaos_phase_frames = 21.0
+		runtime.chaos_target = Vector2(667.0, 200.0)
+		ViperSkillChaosSpearRuntime.update_effects(runtime, 1.0, hud.context, {}, {"impact_frames": 21.6})
+		owner.skip_ball_motion_step = bool(hud.context.get("skip_ball_motion_step", false))
+	)
+	var runtime: Object = driven["fixture"]["runtime"]
+	var owner: DriverOwner = driven["owner"]
+	_expect(str(runtime.chaos_state) == "blackhole", "first-frame leg must form a real black hole")
+	_expect(not owner.skip_ball_motion_step, "first-frame leg must run before any ball pass publishes ownership")
+	_expect(not bool(runtime.is_command_armable(owner, driven["fixture"]["registry"])), "a freshly formed black hole must not claim RMB from the mount")
+	_expect_blocked(driven, "freshly formed black hole before its first ball pass")
+	hud.tick()
+	_expect(bool(hud.context.get("skip_ball_motion_step", false)) and runtime.chaos_ball_motion_owned == true, "the next ball pass must hand the ball to the black hole")
 	runtime._reset_chaos_spear_runtime(true)
 	hud.deps.erase("viper_skill_runtime")
 

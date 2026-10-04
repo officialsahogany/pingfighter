@@ -379,34 +379,38 @@ func _build_owner_ball_deps(registry: Object) -> Dictionary:
 # 아니므로 월담야습의 강제귀환·진입 차단 사유에서 뺀다. 공이 HUD 구슬에 닿을 때마다 잠입이
 # 진입 X 로 끌려 내려오던 회귀(사용자 2026-10-05)가 이 경로였다.
 func _is_raid_ball_unavailable(context: Dictionary, deps: Dictionary) -> bool:
-	if bool(context.get("skip_ball_motion_step", false)) and _is_hud_bumper_dwell_sole_ball_owner(deps):
+	if _is_serin_ball_owner_active(deps):
+		return true
+	if bool(context.get("skip_ball_motion_step", false)) and _is_hud_bumper_dwell_owning_ball(deps):
 		var availability := context.duplicate()
 		availability["skip_ball_motion_step"] = false
 		return is_ball_unavailable(availability, deps)
 	return is_ball_unavailable(context, deps)
 
 
-# 예외는 범퍼가 공을 혼자 쥘 때만이다. 공유 skip 플래그는 마지막에 쓴 소유자 값만 남고, 공 업데이트에서
-# 범퍼 적용이 흑점 뒤에 돌아 공 위치도 범퍼 값으로 덮이므로 플래그·위치로는 겹침을 가릴 수 없다.
-# 범퍼와 같은 프레임에 공을 쥐는 세린 자신의 소유(흑점·검기파 부착)는 검기파 판정과 같은 기준으로
-# 직접 본다. 흑점은 공이 어디 있든 끌어오므로 범퍼 눌림 중에도 형성될 수 있다(리뷰 2026-10-05).
-func _is_hud_bumper_dwell_sole_ball_owner(deps: Dictionary) -> bool:
-	var dwell: Object = _resolve_dep(deps, "hud_bumper_dwell_state")
-	if dwell == null or not dwell.has_method("is_active") or not bool(dwell.is_active()):
-		return false
+# 세린 자신의 공 소유(혼천흑창 흑점 형성·소유·해제 대기, 검기파 부착·해제 대기)는 공유 skip 플래그보다
+# 먼저 본다(검기파 판정과 같은 기준). 흑점은 효과 갱신에서 형성되고 다음 공 업데이트에서야 공을 끌어오므로
+# 형성 직후 플레이어 조작 틱에는 skip 이 아직 false 다. 범퍼 눌림과 겹치면 skip 은 마지막에 쓴 범퍼 값만
+# 남고 공 위치도 범퍼가 덮는다. 두 경우 모두 플래그로는 흑점을 볼 수 없다(리뷰 2026-10-05).
+func _is_serin_ball_owner_active(deps: Dictionary) -> bool:
 	var viper_runtime: Object = _resolve_dep(deps, "viper_skill_runtime")
 	if viper_runtime == null:
-		return true
-	if str(viper_runtime.get("chaos_state")) == "blackhole" or viper_runtime.get("chaos_ball_motion_owned") == true or viper_runtime.get("chaos_release_pending") == true:
 		return false
+	if str(viper_runtime.get("chaos_state")) == "blackhole" or viper_runtime.get("chaos_ball_motion_owned") == true or viper_runtime.get("chaos_release_pending") == true:
+		return true
 	var ricochet_value: Variant = viper_runtime.get("ricochet_slash_state")
 	if typeof(ricochet_value) != TYPE_OBJECT or not is_instance_valid(ricochet_value):
-		return true
+		return false
 	var ricochet: Object = ricochet_value
-	return not (
+	return (
 		(ricochet.has_method("has_carried_ball") and bool(ricochet.has_carried_ball()))
 		or ricochet.get("_carry_release_pending") == true
 	)
+
+
+func _is_hud_bumper_dwell_owning_ball(deps: Dictionary) -> bool:
+	var dwell: Object = _resolve_dep(deps, "hud_bumper_dwell_state")
+	return dwell != null and dwell.has_method("is_active") and bool(dwell.is_active())
 
 
 func _resolve_dep(deps: Dictionary, key: String) -> Object:
