@@ -489,6 +489,10 @@ func get_ball_collision_context(context: Dictionary = {}) -> Dictionary:
 		"blacksmith_thor_shield_box_axis": box["axis_right"],
 		"blacksmith_thor_shield_box_half": box["half_size"],
 		"blacksmith_thor_shield_paddle_w": rect.size.x,
+		# Deploying or folding, the plate is still (or again) the small shield at her side, so
+		# her body guards too until it is fully spread (user 2026-10-05, the original guard
+		# rect covered her from the activation frame; see ball_motion_collision_detector).
+		"blacksmith_thor_shield_body_guard": umbrella_anim_timer > 0.0,
 		"blacksmith_umbrella_open": umbrella_open,
 		"blacksmith_umbrella_anim_timer": umbrella_anim_timer,
 		"blacksmith_umbrella_retracting": umbrella_retracting,

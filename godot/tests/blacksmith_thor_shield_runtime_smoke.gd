@@ -67,6 +67,7 @@ func _init() -> void:
 	_verify_swing_level_trigger_and_sequence_gates()
 	_verify_guard_turn_brakes_before_reversing()
 	_verify_guard_collision_replaces_paddle_hitbox()
+	_verify_moving_plate_guards_with_body()
 	_verify_swing_hitbox_follows_tilted_plate()
 	_verify_swing_pose_winds_up_then_sweeps_continuously()
 	_verify_guard_blocks_do_not_start_paddle_swing()
@@ -875,6 +876,75 @@ func _frames_until_reversed(controller: Object, reader: InputReaderStub, deps: D
 		if float(result.get("player_speed", 0.0)) < 0.0:
 			return frame + 1
 	return 60
+
+
+func _shield_blocks_falling_ball(detector: Object, guard_context: Dictionary, x: float) -> bool:
+	# A ball falling straight down at x: blocked when some step of its fall hits the shield.
+	var y := 560.0
+	while y <= 760.0:
+		var hit: Dictionary = detector.check_paddles(Vector2(x, y), Vector2(0.0, 12.0), 20.0, guard_context)
+		if str(hit.get("event", "")) == "player_paddle":
+			return bool(hit.get("blacksmith_thor_shield_hit", false))
+		y += 6.0
+	return false
+
+
+func _verify_moving_plate_guards_with_body() -> void:
+	# User 2026-10-05 "벼락방패를 활성화하는순간 방패를 펼칠때도 방패가 공과 타격이 되게" (the
+	# original guard rect covered her from the activation frame). The drawn plate starts as the
+	# small shield at her side, and raising it used to drop the body hitbox: right after the
+	# press a ball falling on her right half went through. Every ball falling onto her body
+	# must now be a shield block through the whole deploy and the fold.
+	var pos := Vector2(302.5, 700.0)
+	var paddle := Vector2(155.0, 50.0)
+	var detector: Object = BallMotionCollisionDetector.new()
+	var base_context := {
+		"player_pos": pos,
+		"player_paddle_size": paddle,
+		"hitbox_padding": 5.0,
+		"player_collision_cooldown": 0.0,
+		"boss_collision_cooldown": 0.0,
+	}
+	var state: Object = BlacksmithThorShieldState.new()
+	state.update_input(0.0, _up_input(), 1000, 75.0, pos, _default_config(), {})
+	var gaps: Array[String] = []
+	var samples := 0
+	for frame in range(0, 43):
+		if frame % 3 == 0:
+			var guard_context: Dictionary = base_context.duplicate()
+			guard_context.merge(state.get_ball_collision_context(base_context), true)
+			_expect(bool(guard_context.get("blacksmith_thor_shield_active", false)), "Fixture: the shield should be active while it deploys")
+			var x := pos.x
+			while x <= pos.x + paddle.x:
+				if not _shield_blocks_falling_ball(detector, guard_context, x):
+					gaps.append("t=%.2f x=%d" % [float(frame) / 60.0, int(x)])
+				x += 10.0
+			samples += 1
+		state.update_input(1.0 / 60.0, _idle_input(), 1000 + frame * 16, 75.0, pos, _default_config(), {})
+	_expect(samples == 15, "Fixture: the deploy leg should sample 15 times, got %d" % samples)
+	_expect(gaps.is_empty(), "While the plate spreads every ball falling onto 벼리 must hit the shield, gaps: %s" % ", ".join(gaps))
+	# The press frame itself, on her right half (the old gap): a shield block seated on her.
+	var fresh: Object = BlacksmithThorShieldState.new()
+	fresh.update_input(0.0, _up_input(), 1000, 75.0, pos, _default_config(), {})
+	var press_context: Dictionary = base_context.duplicate()
+	press_context.merge(fresh.get_ball_collision_context(base_context), true)
+	_expect(bool(press_context.get("blacksmith_thor_shield_body_guard", false)), "The deploying shield should let her body guard")
+	var press_hit: Dictionary = detector.check_paddles(Vector2(440.0, 722.0), Vector2(0.0, 12.0), 20.0, press_context)
+	_expect(str(press_hit.get("event", "")) == "player_paddle" and bool(press_hit.get("blacksmith_thor_shield_hit", false)), "A ball on her right half right after the press should be a shield block")
+	var seat: Rect2 = press_hit.get("blacksmith_thor_shield_rect", Rect2())
+	_expect(absf(seat.position.y - (pos.y - 5.0)) <= 0.5, "A body block should seat the ball on her paddle top, got %.1f" % seat.position.y)
+	# Fully spread: only the plate guards again (see _verify_guard_collision_replaces_paddle_hitbox).
+	state.update_input(0.20, _idle_input(), 2000, 75.0, pos, _default_config(), {})
+	_expect(bool(state.is_guard_ready()), "Fixture: the shield should be fully spread")
+	_expect(not bool(state.get_ball_collision_context(base_context).get("blacksmith_thor_shield_body_guard", true)), "A fully spread plate must not let the body guard")
+	# Folding: the plate shrinks back to her side, so the body guards again.
+	state.update_input(0.0, _up_input(), 2100, 75.0, pos, _default_config(), {})
+	state.update_input(0.45, _idle_input(), 2550, 75.0, pos, _default_config(), {})
+	_expect(bool(state.get_snapshot().get("blacksmith_umbrella_retracting", false)), "Fixture: the shield should still be folding")
+	var fold_context: Dictionary = base_context.duplicate()
+	fold_context.merge(state.get_ball_collision_context(base_context), true)
+	var fold_hit: Dictionary = detector.check_paddles(Vector2(440.0, 722.0), Vector2(0.0, 12.0), 20.0, fold_context)
+	_expect(bool(fold_hit.get("blacksmith_thor_shield_hit", false)), "A ball on her body while the plate folds should be a shield block")
 
 
 func _verify_guard_collision_replaces_paddle_hitbox() -> void:

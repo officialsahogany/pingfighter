@@ -199,8 +199,9 @@ func _resolve_player_collision_result(base_rect: Rect2, ball_rect: Rect2, contex
 		return wave_hit
 	# Original parity (pingfighter.py umbrella_guard_active): while 벼리's Thor
 	# Shield guard is up — deploying, open, or folding — the player's collision
-	# rect IS the shield. The paddle body is not a second hitbox, so a ball that
-	# slips past the shield reaches the floor instead of bouncing off the body.
+	# rect IS the shield. Once the plate is fully spread the paddle body is not a
+	# second hitbox, so a ball that slips past the shield reaches the floor instead
+	# of bouncing off the body.
 	if bool(context.get("blacksmith_thor_shield_active", false)):
 		var shield_rect: Rect2 = _as_rect2(context.get("blacksmith_thor_shield_rect", Rect2()), Rect2())
 		if shield_rect.size.x > 0.0 and shield_rect.size.y > 0.0 and shield_rect.intersects(ball_rect):
@@ -214,6 +215,21 @@ func _resolve_player_collision_result(base_rect: Rect2, ball_rect: Rect2, contex
 					"hit": true,
 					"rect": shield_contact,
 					"paddle_w": max(1.0, float(context.get("blacksmith_thor_shield_paddle_w", shield_rect.size.x))),
+					"blacksmith_thor_shield_hit": true,
+					"blacksmith_thor_shield_gauge_gain": float(context.get("blacksmith_umbrella_gauge_gain", 60.0)),
+				}
+		# While the plate is still spreading (or folding) it is the small shield at her side,
+		# so her body guards as part of the shield: the original guard rect covered her from
+		# the activation frame (user 2026-10-05 "방패를 펼칠때도 방패가 공과 타격이 되게").
+		# Without this, raising the shield just before a ball arrived dropped the body
+		# hitbox and let the ball through.
+		if bool(context.get("blacksmith_thor_shield_body_guard", false)):
+			var body_hit_rect: Rect2 = _resolve_player_collision_rect(base_rect, ball_rect, context)
+			if bool(context.get("player_guard_available", true)) and body_hit_rect.intersects(ball_rect):
+				return {
+					"hit": true,
+					"rect": body_hit_rect,
+					"paddle_w": max(1.0, body_hit_rect.size.x - hitbox_padding * 2.0),
 					"blacksmith_thor_shield_hit": true,
 					"blacksmith_thor_shield_gauge_gain": float(context.get("blacksmith_umbrella_gauge_gain", 60.0)),
 				}
