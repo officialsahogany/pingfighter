@@ -1112,6 +1112,39 @@ catch {
     $failures.Add("agent skill mirror verification failed: $($_.Exception.Message)")
 }
 
+# Whole-tree search hook: the regression runs the real settings.json command
+# (prefilter + checker), so CI must trigger on every input it reads.
+foreach ($hookInput in @('.claude/hooks/**', '.claude/settings.json', 'tools/test_block_whole_tree_search_hook.py')) {
+    if ([regex]::Matches($harnessWorkflowText, [regex]::Escape('"' + $hookInput + '"')).Count -ne 2) {
+        $failures.Add("Whole-tree search hook input must trigger both push and PR: $hookInput")
+    }
+}
+$hookPython = Get-Command py -ErrorAction SilentlyContinue
+$hookPythonArgs = @('-3', '-B')
+if ($null -eq $hookPython) {
+    $hookPython = Get-Command python -ErrorAction SilentlyContinue
+    $hookPythonArgs = @('-B')
+}
+if ($null -eq $hookPython) {
+    $failures.Add('Whole-tree search hook regression needs Python')
+}
+else {
+    # unittest writes progress to stderr; judge by exit code (see verify_agent_skill_mirror.ps1).
+    $previousHookPreference = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        & $hookPython.Source @hookPythonArgs (Join-Path $RepoRoot 'tools/test_block_whole_tree_search_hook.py')
+        $hookRegressionExit = $LASTEXITCODE
+    }
+    finally {
+        $ErrorActionPreference = $previousHookPreference
+    }
+    if ($hookRegressionExit -ne 0) {
+        $failures.Add("Whole-tree search hook regression failed ($hookRegressionExit)")
+    }
+}
+
+
 foreach ($warning in $warnings) {
     Write-Warning $warning
 }

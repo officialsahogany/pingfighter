@@ -30,10 +30,12 @@ player-facing rebranding. In particular, preserve `godot/project.godot`
   editor for automation.
 - Never run whole-tree text searches. The repo sits on a shared USB disk, and
   one `grep -r`, `rg --no-ignore`/`-u`, or pathspec-less `git grep` over the
-  root, `godot/`, or `docs/` reads 10-135 GB and stalls the user's game and
-  every session. Search named subdirectories or add `--include`, `-g`/`-t`, or a
-  `-- '*.gd'` pathspec, and wrap long searches in `timeout 120`. Claude sessions
-  enforce this through `.claude/hooks/block_whole_tree_search.py`.
+  root, `godot/`, or `docs/` reads 10-135 GB and saturates the disk that the
+  user's game and every session read from. Search named subdirectories or
+  narrow to a concrete extension (`--include='*.gd'`, `-g '*.gd'`, `-t`, or a
+  `-- '*.gd'` pathspec; `*`, `*.*`, and `*.png` do not narrow), and wrap long
+  searches in `timeout 120`. Claude sessions enforce this through
+  `.claude/hooks/block_whole_tree_search.py`.
 - Commit only within the scope the user has authorized for this task.
 - Push only to the destination and branch the user has authorized.
 - Rotate credentials only with explicit user authorization.

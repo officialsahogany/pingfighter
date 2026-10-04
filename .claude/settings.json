@@ -47,7 +47,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "input=$(cat); case \"$input\" in *grep*|*'rg '*|*rg.exe*|*[Ss]elect-[Ss]tring*|*'sls '*) printf '%s' \"$input\" | py -3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/block_whole_tree_search.py\";; esac",
+            "command": "input=$(cat); lc=${input,,}; case \"$lc\" in *grep*|*rg*|*select-string*|*sls*|*findstr*|*powershell*|*pwsh*) printf '%s' \"$input\" | py -3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/block_whole_tree_search.py\";; esac",
             "timeout": 15
           }
         ]
