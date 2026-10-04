@@ -75,6 +75,7 @@ func _init() -> void:
 	_verify_deploy_pose_profile_rides_painted_shield()
 	_verify_folded_plate_leans_with_painted_shield()
 	_verify_open_plate_is_wider_and_flatter()
+	_verify_plate_unfolds_gradually()
 	_verify_plate_slices_keep_emblem_round()
 
 	if _failures.is_empty():
@@ -1205,6 +1206,45 @@ func _verify_folded_plate_leans_with_painted_shield() -> void:
 	state.update_input(0.60, _idle_input(), 1780, 75.0, pos, _default_config(), {})
 	var open_axis: Vector2 = state.call("_get_integrated_thor_shield_overlay_metrics", Vector2.ZERO).get("axis_right", Vector2.ZERO)
 	_expect(absf(open_axis.y) <= 0.01 and open_axis.x > 0.99, "Fully spread plate should sit level, got axis %s" % str(open_axis))
+
+
+func _verify_plate_unfolds_gradually() -> void:
+	# User 2026-10-05 "토르쉴드를 펼칠때 원본처럼 접은상태에서 말아올리면서 돌리면서 자연스럽게 실제로
+	# 펼치는듯한 연출이 필요함. 지금은 너무 갑자기 빠르게 펼쳐지는 느낌". The old ease-out-back spread
+	# most of the plate within ~0.1s (up to ~56px wider per 60 fps frame). It now widens on an
+	# ease-in-out across the whole open span, and is solid from deploy frame 7 where the painted
+	# small shield leaves the sheet.
+	var state: Object = BlacksmithThorShieldState.new()
+	var pos := Vector2(302.5, 700.0)
+	state.update_input(0.0, _up_input(), 1000, 75.0, pos, _default_config(), {})
+	var previous_width := -1.0
+	var widest_step := 0.0
+	var narrowing := false
+	var width_at_frame7 := -1.0
+	var height_at_frame7 := -1.0
+	var solid_at_frame7 := -1.0
+	var midway_width := -1.0
+	for frame in range(1, 46):
+		state.update_input(1.0 / 60.0, _idle_input(), 1000 + frame * 16, 75.0, pos, _default_config(), {})
+		var metrics: Dictionary = state.call("_get_integrated_thor_shield_overlay_metrics", Vector2.ZERO)
+		var width: float = float(metrics.get("shield_width", 0.0))
+		if previous_width >= 0.0:
+			widest_step = maxf(widest_step, width - previous_width)
+			narrowing = narrowing or width < previous_width - 0.01
+		previous_width = width
+		if int(round(float(state.get_open_ratio()) * 15.0)) == 7 and width_at_frame7 < 0.0:
+			width_at_frame7 = width
+			height_at_frame7 = float(metrics.get("shield_height", 0.0))
+			solid_at_frame7 = float(metrics.get("solid", 0.0))
+		if frame == 28:
+			midway_width = width
+	_expect(widest_step <= 20.0, "The plate should unfold gradually, widest step %.1f px per frame" % widest_step)
+	_expect(not narrowing, "The plate should never narrow while it deploys")
+	_expect(solid_at_frame7 >= 0.999, "The plate should be solid when the painted small shield leaves (frame 7), got %.2f" % solid_at_frame7)
+	_expect(width_at_frame7 > 0.0 and width_at_frame7 < 210.0, "At deploy frame 7 the plate should still be unfolding, width %.1f" % width_at_frame7)
+	_expect(height_at_frame7 > 0.0 and width_at_frame7 / height_at_frame7 >= 2.6, "The small plate should keep the art's aspect, not squeeze its emblem (%.1f x %.1f)" % [width_at_frame7, height_at_frame7])
+	_expect(midway_width > 150.0 and midway_width < 330.0, "Midway through the open span the plate should be part-way open, width %.1f" % midway_width)
+	_expect(absf(previous_width - 420.0) <= 1.0, "The plate should end fully spread at 420, got %.1f" % previous_width)
 
 
 func _verify_open_plate_is_wider_and_flatter() -> void:

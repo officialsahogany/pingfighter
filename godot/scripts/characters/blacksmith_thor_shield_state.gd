@@ -21,6 +21,13 @@ const BASE_SHIELD_HEIGHT := 66.0
 const ORIGINAL_RAISE_DONE_RATIO := 0.45
 const ORIGINAL_OPEN_START_RATIO := 0.35
 const ORIGINAL_OPEN_SPAN_RATIO := 0.65
+# The plate unfolds on an ease-in-out of that open amount (user 2026-10-05 "펼칠때 원본처럼
+# 접은상태에서 말아올리면서 돌리면서 자연스럽게 실제로 펼치는듯한 연출... 지금은 너무 갑자기 빠르게
+# 펼쳐지는 느낌"): it widens, rises off her hands and levels out across the whole open span, as the
+# original's width / tilt did linearly, instead of an ease-out-back that spread most of it within
+# ~0.1s. It turns solid as the deploy sheet's painted small shield leaves (frame 7, open ratio
+# 6.5 / 15 under the round(ratio * 15) frame pick), so the shield never fades in between.
+const PLATE_SOLID_OPEN_AMOUNT := (6.5 / 15.0 - ORIGINAL_OPEN_START_RATIO) / ORIGINAL_OPEN_SPAN_RATIO
 const VISUAL_REFERENCE_PADDLE_WIDTH := 155.0
 const VISUAL_FOLDED_WIDTH := 72.0
 const VISUAL_OPEN_WIDTH_BONUS := 238.0
@@ -1008,7 +1015,8 @@ func _get_integrated_thor_shield_overlay_metrics(shake_offset: Vector2 = Vector2
 	var raise_amount: float = get_raise_amount()
 	var open_amount: float = get_shield_open_amount()
 	var lift: float = _ease_out_cubic(raise_amount)
-	var spread: float = _ease_out_back(open_amount)
+	var spread: float = smoothstep(0.0, 1.0, open_amount)
+	var solid: float = clampf(open_amount / PLATE_SOLID_OPEN_AMOUNT, 0.0, 1.0)
 	var visual_scale: float = max(0.72, _last_player_size.x / VISUAL_REFERENCE_PADDLE_WIDTH)
 	var pivot: Vector2 = _last_player_pos + Vector2(_last_player_size.x * 0.5, 8.0) + shake_offset
 	var swing_blends: Vector2 = _get_swing_visual_blends()
@@ -1065,6 +1073,9 @@ func _get_integrated_thor_shield_overlay_metrics(shake_offset: Vector2 = Vector2
 		INTEGRATED_STRETCH_OPEN_HEIGHT,
 		spread
 	) * visual_scale * (1.0 + 0.12 * swing_pre_blend + 0.22 * swing_main_blend)
+	# Narrower than the art's own aspect the plate grows as a whole (a small plate, thin like the
+	# original's folded shield, never a squeezed one); from there the plain bands stretch it out.
+	shield_height = minf(shield_height, shield_width * PLATE_TEXTURE_SIZE.y / PLATE_TEXTURE_SIZE.x)
 	var center_offset: Vector2 = INTEGRATED_STRETCH_CENTER_CLOSED.lerp(
 		INTEGRATED_STRETCH_CENTER_OPEN,
 		spread
@@ -1074,6 +1085,7 @@ func _get_integrated_thor_shield_overlay_metrics(shake_offset: Vector2 = Vector2
 		"progress": progress,
 		"open_amount": open_amount,
 		"spread": spread,
+		"solid": solid,
 		"visual_scale": visual_scale,
 		"shield_center": shield_center,
 		"axis_right": axis_right,
@@ -1112,10 +1124,10 @@ func _draw_integrated_thor_shield_stretch_texture(
 	var shield_height: float = max(1.0, float(metrics.get("shield_height", 1.0)))
 	var axis_right: Vector2 = _get_vector2(metrics, "axis_right", Vector2(1.0, 0.0))
 	var axis_down: Vector2 = _get_vector2(metrics, "axis_down", Vector2(0.0, 1.0))
-	var spread: float = clamp(float(metrics.get("spread", 0.0)), 0.0, 1.0)
+	var solid: float = clamp(float(metrics.get("solid", 0.0)), 0.0, 1.0)
 	# flash boosts alpha so the deploy-refusal / durability flash reads even on
 	# the mostly-transparent folded shield.
-	var draw_alpha: float = clamp(0.26 + spread * 0.74 + pulse * 0.10 + flash * 0.35, 0.0, 1.0)
+	var draw_alpha: float = clamp(0.26 + solid * 0.74 + pulse * 0.10 + flash * 0.35, 0.0, 1.0)
 	var tint := Color(1.0, 1.0, 1.0, draw_alpha).lerp(Color(1.0, 0.92, 0.62, draw_alpha), flash * 0.32)
 	# Draw the shield PNG along the metrics tilt axes so the folded / closing
 	# pose actually leans (VISUAL_CLOSED_TILT_DEGREES) instead of staying an
@@ -1408,13 +1420,6 @@ func _get_swing_visual_sign() -> float:
 func _ease_out_cubic(value: float) -> float:
 	var t: float = clamp(value, 0.0, 1.0)
 	return 1.0 - pow(1.0 - t, 3.0)
-
-
-func _ease_out_back(value: float) -> float:
-	var t: float = clamp(value, 0.0, 1.0)
-	var c1 := 1.70158
-	var c3 := c1 + 1.0
-	return clamp(1.0 + c3 * pow(t - 1.0, 3.0) + c1 * pow(t - 1.0, 2.0), 0.0, 1.0)
 
 
 func _to_world(local: Vector2, center: Vector2, axis_right: Vector2, axis_down: Vector2) -> Vector2:
