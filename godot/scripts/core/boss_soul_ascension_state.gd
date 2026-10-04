@@ -40,7 +40,11 @@ func start(owner: Object, registry: Object, finish_callback: Callable) -> bool:
 	if _active or not (owner is CanvasItem) or not is_instance_valid(registry) or not is_instance_valid(_host):
 		return false
 	for key: String in ["online_match_session", "online_match_runtime"]:
-		var online: Object = registry.get_instance(key)
+		# Non-instantiating peek (GRT-003/042): offline runs never build the online
+		# session, and a cold get_instance here compiled its script inside the
+		# victory physics frame (~200-300 ms freeze). A module that was never
+		# built cannot be an active match.
+		var online: Object = registry.get_cached_instance(key) if registry.has_method("get_cached_instance") else registry.get_instance(key)
 		if online != null and online.has_method("is_active") and bool(online.is_active()):
 			return false
 	var scoreboard: Object = registry.get_instance("scoreboard_state")

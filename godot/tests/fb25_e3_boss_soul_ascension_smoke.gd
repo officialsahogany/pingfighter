@@ -49,6 +49,18 @@ class Online:
 		return active
 
 
+class LazyOnlineRegistry:
+	extends Registry
+	# Mirrors GameplayModuleRegistry: get_instance builds a missing module,
+	# get_cached_instance never does.
+	var cold_creations: Array[String] = []
+	func get_instance(key: String) -> Object:
+		if not instances.has(key) and key.begins_with("online_match_"):
+			cold_creations.append(key)
+			instances[key] = Online.new()
+		return instances.get(key)
+
+
 class AudioFixture:
 	extends RefCounted
 	var stops := 0
@@ -143,6 +155,7 @@ func run() -> void:
 	await verify_route(false)
 	await verify_route(true)
 	await verify_rejections()
+	await verify_online_guard_peek()
 	await verify_lifecycle()
 	await verify_quality_timing()
 	verify_actor_gates()
@@ -241,6 +254,22 @@ func verify_rejections() -> void:
 	expect(driver._try_start_victory_presentation(f.registry, f.owner, Callable()), "missing texture keeps old ladder")
 	expect(driver.events == ["highlight"] and state.events.is_empty(), "no-texture bypass has zero soul starts")
 	expect(not f.owner.boss_soul_ascension_hidden, "rejection never hides live boss")
+	f.owner.free()
+	await process_frame
+
+
+func verify_online_guard_peek() -> void:
+	# Offline victory must not cold-build the online session just to ask
+	# is_active(): that compile froze the victory frame for ~200 ms (10/04 live).
+	var f := await fixture()
+	var state: Object = f.state
+	var lazy := LazyOnlineRegistry.new()
+	lazy.instances = f.registry.instances.duplicate()
+	lazy.instances.erase("online_match_session")
+	expect(state.start(f.owner, lazy, Callable()), "offline soul start accepted without online modules")
+	expect(lazy.cold_creations.is_empty(), "online guard peeks instead of instantiating: %s" % str(lazy.cold_creations))
+	expect(lazy.get_cached_instance("online_match_session") == null, "online session stays unbuilt")
+	state.reset()
 	f.owner.free()
 	await process_frame
 
