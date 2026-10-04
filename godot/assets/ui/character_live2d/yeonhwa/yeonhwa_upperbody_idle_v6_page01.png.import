@@ -3,20 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://sbfbtq5ctuc8"
-path="res://.godot/imported/yeonhwa_upperbody_idle_v6_page01.png-3e18a279f5aa811b75ac9b710d57dd1b.ctex"
+path.bptc="res://.godot/imported/yeonhwa_upperbody_idle_v6_page01.png-3e18a279f5aa811b75ac9b710d57dd1b.bptc.ctex"
+path.astc="res://.godot/imported/yeonhwa_upperbody_idle_v6_page01.png-3e18a279f5aa811b75ac9b710d57dd1b.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/character_live2d/yeonhwa/yeonhwa_upperbody_idle_v6_page01.png"
-dest_files=["res://.godot/imported/yeonhwa_upperbody_idle_v6_page01.png-3e18a279f5aa811b75ac9b710d57dd1b.ctex"]
+dest_files=["res://.godot/imported/yeonhwa_upperbody_idle_v6_page01.png-3e18a279f5aa811b75ac9b710d57dd1b.bptc.ctex", "res://.godot/imported/yeonhwa_upperbody_idle_v6_page01.png-3e18a279f5aa811b75ac9b710d57dd1b.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

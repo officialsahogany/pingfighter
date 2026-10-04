@@ -3,20 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dg1vv04ishgta"
-path="res://.godot/imported/viper_serin_hwangyeok_bandit_fullbody_5head_reference_verticalkick_max97_autosprite_v19_page02_safe.png-48a12945f2e800c42b59b7eea4649914.ctex"
+path.bptc="res://.godot/imported/viper_serin_hwangyeok_bandit_fullbody_5head_reference_verticalkick_max97_autosprite_v19_page02_safe.png-48a12945f2e800c42b59b7eea4649914.bptc.ctex"
+path.astc="res://.godot/imported/viper_serin_hwangyeok_bandit_fullbody_5head_reference_verticalkick_max97_autosprite_v19_page02_safe.png-48a12945f2e800c42b59b7eea4649914.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/character_live2d/viper_serin_hwangyeok_bandit_fullbody_5head_reference_verticalkick_max97_autosprite_v19_page02_safe.png"
-dest_files=["res://.godot/imported/viper_serin_hwangyeok_bandit_fullbody_5head_reference_verticalkick_max97_autosprite_v19_page02_safe.png-48a12945f2e800c42b59b7eea4649914.ctex"]
+dest_files=["res://.godot/imported/viper_serin_hwangyeok_bandit_fullbody_5head_reference_verticalkick_max97_autosprite_v19_page02_safe.png-48a12945f2e800c42b59b7eea4649914.bptc.ctex", "res://.godot/imported/viper_serin_hwangyeok_bandit_fullbody_5head_reference_verticalkick_max97_autosprite_v19_page02_safe.png-48a12945f2e800c42b59b7eea4649914.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

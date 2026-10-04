@@ -1387,13 +1387,6 @@ static func get_characters() -> Array:
 			"card_face_source_height_ratio": PlayerCharacterPortraitCatalog.get_portrait_source_height_ratio("soldier"),
 			"live2d_preview_still_path": LIVE2D_ROOT + "horan_sangun_gunner_upperbody_autosprite_legacy1536_v1_still_hq1536_safe.png",
 			"live2d_fullframe_sheet_path": LIVE2D_ROOT + "rena_hwangyeok_bandit_upperbody_idle_loop49_autosprite_v20_x4plusanime_hq1024_hardcut.png",
-			# Approved 1536 quality exception. The four bounded pages preserve the
-			# accepted motion and framing while avoiding one 10752px Lossless texture.
-			"large_live2d_lossless_exception_paths": [
-				LIVE2D_ROOT + "horan_sangun_gunner_upperbody_autosprite_legacy1536_v1_idle_loop49_realesrgan_x4plusanime_hq1536_lossless_paged_page00_r1_safe.png",
-				LIVE2D_ROOT + "horan_sangun_gunner_upperbody_autosprite_legacy1536_v1_idle_loop49_realesrgan_x4plusanime_hq1536_lossless_paged_page01_safe.png",
-				LIVE2D_ROOT + "horan_sangun_gunner_upperbody_autosprite_legacy1536_v1_idle_loop49_realesrgan_x4plusanime_hq1536_lossless_paged_page02_safe.png",
-			],
 			"live2d_fullframe_sheet_candidates": [
 				{
 					"path": LIVE2D_ROOT + "horan_sangun_gunner_upperbody_autosprite_legacy1536_v1_idle_loop49_realesrgan_x4plusanime_hq1536_lossless_paged_page00_r1_safe.png",
@@ -2253,10 +2246,6 @@ static func get_characters() -> Array:
 			# immediate rollback paths.
 			"large_live2d_lossless_exception_paths": [
 				LIVE2D_ROOT + "viper_serin_hwangyeok_bandit_fullbody_5head_reference_verticalkick_max97_autosprite_v19_still_safe.png",
-				LIVE2D_ROOT + "viper_serin_hwangyeok_bandit_fullbody_5head_reference_verticalkick_max97_autosprite_v19_page00_safe.png",
-				LIVE2D_ROOT + "viper_serin_hwangyeok_bandit_fullbody_5head_reference_verticalkick_max97_autosprite_v19_page01_safe.png",
-				LIVE2D_ROOT + "viper_serin_hwangyeok_bandit_fullbody_5head_reference_verticalkick_max97_autosprite_v19_page02_safe.png",
-				LIVE2D_ROOT + "viper_serin_hwangyeok_bandit_fullbody_5head_reference_verticalkick_max97_autosprite_v19_page03_safe.png",
 				LIVE2D_ROOT + "viper_serin_hwangyeok_bandit_fullbody_5head_wideframe_photo_highknee97_autosprite_v17_roundtrip_still_safe.png",
 				LIVE2D_ROOT + "viper_serin_hwangyeok_bandit_fullbody_5head_wideframe_photo_highknee97_autosprite_v17_roundtrip_page00_safe.png",
 				LIVE2D_ROOT + "viper_serin_hwangyeok_bandit_fullbody_5head_wideframe_photo_highknee97_autosprite_v17_roundtrip_page01_safe.png",

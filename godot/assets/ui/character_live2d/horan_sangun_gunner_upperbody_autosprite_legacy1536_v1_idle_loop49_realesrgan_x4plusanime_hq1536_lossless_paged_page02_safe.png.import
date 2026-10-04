@@ -3,20 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://74kr13pgp743"
-path="res://.godot/imported/horan_sangun_gunner_upperbody_autosprite_legacy1536_v1_idle_loop49_realesrgan_x4plusanime_hq1536_lossless_paged_page02_safe.png-d24c332d6b8e07dbf0e37fe8c65095f5.ctex"
+path.bptc="res://.godot/imported/horan_sangun_gunner_upperbody_autosprite_legacy1536_v1_idle_loop49_realesrgan_x4plusanime_hq1536_lossless_paged_page02_safe.png-d24c332d6b8e07dbf0e37fe8c65095f5.bptc.ctex"
+path.astc="res://.godot/imported/horan_sangun_gunner_upperbody_autosprite_legacy1536_v1_idle_loop49_realesrgan_x4plusanime_hq1536_lossless_paged_page02_safe.png-d24c332d6b8e07dbf0e37fe8c65095f5.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/character_live2d/horan_sangun_gunner_upperbody_autosprite_legacy1536_v1_idle_loop49_realesrgan_x4plusanime_hq1536_lossless_paged_page02_safe.png"
-dest_files=["res://.godot/imported/horan_sangun_gunner_upperbody_autosprite_legacy1536_v1_idle_loop49_realesrgan_x4plusanime_hq1536_lossless_paged_page02_safe.png-d24c332d6b8e07dbf0e37fe8c65095f5.ctex"]
+dest_files=["res://.godot/imported/horan_sangun_gunner_upperbody_autosprite_legacy1536_v1_idle_loop49_realesrgan_x4plusanime_hq1536_lossless_paged_page02_safe.png-d24c332d6b8e07dbf0e37fe8c65095f5.bptc.ctex", "res://.godot/imported/horan_sangun_gunner_upperbody_autosprite_legacy1536_v1_idle_loop49_realesrgan_x4plusanime_hq1536_lossless_paged_page02_safe.png-d24c332d6b8e07dbf0e37fe8c65095f5.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

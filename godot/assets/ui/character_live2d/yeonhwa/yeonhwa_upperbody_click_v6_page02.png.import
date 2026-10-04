@@ -3,20 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://eit31e4njkjf"
-path="res://.godot/imported/yeonhwa_upperbody_click_v6_page02.png-a3c45182ffaa93a88b4f8e546e907464.ctex"
+path.bptc="res://.godot/imported/yeonhwa_upperbody_click_v6_page02.png-a3c45182ffaa93a88b4f8e546e907464.bptc.ctex"
+path.astc="res://.godot/imported/yeonhwa_upperbody_click_v6_page02.png-a3c45182ffaa93a88b4f8e546e907464.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/character_live2d/yeonhwa/yeonhwa_upperbody_click_v6_page02.png"
-dest_files=["res://.godot/imported/yeonhwa_upperbody_click_v6_page02.png-a3c45182ffaa93a88b4f8e546e907464.ctex"]
+dest_files=["res://.godot/imported/yeonhwa_upperbody_click_v6_page02.png-a3c45182ffaa93a88b4f8e546e907464.bptc.ctex", "res://.godot/imported/yeonhwa_upperbody_click_v6_page02.png-a3c45182ffaa93a88b4f8e546e907464.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
