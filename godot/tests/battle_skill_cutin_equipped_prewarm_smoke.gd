@@ -34,6 +34,15 @@ class ColdHost:
 		sync_calls += 1
 		return null
 
+class DrawProbe:
+	extends Node2D
+	var host: Object
+	var cutin: Object
+	var drawn := 0
+	func _draw() -> void:
+		host.draw(self, cutin, Vector2(1334, 750))
+		drawn += 1
+
 var failures: Array[String] = []
 var assertions := 0
 
@@ -101,6 +110,10 @@ func _run() -> void:
 	check(not state.is_active(), "suppressed cast still finishes")
 	state.begin(1.0, "ghost_shot")
 	check(not state.is_presentation_suppressed(), "next cast retries readiness")
+	# Until the requested pages land, every cast is skipped again: readiness is
+	# per page load, not "one skipped cast". No frame has run since the request.
+	cold.draw(canvas, state, Vector2(1334, 750))
+	check(state.is_presentation_suppressed() and cold.sync_calls == 0, "casts before the pages land keep skipping without sync loads")
 	state.suppress_presentation()
 	state.reset()
 	check(not state.is_presentation_suppressed(), "score/reset clears suppression")
@@ -115,6 +128,21 @@ func _run() -> void:
 	while not Prewarm.get_request_snapshot().pending.is_empty() and Time.get_ticks_msec() < deadline:
 		await process_frame
 	check(Prewarm.get_request_snapshot().pending.is_empty(), "asynchronous requests settle")
+	# No loading barrier: the unlock-time background pump alone must make the
+	# learned pages drawable. The first cast after it draws through the real
+	# draw notification from the shared cache, never the synchronous loader.
+	check(cold.is_cutin_ready_for_skill("ghost_shot"), "no-barrier pump makes learned pages ready")
+	var probe := DrawProbe.new()
+	probe.host = cold
+	probe.cutin = SmasherState.new()
+	probe.cutin.begin(1.0, "ghost_shot")
+	probe.cutin.update(0.38)
+	root.add_child(probe)
+	probe.queue_redraw()
+	await process_frame
+	await process_frame
+	check(probe.drawn > 0 and not probe.cutin.is_presentation_suppressed() and cold.sync_calls == 0, "first cast after the no-barrier pump draws its cutin without a sync load")
+	probe.free()
 	deadline = Time.get_ticks_msec() + 120000
 	while not final_boot.prewarm_stage_runtime_resources_step(final_owner, getter, false) and Time.get_ticks_msec() < deadline:
 		await process_frame
