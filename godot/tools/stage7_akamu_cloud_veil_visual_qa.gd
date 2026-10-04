@@ -25,7 +25,12 @@ extends SceneTree
 #      바닥 아래로 내려간다. 플레이어 본체 대역에 전폭 미끼를 깔고 연막 유/무
 #      캡처 차이로 투과율 지도를 뽑아, 중앙 대역은 바닥 행까지 불투명해야 하고
 #      바닥 행의 본체 반폭이 윗행보다 좁아지면 안 된다(비껴 선 플레이어의 하단이
-#      상단보다 더 비친다 — 사용자 실플레이 2026-09-22).
+#      상단보다 더 비친다 — 사용자 실플레이 2026-09-22). 본체 반폭은 가로 배율
+#      (사용자 2026-10-04 "가로 넓이를 20% 더 길게")을 반영한 하한도 넘어야 한다.
+#   6) soles — 반투명 위상(4.0s·5.0s)의 발바닥 계약. 캐릭터 기둥마다 발바닥 행이
+#      몸통 행보다 더 비치면 RED(사용자 2026-10-04 "플레이어캐릭터의 발바닥쪽이
+#      보임"). 연막 본체가 지면 위에 떠 있으면 겹침 가림의 아랫변이 발바닥 위로
+#      올라가, 비껴 선 캐릭터의 발바닥이 몸통보다 먼저 비친다.
 #
 # 헤드리스 스모크는 노드/유니폼/생명주기 계약만 본다. 픽셀 판정은 여기다.
 
@@ -71,6 +76,18 @@ const LANE_VEIL_PRESENCE_MIN := 0.05
 # 프로파일 행 폭(윗행/바닥행 평균)과 x 대역(플레이어 중심 - 연막 중심, px).
 const LANE_PROFILE_ROWS := 12
 const LANE_PROFILE_DX: Array[int] = [-320, -240, -160, -80, 0, 80, 160, 240, 320]
+# 본체 반폭(투과 < 0.5 연속, 윗행·바닥행 각각) 하한. 가로 배율 1.0 판본은 273/281px 였고 1.2 배 판본은 330 안팎이다.
+const LANE_CORE_HALF_WIDTH_MIN := 320.0
+# 발바닥 레그. 반투명 위상 두 곳(필드 경과 초)에서 캐릭터 기둥별 몸통 행 대 발바닥 행 투과율을 잰다.
+# 미끼는 몸통 윗부분(640)부터 스프라이트 rect 아랫변(필드 바닥)까지 전폭으로 깐다.
+const SEMI_PHASE_SEC: Array[float] = [4.0, 5.0]
+const SEMI_PROFILE_DX: Array[int] = [0, -120, 120, -200, 200, -240, 240]
+const BODY_DECOY_TOP := 640.0
+const BODY_TORSO_ROWS := Vector2(650.0, 700.0)
+# 캐릭터 기둥 반폭. 패들 폭(155)이 아니라 스프라이트 본체 폭이다(한미량 ±38, 세린 ±25 실측).
+const BODY_COLUMN_HALF_WIDTH := 40.0
+# 발바닥 행 투과율 - 몸통 행 투과율 상한. 본체가 떠 있던 판본은 dx=±200·±240 에서 +0.07~+0.09 였다.
+const SOLE_OVER_TORSO_MAX := 0.03
 const CLOUD_CENTER := Vector2(380.0, 300.0)
 # 아카무 무대의 어두운 바닥. 연막 판정은 이 위에서 한다.
 const DARK_STAGE := Color(0.031, 0.027, 0.055)
@@ -80,9 +97,10 @@ const LOGICAL_SIZE := Vector2(235.0, 56.0)
 # 한다 — "바닥 아래로도 형성된다"는 사용자 실플레이 지적을 픽셀로 봉인한다.
 const GROUND_LEAK_MARGIN_PX := 2
 # 연막이 덮어야 할 보스 몸 영역(은신 계약 판정 창).
-# ⚠ 지면선(center.y + LOGICAL_SIZE.y*0.5 = 328) **위**에 둔다. 보스는 지면에
-# 서 있으므로 몸이 지면 아래로 내려가지 않는다. 1차 판본은 이 창이 지면선을
-# 걸치고 있어서, 지면 아래를 끊는 정상 동작이 "은신 실패"로 잡혔다.
+# ⚠ 지면선(렌더러 프로필 ground_y = 착지 중심 + 가라앉힘 + LOGICAL_SIZE.y*0.5 = 368)
+# **위**에 둔다. 보스는 지면에 서 있으므로 몸이 지면 아래로 내려가지 않는다. 1차
+# 판본은 이 창이 지면선을 걸치고 있어서, 지면 아래를 끊는 정상 동작이 "은신
+# 실패"로 잡혔다.
 const BOSS_RECT := Rect2(280.0, 224.0, 200.0, 96.0)
 # 은신 미끼. 연막이 가려야 할 자리에 까는 밝은 사각(플레이어 캐릭터 대역).
 # 연막 본체 색(luma 0.1~0.3)과 멀리 떨어진 밝기라 비치면 바로 잡힌다.
@@ -134,6 +152,7 @@ func _run() -> void:
 	_compare_phases()
 	# 플레이어 열 레그는 창 크기를 바꾸므로 760 레그들 뒤에 둔다.
 	await _capture_lane_transmission(output_dir)
+	await _capture_lane_semi_soles(output_dir)
 	_finish()
 
 
@@ -334,13 +353,22 @@ func _capture_lane_transmission(output_dir: String) -> void:
 
 	var cloud: Dictionary = probe.context.get("stage7_akamu_cloud", {})
 	var center: Vector2 = _as_vector2(cloud.get("center", Vector2.ZERO), Vector2.ZERO)
+	var lane_profile: Dictionary = renderer.get_debug_cloud_draw_profile(cloud)
 	var map: Dictionary = _measure_transmission_map(veiled, veiled_decoy, band_rect)
 	var center_band := Rect2(player_pos, Vector2(PLAYER_PADDLE_SIZE.x, band_rect.size.y))
 	var bare_luma: float = _mean_luma(bare, center_band)
 	var veil_presence: float = _mean_backdrop_distance(veiled, center_band)
 	_report.append(
-		"lane: center=%s ground_y=%.1f band=%s bare_luma=%.3f veil_presence=%.3f"
-		% [str(center), center.y + LOGICAL_SIZE.y * 0.5, str(band_rect), bare_luma, veil_presence]
+		"lane: landing=%s ellipse_center=%s ellipse_size=%s ground_y=%.1f band=%s bare_luma=%.3f veil_presence=%.3f"
+		% [
+			str(center),
+			str(lane_profile.get("ellipse_center", Vector2.ZERO)),
+			str(lane_profile.get("ellipse_size", Vector2.ZERO)),
+			float(lane_profile.get("ground_y", 0.0)),
+			str(band_rect),
+			bare_luma,
+			veil_presence,
+		]
 	)
 	# x 대역 프로파일. dx = 플레이어 중심 - 연막 중심. 폭은 패들 폭.
 	var center_profile: Dictionary = {}
@@ -399,6 +427,12 @@ func _capture_lane_transmission(output_dir: String) -> void:
 		"lane: the veil must reach the floor as wide as it stands above it (core half-width bottom rows %.1f < top rows %.1f x %.2f; the sides lift off the floor and show an off-center player's lower body)"
 			% [span_bottom, span_top, LANE_CORE_BOTTOM_RATIO_MIN]
 	)
+	# 폭 계약(사용자 2026-10-04 "가로 넓이를 20% 더 길게"). 가로 배율이 빠지면 273/281px 로 돌아간다.
+	_expect(
+		minf(span_top, span_bottom) >= LANE_CORE_HALF_WIDTH_MIN,
+		"lane: the veil must keep its widened footprint over the player row (core half-width top %.1f / bottom %.1f < %.0f px)"
+			% [span_top, span_bottom, LANE_CORE_HALF_WIDTH_MIN]
+	)
 
 	if renderer.has_method("reset"):
 		renderer.reset()
@@ -408,9 +442,117 @@ func _capture_lane_transmission(output_dir: String) -> void:
 	await process_frame
 
 
+# 발바닥 레그. 반투명 위상(SEMI_PHASE_SEC)마다 플레이어 열 생산 착지를 다시 만들고, 몸통 윗부분부터 필드
+# 바닥까지 전폭 미끼를 깐 연막 유/무 캡처 차이로 투과율 지도를 뽑는다. 캐릭터 기둥(dx)마다 몸통 행 평균과
+# 바닥 LANE_PROFILE_ROWS 행(발바닥) 평균을 비교한다. 고체 위상은 lane 레그가 맡는다.
+func _capture_lane_semi_soles(output_dir: String) -> void:
+	var field := Vector2(LANE_VIEW_SIZE)
+	var lane_y: float = WidthPolicy.get_player_lane_y(field.x, PLAYER_PADDLE_SIZE.y)
+	var player_pos := Vector2(field.x * 0.5 - PLAYER_PADDLE_SIZE.x * 0.5, lane_y)
+	var floor_y: float = lane_y + PLAYER_PADDLE_SIZE.y + PLAYER_SPRITE_OVERHANG_PX
+	var band_rect := Rect2(Vector2(0.0, BODY_DECOY_TOP), Vector2(field.x, floor_y - BODY_DECOY_TOP))
+	for phase_sec in SEMI_PHASE_SEC:
+		var label := "soles_t%.1f" % phase_sec
+		var backdrop := ColorRect.new()
+		backdrop.color = DARK_STAGE
+		backdrop.position = Vector2.ZERO
+		backdrop.size = field
+		get_root().add_child(backdrop)
+
+		var decoy := ColorRect.new()
+		decoy.color = DECOY_COLOR
+		decoy.position = band_rect.position
+		decoy.size = band_rect.size
+		decoy.visible = false
+		get_root().add_child(decoy)
+
+		var renderer: Object = PlayfieldRenderer.new()
+		renderer.prewarm_assets()
+		var probe := CloudDrawProbe.new()
+		probe.renderer = renderer
+		probe.context = _build_lane_context(field, player_pos, phase_sec)
+		get_root().add_child(probe)
+		for _index in range(8):
+			probe.queue_redraw()
+			await process_frame
+		_pin_veil_seed(probe)
+		probe.queue_redraw()
+		await process_frame
+
+		var veiled: Image = await _grab()
+		_verify_dark_backdrop(veiled, label)
+		_save(veiled, "%s/cloud_veil_%s_veiled.png" % [output_dir, label])
+		decoy.visible = true
+		probe.queue_redraw()
+		await process_frame
+		var veiled_decoy: Image = await _grab()
+		_save(veiled_decoy, "%s/cloud_veil_%s_veiled_decoy.png" % [output_dir, label])
+		probe.visible = false
+		await process_frame
+		var bare: Image = await _grab()
+
+		var cloud: Dictionary = probe.context.get("stage7_akamu_cloud", {})
+		var center: Vector2 = _as_vector2(cloud.get("center", Vector2.ZERO), Vector2.ZERO)
+		var map: Dictionary = _measure_transmission_map(veiled, veiled_decoy, band_rect)
+		var map_y0: int = int(map.get("y0", 0))
+		var torso_row0: int = clampi(int(BODY_TORSO_ROWS.x) - map_y0, 0, int(map.get("h", 0)))
+		var torso_row1: int = clampi(int(BODY_TORSO_ROWS.y) - map_y0, 0, int(map.get("h", 0)))
+		var center_column := Rect2(
+			Vector2(center.x - BODY_COLUMN_HALF_WIDTH, BODY_DECOY_TOP),
+			Vector2(BODY_COLUMN_HALF_WIDTH * 2.0, band_rect.size.y)
+		)
+		var bare_luma: float = _mean_luma(bare, center_column)
+		_report.append(
+			"%s: alpha=%.3f band=%s bare_luma=%.3f"
+			% [label, float(cloud.get("alpha", -1.0)), str(band_rect), bare_luma]
+		)
+		var worst_dx: int = 0
+		var worst_excess: float = -1.0
+		var center_torso: float = -1.0
+		for dx in SEMI_PROFILE_DX:
+			var profile: Dictionary = _band_row_profile(map, center.x + float(dx), BODY_COLUMN_HALF_WIDTH)
+			var rows: Array = profile.get("rows", [])
+			var torso_sum: float = 0.0
+			for row in range(torso_row0, mini(torso_row1, rows.size())):
+				torso_sum += float(rows[row])
+			var torso: float = torso_sum / maxf(1.0, float(mini(torso_row1, rows.size()) - torso_row0))
+			var sole: float = float(profile.get("bottom", 0.0))
+			if dx == 0:
+				center_torso = torso
+			if sole - torso > worst_excess:
+				worst_excess = sole - torso
+				worst_dx = dx
+			_report.append("%s dx=%+d: torso=%.4f sole=%.4f" % [label, dx, torso, sole])
+		_metrics[label] = {"worst_excess": worst_excess, "worst_dx": worst_dx, "center_torso": center_torso}
+
+		# 표본 위생 둘. 미끼가 찍히고, 반투명 연막이 실제로 그 위에 있어야(전부 투과도 전부 가림도 아님) 비교가 뜻을 갖는다.
+		_expect(
+			bare_luma >= LANE_BARE_DECOY_LUMA_MIN,
+			"%s: bare decoy must be visible before the veil is judged (sanity: luma=%.3f)" % [label, bare_luma]
+		)
+		_expect(
+			center_torso > 0.02 and center_torso < 0.98,
+			"%s: the semi-transparent veil must sit over the player column (sanity: center torso transmission=%.4f)"
+				% [label, center_torso]
+		)
+		_expect(
+			worst_excess <= SOLE_OVER_TORSO_MAX,
+			"%s: a player's soles must not show through more than the torso (dx=%+d sole-torso=%+.4f > %.2f; the veil body floats above the floor)"
+				% [label, worst_dx, worst_excess, SOLE_OVER_TORSO_MAX]
+		)
+
+		if renderer.has_method("reset"):
+			renderer.reset()
+		probe.queue_free()
+		decoy.queue_free()
+		backdrop.queue_free()
+		await process_frame
+
+
 # 생산 착지 기하. 보스 열의 보스가 플레이어 열로 대시해 착지하면 연막 중심은
 # (전장 중심 x, 플레이어 중심 y - 40 + 80) 이다. 상태 머신을 실제로 굴려 뽑는다.
-func _build_lane_context(field: Vector2, player_pos: Vector2) -> Dictionary:
+# field_elapsed 는 착지 뒤 필드 경과 초다. 기본 1.0 은 고체 위상(alpha 1.0, 3초까지) 안이다.
+func _build_lane_context(field: Vector2, player_pos: Vector2, field_elapsed: float = 1.0) -> Dictionary:
 	var cloud_state: Object = CloudState.new()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
@@ -430,8 +572,8 @@ func _build_lane_context(field: Vector2, player_pos: Vector2) -> Dictionary:
 		return {}
 	cloud_state.advance(CloudState.PRECAST_SEC + 0.001)
 	cloud_state.advance(CloudState.DASH_SEC + 0.001)
-	# 전개(0.28s) 완료 뒤 고체 위상(alpha 1.0, 3초까지) 안.
-	cloud_state.advance(1.0)
+	# 전개(0.28s) 완료 뒤. 위상 알파는 상태 머신의 봉투가 그대로 정한다.
+	cloud_state.advance(field_elapsed)
 	var cloud: Dictionary = (cloud_state.draw_context as Dictionary).duplicate()
 	if not bool(cloud.get("active", false)):
 		_failures.append("lane: the cloud field must be active after the landing dash")
@@ -605,12 +747,14 @@ func _save(image: Image, path: String) -> void:
 func _measure(image: Image) -> Dictionary:
 	var w: int = image.get_width()
 	var h: int = image.get_height()
-	var center := CLOUD_CENTER
-	# 지속 위상의 공칭 반지름(_resolve_cloud_draw_profile 과 같은 식).
-	var full := Vector2(235.0, 56.0) + Vector2(253.0 * 2.0, 253.0 * 2.0 + 138.0)
-	var radii := Vector2(full.x * 0.85, full.y * 0.65) * 0.5
+	# 지속 위상의 공칭 타원과 지면선은 렌더러 프로필이 정본이다(가라앉힘·가로 배율 포함).
+	var profile: Dictionary = PlayfieldRenderer.new().get_debug_cloud_draw_profile(
+		_build_context().get("stage7_akamu_cloud", {})
+	)
+	var center: Vector2 = _as_vector2(profile.get("ellipse_center", CLOUD_CENTER), CLOUD_CENTER)
+	var radii: Vector2 = _as_vector2(profile.get("ellipse_size", Vector2.ZERO), Vector2.ZERO) * 0.5
 
-	var ground_line_y: float = center.y + LOGICAL_SIZE.y * 0.5
+	var ground_line_y: float = float(profile.get("ground_y", CLOUD_CENTER.y + LOGICAL_SIZE.y * 0.5))
 	var boss_covered: int = 0
 	var boss_total: int = 0
 	var edge_partial: int = 0

@@ -87,6 +87,14 @@ const ESCAPE_COLOR := Color(0.34, 0.28, 0.32, 0.72)
 const HOLOGRAM_COLOR := Color(0.28, 0.22, 0.26, 0.72)
 const CLOUD_EXPAND_SIDE := 253.0
 const CLOUD_EXPAND_TOP := 138.0
+# 2026-10-04 사용자 "구름장막이 좀더 바닥아래로 내려와야할듯 플레이어캐릭터의 발바닥쪽이 보임. 그리고 가로 넓이를
+# 20% 더 길게해줘". 연막 본체를 착지 중심보다 CLOUD_SINK_PX 아래로 가라앉히고 세로를 그 두 배만큼 늘려 타원
+# 윗변은 제자리에 둔다. 밀도 중심·반투명 위상의 겹침 가림·지면선이 함께 내려가, 비껴 선 캐릭터의 발바닥이
+# 몸통보다 더 비치던 것(실창 QA 반투명 위상 발바닥-몸통 투과율 +0.07~+0.08, 가로만 넓히면 +0.08~+0.09 그대로)이
+# +0.01 아래로 내려간다. 윗변까지 같이 내리면(순수 이동) 가장자리에 선 캐릭터의 머리가 드러난다.
+# 가로는 원본 풋프린트 비율(85%)에 CLOUD_WIDTH_SCALE 을 곱한다.
+const CLOUD_SINK_PX := 40.0
+const CLOUD_WIDTH_SCALE := 1.2
 const CLONE_GLITCH_COLORS := [
 	Color(0.92, 0.30, 0.22),
 	Color(0.20, 0.14, 0.16),
@@ -422,12 +430,8 @@ func _sync_cloud_veil_fx_host(
 	_cloud_veil_fx_state["eased_expand"] = float(profile.get("eased_expand", 1.0))
 	_cloud_veil_fx_state["expanding"] = str(profile.get("mode", "sustained")) == "expanding"
 	_cloud_veil_fx_state["alpha"] = alpha
-	# 지면선 = 착지 논리 rect 의 아랫변. 원본 풋프린트의 138px 헤드룸은 위쪽
-	# 전용이라(파티클 헤드룸) 대칭 타원으로 그리면 바닥을 뚫는다.
-	var logical: Vector2 = _as_vector2(profile.get("logical_size", Vector2(235.0, 56.0)))
-	_cloud_veil_fx_state["ground_y"] = (
-		_as_vector2(profile.get("ellipse_center", Vector2.ZERO)).y + logical.y * 0.5
-	)
+	# 지면선은 프로필 한 곳에서 정한다(_resolve_cloud_draw_profile).
+	_cloud_veil_fx_state["ground_y"] = float(profile.get("ground_y", 0.0))
 	host.sync_state(_cloud_veil_fx_state, true)
 	return true
 
@@ -830,6 +834,8 @@ func _draw_cloud(
 		return
 	var profile: Dictionary = _resolve_cloud_draw_profile(cloud)
 	var center: Vector2 = (profile.get("ellipse_center") as Vector2) + shake_offset
+	# 버스트 링은 보스가 내리찍은 착지점의 악센트다. 가라앉힌 본체를 따라가지 않는다.
+	var burst_center: Vector2 = (profile.get("landing_center") as Vector2) + shake_offset
 	var smoke_size: Vector2 = profile.get("ellipse_size") as Vector2
 	var eased_expand: float = float(profile.get("eased_expand", 1.0))
 	var expanding: bool = str(profile.get("mode", "sustained")) == "expanding"
@@ -843,11 +849,12 @@ func _draw_cloud(
 	# 보스를 가리는 게임플레이 계약이라 사라지면 판정 불가가 된다.
 	if _sync_cloud_veil_fx_host(canvas, profile, shake_offset, alpha, elapsed_sec, context):
 		if expanding:
-			_draw_cloud_burst_rings(canvas, center, eased_expand, alpha)
+			_draw_cloud_burst_rings(canvas, burst_center, eased_expand, alpha)
 		return
 
 	# 원본 draw_stage8_cloud 파리티: 착지 중심의 짙은 보라 연막 타원(45,38,70) +
 	# 나선 배치 파티클 레이어. 741x700 풋프린트의 위쪽 138px는 파티클 헤드룸.
+	# 본체 중심·크기는 프로필이 정한 가라앉힘(CLOUD_SINK_PX)·가로 배율을 그대로 따른다.
 	var fill := CLOUD_FILL_COLOR
 	fill.a = alpha
 	_draw_ellipse(canvas, center, smoke_size * 0.5, fill)
@@ -877,7 +884,7 @@ func _draw_cloud(
 					particle_size,
 					layer_color
 				)
-		_draw_cloud_burst_rings(canvas, center, eased_expand, alpha)
+		_draw_cloud_burst_rings(canvas, burst_center, eased_expand, alpha)
 		return
 
 	# 지속 상태: 파티클 레이어 3 + 신비 스파클 8 + 부유 연막 덩어리 4 (원본 파리티).
@@ -955,17 +962,28 @@ func _resolve_cloud_draw_profile(cloud: Dictionary) -> Dictionary:
 	var expand_progress: float = clampf(float(cloud.get("expand_progress", 1.0)), 0.0, 1.0)
 	var eased_expand: float = 1.0 - pow(1.0 - expand_progress, 3.0)
 	var scale: float = 0.1 + 0.9 * eased_expand
+	# 원본: 타원 중심 = logical rect 중심(착지 중심). 풋프린트만 위로
+	# CLOUD_EXPAND_TOP(138px)만큼 더 넓다 — 파티클 헤드룸.
+	var landing_center: Vector2 = _as_vector2(cloud.get("center", Vector2(_field_size.x * 0.5, 120.0)))
+	# 본체는 착지 중심보다 CLOUD_SINK_PX 가라앉고 세로가 그 두 배 길어진다. 윗변은 원본 타원 그대로다.
+	var ellipse_center: Vector2 = landing_center + Vector2(0.0, CLOUD_SINK_PX * scale)
 	return {
 		"mode": "sustained" if expand_progress >= 1.0 else "expanding",
-		# 원본: 타원 중심 = logical rect 중심(착지 중심). 풋프린트만 위로
-		# CLOUD_EXPAND_TOP(138px)만큼 더 넓다 — 파티클 헤드룸.
-		"ellipse_center": _as_vector2(cloud.get("center", Vector2(_field_size.x * 0.5, 120.0))),
-		"ellipse_size": Vector2(full_size.x * 0.85, full_size.y * 0.65) * scale,
+		"landing_center": landing_center,
+		"ellipse_center": ellipse_center,
+		"ellipse_size": Vector2(
+			full_size.x * 0.85 * CLOUD_WIDTH_SCALE,
+			full_size.y * 0.65 + CLOUD_SINK_PX * 2.0
+		) * scale,
 		"expand_progress": expand_progress,
 		"eased_expand": eased_expand,
 		"full_size": full_size,
-		# 착지 논리 rect. 셰이더 호스트가 지면선을 여기서 뽑는다.
+		# 착지 논리 rect. 아래 지면선(ground_y)의 근거다.
 		"logical_size": logical_size,
+		# 지면선 = 가라앉힌 착지 논리 rect 의 아랫변. 원본 풋프린트의 138px 헤드룸은 위쪽
+		# 전용이라(파티클 헤드룸) 대칭 타원으로 그리면 바닥을 뚫는다. 실전 착지(플레이어 열)는
+		# 이 선이 필드 바닥 아래라 화면에서는 필드 바닥까지 본체가 찬다.
+		"ground_y": ellipse_center.y + logical_size.y * 0.5,
 		"fill_color": CLOUD_FILL_COLOR,
 	}
 

@@ -231,24 +231,49 @@ func _verify_cloud_footprint_and_source_contract(cloud_payload: Dictionary) -> v
 	)
 	_expect(full_size.is_equal_approx(CLOUD_FULL_SIZE), "fully expanded Cloud Veil footprint should be 741x700")
 
-	# 원본 파리티: 연막 타원의 중심은 payload(착지) 중심 그 자체이고, 풋프린트의
-	# 위쪽 138px는 파티클 헤드룸이다. 타원 크기는 풋프린트의 85% x 65%.
+	# 원본 파리티: 연막 타원의 중심은 payload(착지) 중심이고, 풋프린트의 위쪽 138px는
+	# 파티클 헤드룸이다. 타원 크기는 풋프린트의 85% x 65%. 사용자 2026-10-04 결정으로 본체는
+	# CLOUD_SINK_PX 가라앉고(세로 +2배 가라앉힘, 윗변은 원본 그대로) 가로는 1.2 배다.
 	var renderer: Object = Stage7AkamuPlayfieldRenderer.new()
 	var profile: Dictionary = renderer.get_debug_cloud_draw_profile(cloud_payload)
 	var payload_center: Vector2 = _as_vector2(cloud_payload.get("center", Vector2.ZERO))
+	var sink: float = Stage7AkamuPlayfieldRenderer.CLOUD_SINK_PX
+	var width_scale: float = Stage7AkamuPlayfieldRenderer.CLOUD_WIDTH_SCALE
+	var ellipse_center: Vector2 = _as_vector2(profile.get("ellipse_center", Vector2.ZERO))
+	var ellipse_size: Vector2 = _as_vector2(profile.get("ellipse_size", Vector2.ZERO))
 	_expect(
-		_as_vector2(profile.get("ellipse_center", Vector2.ZERO)).is_equal_approx(payload_center),
-		"Cloud Veil smoke ellipse should stay centered on the landing payload center (legacy parity)"
+		_as_vector2(profile.get("landing_center", Vector2.ZERO)).is_equal_approx(payload_center),
+		"Cloud Veil profile should keep the landing payload center (burst anchor, legacy parity)"
+	)
+	_expect(
+		sink > 0.0 and ellipse_center.is_equal_approx(payload_center + Vector2(0.0, sink)),
+		"Cloud Veil body should sink below the landing center so it reaches under a standing player's feet"
 	)
 	_expect(
 		_as_vector2(profile.get("full_size", Vector2.ZERO)).is_equal_approx(CLOUD_FULL_SIZE),
 		"Cloud Veil draw profile should expose the 741x700 footprint"
 	)
+	_expect(is_equal_approx(width_scale, 1.2), "Cloud Veil should stay 20% wider than the legacy ellipse")
 	_expect(
-		_as_vector2(profile.get("ellipse_size", Vector2.ZERO)).is_equal_approx(
-			Vector2(CLOUD_FULL_SIZE.x * 0.85, CLOUD_FULL_SIZE.y * 0.65)
+		ellipse_size.is_equal_approx(
+			Vector2(CLOUD_FULL_SIZE.x * 0.85 * width_scale, CLOUD_FULL_SIZE.y * 0.65 + sink * 2.0)
 		),
-		"fully expanded Cloud Veil ellipse should be 85% x 65% of the footprint"
+		"fully expanded Cloud Veil ellipse should be (85% x 1.2) x (65% + twice the sink) of the footprint"
+	)
+	# 윗변 계약. 가라앉힘만큼 위를 깎으면 가장자리에 선 캐릭터의 머리가 드러난다.
+	_expect(
+		is_equal_approx(
+			ellipse_center.y - ellipse_size.y * 0.5,
+			payload_center.y - CLOUD_FULL_SIZE.y * 0.65 * 0.5
+		),
+		"sinking the Cloud Veil body must keep the legacy ellipse top edge"
+	)
+	_expect(
+		is_equal_approx(
+			float(profile.get("ground_y", 0.0)),
+			ellipse_center.y + CLOUD_BASE_SIZE.y * 0.5
+		),
+		"Cloud Veil ground line should follow the sunk landing rect bottom"
 	)
 	_expect(str(profile.get("mode", "")) == "sustained", "fully expanded Cloud Veil should report the sustained mode")
 	var fill_value: Variant = profile.get("fill_color", null)
