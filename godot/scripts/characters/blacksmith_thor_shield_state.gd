@@ -148,6 +148,11 @@ const SWING_DASH_MIN_SPEED_RATIO := 0.02
 const SWING_SLIDE_START_RATIO := 0.25
 const SWING_SLIDE_FRICTION := 0.85
 const SWING_SLIDE_STOP_SPEED := 0.5
+# 환격전 tuning (user 2026-10-05 "벼락방패 스윙할때 순간 앞으로 튀어나가는 속도와 거리를
+# 30%더"): the forward burst (transition, dash, slide) runs 1.3x the original per-frame
+# speed over the same frames, so it reaches 1.3x as far on the original timeline. The slide's
+# stop speed scales too, keeping the frame count; the windup backstep keeps its speed.
+const SWING_FORWARD_BOOST := 1.3
 const SWING_COOLDOWN_FRAMES := 30
 const SWING_RECOVERY_FRAMES := 30
 const SWING_INPUT_BUFFER_SECONDS := 10.0 / 60.0
@@ -213,23 +218,24 @@ static func _static_init() -> void:
 
 static func _build_swing_motion_table() -> void:
 	var frames := PackedFloat32Array()
+	var forward_speed: float = SWING_DASH_SPEED * SWING_FORWARD_BOOST
 	var total_dash_frames: int = SWING_DASH_DELAY_FRAMES + SWING_DASH_DURATION_FRAMES
 	for frame in range(1, total_dash_frames + 1):
 		var timer_after: int = total_dash_frames - frame
 		if timer_after < SWING_DASH_DURATION_FRAMES:
 			var elapsed: float = 1.0 - float(timer_after) / float(SWING_DASH_DURATION_FRAMES)
-			frames.append(SWING_DASH_SPEED * max(SWING_DASH_MIN_SPEED_RATIO, exp(-SWING_DASH_DECAY * elapsed)))
+			frames.append(forward_speed * max(SWING_DASH_MIN_SPEED_RATIO, exp(-SWING_DASH_DECAY * elapsed)))
 		else:
 			var delay_progress: float = float(frame) / float(SWING_DASH_DELAY_FRAMES)
 			if delay_progress < SWING_DASH_WINDUP_SHARE:
 				frames.append(-SWING_DASH_WINDUP_SPEED * (1.0 - delay_progress / SWING_DASH_WINDUP_SHARE))
 			else:
 				var transition: float = (delay_progress - SWING_DASH_WINDUP_SHARE) / (1.0 - SWING_DASH_WINDUP_SHARE)
-				frames.append(SWING_DASH_SPEED * SWING_DASH_TRANSITION_SPEED_RATIO * transition)
+				frames.append(forward_speed * SWING_DASH_TRANSITION_SPEED_RATIO * transition)
 	# The frame after the dash ends starts the slide and moves in that same frame.
 	_swing_slide_start_frame = frames.size() + 1
-	var slide_velocity: float = SWING_DASH_SPEED * SWING_SLIDE_START_RATIO
-	while abs(slide_velocity) > SWING_SLIDE_STOP_SPEED:
+	var slide_velocity: float = forward_speed * SWING_SLIDE_START_RATIO
+	while abs(slide_velocity) > SWING_SLIDE_STOP_SPEED * SWING_FORWARD_BOOST:
 		frames.append(slide_velocity)
 		slide_velocity *= SWING_SLIDE_FRICTION
 	_swing_slide_end_frame = frames.size() + 1

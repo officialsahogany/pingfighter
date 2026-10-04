@@ -14,6 +14,8 @@ const PaddleBounceEventRouter := preload("res://scripts/ball/paddle_bounce_event
 const ActorAnimationState := preload("res://scripts/characters/actor_animation_state.gd")
 const BattleEffectsUpdateController := preload("res://scripts/effects/battle_effects_update_controller.gd")
 const Stage1PlayerSpriteRenderer := preload("res://scripts/stages/stage1/stage1_player_sprite_renderer.gd")
+const BattleLoadingTips := preload("res://scripts/core/battle_loading_tips.gd")
+const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 
 var _failures: Array[String] = []
 
@@ -61,6 +63,7 @@ func _init() -> void:
 	_verify_folded_hitbox_tracks_tilted_art()
 	_verify_swing_motion_table_matches_original_frames()
 	_verify_swing_sequence_carries_player_through_controller()
+	_verify_player_facing_name_is_byeorak_shield()
 	_verify_swing_level_trigger_and_sequence_gates()
 	_verify_guard_turn_brakes_before_reversing()
 	_verify_guard_collision_replaces_paddle_hitbox()
@@ -667,12 +670,19 @@ func _verify_swing_motion_table_matches_original_frames() -> void:
 	# Checkpoints come from replaying the ORIGINAL per-frame loop
 	# (pingfighter.py swing dash / slide block, 60 fps) outside this port:
 	# windup backstep ends at frame 23, the delay at 30, the dash at 42.
+	# 환격전 boost (user 2026-10-05): the forward burst runs SWING_FORWARD_BOOST x the original
+	# speed over the same frames, so every original checkpoint keeps the windup's -34.5px and
+	# scales only the part travelled forward from there; the timeline below stays original.
+	var boost: float = BlacksmithThorShieldState.SWING_FORWARD_BOOST
+	_expect(is_equal_approx(boost, 1.3), "The swing forward burst should run 1.3x the original, got %.3f" % boost)
 	var checkpoints := [[23, -34.5], [30, 27.45], [42, 142.448]]
 	for checkpoint in checkpoints:
+		var want: float = -34.5 + (float(checkpoint[1]) + 34.5) * boost
 		var got: float = BlacksmithThorShieldState.get_swing_motion_offset_at(float(checkpoint[0]) / 60.0)
-		_expect(absf(got - float(checkpoint[1])) <= 0.05, "Swing travel after original frame %d should be %.3fpx, got %.3f" % [int(checkpoint[0]), float(checkpoint[1]), got])
+		_expect(absf(got - want) <= 0.05, "Swing travel after original frame %d should be %.3fpx, got %.3f" % [int(checkpoint[0]), want, got])
 	var total: float = BlacksmithThorShieldState.get_swing_motion_total()
-	_expect(absf(total - 237.542) <= 0.05, "Swing windup+dash+slide should travel the original 237.54px, got %.3f" % total)
+	var want_total: float = -34.5 + (237.542 + 34.5) * boost
+	_expect(absf(total - want_total) <= 0.05, "Swing windup+dash+slide should travel %.2fpx (original 237.54 with the forward part x%.1f), got %.3f" % [want_total, boost, total])
 	_expect(is_equal_approx(BlacksmithThorShieldState.get_swing_slide_start_seconds(), 42.0 / 60.0), "Slide should start on original frame 43")
 	_expect(is_equal_approx(BlacksmithThorShieldState.get_swing_recovery_start_seconds(), 63.0 / 60.0), "Post-lag should start on original frame 64")
 	_expect(is_equal_approx(BlacksmithThorShieldState.get_swing_sequence_seconds(), 93.0 / 60.0), "Swing sequence should end after the 30-frame post-lag")
@@ -684,6 +694,26 @@ func _verify_swing_motion_table_matches_original_frames() -> void:
 		accumulated += BlacksmithThorShieldState.get_swing_motion_offset_at(next_elapsed) - BlacksmithThorShieldState.get_swing_motion_offset_at(elapsed)
 		elapsed = next_elapsed
 	_expect(absf(accumulated - total) <= 0.05, "72 Hz ticks must accumulate the original swing travel, got %.3f" % accumulated)
+
+
+func _verify_player_facing_name_is_byeorak_shield() -> void:
+	# User 2026-10-05 "벼락방패 좋네": the shield is called 벼락방패 to players (the character
+	# select already said so). The loading tips in every language and the translated character
+	# profiles must not fall back to the old Thor Shield name; code ids keep `thor_shield`.
+	var old_names := ["토르", "실드", "Thor", "雷神", "トール", "Тора"]
+	_expect(BattleLoadingTips.character_tip_text_for_language("blacksmith", "ko").contains("벼락방패"), "벼리's Korean control tip should name the shield 벼락방패")
+	for language in LanguageSettings.SUPPORTED_LANGUAGES:
+		var tip: String = BattleLoadingTips.character_tip_text_for_language("blacksmith", str(language))
+		for old_name in old_names:
+			_expect(not tip.contains(str(old_name)), "벼리's %s control tip still says %s: %s" % [language, old_name, tip])
+	var profile_maps := [LanguageSettings.CHARACTER_EN, LanguageSettings.CHARACTER_ZH, LanguageSettings.CHARACTER_JA, LanguageSettings.CHARACTER_ES, LanguageSettings.CHARACTER_PT_BR, LanguageSettings.CHARACTER_RU]
+	for profile_map in profile_maps:
+		var profile: Dictionary = (profile_map as Dictionary).get("baltor", {})
+		_expect(not profile.is_empty(), "Every translated character table should carry 벼리's profile under the baltor key")
+		for field in ["description", "special"]:
+			var text := str(profile.get(field, ""))
+			for old_name in old_names:
+				_expect(not text.contains(str(old_name)), "벼리's translated %s still says %s: %s" % [field, old_name, text])
 
 
 func _swing_controller_config() -> Dictionary:
@@ -755,7 +785,7 @@ func _verify_swing_sequence_carries_player_through_controller() -> void:
 		elapsed += delta
 	var travel: float = (result.get("player_pos", guard_pos) as Vector2).x - guard_pos.x
 	_expect(min_offset < -30.0 and min_offset > -40.0, "Swing windup should backstep ~34.5px against the swing, got %.1f" % min_offset)
-	_expect(absf(travel - 237.5) <= 8.0, "Swing should carry 벼리 ~237px toward the swing through the real controller, got %.1f" % travel)
+	_expect(absf(travel - 319.2) <= 8.0, "Swing should carry 벼리 ~319px toward the swing through the real controller (original 237.5 with the forward burst x1.3), got %.1f" % travel)
 	_expect(not recovery_moved, "Swing post-lag must lock steering (horizontal_input_locked)")
 	_expect(not bool(shield.is_swing_sequence_active()), "Swing sequence should end after its post-lag")
 	# Wall clamp: a swing toward the right wall stops at the field edge.
