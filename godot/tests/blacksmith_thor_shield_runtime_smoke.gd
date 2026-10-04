@@ -675,19 +675,24 @@ func _verify_swing_motion_table_matches_original_frames() -> void:
 	# Checkpoints come from replaying the ORIGINAL per-frame loop
 	# (pingfighter.py swing dash / slide block, 60 fps) outside this port:
 	# windup backstep ends at frame 23, the delay at 30, the dash at 42.
-	# 환격전 boost (user 2026-10-05): the forward burst runs SWING_FORWARD_BOOST x the original
-	# speed over the same frames, so every original checkpoint keeps the windup's -34.5px and
-	# scales only the part travelled forward from there; the timeline below stays original.
-	var boost: float = BlacksmithThorShieldState.SWING_FORWARD_BOOST
-	_expect(is_equal_approx(boost, 1.3), "The swing forward burst should run 1.3x the original, got %.3f" % boost)
+	# 환격전 tuning (user 2026-10-05, x1.3 then "스윙 순간속도 50%증가, 최종거리 20%증가"): the
+	# burst (transition + dash) runs SWING_BURST_BOOST x the original speed over the same frames,
+	# so the original checkpoints keep the windup's -34.5px and scale the part travelled forward
+	# from there; the slide is solved so the swing nets SWING_TOTAL_TRAVEL. The timeline below
+	# stays original.
+	var burst: float = BlacksmithThorShieldState.SWING_BURST_BOOST
+	_expect(is_equal_approx(burst, 1.95), "The swing burst should run 1.3 x 1.5 = 1.95x the original, got %.3f" % burst)
 	var checkpoints := [[23, -34.5], [30, 27.45], [42, 142.448]]
 	for checkpoint in checkpoints:
-		var want: float = -34.5 + (float(checkpoint[1]) + 34.5) * boost
+		var want: float = -34.5 + (float(checkpoint[1]) + 34.5) * burst
 		var got: float = BlacksmithThorShieldState.get_swing_motion_offset_at(float(checkpoint[0]) / 60.0)
 		_expect(absf(got - want) <= 0.05, "Swing travel after original frame %d should be %.3fpx, got %.3f" % [int(checkpoint[0]), want, got])
+	# 순간속도: the first dash frame is the swing's peak, 1.5x the x1.3 tuning's 50.6 px/frame.
+	var peak_want: float = 59.0 * exp(-5.0 / 12.0) * 1.3 * 1.5
+	var peak: float = BlacksmithThorShieldState.get_swing_motion_offset_at(31.0 / 60.0) - BlacksmithThorShieldState.get_swing_motion_offset_at(30.0 / 60.0)
+	_expect(absf(peak - peak_want) <= 0.05, "The swing's peak speed should be %.2f px/frame, got %.2f" % [peak_want, peak])
 	var total: float = BlacksmithThorShieldState.get_swing_motion_total()
-	var want_total: float = -34.5 + (237.542 + 34.5) * boost
-	_expect(absf(total - want_total) <= 0.05, "Swing windup+dash+slide should travel %.2fpx (original 237.54 with the forward part x%.1f), got %.3f" % [want_total, boost, total])
+	_expect(absf(total - 383.0) <= 0.05, "Swing windup+dash+slide should net 383.0px (319.2 x 1.2), got %.3f" % total)
 	_expect(is_equal_approx(BlacksmithThorShieldState.get_swing_slide_start_seconds(), 42.0 / 60.0), "Slide should start on original frame 43")
 	_expect(is_equal_approx(BlacksmithThorShieldState.get_swing_recovery_start_seconds(), 63.0 / 60.0), "Post-lag should start on original frame 64")
 	_expect(is_equal_approx(BlacksmithThorShieldState.get_swing_sequence_seconds(), 93.0 / 60.0), "Swing sequence should end after the 30-frame post-lag")
@@ -790,7 +795,7 @@ func _verify_swing_sequence_carries_player_through_controller() -> void:
 		elapsed += delta
 	var travel: float = (result.get("player_pos", guard_pos) as Vector2).x - guard_pos.x
 	_expect(min_offset < -30.0 and min_offset > -40.0, "Swing windup should backstep ~34.5px against the swing, got %.1f" % min_offset)
-	_expect(absf(travel - 319.2) <= 8.0, "Swing should carry 벼리 ~319px toward the swing through the real controller (original 237.5 with the forward burst x1.3), got %.1f" % travel)
+	_expect(absf(travel - 383.0) <= 8.0, "Swing should carry 벼리 ~383px toward the swing through the real controller (319.2 x 1.2), got %.1f" % travel)
 	_expect(not recovery_moved, "Swing post-lag must lock steering (horizontal_input_locked)")
 	_expect(not bool(shield.is_swing_sequence_active()), "Swing sequence should end after its post-lag")
 	# Wall clamp: a swing toward the right wall stops at the field edge.
