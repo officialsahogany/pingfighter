@@ -1,8 +1,9 @@
 extends SceneTree
 
 # 풀블리드 프레임 레이아웃(사용자 결정 2026-09-18: 서브 16:10 전체화면 구도가 기준, 하단은 더 작게, 어떤 모니터든 같은 구도).
-# 창에 맞추는 것은 전장 1334x750 이 아니라 [상단 HUD 바 띠 44][전장 750][하단 8] 프레임(전장 단위 × 배율)이다.
-#   16:9  → 세로가 기준: 좌우에 배경 띠, 상단 띠 = 44·배율, 하단 = 8·배율. 상단 바(자연 41·배율)는 띠 안에 통째로 들어간다.
+# 창에 맞추는 것은 전장 1334x750 이 아니라 [상단 HUD 바 띠 44][전장 750][하단 0] 프레임(전장 단위 × 배율)이다.
+# 하단 예약은 사용자 결정 2026-10-04 로 8 → 0(그림 없는 하단 띠가 창모드에서 전장 아래 빈 공간으로 보였다).
+#   16:9  → 세로가 기준: 좌우에 배경 띠, 상단 띠 = 44·배율, 전장이 창 아래 끝에 닿는다. 상단 바(자연 41·배율)는 띠 안에 통째로 들어간다.
 #   16:10 → 가로가 기준: 남는 세로는 바가 최대 14·배율만큼 자란 뒤 하단으로. 하단 띠 < 상단 띠.
 #   21:9  → 16:9 와 같은 세로 구도(좌우 띠만 넓다).
 #   760 레거시·모바일 → 예약 0, 종전 화면 px 여백 규칙 그대로.
@@ -32,7 +33,8 @@ func _init() -> void:
 	var view := View.new()
 	var reserve: Dictionary = Policy.get_frame_reserve(WIDE)
 	_expect(float(reserve.top) == Policy.FULL_BLEED_TOP_RESERVE and float(reserve.bottom) == Policy.FULL_BLEED_BOTTOM_RESERVE and float(reserve.top_grow_max) == Policy.FULL_BLEED_TOP_GROW_MAX, "wide frame reserve exposes the policy constants")
-	_expect(Policy.FULL_BLEED_TOP_RESERVE >= 41.0 + 2.0 and Policy.FULL_BLEED_BOTTOM_RESERVE > 0.0 and Policy.FULL_BLEED_BOTTOM_RESERVE < Policy.FULL_BLEED_TOP_RESERVE, "top band clears the 41-unit bar with air; bottom stays minimal")
+	_expect(Policy.FULL_BLEED_TOP_RESERVE >= 41.0 + 2.0, "top band clears the 41-unit bar with air")
+	_expect(is_zero_approx(Policy.FULL_BLEED_BOTTOM_RESERVE), "no bottom reserve: the field reaches the window bottom on height-bound windows (user 2026-10-04)")
 	var legacy_reserve: Dictionary = Policy.get_frame_reserve(760.0)
 	_expect(float(legacy_reserve.top) == 0.0 and float(legacy_reserve.bottom) == 0.0, "760 legacy keeps zero frame reserve")
 	var frame_height: float = 750.0 + float(reserve.top) + float(reserve.bottom)
@@ -49,6 +51,9 @@ func _init() -> void:
 		_expect(is_equal_approx(game_offset.y, expected_top), "%s: top band = reserve + bounded growth (%.2f vs %.2f)" % [label, game_offset.y, expected_top])
 		var bottom_band: float = size.y - game_offset.y - game_size.y
 		_expect(bottom_band >= float(reserve.bottom) * scale - 0.01, "%s: bottom band keeps the minimal reserve (%.2f)" % [label, bottom_band])
+		# 세로가 기준인 창(16:9·21:9·창모드)은 전장 아래 빈 띠가 없다. 세로가 남는 16:10 만 남는 몫이 하단으로 간다.
+		if size.y / frame_height <= size.x / WIDE:
+			_expect(absf(bottom_band) <= 0.01, "%s: height-bound window leaves no empty band under the field (%.2f)" % [label, bottom_band])
 		_expect(bottom_band < game_offset.y, "%s: bottom band stays smaller than the top band (%.2f < %.2f)" % [label, bottom_band, game_offset.y])
 		_expect(is_equal_approx(float(layout.top_band), game_offset.y) and is_equal_approx(float(layout.bottom_band), bottom_band) and is_equal_approx(float(layout.side_band), game_offset.x), "%s: layout publishes top/bottom/side bands" % label)
 		_expect(is_equal_approx(game_offset.x * 2.0 + game_size.x, size.x), "%s: field is centred horizontally" % label)

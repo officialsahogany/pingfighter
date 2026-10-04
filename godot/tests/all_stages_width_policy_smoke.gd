@@ -52,7 +52,7 @@ func _run() -> void:
 			rope.apply(motion, owner, registry, boss)
 			_expect(motion.has("hud_ropes") and not motion.hud_ropes.is_empty(), "HUD ropes stage %d boss=%s" % [stage, boss])
 		var layout := Layout.new().build_game_layout(Vector2(1920, 1080), 1334.0, 750.0)
-		# 프레임 레이아웃(2026-09-18): 화면 px 여백은 0 이지만 전장 단위 예약(상단 44·하단 8)이 배율로 커져 전장 위에 상단 바 띠가 선다.
+		# 프레임 레이아웃(2026-09-18): 화면 px 여백은 0 이지만 전장 단위 예약(상단 44·하단 0, 하단은 2026-10-04 에 8 → 0)이 배율로 커져 전장 위에 상단 바 띠가 선다.
 		var reserve: Dictionary = Policy.get_frame_reserve(1334.0)
 		_expect(Policy.get_layout_margins_y(1334.0) == Vector2.ZERO and is_equal_approx(float(layout.game_offset.y), float(reserve.top) * float(layout.render_scale)), "top HUD band reserved above the field stage %d (%.2f)" % [stage, layout.game_offset.y])
 		owner.playfield_width = Policy.width_for_stage(stage, true)

@@ -20,11 +20,13 @@ const FULL_BLEED_BOSS_ORB_LANE_GAP := 79.0
 const DEFAULT_PLAYER_LANE_Y := 700.0
 const FULL_BLEED_PLAYER_LANE_OFFSET := 12.0
 # 풀블리드 프레임(전장 단위, 사용자 결정 2026-09-18 "어떤 모니터든 같은 구도"): 창에 맞추는 것은 전장 750 이 아니라
-# [상단 HUD 바 띠][전장][최소 하단 여백] 프레임이다. 상단 바 자연 높이 41(ember_top_bar_chrome) + 여백 3, 하단 8.
-# 16:9 는 세로가 기준이 돼 좌우에 얇은 배경 띠가 남고(기둥 배경이 창 전체를 덮으므로 검지 않다), 16:10 처럼 세로가
-# 남으면 바가 TOP_GROW_MAX 만큼 자란 뒤 나머지가 하단 띠로 간다. 760 레거시·모바일은 예약 0(종전 여백 규칙).
+# [상단 HUD 바 띠][전장][하단 여백] 프레임이다. 상단 바 자연 높이 41(ember_top_bar_chrome) + 여백 3.
+# 하단 여백은 0 이다(사용자 결정 2026-10-04: 종전 하단 8 단위 띠는 그림이 없어 창모드에서 전장 아래 빈 공간으로 보였다).
+# 16:9 는 세로가 기준이 돼 전장이 창 아래 끝에 닿고 좌우에 얇은 배경 띠가 남는다(기둥 배경이 창 전체를 덮으므로 검지
+# 않다). 16:10 처럼 세로가 남으면 바가 TOP_GROW_MAX 만큼 자란 뒤 나머지가 하단 띠로 간다. 760 레거시·모바일은 예약 0
+# (종전 여백 규칙).
 const FULL_BLEED_TOP_RESERVE := 44.0
-const FULL_BLEED_BOTTOM_RESERVE := 8.0
+const FULL_BLEED_BOTTOM_RESERVE := 0.0
 const FULL_BLEED_TOP_GROW_MAX := 14.0
 # 탑 흐름 국면 중 층 폭(width_for_stage)을 유지하는 국면. MAP_OVERLAY 는 밑에 깔린 폭을 그대로 둔다(목록 밖).
 const BATTLE_WIDTH_FLOW_PHASES := [

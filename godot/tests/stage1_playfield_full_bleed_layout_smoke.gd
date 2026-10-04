@@ -29,7 +29,7 @@ func _init() -> void:
 			_expect(not map_hint.is_empty() and not info_hint.is_empty(), "M and TAB hints remain visible inside")
 			if not map_hint.is_empty() and not info_hint.is_empty():
 				_expect(chrome.left_plaque_rect.end.x < map_hint.bounds.position.x and map_hint.bounds.end.x < info_hint.bounds.position.x, "mirrored currency map and info order")
-		# 프레임 레이아웃(2026-09-18): 창에 맞추는 것은 [상단 바 띠 44][전장 750][하단 8] 프레임이다. 배율은 폭/높이 중 작은 쪽.
+		# 프레임 레이아웃(2026-09-18): 창에 맞추는 것은 [상단 바 띠 44][전장 750][하단 0] 프레임이다(하단은 2026-10-04 에 8 → 0). 배율은 폭/높이 중 작은 쪽.
 		var reserve: Dictionary = Policy.get_frame_reserve(1334.0)
 		var frame_height: float = 750.0 + float(reserve.top) + float(reserve.bottom)
 		var expected_scale: float = minf(size.x / 1334.0, size.y / frame_height)
