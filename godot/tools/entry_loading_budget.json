@@ -16,14 +16,14 @@
 		"quiet_wall_seconds": 0.2
 	},
 	"baseline": {
-		"read_mib": null,
+		"read_mib": 1938.8,
 		"quiet_cpu_seconds": null,
 		"quiet_wall_seconds": null,
-		"head": "",
-		"measured_utc": ""
+		"head": "dd2d8822e66567f195c281060e6df57dc1980bda",
+		"measured_utc": "2026-10-04T16:52:44Z"
 	},
 	"budgets": {
-		"read_mib": null,
+		"read_mib": 2036,
 		"quiet_cpu_seconds": null,
 		"quiet_wall_seconds": null
 	},
@@ -32,6 +32,11 @@
 			"date": "2026-10-04",
 			"change": "Gate created. Budgets stay null (UNBUDGETED) until the first HEAD check lane measurement is reviewed.",
 			"approval": "user 2026-10-04 phase 1 start"
+		},
+		{
+			"date": "2026-10-05",
+			"change": "First budget: read_mib baseline 1938.8 -> budget 2036 (baseline x 1.05, warn above ~1987). Source: private HEAD copy dd2d8822e (git archive; assets and import cache from the main tree via junction), 3 headless smasher legs 1938.8/1938.1/1944.6 MiB, all contended, so quiet_cpu/quiet_wall stay unbudgeted. The HEAD lane was blocked by the open editor; compare its first measurement with this baseline (the lane imports HEAD .import settings; Codex's HEAD-seeded tree read about 2% more on 2026-10-04). HEAD still warms every Guardian egg cut-in sheet (~1 GB) that the uncommitted Max194 still-only branch avoids in the play build (~0.8 GB): landing Max194 without that branch must turn this RED; landing it with the branch should report improved= and lower this budget.",
+			"approval": "user 2026-10-05 \"지금 이 수치로 승인\""
 		}
 	]
 }
