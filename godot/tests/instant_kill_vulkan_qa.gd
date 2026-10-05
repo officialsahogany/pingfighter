@@ -234,19 +234,36 @@ func _run() -> void:
 			_expect(seal.r > 0.50 and seal.r > seal.g + 0.25 and seal.r > seal.b + 0.25, "the vermilion seal is stamped on the name plate")
 	_expect(cut_seen, "the boss region visibly changes on the slash beat")
 	_expect(bool(kill.match_finished) == _final, "the trigger knows whether this was the match point")
-	# 연출이 끝난 뒤: 전광판(두루마리)이 이어 받아 끝까지 돌고, 다음 서브(결승점이면 승리 흐름)로 넘어간다.
+	await _follow_after_kill(kill, scoreboard, started_msec)
+	_main.set_process(false)
+	_main.set_physics_process(false)
+	await _finish()
+
+
+
+# 연출이 끝난 뒤: 전광판(두루마리)이 이어 받아 제 길이를 끝까지 돌고, 다음 서브(결승점이면 실제 승리 연출)로 넘어간다.
+# 각 단계는 상태 플래그가 아니라 일어난 일로 판정한다(Codex 리뷰 2026-10-05: 92% 지점만 보던 완주 검사와 승리 진입 미확인).
+#   완주: 끝나기 직전 관측한 전광판 시계 + 그 프레임에 더해질 process delta 가 끝 시각에 닿는다(허용치 = 마지막 한 프레임).
+#   다음 서브: 서브 대기 플래그가 아니라 실제 서브 시작(round_start_time_msec 갱신, 전광판이 끝난 뒤).
+#   승리: 전광판 승리 전환·보스 혼 승천·승리 하이라이트·전리품 단계 가운데 하나가 실제로 켜졌다(전광판 전에는 꺼져 있었다).
+func _follow_after_kill(kill: Object, scoreboard: Object, started_msec: int) -> void:
 	var after_wait := 0
 	while bool(kill.active) and after_wait < 600:
 		await process_frame
 		after_wait += 1
 	_expect(not bool(kill.active), "the presentation retires")
 	var kill_end_sec := float(Time.get_ticks_msec() - started_msec) / 1000.0
+	var round_state: Object = _module("round_flow_state")
+	var serve_msec_before := int(round_state.get("round_start_time_msec"))
+	_expect(_victory_entered() == "", "no victory presentation runs before the scoreboard")
 	var board_total: float = float(scoreboard.get_total_duration())
 	var board_marks: Array[float] = [0.10, 0.40, 0.90, 1.40, board_total * 0.92]
 	var mark_index := 0
 	var board_started_sec := -1.0
 	var board_ended_sec := -1.0
+	var board_end_msec := -1
 	var max_board_timer := 0.0
+	var predicted_end := 0.0
 	var follow := 0
 	while follow < 1800:
 		var board_timer := float(scoreboard.get_timer())
@@ -259,30 +276,57 @@ func _run() -> void:
 				float(scoreboard.get_overlay_alpha()), str(scoreboard.is_active())])
 			await _capture("9%d_board_%03d" % [mark_index, int(board_marks[mark_index] * 100.0)])
 			mark_index += 1
+		# 결승점: 끝난 두루마리는 다음 물리 틱에 승리 흐름이 넘겨받는다(대기 표시 → 승리 전환 또는 놓아줌). 어느 쪽이든 여기서 끝이다.
 		var handoff := _final and (bool(scoreboard.is_final_victory_handoff_pending()) or bool(scoreboard.is_victory_margin_transform_active()))
 		if (not bool(scoreboard.is_active()) and board_started_sec >= 0.0) or handoff:
 			board_ended_sec = float(Time.get_ticks_msec() - started_msec) / 1000.0
+			board_end_msec = Time.get_ticks_msec()
 			break
+		# process_frame 은 같은 프레임 _process 앞에 온다: 이번 프레임 전광판 갱신이 더할 시간 = 지금의 process delta.
+		predicted_end = float(scoreboard.get_timer()) + float(_main.get_process_delta_time())
 		await process_frame
 		follow += 1
-	print("KILL-QA timeline kill_end=%.2fs board_start=%.2fs board_end=%.2fs board_total=%.3f max_timer=%.3f marks=%d final=%s" % [
-		kill_end_sec, board_started_sec, board_ended_sec, board_total, max_board_timer, mark_index, str(_final)])
-	_expect(board_started_sec >= kill_end_sec - 0.05, "the scoreboard starts only after 즉살 ends")
-	_expect(mark_index == board_marks.size(), "the scoreboard plays through its whole timeline (%d/%d marks)" % [mark_index, board_marks.size()])
+	print("KILL-QA timeline kill_end=%.2fs board_start=%.2fs board_end=%.2fs board_total=%.3f max_timer=%.3f predicted_end=%.3f marks=%d final=%s" % [
+		kill_end_sec, board_started_sec, board_ended_sec, board_total, max_board_timer, predicted_end, mark_index, str(_final)])
+	_expect(board_started_sec >= 0.0 and board_started_sec >= kill_end_sec - 0.05, "the scoreboard starts only after 즉살 ends")
+	_expect(mark_index == board_marks.size(), "the scoreboard passes every capture mark (%d/%d)" % [mark_index, board_marks.size()])
 	_expect(board_ended_sec > board_started_sec, "the scoreboard reaches its end")
+	_expect(predicted_end >= board_total - 0.002, "the scoreboard runs its full length (last frame reaches %.3f of %.3f)" % [predicted_end, board_total])
 	if _final:
+		var victory := ""
+		var victory_wait := 0
+		while victory == "" and victory_wait < 900:
+			victory = _victory_entered()
+			if victory == "":
+				await process_frame
+				victory_wait += 1
+		print("KILL-QA victory entered=%s after %d frames" % [victory, victory_wait])
+		_expect(victory != "", "the match point enters a real victory presentation after the scoreboard")
+		# 승리 연출이 화면에 드러나도록 조금 흘려보낸 뒤 찍는다(판정은 위의 상태 진입).
+		for _frame in range(45):
+			await process_frame
 		await _capture("98_victory")
 	else:
 		var serve_wait := 0
-		while serve_wait < 240 and not bool(_module("round_flow_state").waiting_for_serve):
+		while serve_wait < 900 and int(round_state.get("round_start_time_msec")) == serve_msec_before:
 			await process_frame
 			serve_wait += 1
-		_expect(bool(_module("round_flow_state").waiting_for_serve), "the next serve follows the scoreboard")
+		var served_msec := int(round_state.get("round_start_time_msec"))
+		print("KILL-QA next serve started_msec=%d board_end_msec=%d after %d frames" % [served_msec, board_end_msec, serve_wait])
+		_expect(served_msec != serve_msec_before and served_msec >= board_end_msec, "the next serve actually starts after the scoreboard")
 		await _capture("98_next_serve")
-	_main.set_process(false)
-	_main.set_physics_process(false)
-	await _finish()
 
+
+# 실제 승리 연출 소유자 가운데 켜진 것의 이름(없으면 ""). 생산 흐름 battle_scene_match_flow_driver._try_start_victory_presentation 순서.
+func _victory_entered() -> String:
+	var scoreboard: Object = _module("scoreboard_state")
+	if scoreboard != null and bool(scoreboard.is_victory_margin_transform_active()):
+		return "scoreboard_victory_transform"
+	for key in ["boss_soul_ascension_state", "victory_highlight_playback_state", "victory_loot_phase_state"]:
+		var state: Object = _registry.get_cached_instance(key)
+		if state != null and state.has_method("is_active") and bool(state.is_active()):
+			return key
+	return ""
 
 func _set_ember_hud_state(player_current: int, player_max: int, boss_current: int, boss_max: int) -> void:
 	var run: Object = _module("tower_ascent_run_state")
