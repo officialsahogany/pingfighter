@@ -81,6 +81,11 @@ func _reset_ball_after_foul_whistle(owner: Object, registry: Object) -> void:
 			round_state.set_player_serves(true)
 		if round_state.has_method("reset_round_wait"):
 			round_state.reset_round_wait()
+		# 반전결 재시작 박자(2026-10-05): 연출이 "재시작!" 을 그리는 1초 동안 서브를 묶는다(일반 알림은 그리지 않는다).
+		if round_state.has_method("hold_round_restart_notice"):
+			round_state.hold_round_restart_notice(
+				preload("res://scripts/items/mythic_item_foul_whistle_runtime.gd").RESTART_NOTICE_PRESENTER
+			)
 
 
 func _consume_odins_eye_finalize_edges(

@@ -553,6 +553,14 @@ func _start_boss_score_cancel_round_hold(deps: Dictionary, callbacks: Dictionary
 		round_state.reset_round_wait()
 	if round_state.has_method("start_round_restart_notice"):
 		round_state.start_round_restart_notice()
+	# 반전결 연출이 "재시작!" 을 직접 그린다(2026-10-05): 일반 알림은 그리지 않고, 서브 보류를 리셋 박자까지 늘린다
+	# (1초 알림이 리셋 박자 1.17초보다 먼저 끝나 그 사이 서브하면 리셋이 공을 되돌려 놓았다).
+	if round_state.has_method("hold_round_restart_notice"):
+		var foul_whistle_runtime := preload("res://scripts/items/mythic_item_foul_whistle_runtime.gd")
+		round_state.hold_round_restart_notice(
+			foul_whistle_runtime.RESTART_NOTICE_PRESENTER,
+			foul_whistle_runtime.HOLD_UNTIL_RESET_SECONDS
+		)
 
 
 func _start_boss_score_cancel_stage_hold(deps: Dictionary, callbacks: Dictionary) -> void:

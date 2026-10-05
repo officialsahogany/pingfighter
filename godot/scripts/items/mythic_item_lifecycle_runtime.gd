@@ -40,7 +40,7 @@ func reset_round(runtime: Object, registry: Object = null, baal_boots_constants:
 	runtime.poseidon_runtime.clear_runtime(runtime)
 	runtime.knee_pads_runtime.clear_runtime(runtime)
 	runtime.soul_burst_runtime.clear_runtime(runtime)
-	runtime.foul_whistle_runtime.clear_runtime(runtime)
+	runtime.foul_whistle_runtime.clear_round_runtime(runtime)
 	runtime.odins_eye_runtime.reset_round(runtime)
 	runtime.auto_defense_runtime.clear_sensor_round_state(runtime)
 	runtime.venom_mist_runtime.clear_runtime(runtime)

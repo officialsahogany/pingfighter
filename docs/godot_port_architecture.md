@@ -6624,6 +6624,19 @@ flight (a refused bag returns to its seat). The orb plays its own synthesized
 `tower_route_magnet_orb` cue through `game_ui_feedback_audio.gd`. The collision
 host draws it on two shaderless additive `CanvasItemMaterial` layers around a
 MIX orb-shader layer (`battle_pso.step33`).
+The 반전결 (`foul_whistle`) activation presentation (2026-10-05) replaces the
+primitive referee and the overlapping generic restart notice. The state's
+single clock keeps running after the delayed round reset is consumed, so the
+restart beat and fade (132 frames, reset at 70) are drawn; the mythic
+`reset_round` boundary that the perk's own ball reset crosses keeps that tail.
+`round_flow_state.hold_round_restart_notice(presenter, seconds)` holds the serve
+on the restart-notice timer without the generic text: through the reset beat at
+trigger time, then one second from the reset. `foul_whistle_reversal_fx_host.gd`
+(shared battle FX base, screen scope) grades the viewport into an ink wash
+through a back-buffer screen read (`battle_pso.step35`) and draws brush-stroke,
+seal and text layers from the state; it hides while physics is stalled by a
+modal. The boot owner rebuilds the host at battle entry if it left with its
+canvas.
 `battle_scene_match_flow_driver.gd` may enter the flow
 only after victory loot finishes and resumes the unchanged legacy result flow
 when the slice completes or cannot start. The central physics gate keeps normal

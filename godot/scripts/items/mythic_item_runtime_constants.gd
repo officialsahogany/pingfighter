@@ -230,8 +230,6 @@ const FIELD_EFFECT_CONSTANTS := {
 	"celestial_arc_segments": CelestialArmorRuntime.ARC_SEGMENTS,
 	"venom_mist_radius": VenomMistRuntime.RADIUS,
 	"foul_whistle_total_frames": FoulWhistleRuntime.TOTAL_FRAMES,
-	"foul_whistle_referee_frame_count": FoulWhistleRuntime.REFEREE_FRAME_COUNT,
-	"foul_whistle_referee_frame_frames": FoulWhistleRuntime.REFEREE_FRAME_FRAMES,
 	"sensor_auto_dash_effect_frames": AutoDefenseRuntime.SENSOR_AUTO_DASH_EFFECT_FRAMES,
 	"ragnarok_particle_alpha_cutoff": RAGNAROK_PARTICLE_ALPHA_CUTOFF,
 	"poseidon_explosion_flash_duration": POSEIDON_EXPLOSION_FLASH_DURATION,

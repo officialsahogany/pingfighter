@@ -220,17 +220,21 @@ func _init() -> void:
 
 
 func _verify_runtime_constant_ownership() -> void:
-	_expect(is_equal_approx(MythicItemFoulWhistleRuntime.TOTAL_FRAMES, 120.0), "Foul Whistle helper should own total animation frames")
+	# 2026-10-05 반전결 연출 v2: 리셋 박자(70)는 그대로, 재시작 박자·여운이 이어져 전체 132 프레임. 심판 그림(REFEREE_*)은 걷었다.
+	_expect(is_equal_approx(MythicItemFoulWhistleRuntime.TOTAL_FRAMES, 132.0), "Foul Whistle helper should own total animation frames")
 	_expect(is_equal_approx(MythicItemFoulWhistleRuntime.RESET_FRAME, 70.0), "Foul Whistle helper should own reset frame")
-	_expect(MythicItemFoulWhistleRuntime.REFEREE_FRAME_COUNT == 4, "Foul Whistle helper should own referee frame count")
+	_expect(MythicItemFoulWhistleRuntime.RESTART_NOTICE_PRESENTER == "foul_whistle", "Foul Whistle helper should own the restart notice presenter id")
+	_expect(MythicItemFoulWhistleRuntime.HOLD_UNTIL_RESET_SECONDS > MythicItemFoulWhistleRuntime.RESET_FRAME / 60.0, "serve hold must outlast the reset beat")
 	var runtime_source := FileAccess.get_file_as_string("res://scripts/items/mythic_item_runtime.gd")
 	var helper_source := FileAccess.get_file_as_string("res://scripts/items/mythic_item_foul_whistle_runtime.gd")
+	var support_source := FileAccess.get_file_as_string("res://scripts/items/mythic_item_support_effect_renderer.gd")
 	_expect(runtime_source != "", "mythic runtime source should be readable")
 	_expect(helper_source != "", "Foul Whistle helper source should be readable")
 	_expect(not runtime_source.contains("const FOUL_WHISTLE_"), "runtime facade should not regain Foul Whistle runtime constants")
 	_expect(not runtime_source.contains("FOUL_WHISTLE_TOTAL_FRAMES"), "runtime facade should not regain Foul Whistle total frames")
 	_expect(not runtime_source.contains("FOUL_WHISTLE_REFEREE"), "runtime facade should not regain Foul Whistle referee constants")
-	_expect(helper_source.contains("const REFEREE_FRAME_FRAMES"), "Foul Whistle helper should keep referee frame timing")
+	_expect(not helper_source.contains("REFEREE_FRAME"), "the primitive referee presentation stays retired")
+	_expect(not support_source.contains("draw_foul_whistle_referee"), "support renderer should not regain the primitive referee drawing")
 
 
 func _array_has_item(items: Array, item_name: String) -> bool:

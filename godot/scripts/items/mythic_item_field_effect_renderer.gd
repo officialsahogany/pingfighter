@@ -15,6 +15,8 @@ const PoseidonFieldRenderer := preload("res://scripts/items/mythic_item_poseidon
 const RagnarokFieldRenderer := preload("res://scripts/items/mythic_item_ragnarok_field_renderer.gd")
 const YanguiHoechunFieldRenderer := preload("res://scripts/items/mythic_item_yangui_hoechun_field_renderer.gd")
 const VenomMistFxHost := preload("res://scripts/items/mythic_item_venom_mist_fx_host.gd")
+const FoulWhistleReversalFxHost := preload("res://scripts/items/foul_whistle_reversal_fx_host.gd")
+const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 
 const MAX_RENDERED_VENOM_MIST_PARTICLES := 40
 const MAX_RENDERED_RAINBOW_FUR_GLOVE_PARTICLES := 20
@@ -68,6 +70,10 @@ var _yangui_hoechun_field_renderer: Object = YanguiHoechunFieldRenderer.new()
 var _venom_mist_fx_host: Node = null
 var _venom_mist_fx_canvas: Object = null
 var _venom_mist_fx_add_pending := false
+# 반전결 발동 연출 호스트(2026-10-05): 부트 프리웜이 텍스처·노드 그래프까지 만들고, 그리기 경로는 첫 발동 때 붙이기만 한다.
+var _foul_whistle_fx_host: Node = null
+var _foul_whistle_fx_canvas: Object = null
+var _foul_whistle_fx_add_pending := false
 
 
 func _notification(what: int) -> void:
@@ -78,9 +84,14 @@ func _notification(what: int) -> void:
 		if _venom_mist_fx_host.get_parent() == null and not _venom_mist_fx_add_pending:
 			_venom_mist_fx_host.free()
 			_venom_mist_fx_host = null
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(_foul_whistle_fx_host):
+		if _foul_whistle_fx_host.get_parent() == null and not _foul_whistle_fx_add_pending:
+			_foul_whistle_fx_host.free()
+			_foul_whistle_fx_host = null
 
 
 func prewarm_assets() -> void:
+	_prewarm_foul_whistle_fx_host()
 	if OS.has_environment(VENOM_MIST_PIPELINE_REVERSE_FIXTURE_ENV):
 		return
 	VenomMistFxHost.prewarm_assets()
@@ -389,15 +400,7 @@ func draw_field_effects(
 		_perf_end(detail_perf_logger, "mythic.soul_burst", soul_sample_start)
 	if foul_whistle_visible:
 		var foul_sample_start: int = _perf_begin(detail_perf_logger)
-		runtime.support_effect_renderer.draw_foul_whistle_effect(
-			canvas,
-			shake_offset,
-			runtime.foul_whistle_state,
-			field_size,
-			float(constants.get("foul_whistle_total_frames", 120.0)),
-			int(constants.get("foul_whistle_referee_frame_count", 4)),
-			float(constants.get("foul_whistle_referee_frame_frames", 6.0))
-		)
+		_sync_foul_whistle_reversal(runtime, canvas, shake_offset, field_size, draw_context)
 		_perf_end(detail_perf_logger, "mythic.foul_whistle", foul_sample_start)
 	if revival_visible:
 		var revival_sample_start: int = _perf_begin(detail_perf_logger)
@@ -554,6 +557,83 @@ func _is_valid_venom_mist_fx_host() -> bool:
 		_venom_mist_fx_host != null
 		and is_instance_valid(_venom_mist_fx_host)
 		and not _venom_mist_fx_host.is_queued_for_deletion()
+	)
+
+
+# 반전결 발동 연출: 부트 프리웜이 텍스처를 굽고 노드 그래프까지 만든다(그리기 경로는 생성·굽기 금지, GRT-003/063).
+func _prewarm_foul_whistle_fx_host() -> void:
+	FoulWhistleReversalFxHost.prewarm_assets()
+	if _is_valid_foul_whistle_fx_host():
+		return
+	# 앞 호스트가 전투 캔버스와 함께 사라졌으면 붙임 상태도 새로 시작한다.
+	_foul_whistle_fx_canvas = null
+	_foul_whistle_fx_add_pending = false
+	_foul_whistle_fx_host = FoulWhistleReversalFxHost.new()
+	_foul_whistle_fx_host.name = FoulWhistleReversalFxHost.HOST_NAME
+	_foul_whistle_fx_host.prewarm_node_pipeline()
+
+
+func get_foul_whistle_pipeline_status() -> Dictionary:
+	var status := {
+		"assets_ready": FoulWhistleReversalFxHost.is_assets_ready(),
+		"host_prewarmed": _is_valid_foul_whistle_fx_host(),
+		"host_attached": _is_valid_foul_whistle_fx_host() and _foul_whistle_fx_host.is_inside_tree(),
+		"host_add_pending": _foul_whistle_fx_add_pending,
+	}
+	if _is_valid_foul_whistle_fx_host() and _foul_whistle_fx_host.has_method("get_debug_status"):
+		status["host"] = _foul_whistle_fx_host.get_debug_status()
+	return status
+
+
+func get_foul_whistle_fx_host() -> Node:
+	return _foul_whistle_fx_host if _is_valid_foul_whistle_fx_host() else null
+
+
+# 발동 중 프레임마다: 상태와 배치(전장 오프셋·배율·폭·반전·셰이크·품질)를 넘긴다. 그림과 숨김은 호스트가 상태로 정한다.
+func _sync_foul_whistle_reversal(
+	runtime: Object,
+	canvas: CanvasItem,
+	shake_offset: Vector2,
+	field_size: Vector2,
+	draw_context: Dictionary
+) -> void:
+	var host := _get_or_attach_foul_whistle_fx_host(canvas)
+	if host == null or not host.has_method("sync_state"):
+		return
+	host.sync_state(runtime.foul_whistle_state, {
+		"game_offset": _as_vector2(draw_context.get("game_offset", Vector2.ZERO), Vector2.ZERO),
+		"render_scale": maxf(0.001, float(draw_context.get("render_scale", 1.0))),
+		"width": field_size.x,
+		"mirrored": BattleSceneOwnerReader.is_alice_mirror_context(draw_context),
+		"shake_offset": shake_offset,
+		"quality": BattleRenderQuality.effect_scale(draw_context),
+	})
+
+
+# 그리기 경로는 부트가 만든 호스트를 레지스트리 스크린 스코프에 붙이기만 한다(생성 금지, GRT-063). 붙는 것은 지연이라
+# 첫 프레임은 null 이고, 아직 안 붙었으면(스코프가 새로 생긴 캔버스 등) 다시 붙인다(레지스트리 등록은 중복되지 않는다).
+func _get_or_attach_foul_whistle_fx_host(canvas: CanvasItem) -> Node:
+	if not (canvas is Node) or not _is_valid_foul_whistle_fx_host():
+		return null
+	var parent := canvas as Node
+	if (
+		_foul_whistle_fx_canvas == canvas
+		and _foul_whistle_fx_host.is_inside_tree()
+		and BattleDetachedFxHostRegistry.is_host_on_canvas(_foul_whistle_fx_host, parent)
+	):
+		_foul_whistle_fx_add_pending = false
+		return _foul_whistle_fx_host
+	_foul_whistle_fx_canvas = canvas
+	_foul_whistle_fx_add_pending = true
+	_foul_whistle_fx_host.attach_to_canvas(parent, true)
+	return null
+
+
+func _is_valid_foul_whistle_fx_host() -> bool:
+	return (
+		_foul_whistle_fx_host != null
+		and is_instance_valid(_foul_whistle_fx_host)
+		and not _foul_whistle_fx_host.is_queued_for_deletion()
 	)
 
 

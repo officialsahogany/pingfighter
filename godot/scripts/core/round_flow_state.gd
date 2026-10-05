@@ -17,6 +17,9 @@ var waiting_for_serve := true
 var player_serves := true
 var serve_banner_timer := 0.0
 var round_restart_notice_timer := 0.0
+# 재시작 알림을 다른 연출이 직접 그릴 때의 발표자(예: 반전결 "foul_whistle"). 비어 있으면 일반 "재시작!" 알림이 그려진다.
+var round_restart_notice_presenter := ""
+var round_restart_notice_duration := ROUND_RESTART_NOTICE_DURATION
 var deuce_entry_announcement_timer := 0.0
 var deuce_entry_announcement_elapsed := 0.0
 var deuce_entry_goal := MatchScoreState.DEUCE_GOAL_BASE
@@ -72,6 +75,7 @@ func reset_round_wait() -> void:
 	serve_target_delay = SERVE_DELAY
 	serve_banner_timer = 0.0
 	round_restart_notice_timer = 0.0
+	round_restart_notice_presenter = ""
 	deuce_entry_announcement_timer = 0.0
 	deuce_entry_announcement_elapsed = 0.0
 	deuce_entry_goal = MatchScoreState.DEUCE_GOAL_BASE
@@ -119,6 +123,7 @@ func pause_serve_for_intro() -> void:
 	serve_target_delay = SERVE_DELAY
 	serve_banner_timer = 0.0
 	round_restart_notice_timer = 0.0
+	round_restart_notice_presenter = ""
 	deuce_entry_announcement_timer = 0.0
 	deuce_entry_announcement_elapsed = 0.0
 	_deuce_entry_announcement_active = false
@@ -147,6 +152,7 @@ func begin_serve(start_time_msec: int) -> void:
 	serve_target_delay = SERVE_DELAY
 	serve_banner_timer = 0.0
 	round_restart_notice_timer = 0.0
+	round_restart_notice_presenter = ""
 	deuce_entry_announcement_timer = 0.0
 	deuce_entry_announcement_elapsed = 0.0
 	_deuce_entry_announcement_active = false
@@ -215,6 +221,17 @@ func update_serve_banner(delta: float) -> bool:
 
 func start_round_restart_notice() -> void:
 	round_restart_notice_timer = ROUND_RESTART_NOTICE_DURATION
+	round_restart_notice_duration = ROUND_RESTART_NOTICE_DURATION
+	round_restart_notice_presenter = ""
+	serve_timer = 0.0
+
+
+# 재시작 서브 보류를 걸되 일반 "재시작!" 알림은 그리지 않는다: 발표자 연출(반전결)이 재시작 문구를 직접 그린다.
+# 보류 길이는 발표자가 정한다(반전결은 발동 순간부터 리셋 박자까지, 리셋 박자에 다시 1초).
+func hold_round_restart_notice(presenter: String, duration: float = ROUND_RESTART_NOTICE_DURATION) -> void:
+	round_restart_notice_timer = maxf(0.0, duration)
+	round_restart_notice_duration = maxf(0.001, duration)
+	round_restart_notice_presenter = presenter
 	serve_timer = 0.0
 
 
@@ -222,6 +239,8 @@ func update_round_restart_notice(delta: float) -> bool:
 	if round_restart_notice_timer <= 0.0:
 		return false
 	round_restart_notice_timer = max(0.0, round_restart_notice_timer - max(0.0, delta))
+	if round_restart_notice_timer <= 0.0:
+		round_restart_notice_presenter = ""
 	return round_restart_notice_timer > 0.0
 
 
@@ -234,7 +253,11 @@ func get_round_restart_notice_timer() -> float:
 
 
 func get_round_restart_notice_duration() -> float:
-	return ROUND_RESTART_NOTICE_DURATION
+	return round_restart_notice_duration
+
+
+func get_round_restart_notice_presenter() -> String:
+	return round_restart_notice_presenter
 
 
 func is_serve_banner_active() -> bool:
@@ -275,7 +298,8 @@ func get_snapshot() -> Dictionary:
 		"serve_banner_timer": serve_banner_timer,
 		"serve_banner_duration": SERVE_BANNER_DURATION,
 		"round_restart_notice_timer": round_restart_notice_timer,
-		"round_restart_notice_duration": ROUND_RESTART_NOTICE_DURATION,
+		"round_restart_notice_duration": round_restart_notice_duration,
+		"round_restart_notice_presenter": round_restart_notice_presenter,
 		"deuce_entry_announcement_timer": deuce_entry_announcement_timer,
 		"deuce_entry_announcement_elapsed": deuce_entry_announcement_elapsed,
 		"deuce_entry_announcement_duration": DEUCE_ENTRY_ANNOUNCEMENT_DURATION,

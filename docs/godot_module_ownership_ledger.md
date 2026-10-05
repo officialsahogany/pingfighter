@@ -1199,6 +1199,37 @@ Current implementation target: Godot **환격전**.
   부정 입력 무음, 피어남 틱 = 불꽃 첫 그림 틱, 경로로 떠날 때 페이드 1회, 이어하기 4경우, 도중 닫기, 실 GameAudio와
   생산 호출 경로).
 
+### 반전결 발동 연출 "먹바람 되감기" (2026-10-05)
+
+사용자 2026-10-05 "반전결의 재시작 무효! 이거 연출이 지금 너무 허접하지않냐": 사각형·원 심판 + 얇은 고리 + 기본 글꼴 "무효!" 와,
+같은 순간 겹치던 일반 "재시작!" 알림을 걷어 내고 무공 아이콘(먹 붓 원·주홍 되돌림 화살·풍백의 입김) 어휘로 다시 그렸다.
+
+- `items/foul_whistle_state.gd`: 시계 `animation_frame` 하나. 리셋 소비(`consume_reset_ready`)는 리셋 신호만 끄고 연출 꼬리는
+  `TOTAL_FRAMES`(132)까지 흐른다(5월 포팅 때 소비가 `clear()` 로 연출을 리셋 순간 잘라 냈다). `clear_round()` 는 신화
+  `reset_round` 경계용: 리셋을 이미 소비한 꼬리는 남기고(반전결 자신의 공 리셋이 이 경계를 지난다) 리셋 전 발동은 지운다.
+  연출 소비자용 `serial`(발동 회차)·`origin`(실점 자리)·`last_update_msec`(물리 갱신 시각).
+- `items/mythic_item_foul_whistle_runtime.gd`: `TOTAL_FRAMES` 132·`RESET_FRAME` 70(그대로), `RESTART_NOTICE_PRESENTER`
+  "foul_whistle", `HOLD_UNTIL_RESET_SECONDS`. `try_trigger` 는 득점 deps(`audio_source`)의 owner 공 위치를 실점 자리로 적는다.
+  `clear_round_runtime` 은 `mythic_item_lifecycle_runtime.reset_round` 가 부른다. 심판 상수(`REFEREE_*`)는 걷었다.
+- 서브 보류: `core/round_flow_state.gd` `hold_round_restart_notice(presenter, duration)` — 같은 재시작 알림 타이머로 서브를
+  묶되 발표자가 있으면 `hud/serve_wait_indicator_renderer.gd` 가 일반 "재시작!" 을 그리지 않는다. 발동 순간
+  (`match_score_event_controller._start_boss_score_cancel_round_hold`)에는 리셋 박자 너머까지(예전 1.0 s 알림이 1.17 s 리셋보다
+  먼저 끝나 그 틈의 서브가 리셋에 되돌려졌다), 리셋 박자(`battle_scene_item_update_driver._reset_ball_after_foul_whistle`)에는
+  다시 1.0 s.
+- 표시: `items/foul_whistle_reversal_renderer.gd`(박자표 순수 함수 + 겹별 그리기 + 부트 굽기 텍스처 6장 + 붓 글꼴/CJK 폴백)와
+  `items/foul_whistle_reversal_fx_host.gd`(공용 `battle_field_fx_host.gd` 기반, 레지스트리 스크린 스코프: 경화수월 반전을 받지 않고
+  실점 자리만 직접 뒤집는다). 겹: z1196 BackBufferCopy + 화면 읽기 등급(`shaders/playfield/foul_whistle_reversal_grade.gdshader`,
+  옅은 먹~한지 수묵·되감기 비틀림·재시작 색 복원 파동, 위치·반경은 프레임버퍼 픽셀 GRT-046) → z1200 전장 클립 안 가산 빛 /
+  먹(붓 획 셋·주홍 화살·바람결·먹 꼬리·먹방울) / 가산 빛 → z1204 낙관·글자(화면 픽셀 크기 래스터) → z1205 낙관 빛.
+  호스트는 상태를 직접 읽어 그리고, 물리 갱신이 끊기면(모달) 숨긴다. 경계 `tear_down` 은 그 회차를 막는다.
+- 생명주기: `mythic_item_field_effect_renderer.prewarm_assets` 가 호스트·텍스처를 만들고, 그리기 경로(`_sync_foul_whistle_reversal`)는
+  스크린 스코프에 붙이고 상태·배치만 넘긴다. `battle_boot_resource_prewarm_controller.prewarm_mythic_item_runtime_resources` 는 전투
+  진입마다 이 호스트도 다시 확인해 캔버스와 함께 사라졌으면 다시 만든다(GRT-063). PSO 는 `battle_pso.step35`
+  (`_prewarm_foul_whistle_reversal_shader_state`: 실제 호스트를 예열 모드로 3프레임 그린 뒤 스스로 내려간다).
+- 씰: `tests/foul_whistle_reversal_presentation_smoke.gd`(박자표, 되감기 길, 상태 꼬리·라운드 경계, 실제 흐름 서브 보류, 서브 대기
+  발표자 게이트, 호스트 생명주기, 생산 부착·전투 진입 재생성, 굽기·글꼴, 7개 언어, PSO). 실화면
+  `tools/run_foul_whistle_reversal_vulkan_qa.ps1 [-View 3840x2160] [-Stage N]`(제품 부트 → 실제 득점 입구 → 프레임별 캡처).
+
 ### 오색 영기 구슬(무지개 자석 구체) (2026-10-05)
 
 - `tower_ascent/tower_ascent_route_pickup_state.gd`: 픽업 종류 `magnet_orb`(id `route_pickup_magnet_orb_00`)와 등장 판정.

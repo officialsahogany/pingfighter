@@ -41,7 +41,11 @@ func draw(canvas: CanvasItem, width: float, height: float, context: Dictionary, 
 		_draw_player_serve(canvas, width, height, serve_timer, serve_label, accent_color)
 	else:
 		_draw_boss_serve(canvas, width, serve_timer, serve_delay, serve_label, accent_color)
-	if bool(round_state.is_round_restart_notice_active() if round_state.has_method("is_round_restart_notice_active") else false):
+	# 발표자 연출(반전결)이 재시작 문구를 직접 그리는 동안에는 일반 "재시작!" 을 겹쳐 그리지 않는다(서브 보류는 그대로).
+	if (
+		bool(round_state.is_round_restart_notice_active() if round_state.has_method("is_round_restart_notice_active") else false)
+		and str(snapshot.get("round_restart_notice_presenter", "")) == ""
+	):
 		_draw_round_restart_notice(canvas, width, height, snapshot, context)
 	if bool(round_state.is_serve_banner_active() if round_state.has_method("is_serve_banner_active") else false):
 		_draw_serve_banner(canvas, width, height, snapshot, serve_label, accent_color, context)

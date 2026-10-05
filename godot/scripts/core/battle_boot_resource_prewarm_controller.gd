@@ -1687,17 +1687,27 @@ func prewarm_mythic_item_runtime_resources(module_getter: Callable) -> bool:
 	if mythic_item_runtime == null:
 		battle_mythic_item_runtime_prewarmed = false
 		return false
-	var host_prewarmed := _is_venom_mist_host_prewarmed(mythic_item_runtime)
+	var host_prewarmed := _is_venom_mist_host_prewarmed(mythic_item_runtime) and _is_foul_whistle_host_prewarmed(mythic_item_runtime)
 	if battle_mythic_item_runtime_prewarmed and host_prewarmed:
 		return true
 	battle_mythic_item_runtime_prewarmed = false
 	if not mythic_item_runtime.has_method("prewarm_assets"):
 		return false
 	mythic_item_runtime.prewarm_assets()
-	if not _is_venom_mist_host_prewarmed(mythic_item_runtime):
+	if not _is_venom_mist_host_prewarmed(mythic_item_runtime) or not _is_foul_whistle_host_prewarmed(mythic_item_runtime):
 		return false
 	battle_mythic_item_runtime_prewarmed = true
 	return true
+
+
+# 반전결 발동 연출 호스트(2026-10-05): 스크린 스코프에 붙어 전투 캔버스와 함께 사라질 수 있다. 전투 진입마다 다시 확인해
+# 없으면 신화 런타임 프리웜이 새로 만든다(그리기 경로는 만들지 않는다, GRT-063). 필드 렌더러가 없는 단위 대역은 막지 않는다.
+func _is_foul_whistle_host_prewarmed(mythic_item_runtime: Object) -> bool:
+	var renderer: Variant = mythic_item_runtime.get("field_effect_renderer") if mythic_item_runtime != null else null
+	if not (renderer is Object) or not (renderer as Object).has_method("get_foul_whistle_pipeline_status"):
+		return true
+	var status: Variant = (renderer as Object).call("get_foul_whistle_pipeline_status")
+	return status is Dictionary and bool((status as Dictionary).get("host_prewarmed", false))
 
 
 func _is_venom_mist_host_prewarmed(mythic_item_runtime: Object) -> bool:

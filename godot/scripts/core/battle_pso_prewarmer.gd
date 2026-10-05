@@ -131,6 +131,7 @@ const TowerAscentRouteCollisionFxRenderer := preload(
 const TowerRouteCollisionFxHost := preload(
 	"res://scripts/tower_ascent/tower_route_collision_fx_host.gd"
 )
+const FoulWhistleReversalFxHost := preload("res://scripts/items/foul_whistle_reversal_fx_host.gd")
 const Stage6TetriserBeamFxHost := preload(
 	"res://scripts/stages/stage6/stage6_tetriser_beam_fx_host.gd"
 )
@@ -181,6 +182,7 @@ const SHADER_PSO_COVERAGE := {
 	"res://shaders/boss_soul_light.gdshader": "battle_pso.step30",
 	"res://shaders/pandora_pearl_sweep.gdshader": "battle_pso.step30",
 	"res://shaders/viper_wall_leap_body_heat.gdshader": "battle_pso.step25",
+	"res://shaders/playfield/foul_whistle_reversal_grade.gdshader": "battle_pso.step35",
 }
 const PROCEDURAL_PSO_COVERAGE := {
 	"stage2_arachne_web_primitives": "battle_pso.step27_stage2",
@@ -619,6 +621,7 @@ func _prewarm_draw_step(step_index: int) -> void:
 			_prewarm_boss_hit_flash_shader()
 		35:
 			_prewarm_hud_orb_dent_shader_state()
+			_prewarm_foul_whistle_reversal_shader_state()
 
 
 func _prewarm_hud_orb_dent_shader_state() -> void:
@@ -2159,6 +2162,22 @@ func _prewarm_tower_route_collision_fx_shader() -> void:
 
 
 var _tower_route_magnet_pso_warm: Node2D = null
+
+
+# 반전결 발동 연출(2026-10-05): 화면 읽기 등급 셰이더·가산·혼합 겹·붓 글꼴을 실제로 든 예열 호스트를 자식으로 붙인다
+# (이 스텝은 _draw 안이라 트리 추가는 지연). 호스트는 PSO_WARM_FRAMES 동안 되감기·재시작 박자를 그린 뒤 스스로 내려간다.
+# 텍스처는 신화 런타임 부트 프리웜이 이미 구웠다(prewarm_assets 는 멱등).
+func _prewarm_foul_whistle_reversal_shader_state() -> void:
+	if _foul_whistle_reversal_pso_warm != null and is_instance_valid(_foul_whistle_reversal_pso_warm):
+		return
+	var warm: Node2D = FoulWhistleReversalFxHost.new()
+	warm.name = "FoulWhistleReversalFxHost_pso"
+	warm.begin_pso_warm()
+	_foul_whistle_reversal_pso_warm = warm
+	warm.attach_to_canvas(self, true)
+
+
+var _foul_whistle_reversal_pso_warm: Node2D = null
 
 
 # 배치 V2 — stage6 테트리서 초인 광선 / 크리스탈 실드 셰이더 PSO.
