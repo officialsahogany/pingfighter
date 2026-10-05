@@ -39,6 +39,7 @@ func _run() -> void:
 	_verify_m_key_content_scale_and_walking_zoom_reverse_leg()
 	_verify_draw_path_uses_staged_builder()
 	_verify_staged_rebuild_keeps_previous_map()
+	_verify_loading_prewarm_bakes_walking_geometry()
 	await _verify_live_viewport_wins_over_fallback()
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
 	if _failures.is_empty():
@@ -137,9 +138,8 @@ func _verify_draw_path_uses_staged_builder() -> void:
 
 
 func _verify_staged_rebuild_keeps_previous_map() -> void:
-	# 10/04 live: the post-victory map rebuilt its route geometry in one 75 ms
-	# frame. A revealed floor changes that geometry under a new graph revision;
-	# dropping the pure geometry cache reproduces the same rebuild here.
+	# A new graph revision whose route geometry is not cached. Dropping the pure
+	# geometry cache forces that rebuild through the draw path here.
 	var flow := TowerAscentFlowOwner.new()
 	_expect(flow.begin_vertical_slice(null, Callable(), {
 		"run_id": "fullscreen-map-staged-rebuild",
@@ -186,6 +186,64 @@ func _verify_staged_rebuild_keeps_previous_map() -> void:
 	flow.set("_map_render_revision", int(flow.get("_map_render_revision")) + 1)
 	var resized: Dictionary = renderer.build_fullscreen_map_model_for_draw(flow, Rect2(Vector2.ZERO, Vector2(1280.0, 720.0)))
 	_expect(not resized.is_empty() and int(renderer.get_render_cache_debug_state().fullscreen_stale_frame_count) == stale_before, "a resized map rebuilds synchronously instead of drawing the old size")
+
+
+func _verify_loading_prewarm_bakes_walking_geometry() -> void:
+	# 10/05 live: each run's first route travel after its first victory switched
+	# the map to walking_source and built that geometry in one draw (57.8 and
+	# 60.8 ms). The loading path bakes both modes; the reverse leg skips loading.
+	var viewport := Rect2(Vector2.ZERO, Vector2(1920.0, 1080.0))
+	var travel_start := (
+		(
+			TowerAscentTuning.TEMP_MAP_TRANSITION_BATTLE_FADE_OUT_SEC
+			+ TowerAscentTuning.TEMP_MAP_TRANSITION_MAP_FADE_IN_SEC
+		)
+		/ (
+			TowerAscentTuning.TEMP_MAP_TRANSITION_BATTLE_FADE_OUT_SEC
+			+ TowerAscentTuning.TEMP_MAP_TRANSITION_MAP_FADE_IN_SEC
+			+ TowerAscentTuning.TEMP_MAP_TRANSITION_CAMERA_ZOOM_IN_SEC
+			+ TowerAscentTuning.TEMP_MAP_TRANSITION_TRAVEL_SEC
+			+ TowerAscentTuning.TEMP_MAP_TRANSITION_ARRIVE_VANISH_SEC
+			+ TowerAscentTuning.TEMP_MAP_TRANSITION_MAP_FADE_OUT_SEC
+		)
+	)
+	for baked: bool in [true, false]:
+		var flow := TowerAscentFlowOwner.new()
+		_expect(flow.begin_vertical_slice(null, Callable(), {
+			"run_id": "fullscreen-map-walking-prewarm-%s" % str(baked),
+			"map_seed": 83521,
+		}), "walking prewarm fixture must enter the production Tower flow")
+		var renderer := TowerAscentFlowRenderer.new()
+		if baked:
+			var yields := 0
+			while renderer.build_fullscreen_map_model(flow, viewport, true).is_empty() and yields < 512:
+				yields += 1
+			var loaded: Dictionary = renderer.get_render_cache_debug_state()
+			_expect(yields > 2 and yields < 512, "loading must stage its map work across bounded steps (yields=%d)" % yields)
+			_expect(
+				int(loaded.alternate_geometry_build_count) == 1 and int(loaded.route_geometry_entries) == 2,
+				"loading must bake the overview and walking route geometry together"
+			)
+		else:
+			_expect(not renderer.build_fullscreen_map_model_for_draw(flow, viewport).is_empty(), "reverse leg draws its overview map without loading")
+		var target_ids: Array[String] = flow.get_route_target_ids()
+		_expect(not target_ids.is_empty(), "walking prewarm fixture must expose a route target")
+		if target_ids.is_empty():
+			return
+		flow.call("_resolve_route_target", target_ids[0])
+		flow.set_transition_progress_for_qa(travel_start)
+		_expect(flow.get_phase_name() == "MAP_TRANSITION", "route travel must run in MAP_TRANSITION")
+		var before := int(renderer.get_render_cache_debug_state().route_geometry_build_count)
+		var walking: Dictionary = renderer.build_fullscreen_map_model_for_draw(flow, viewport)
+		var built := int(renderer.get_render_cache_debug_state().route_geometry_build_count) - before
+		_expect(
+			not walking.is_empty() and is_equal_approx(float(walking.get("map_scale", 0.0)), 1.0),
+			"the travel draw must use the walking_source map"
+		)
+		if baked:
+			_expect(built == 0, "first travel draw after loading must reuse the baked walking geometry")
+		else:
+			_expect(built == 1, "reverse leg: without loading the first travel draw builds walking geometry in that frame")
 
 
 func _verify_live_viewport_wins_over_fallback() -> void:

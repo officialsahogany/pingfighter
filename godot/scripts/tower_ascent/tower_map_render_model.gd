@@ -74,6 +74,15 @@ var _cached_fullscreen_key := ""
 
 var _fullscreen_geometry_prewarm: Dictionary = {}
 
+# Loading also bakes the other fullscreen mode's route geometry. The first
+# MAP_TRANSITION after a run's first victory switches to walking_source and
+# otherwise builds that geometry in one draw (10/05 live: 57.8 and 60.8 ms).
+const ROUTE_GEOMETRY_CACHE_CAPACITY := 2
+
+var _alternate_geometry_ready_key := ""
+
+var _alternate_geometry_build_count := 0
+
 # Draw-path rebuilds keep the previous static map of the same flow phase,
 # viewport and mode on screen while new route geometry is staged across frames.
 var _previous_fullscreen_model: Dictionary = {}
@@ -134,9 +143,9 @@ func build_fullscreen_map_model(
 	]
 	var static_model := _cached_fullscreen_model
 	if fullscreen_key != _cached_fullscreen_key:
-		# A floor reveal changes route geometry (10/04 live: one 75 ms frame when
-		# the post-victory map opened). The draw path stages that rebuild and keeps
-		# the previous map of the same flow phase, size and mode meanwhile.
+		# Revision-only rebuilds reuse cached route geometry. When a draw-path
+		# rebuild must recompute it, stage the work and keep the previous map of the
+		# same flow phase, size and mode on screen meanwhile.
 		var progressive := (
 			keep_previous_while_building
 			and not _previous_fullscreen_model.is_empty()
@@ -164,6 +173,10 @@ func build_fullscreen_map_model(
 			static_model = prepared_model
 	if static_model.is_empty():
 		return {}
+	if allow_yield and not keep_previous_while_building and _alternate_geometry_ready_key != fullscreen_key:
+		if not _prewarm_alternate_mode_geometry(flow, base, viewport_rect, fit_content_width):
+			return {}
+		_alternate_geometry_ready_key = fullscreen_key
 	var model := static_model.duplicate(false)
 	model["floor_ember_preview"] = flow.get_pending_floor_ember_preview() if flow.has_method("get_pending_floor_ember_preview") else {}
 	model["active_candidate_ids"] = base.get("active_candidate_ids", [])
@@ -333,6 +346,22 @@ func build_fullscreen_map_model(
 	model["camera"] = camera_model
 	_last_fullscreen_model = model
 	return model
+
+
+func _prewarm_alternate_mode_geometry(
+	flow: Object,
+	base: Dictionary,
+	viewport_rect: Rect2,
+	fit_content_width: bool
+) -> bool:
+	# Only the route geometry cache entry matters; the alternate static model is
+	# rebuilt cheaply from it when that mode is first drawn.
+	var alternate_fit := not fit_content_width
+	var alternate_base := _build_full_tower_overview_base(flow, base) if alternate_fit else base
+	if _build_static_fullscreen_map_model(alternate_base, viewport_rect, alternate_fit, "", true).is_empty():
+		return false
+	_alternate_geometry_build_count += 1
+	return true
 
 
 static func _fullscreen_display_signature(fullscreen_key: String) -> String:
@@ -634,12 +663,16 @@ func _build_static_fullscreen_map_model(
 			return {}
 		_fullscreen_geometry_prewarm.clear()
 		prepared_geometry = {"edges": projected_edges, "dot_gap": dot_gap}
-		if _route_geometry_cache.size() >= 2:
-			_route_geometry_cache.clear()
+		# Least-recently-used eviction keeps the overview and walking entries of
+		# the current graph together; clearing everything would drop the pair.
+		while _route_geometry_cache.size() >= ROUTE_GEOMETRY_CACHE_CAPACITY:
+			_route_geometry_cache.erase(_route_geometry_cache.keys()[0])
 		_route_geometry_cache[geometry_key] = prepared_geometry
 		_route_geometry_build_count += 1
 	else:
 		_route_geometry_hit_count += 1
+		_route_geometry_cache.erase(geometry_key)
+		_route_geometry_cache[geometry_key] = prepared_geometry
 	var projected_edges: Array[Dictionary] = prepared_geometry["edges"]
 	var dot_gap := float(prepared_geometry["dot_gap"])
 	var active_projected_nodes: Array[Dictionary] = []
@@ -1309,6 +1342,7 @@ func get_render_cache_debug_state() -> Dictionary:
 		"route_geometry_build_count": _route_geometry_build_count,
 		"route_geometry_hit_count": _route_geometry_hit_count,
 		"route_geometry_entries": _route_geometry_cache.size(),
+		"alternate_geometry_build_count": _alternate_geometry_build_count,
 		"graph_build_count": _graph_cache_build_count,
 		"fullscreen_key": _cached_fullscreen_key,
 		"fullscreen_build_count": _fullscreen_cache_build_count,
