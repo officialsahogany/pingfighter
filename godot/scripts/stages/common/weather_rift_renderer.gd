@@ -1,19 +1,28 @@
 extends RefCounted
 
-# 혼란의 틈 연출(절차): 가운데 귀문(鬼門) 틈 + 혼불 소용돌이 + 먹안개, 틈의 공(혼구) 세 개와 꼬리,
+# 혼란의 틈 연출(절차): 가운데 귀문(鬼門) 틈 + 혼불 소용돌이 + 먹안개, 틈의 공 세 개와 꼬리,
 # 발사·패들·벽·놓침·흩어짐 섬광.
 #
 # 아트 방향(docs/art/art_direction.md §11): 네온·SF 포털 금지. 영기·안개·혼불·붓 여운으로 읽히고,
 # 공은 게임플레이 가독성이 먼저다. 선(스트로크)으로 두른 둘레 없이 빛(낮은 알파 면)의 겹으로만 그린다.
 # 필드를 어둡게 덮지 않는다(그 위로 공이 지나간다). 어두운 것은 틈 속 공허 하나뿐이다.
+# 틈은 공을 다 뱉으면 닫힌다(사용자 2026-10-05 "공만 뱉고 다시 사라져야"): 닫힘 포락은 틈 상태의
+# 입 닫힘 시각(mouth_closing_msec)을 읽는다. 공은 계속 날아간다.
+# 틈의 공은 일반 공과 같은 공이다(사용자 2026-10-05 "일반 공과 동일한 물리타격"): 틈 물리 공은 본 공
+# 몸통 겹(energy_ball_renderer 와 같은 텍스처 캐시·색·비율)으로 그리고, 본 공 자리를 넘겨받은 공은
+# 본 공 렌더러가 그린다. 세 공 모두에 틈의 표지(옥빛 혼불 두 점 + 옅은 보랏빛 기운)를 얹어 자리를
+# 넘겨도 같은 공으로 읽힌다. 본 공 자리 공의 표지는 보간된 본 공 그리기 위치(main_render_pos)를 따른다.
 #
 # 텍스처 4장은 부트 프리웜(weather_event_renderer.prewarm_assets_step → bake_texture)에서 한 번 굽고
-# 날씨 렌더러의 공유 캐시가 소유한다(결정적 해시 노이즈, RNG 없음). draw 는 굽기·할당 없이 쿼드만
-# 제출한다. 하위 즉시 렌더러라 draw_set_transform 을 쓰지 않는다(GRT-061): 회전 쿼드는 draw_primitive.
+# 날씨 렌더러의 공유 캐시가 소유한다(결정적 해시 노이즈, RNG 없음). 공 몸통 텍스처는 본 공 렌더러의
+# 부트 프리웜이 굽는다. draw 는 굽기·할당 없이 쿼드만 제출한다. 하위 즉시 렌더러라
+# draw_set_transform 을 쓰지 않는다(GRT-061): 회전 쿼드는 draw_primitive.
 # 표시 시계는 벽시계(msec) 하나다(GRT-007). 틈 상태는 읽기만 한다.
 
 const RiftState := preload("res://scripts/stages/common/weather_rift_state.gd")
 const RenderBudget := preload("res://scripts/stages/common/weather_event_render_budget.gd")
+const EnergyBallTextureCache := preload("res://scripts/ball/energy_ball_texture_cache.gd")
+const ImpactFlareTextureCache := preload("res://scripts/effects/impact_flare_texture_cache.gd")
 
 const TEXTURE_KEYS := ["rift_glow", "rift_tear", "rift_rim", "rift_mist"]
 const GLOW_SIZE := 64
@@ -39,6 +48,17 @@ const COLOR_ORB_BODY := Color(0.74, 0.58, 1.0)
 const COLOR_ORB_AURA := Color(0.50, 0.36, 0.92)
 const COLOR_PLAYER_SPARK := Color(0.80, 0.95, 1.0)
 const COLOR_BOSS_SPARK := Color(1.0, 0.80, 0.62)
+
+# 본 공 몸통(energy_ball_renderer 와 같은 값, 씰이 대조): 반지름·밝기·바깥/속/코어 색·색수차 두 겹.
+const ENERGY_BALL_RADIUS := 16.9 * 1.575
+const ENERGY_BALL_BRIGHTNESS := 0.72
+const ENERGY_OUTER_COLOR := Color(135.0 / 255.0, 205.0 / 255.0, 255.0 / 255.0)
+const ENERGY_INNER_COLOR := Color(225.0 / 255.0, 248.0 / 255.0, 255.0 / 255.0)
+const ENERGY_CORE_MAIN := Color(0.78, 0.96, 1.0, 0.96)
+const ENERGY_CHROMA_CYAN := Color(0.58, 1.0, 0.94, 0.34)
+const ENERGY_CHROMA_VIOLET := Color(0.80, 0.72, 1.0, 0.32)
+# 본 공의 노드 FX(입자·광륜)가 없는 몫을 채우는 바깥 빛 한 겹.
+const ENERGY_HALO_ALPHA := 0.30
 
 # 틈 크기(게임 좌표). 틈은 공보다 크게 읽혀야 하지만 필드 가운데를 다 가리면 안 된다.
 const TEAR_DRAW_SIZE := Vector2(56.0, 196.0)
@@ -85,13 +105,15 @@ func draw(
 
 
 # 틈 크기 포락: 열림(튀어나오듯 벌어짐) × 닫힘(오므라들며 사라짐). 0 이면 그리지 않는다.
+# 닫힘은 입 닫힘 시각부터다: 마지막 공을 뱉은 직후, 또는 그 전에 라운드가 끝나 공이 흩어진 때.
 static func get_rift_envelope(rift: Object, now_msec: int) -> float:
 	if rift == null or not bool(rift.is_active()):
 		return 0.0
 	var opened := float(now_msec - int(rift.opened_msec))
 	var envelope := _ease_out_back(clampf(opened / OPEN_MSEC, 0.0, 1.0))
-	if int(rift.phase) == RiftState.PHASE_CLOSING:
-		var closing := clampf(float(now_msec - int(rift.closing_msec)) / CLOSE_MSEC, 0.0, 1.0)
+	var mouth_close := int(rift.mouth_closing_msec)
+	if mouth_close > 0 and now_msec >= mouth_close:
+		var closing := clampf(float(now_msec - mouth_close) / CLOSE_MSEC, 0.0, 1.0)
 		envelope *= 1.0 - closing * closing * (3.0 - 2.0 * closing)
 	return maxf(0.0, envelope)
 
@@ -106,7 +128,8 @@ func _draw_rift(
 	var center: Vector2 = rift.center + shake_offset
 	var t := float(now) * 0.001
 	var breath := 1.0 + 0.07 * sin(t * 2.3)
-	var closing := int(rift.phase) == RiftState.PHASE_CLOSING
+	var mouth_close := int(rift.mouth_closing_msec)
+	var closing := mouth_close > 0 and now >= mouth_close
 	var flare := _launch_flare(rift, now)
 	# 0) 찢긴 자리의 보랏빛 그늘: 틈 둘레만 국소로 가라앉혀 밝은 바닥에서도 틈이 선다(필드 전체는 손대지 않는다).
 	_quad(canvas, glow, center, VEIL_DRAW_SIZE * (0.70 + 0.30 * envelope), 0.0, Color(COLOR_VEIL, 0.36 * envelope))
@@ -182,8 +205,14 @@ func _draw_balls(
 ) -> void:
 	var trail_points: PackedVector2Array = rift.trail_points
 	var trail_limit := 9 if severe else (12 if lod else RiftState.TRAIL_LENGTH)
+	var t := float(now) * 0.001
 	for slot: Dictionary in rift.balls:
 		var state := int(slot.state)
+		if state == RiftState.SLOT_MAIN:
+			# 본 공 자리 공은 본 공 렌더러가 그렸다(이 층이 그 위다). 틈의 표지만 보간된 그리기 위치에 얹는다.
+			var main_pos: Vector2 = rift.main_render_pos if bool(rift.main_render_valid) else slot.pos
+			_draw_rift_mark(canvas, glow, main_pos + shake_offset, 1.0, 1.0, now, int(slot.serial), severe, true)
+			continue
 		var fade := 1.0
 		if state == RiftState.SLOT_RESOLVED or state == RiftState.SLOT_DISSOLVED:
 			fade = 1.0 - float(now - int(slot.resolved_msec)) / RESOLVED_FADE_MSEC
@@ -196,7 +225,7 @@ func _draw_balls(
 		var scale := lerpf(0.35, 1.0, _ease_out_back(emerge))
 		if state == RiftState.SLOT_DISSOLVED:
 			scale *= fade
-		# 꼬리: 지난 위치를 새 것부터 차례로, 작아지고 옅어지는 영기 덩이(선이 아니라 빛점).
+		# 꼬리: 지난 위치를 새 것부터 차례로, 작아지고 옅어지는 빛점(선이 아니다). 본 공 빛에서 틈의 보랏빛으로 식는다.
 		var count := mini(int(slot.trail_count), trail_limit)
 		var head := int(slot.trail_head)
 		var base := int(slot.index) * RiftState.TRAIL_LENGTH
@@ -204,21 +233,55 @@ func _draw_balls(
 			var ring := (head - 1 - step + RiftState.TRAIL_LENGTH * 2) % RiftState.TRAIL_LENGTH
 			var trail_pos: Vector2 = trail_points[base + ring] + shake_offset
 			var k := float(step) / float(maxi(1, count))
-			_quad(canvas, glow, trail_pos, Vector2.ONE * lerpf(54.0, 12.0, k) * scale, 0.0,
-				Color(COLOR_ORB_BODY.lerp(COLOR_ORB_AURA, k), 0.58 * (1.0 - k) * fade))
-		var pulse := 1.0 + 0.08 * sin(float(now) * 0.012 + float(slot.serial))
-		_quad(canvas, glow, pos, Vector2.ONE * 126.0 * scale * pulse, 0.0, Color(COLOR_JADE, 0.18 * fade))
-		_quad(canvas, glow, pos, Vector2.ONE * 92.0 * scale, 0.0, Color(COLOR_ORB_AURA, 0.55 * fade))
-		_quad(canvas, glow, pos, Vector2.ONE * 74.0 * scale, 0.0, Color(COLOR_ORB_INK, 0.50 * fade))
-		_quad(canvas, glow, pos, Vector2.ONE * 58.0 * scale, 0.0, Color(COLOR_ORB_BODY, fade))
-		_quad(canvas, glow, pos, Vector2.ONE * 30.0 * scale, 0.0, Color(COLOR_ORB_CORE, fade))
-		# 혼구를 도는 옥빛 혼불 두 점: 본 공과 한눈에 갈리는 틈의 공 표지.
-		var mote_count := 1 if severe else 2
-		for mote in mote_count:
-			var orbit := float(now) * 0.0062 + float(mote) * PI + float(slot.serial) * 0.9
-			var mote_pos := pos + Vector2(cos(orbit), sin(orbit) * 0.8) * 30.0 * scale
-			_quad(canvas, glow, mote_pos, Vector2.ONE * 26.0 * scale, 0.0, Color(COLOR_JADE, 0.32 * fade))
-			_quad(canvas, glow, mote_pos, Vector2.ONE * 11.0 * scale, 0.0, Color(COLOR_JADE.lerp(Color.WHITE, 0.4), 0.95 * fade))
+			_quad(canvas, glow, trail_pos, Vector2.ONE * lerpf(46.0, 10.0, k) * scale, 0.0,
+				Color(ENERGY_OUTER_COLOR.lerp(COLOR_ORB_AURA, k), 0.46 * (1.0 - k) * fade))
+		_draw_energy_body(canvas, glow, pos, scale, fade, t, int(slot.serial), lod)
+		_draw_rift_mark(canvas, glow, pos, scale, fade, now, int(slot.serial), severe, false)
+
+
+# 본 공 몸통 겹(energy_ball_renderer.draw 의 몸통: 바깥 빛·속 빛·색수차 두 겹·코어 두 겹·하이라이트·반짝임).
+# 밝은 바닥에서도 윤곽이 서도록 본 공의 가독성 배경처럼 옅은 먹빛 그늘을 먼저 깐다.
+func _draw_energy_body(
+	canvas: CanvasItem, glow: Texture2D, pos: Vector2, scale: float, fade: float, t: float, serial: int, lod: bool
+) -> void:
+	var radius := ENERGY_BALL_RADIUS * scale
+	var phase := float(serial) * 1.3
+	var pulse := 1.0 + 0.08 * sin(t * 7.5 + phase)
+	var pulse2 := 1.0 + 0.06 * sin(t * 10.0 + phase)
+	var core_pulse := 1.0 + 0.012 * sin(t * 9.0 + phase)
+	var bright := ENERGY_BALL_BRIGHTNESS * fade
+	_quad(canvas, glow, pos, Vector2.ONE * radius * 2.9, 0.0, Color(COLOR_ORB_INK, 0.30 * fade))
+	_quad(canvas, glow, pos, Vector2.ONE * radius * 2.6 * pulse, 0.0, Color(ENERGY_OUTER_COLOR, ENERGY_HALO_ALPHA * fade))
+	ImpactFlareTextureCache.draw_glow(canvas, pos, radius * 0.88 * pulse, ENERGY_OUTER_COLOR, 0.11 * bright)
+	ImpactFlareTextureCache.draw_glow(canvas, pos, radius * 0.52 * pulse2, ENERGY_INNER_COLOR, 0.30 * bright)
+	last_draw_count += 2
+	var core_size := radius * 0.75
+	if not lod:
+		var chroma := Vector2(cos(t * 2.1 + phase), sin(t * 1.7 + phase)) * core_size * 0.12
+		ImpactFlareTextureCache.draw_glow(canvas, pos + chroma, core_size * 0.70, ENERGY_CHROMA_CYAN, ENERGY_CHROMA_CYAN.a * bright)
+		ImpactFlareTextureCache.draw_glow(canvas, pos - chroma * 0.75, core_size * 0.56, ENERGY_CHROMA_VIOLET, ENERGY_CHROMA_VIOLET.a * bright)
+		last_draw_count += 2
+	EnergyBallTextureCache.draw_core(canvas, pos, radius * 0.64 * core_pulse, ENERGY_INNER_COLOR, 0.86 * bright)
+	EnergyBallTextureCache.draw_core(canvas, pos, radius * 0.64 * 0.64 * core_pulse, ENERGY_CORE_MAIN, 0.98 * bright)
+	EnergyBallTextureCache.draw_highlight(canvas, pos + Vector2(-radius * 0.16, -radius * 0.16), radius * 0.36 * core_pulse, Color.WHITE, 0.50 * bright)
+	ImpactFlareTextureCache.draw_sparkle(canvas, pos, maxf(4.0, core_size * 0.82), ENERGY_CORE_MAIN, 0.94 * bright)
+	last_draw_count += 4
+
+
+# 틈의 공 표지: 옅은 보랏빛 기운 + 공을 도는 옥빛 혼불 두 점. 본 공 자리 공 위에서는 기운을 줄여
+# 본 공의 초식 빛(천뢰격·벽력타 색)을 가리지 않는다.
+func _draw_rift_mark(
+	canvas: CanvasItem, glow: Texture2D, pos: Vector2, scale: float, fade: float, now: int, serial: int,
+	severe: bool, over_main: bool
+) -> void:
+	var aura_alpha := 0.12 if over_main else 0.20
+	_quad(canvas, glow, pos, Vector2.ONE * 92.0 * scale, 0.0, Color(COLOR_ORB_AURA, aura_alpha * fade))
+	var mote_count := 1 if severe else 2
+	for mote in mote_count:
+		var orbit := float(now) * 0.0062 + float(mote) * PI + float(serial) * 0.9
+		var mote_pos := pos + Vector2(cos(orbit), sin(orbit) * 0.8) * 33.0 * scale
+		_quad(canvas, glow, mote_pos, Vector2.ONE * 26.0 * scale, 0.0, Color(COLOR_JADE, 0.32 * fade))
+		_quad(canvas, glow, mote_pos, Vector2.ONE * 11.0 * scale, 0.0, Color(COLOR_JADE.lerp(Color.WHITE, 0.4), 0.95 * fade))
 
 
 func _draw_bursts(rift: Object, canvas: CanvasItem, glow: Texture2D, shake_offset: Vector2, now: int, severe: bool) -> void:

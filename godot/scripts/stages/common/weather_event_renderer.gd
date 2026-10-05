@@ -96,7 +96,8 @@ static var _shared_texture_cache: Dictionary = {}
 
 var _texture_cache: Dictionary = {}
 var _prewarm_texture_index := 0
-var _rift_renderer := WeatherRiftRenderer.new()
+# Object 타입: 씰 반증 러너가 변형 틈 렌더러를 끼울 수 있게(추론 타입이면 다른 스크립트 대입이 조용히 무시된다).
+var _rift_renderer: Object = WeatherRiftRenderer.new()
 var _rift_textures: Array = [null, null, null, null]
 
 

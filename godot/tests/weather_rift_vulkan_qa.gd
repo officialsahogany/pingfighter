@@ -2,9 +2,11 @@ extends SceneTree
 
 # 혼란의 틈 실창 Vulkan QA (2026-10-05). 제품 부트(한미량, 1층, 1920x1080 풀블리드)에서 불씨 규칙 HUD 를 세우고
 # 디버그 강제로 틈을 연 뒤 생산 경로(날씨 드라이버 → 다리 → 틈 상태)로 공을 쏘고 놓치게 해 캡처한다.
-#   00 무날씨 / 01 틈 열림 / 02 첫 발사 섬광 / 03 공 셋이 나는 중 / 04 즉시 차감(상단 불씨·실점 파단) / 05·06 전광판 소멸
-# 판정: 틈 자리가 보랏빛으로 밝아지고 가운데 공허가 어둡다, 세 공 자리에 밝은 혼구 코어, 즉시 차감 뒤 상단 투영이 줄고
-# 전광판은 라운드 요약을 싣는다, 필드 밖 레터박스는 틈 연출로 변하지 않는다. 캡처는 content_scale DISABLED.
+#   00 무날씨 / 01 틈 열림 / 02 첫 발사 섬광 / 03 공 셋이 나는 중(틈은 닫힘) / 04 본 공 자리 공(본 공 렌더러 + 틈 표지) /
+#   05 즉시 차감(상단 불씨·실점 파단) / 06·07 전광판 소멸
+# 판정: 틈 자리가 보랏빛으로 밝아지고 가운데 공허가 어둡다, 공을 다 뱉고 나면 틈 자리의 공허와 보랏빛이 사라진다,
+# 세 공 자리에 밝은 본 공 코어, 본 공 자리 공은 실제 본 공으로 그려지고 둘레에 옥빛 혼불이 돈다, 즉시 차감 뒤 상단
+# 투영이 줄고 전광판은 라운드 요약을 싣는다, 필드 밖 레터박스는 틈 연출로 변하지 않는다. 캡처는 content_scale DISABLED.
 
 const MainScene := preload("res://scenes/main.tscn")
 const WeatherRiftState := preload("res://scripts/stages/common/weather_rift_state.gd")
@@ -122,12 +124,13 @@ func _run() -> void:
 		driver.update_rift_balls(_main, _registry, TICK)
 	_expect(rift.launched_count == 1, "first rift ball launched")
 	await _capture("02_first_launch")
-	# 03 공 셋: 자리를 정해 띄우고 몇 틱 날려 꼬리를 만든다(패들은 비켜 둔다).
+	# 03 공 셋 + 틈 닫힘: 세 공을 다 뱉은 뒤 틈은 닫히고 공만 난다(사용자 "공만 뱉고 다시 사라져야").
+	# 자리를 정해 띄우고 몇 틱 날려 꼬리를 만든다(패들은 비켜 두고, 플레이어 쪽으로 급히 내려오는 공은 두지 않는다).
 	_main.set("player_pos", Vector2(-4000.0, 688.0))
 	_main.set("boss_pos", Vector2(-4000.0, 25.0))
 	var flights := [
 		[Vector2(width * 0.30, 260.0), Vector2(3.0, -5.6)],
-		[Vector2(width * 0.55, 470.0), Vector2(-4.0, 5.2)],
+		[Vector2(width * 0.62, 470.0), Vector2(-3.0, -2.0)],
 		[Vector2(width * 0.75, 330.0), Vector2(-2.5, -6.0)],
 	]
 	for index in 3:
@@ -141,30 +144,54 @@ func _run() -> void:
 		slot.trail_count = 0
 		slot.trail_head = 0
 	rift.launched_count = WeatherRiftState.BALL_COUNT
+	rift.mouth_closing_msec = Time.get_ticks_msec()
+	await create_timer(0.85).timeout
 	for _frame in WeatherRiftState.TRAIL_LENGTH:
 		driver.update_rift_balls(_main, _registry, TICK)
+	_expect(int(rift.main_index) < 0, "no rift ball heads for the player yet (all on rift physics)")
 	var three: Image = await _capture("03_three_balls")
 	var lit_cores := 0
 	for slot: Dictionary in rift.balls:
 		var screen := offset + Vector2(slot.pos) * scale
 		var core: Color = three.get_pixelv(Vector2i(screen))
-		print("RIFT-QA orb at %s core=%s" % [str(screen), str(core)])
+		print("RIFT-QA ball at %s core=%s" % [str(screen), str(core)])
 		if core.get_luminance() > 0.78:
 			lit_cores += 1
-	_expect(lit_cores == 3, "all three rift balls show a bright core (%d)" % lit_cores)
-	# 04 즉시 차감: 아래로 가는 공을 골라인 바로 위에 둔다 → 플레이어가 놓친 것 → 불씨 하나 즉시 꺼짐.
+	_expect(lit_cores == 3, "all three rift balls show a bright energy core (%d)" % lit_cores)
+	var closed_box := _mean(three, box)
+	var closed_core := _count(three, Rect2i(Vector2i(center_screen - Vector2(6.0, 40.0) * scale), Vector2i(Vector2(12.0, 80.0) * scale)),
+		func(c: Color) -> bool: return c.get_luminance() < 0.22 and c.b >= c.g)
+	print("RIFT-QA closed box=%s core=%d" % [closed_box, closed_core])
+	_expect(closed_core <= 2, "after the last launch the tear's dark void is gone (%d)" % closed_core)
+	_expect(closed_box.b - closed_box.g < open_box.b - open_box.g - 0.02, "the rift's violet is gone once it has spat all balls")
+	# 04 본 공 자리: 플레이어 쪽으로 내려오는 공이 본 공 자리를 넘겨받아 실제 본 공으로 그려진다.
+	var handed: Dictionary = rift.balls[1]
+	handed.pos = Vector2(width * 0.55, 560.0)
+	handed.vel = Vector2(-1.0, 5.0)
+	driver.update_rift_balls(_main, _registry, TICK)
+	_expect(int(rift.main_index) == 1 and bool(_main.get("ball_active")), "the descending rift ball takes the main-ball slot")
+	var main_image: Image = await _capture("04_main_slot")
+	var main_screen := offset + Vector2(_main.get("ball_pos")) * scale
+	var main_core: Color = main_image.get_pixelv(Vector2i(main_screen))
+	# 옥빛 혼불은 초록이 파랑보다 강하다(본 공 코어는 파랑이 더 강하다). 넘김 전 같은 자리와 견준다.
+	var mark_box := Rect2i(Vector2i(main_screen - Vector2(48.0, 48.0) * scale), Vector2i(Vector2(96.0, 96.0) * scale))
+	var jade_test := func(c: Color) -> bool: return c.g > 0.70 and c.g > c.b + 0.03 and c.g > c.r + 0.12
+	var jade := _count(main_image, mark_box, jade_test)
+	var jade_before := _count(three, mark_box, jade_test)
+	print("RIFT-QA main slot at %s core=%s jade=%d before=%d" % [str(main_screen), str(main_core), jade, jade_before])
+	_expect(main_core.get_luminance() > 0.78, "the main-slot ball is drawn by the main ball renderer")
+	_expect(jade - jade_before > 12, "the main-slot ball carries the jade rift mark (%d vs %d)" % [jade, jade_before])
+	# 05 즉시 차감: 본 공 자리 공을 아래 골라인 밖으로 보내고 본 공 득점 콜백 입구(드라이버)로 넘긴다 → 플레이어가 놓친 것.
 	var ember: Object = _module("ember_run_life_state")
 	var player_before := int(ember.player_current)
-	var down: Dictionary = rift.balls[1]
-	down.pos = Vector2(width * 0.55, 740.0)
-	down.vel = Vector2(-1.0, 6.0)
-	for _frame in 4:
-		driver.update_rift_balls(_main, _registry, TICK)
+	_main.set("ball_pos", Vector2(width * 0.55, 760.0))
+	_expect(bool(driver.try_route_rift_ball_score("boss", _main, _registry)), "the main-slot ball's goal routes through the rift bridge")
 	_expect(int(ember.player_current) == player_before - 1, "top HUD projection drops one ember immediately")
 	_expect(not _module("scoreboard_state").is_active(), "no scoreboard while rift balls remain")
+	_expect(not bool(_main.get("ball_active")), "the main ball is parked after the immediate deduction")
 	await create_timer(0.30).timeout
-	await _capture("04_live_deduction")
-	# 05·06 전광판: 남은 두 공을 보스 쪽 골라인 위로 보내 마지막 공에서 평소 득점 경로가 선다.
+	await _capture("05_live_deduction")
+	# 06·07 전광판: 남은 두 공을 보스 쪽 골라인 위로 보내 마지막 공에서 평소 득점 경로가 선다.
 	for index in [0, 2]:
 		var slot: Dictionary = rift.balls[index]
 		slot.pos = Vector2(Vector2(slot.pos).x, 6.0)
@@ -177,9 +204,9 @@ func _run() -> void:
 	_expect(not board.get_ember_round_burns().is_empty(), "scoreboard carries the round summary")
 	_main.set_process(true)
 	await create_timer(1.15).timeout
-	await _capture("05_scoreboard_burn")
+	await _capture("06_scoreboard_burn")
 	await create_timer(0.45).timeout
-	await _capture("06_scoreboard_burn_late")
+	await _capture("07_scoreboard_burn_late")
 	_main.set_process(false)
 	await _finish()
 
@@ -268,5 +295,5 @@ func _finish() -> void:
 	for failure in _failures:
 		push_error("RIFT-QA " + failure)
 	if _failures.is_empty():
-		print("weather_rift_vulkan_qa: ok captures=7")
+		print("weather_rift_vulkan_qa: ok captures=8")
 	root.get_node("ApplicationQuitCoordinator").request_quit(0 if _failures.is_empty() else 1)

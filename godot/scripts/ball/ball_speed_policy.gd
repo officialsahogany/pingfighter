@@ -18,6 +18,9 @@ const ARENA_RALLY_SPEED_MULT := 2.24
 const WEATHER_RALLY_SPEED_MULT := 1.6
 const FIRE_RALLY_SPEED_MULT := 2.0
 const FIRE_BASE_SPEED_MULT := 1.07
+# 혼란의 틈: 틈의 공은 원래 공속도의 70%로 나온다(weather_rift_state.SPEED_RATIO 와 같은 값, 씰이 대조).
+# 틈 날씨 동안 랠리 최저속 하한도 같이 내려야 본 공 자리를 넘겨받은 틈의 공이 원래 공속도로 당겨지지 않는다.
+const RIFT_MINIMUM_SPEED_MULT := 0.70
 const DEFAULT_MAX_BALL_SPEED := 26.0
 const LIMIT_MAX_BALL_SPEED := 29.0
 const MYTHIC_MAX_BALL_SPEED := 32.0
@@ -56,6 +59,8 @@ func get_minimum_rally_speed(context: Dictionary) -> float:
 		serve_speed *= FIRE_BASE_SPEED_MULT
 	var max_serve_speed: float = BALL_BASE_SPEED * SERVE_MAX_BASE_MULT * SERVE_SPEED_SCALE
 	serve_speed = min(serve_speed, max_serve_speed)
+	if bool(context.get("weather_active", false)) and str(context.get("weather_type", "")) == "rift":
+		serve_speed *= RIFT_MINIMUM_SPEED_MULT
 	return serve_speed * get_junior_ball_speed_multiplier(context)
 
 

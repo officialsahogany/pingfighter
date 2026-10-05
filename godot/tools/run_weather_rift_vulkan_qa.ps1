@@ -26,7 +26,7 @@ try {
     $lines | Where-Object { $_ -match 'RIFT-QA' } | ForEach-Object { Write-Host $_ }
     if ($qaExit -ne 0) { throw "RIFT-QA engine exit=$qaExit" }
     if (@($lines | Where-Object { Test-GodotSeriousErrorLine -Line $_ }).Count -gt 0) { throw 'RIFT-QA emitted engine errors' }
-    $marker = 'weather_rift_vulkan_qa: ok captures=7'
+    $marker = 'weather_rift_vulkan_qa: ok captures=8'
     if (-not ($lines -match [regex]::Escape($marker))) { throw 'RIFT-QA terminal marker missing' }
     Write-Host "RIFT-QA wrapper passed: exit=0 marker='$marker' Vulkan $View"
 }

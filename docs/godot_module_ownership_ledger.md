@@ -5203,29 +5203,46 @@ This section is intentionally long; use search to find the nearest owner.
   `weather_event_render_budget.gd`.
 - `scripts/stages/common/weather_rift_state.gd`
   Owns the 혼란의 틈 (`rift`) weather runtime under `weather_event_state.gd`:
-  open/barrage/closing phases, the three rift-ball slots (launched one at a
-  time at 70% of the stage serve speed, ±55° around vertical), their
+  open/barrage/closing phases, the fired-once flag, the mouth-close clock
+  (last launch + 280 ms), the three rift-ball slots (launched one at a time
+  at 70% of the stage serve speed, ±55° around vertical; `FLYING` on rift
+  physics or `MAIN` while the owner's main ball represents it), their
   allocation-free physics (walls, wide HUD bumpers, paddle deflection with a
-  4% speed-up capped at the serve speed, goal lines), boss-AI target
-  selection with hysteresis, and the per-tick event list plus presentation
-  trail/burst rings. It never touches score, embers, the scoreboard, the
-  serve, or the parked main ball.
+  4% speed-up capped at the serve speed that never slows a faster ball, goal
+  lines), main-slot handoff candidates and the promote/demote/sync/resolve
+  slot bookkeeping, boss-AI target selection with hysteresis (a `MAIN`
+  target keeps the real main-ball keys), and the per-tick event list plus
+  presentation trail/burst rings. It never touches score, embers, the
+  scoreboard, the serve, or the owner's main ball.
 - `scripts/stages/common/weather_rift_renderer.gd`
   Owns the procedural rift VFX drawn from `weather_event_renderer.gd`: the
-  tear, veil, mist, fissure glints, spirit-fire wisps, rift balls with trails
-  and orbiting motes, and launch/paddle/wall/miss/dissolve flares. Its four
-  textures bake once in the weather renderer's boot prewarm list; draw only
+  tear, veil, mist, fissure glints, and spirit-fire wisps (closing from the
+  state's mouth-close clock), rift-physics balls drawn with the main
+  energy-ball body (shared `energy_ball_texture_cache` / `impact_flare_texture_cache`
+  layers and values) plus trails, the rift mark (jade motes and a faint violet
+  aura) on every rift ball including the main-slot ball at its interpolated
+  draw position, and launch/paddle/wall/miss/dissolve flares. Its four
+  textures bake once in the weather renderer's boot prewarm list; the ball
+  body textures come from the ball renderer's boot prewarm; draw only
   submits quads (no `draw_set_transform`, wall-clock presentation clock).
 - `scripts/core/weather_rift_round_bridge.gd`
   Owns the rift's match-flow bridge, held by
   `battle_scene_weather_update_driver.gd`: serve interception (the rift starts
   firing instead of the main ball, which is parked off-screen), the per-frame
-  rift tick from the `update_ball` callback, immediate ember deductions for
-  non-final misses (score state + `ember_run_life_state.accept_score(side,
-  live=true)` + top-mini sparkle + concede breach + burn-out cue), routing of
-  the round's last miss, match-ending misses, and Odin-penalty player misses
-  through `battle_scene_match_event_driver.handle_score_event`, the scoreboard
-  round burn summary, score-boundary dissolve, and debug-clear release.
+  rift tick from the `update_ball` callback (held during main-ball time stops:
+  power-smash freeze, stopwatch, perk-resume freeze, Serin freezes, stage-3
+  psychoball hitstop), the main-ball handoff (a rift ball descending toward
+  the player takes the main-ball slot before contact so the real ball
+  pipeline owns its paddle bounce and skills; a plain ascending main ball is
+  demoted at its effective speed; an owned main ball keeps the slot), routing
+  of main-slot goals offered by `battle_scene_update_callbacks._handle_ball_score_event`,
+  immediate ember deductions for non-final misses (score state +
+  `ember_run_life_state.accept_score(side, live=true)` + top-mini sparkle +
+  concede breach + burn-out cue; a main-slot goal also parks the main ball and
+  releases the skill flight bound to it), routing of the round's last miss,
+  match-ending misses, and Odin-penalty player misses through
+  `battle_scene_match_event_driver.handle_score_event`, the scoreboard round
+  burn summary, score-boundary dissolve, and debug-clear release.
 - `scripts/stages/common/starpoint_bonus_drop_policy.gd`
   Owns shared Star Detector bonus-drop policy for stage starpoint reward
   sources: mythic item runtime lookup through direct deps, context registry,

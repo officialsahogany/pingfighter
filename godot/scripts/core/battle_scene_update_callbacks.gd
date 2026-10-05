@@ -258,6 +258,19 @@ func _handle_score_event(scoring_side: String, owner: Object, registry: Object) 
 		match_event_driver.handle_score_event(scoring_side, owner, registry)
 
 
+# 본 공 파이프라인(update_ball)의 득점 이벤트. 혼란의 틈의 공이 본 공 자리를 넘겨받아 날던 중이면
+# 틈 다리가 먼저 받는다(남은 공이 있으면 즉시 차감, 마지막 공이면 평소 득점 경로).
+func _handle_ball_score_event(scoring_side: String, owner: Object, registry: Object) -> void:
+	var weather_driver: Object = _get_instance(registry, "battle_scene_weather_update_driver")
+	if (
+		weather_driver != null
+		and weather_driver.has_method("try_route_rift_ball_score")
+		and bool(weather_driver.try_route_rift_ball_score(scoring_side, owner, registry))
+	):
+		return
+	_handle_score_event(scoring_side, owner, registry)
+
+
 func _handle_round_restart_event(reason: String, owner: Object, registry: Object) -> void:
 	var match_event_driver: Object = _get_match_event_driver(registry)
 	if match_event_driver != null and match_event_driver.has_method("handle_round_restart_event"):
@@ -332,7 +345,7 @@ func _ensure_ball_event_callbacks(owner: Object, registry: Object) -> void:
 
 
 func _rebuild_ball_event_callbacks(owner: Object, registry: Object) -> void:
-	_cached_score_event_callback = Callable(self, "_handle_score_event").bind(owner, registry)
+	_cached_score_event_callback = Callable(self, "_handle_ball_score_event").bind(owner, registry)
 	_cached_round_restart_callback = Callable(self, "_handle_round_restart_event").bind(owner, registry)
 
 

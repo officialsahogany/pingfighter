@@ -5323,16 +5323,44 @@ User rule (2026-10-05): a dimensional rift opens at the field centre and fires
 three balls one at a time in random directions at 70% of the serve speed; each
 ball a side fails to guard puts out one of that side's embers immediately on
 the top HUD, and the round's scoreboard shows every ember lost in it.
+Follow-up (2026-10-05): the rift closes once it has spat its balls, fires only
+once, and rift balls take the same paddle hits and skills (천뢰격, 벽력타) as
+the normal ball.
 
 - `weather_event_state.gd` keeps the weather lifecycle only: `rift` is the last
   `WEATHER_TYPES` entry, rolls only in ember-rule battles (seven-point battles
-  roll the first seven types with the same single `randi()`), lasts one round,
-  re-arms a fresh rift on continuing rounds, has no weather particles, and is
-  not absorbable (`is_weather_absorbable()`; Baal's Boots never arms on it).
-- `weather_rift_state.gd` owns rift physics and boss-target selection. The
-  rift tick runs once per physics frame from the `update_ball` callback, after
-  paddles move, exactly where the main ball would step; scoreboard, modal,
-  hitstop, and freeze lanes skip it with the main ball.
+  roll the first seven types with the same single `randi()`), and fires once:
+  duration is always one round (the F6 debug three-round request included), a
+  rift opened mid-rally that has not fired stays open across a round start, and
+  the round start after the barrage ends the weather with no re-arm. It has no
+  weather particles and is not absorbable (`is_weather_absorbable()`; Baal's
+  Boots never arms on it). While the rift weather is active,
+  `ball_speed_policy.get_minimum_rally_speed()` drops to 70% so a rift ball in
+  the main-ball slot is not pulled back up to the serve speed.
+- `weather_rift_state.gd` owns rift physics, the mouth-close clock
+  (`mouth_closing_msec` = last launch + 280 ms; the renderer closes the tear
+  from it while the balls keep flying), main-slot handoff candidates, and
+  boss-target selection. Slots are `FLYING` (rift physics) or `MAIN` (the
+  owner's main ball, mirrored once per tick). The rift tick runs once per
+  physics frame from the `update_ball` callback, after paddles move, exactly
+  where the main ball would step; scoreboard, modal, and hitstop lanes skip it
+  with the main ball, and the bridge also holds it during main-ball time stops
+  (`is_ball_time_frozen`: 천뢰격 freeze, stopwatch, perk-resume freeze, Serin
+  freezes, stage-3 psychoball hitstop).
+- Main-ball handoff: a rift ball descending toward the player within 45 frames
+  of the contact line takes the main-ball slot before contact, so the real
+  ball pipeline owns its paddle bounce, skill activation (천뢰격, 벽력타, and
+  other contact skills), skill flight, stage collisions, boss bounce, and goal.
+  The bridge writes the owner ball (position, velocity, freshly served per-ball
+  fields), resets render interpolation, and clears ball trails. A main ball
+  that is ascending and not owned is demoted back to rift physics at its
+  effective speed (`ball_vel` x impact boost). The slot does not change hands
+  while the main ball reaches the player first or is owned by a skill or hold
+  (`is_main_ball_owned`: `skip_ball_motion_step`, `drive_ball_active`, power
+  smash freeze/parabola/ghost, overdrive, void phantom, wheel rebound, magnum
+  grip, warp-gate capture, Sanjeok hold, Serin bank shot and kick knockback);
+  that candidate bounces on rift physics instead. Smasher's 120-frame global
+  skill cooldown already blocks a second 천뢰격/벽력타 inside that window.
 - `weather_rift_round_bridge.gd` owns the match seam. The serve callback asks
   the weather driver first; a rift round closes serve wait with
   `round_flow_state.begin_serve()` and parks the main ball (Odin's-Eye
@@ -5340,19 +5368,35 @@ the top HUD, and the round's scoreboard shows every ember lost in it.
   immediate deduction (`score_for` + live ember event); it deliberately skips
   round-boundary reactions (perk-fusion point loss, Adversity Armor, Foul
   Whistle, stage score reactions), which run once on the round's final score.
+  The main-slot ball's goal arrives as the ordinary `update_ball` score event;
+  `battle_scene_update_callbacks._handle_ball_score_event` offers it to the
+  bridge first (`try_route_rift_ball_score`). A non-final main-slot goal is the
+  same immediate deduction, then the bridge parks the main ball and releases
+  the skill flight bound to that ball (power smash, overdrive, void phantom,
+  magnum grip, wheel rebound) so it cannot jump to the next handed-over ball.
   The last miss, a match-ending miss, and a player miss under the Odin penalty
   go through `battle_scene_match_event_driver.handle_score_event`, after which
   the bridge hands the scoreboard a per-side `{from, to}` burn summary. Every
   accepted-score boundary dissolves any rift balls still flying.
 - The boss AI context builder swaps the ball keys for the most urgent rift ball
-  (exact reflected prediction, no boost) after all merges, and the prediction
-  state re-rolls its per-approach mistake when `prediction_target_serial`
-  changes. With no rift ball in flight the parked ball leaves the boss drifting
-  to centre.
+  (exact reflected prediction, no boost) after all merges; when the target is
+  the main-slot ball the real main-ball keys stay. The prediction state
+  re-rolls its per-approach mistake when `prediction_target_serial` changes.
+  With no rift ball in flight the parked ball leaves the boss drifting to
+  centre.
 - Presentation: `ember_round_presentation.gd` animates `live` deduction events
   outside serve wait; the scoreboard ember panel burns every flame in a
   summary range right to left with one `burn_delay()` schedule shared by the
-  painted and procedural paths.
+  painted and procedural paths. Rift balls on rift physics are drawn with the
+  main energy-ball body (same texture caches and values as
+  `energy_ball_renderer.gd`); the main-slot ball is drawn by the ball renderer.
+  All three carry the rift mark (two jade motes and a faint violet aura), and
+  the main-slot mark follows the interpolated ball draw position.
+- Seals: `weather_rift_event_smoke.gd` (17 legs) and
+  `weather_rift_handoff_production_smoke.gd` (production boot, real physics
+  frames and real `Input` actions: 천뢰격 and 벽력타 fire on a handed-over rift
+  ball, an owned main ball keeps the slot, a main-slot goal is an immediate
+  deduction, rift rally floor 70%).
 
 ### Stage 3 playfield rendering boundary
 

@@ -184,7 +184,8 @@ var _phase := 0.0
 var _presentation_wind_visual_only := false
 var _presentation_wind_particle_target := -1
 var _presentation_wind_rng := RandomNumberGenerator.new()
-var _rift_state := WeatherRiftState.new()
+# Object 타입: 씰 반증 러너가 변형 틈 상태를 끼울 수 있게(추론 타입이면 다른 스크립트 대입이 조용히 무시된다).
+var _rift_state: Object = WeatherRiftState.new()
 
 
 var field_width := FIELD_WIDTH
@@ -303,6 +304,12 @@ func advance_round_start(owner: Object = null, registry: Object = null) -> Dicti
 		return result
 
 	if weather_event_active:
+		if weather_event_type == WEATHER_RIFT and not _rift_state.has_fired():
+			# 혼란의 틈은 한 번 쏘고 끝난다(사용자 2026-10-05 "라운드 1회만 발동"). 라운드 도중(디버그 강제 등)에
+			# 열려 아직 쏘지 않은 틈은 이 라운드의 서브까지 그대로 열어 둔다. 쏜 틈은 아래에서 닫힌다(재장전 없음).
+			result["remaining_rounds"] = weather_event_remaining_rounds
+			_sync_owner_and_physics(owner, registry)
+			return result
 		weather_event_remaining_rounds -= 1
 		if weather_event_remaining_rounds <= 0:
 			var ended_type := weather_event_type
@@ -314,9 +321,6 @@ func advance_round_start(owner: Object = null, registry: Object = null) -> Dicti
 			result["message"] = end_text
 			return result
 		result["remaining_rounds"] = weather_event_remaining_rounds
-		if weather_event_type == WEATHER_RIFT:
-			# 틈이 다음 라운드에도 열려 있으면 새 라운드의 공 3개를 다시 장전한다.
-			_arm_rift_for_round()
 		_sync_owner_and_physics(owner, registry)
 		return result
 
@@ -951,9 +955,12 @@ func _has_wind_motion() -> bool:
 
 
 func _resolve_duration(next_type: String, duration_rounds: int) -> int:
+	if next_type == WEATHER_RIFT:
+		# 혼란의 틈은 한 번만 발동한다(디버그 강제의 3라운드 요청도 1라운드).
+		return 1
 	if duration_rounds > 0:
 		return duration_rounds
-	if next_type == "gust" or next_type == "sand" or next_type == WEATHER_RIFT:
+	if next_type == "gust" or next_type == "sand":
 		return 1
 	return int(WEATHER_DURATION_WEIGHTS[randi() % WEATHER_DURATION_WEIGHTS.size()])
 
@@ -2360,8 +2367,9 @@ func _get_dict(value: Variant) -> Dictionary:
 
 
 # --- 혼란의 틈(rift) ------------------------------------------------------------------------
-# 공·발사 시계·보스 표적은 _rift_state(weather_rift_state.gd)가, 점수·불씨·서브 가로채기·본 공 주차는
-# weather_rift_round_bridge.gd 가 소유한다. 이 파사드는 날씨 수명(시작·라운드 재장전·종료)만 잇는다.
+# 공·발사 시계·보스 표적은 _rift_state(weather_rift_state.gd)가, 점수·불씨·서브 가로채기·본 공 주차와
+# 본 공 자리 넘김은 weather_rift_round_bridge.gd 가 소유한다. 이 파사드는 날씨 수명(시작·한 번 발사·
+# 다음 라운드 시작에 종료)만 잇는다.
 
 func get_rift_state() -> Object:
 	return _rift_state

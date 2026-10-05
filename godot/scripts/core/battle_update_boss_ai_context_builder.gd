@@ -112,8 +112,9 @@ func build_context(owner: Object, registry: Object) -> Dictionary:
 	return context
 
 
-# 혼란의 틈: 본 공이 주차된 동안 보스는 틈의 공 중 가장 급한 공을 쫓는다(허공환영 기만과 같은 공 키 치환).
-# 날고 있는 공이 없으면 손대지 않는다(ball_active=false 라 보스는 가운데로 돌아가 다음 발사를 기다린다).
+# 혼란의 틈: 발사 동안 보스는 틈의 공 중 가장 급한 공을 쫓는다(허공환영 기만과 같은 공 키 치환). 표적이 본 공
+# 자리를 넘겨받은 공이면 실제 본 공 키를 그대로 둔다. 날고 있는 공이 없으면 손대지 않는다(본 공이 주차돼
+# ball_active=false 라 보스는 가운데로 돌아가 다음 발사를 기다린다).
 # 벽 도약 예측 배율(위)은 본 공 전용이라 그 뒤에 덮는다. 캐시 조회만 한다(핫 패스 생성 없음).
 func _apply_weather_rift_target(context: Dictionary, registry: Object) -> void:
 	if registry == null or not registry.has_method("get_cached_instance"):
