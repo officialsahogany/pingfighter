@@ -7,6 +7,7 @@ const SMASHER_SKILL_ICON_PATHS := {
 	"gaksital_vision_fan_throw": "res://assets/sprites/stage1/gaksital/gaksital_fan_projectile_imagegen_v1.png",
 	"cheongringwi_vision_dragon_torrent": "res://assets/sprites/skills/cheongringwi_vision_earth_vein_quake_skill_orb_imagegen_v1.png",
 	"yeonmyo_vision_bonghongwe": "res://assets/sprites/skills/yeonmyo_vision_bonghongwe_skill_orb_imagegen_v1.png",
+	"molewang_vision_tunnel_raid": "res://assets/sprites/skills/molewang_vision_tunnel_raid_skill_orb_watercolor_unified_v1.png",
 	"drive": "res://assets/sprites/skills/smasher_drive_skill_orb.png",
 	"power_smashing": "res://assets/sprites/skills/smasher_power_smashing_skill_orb.png",
 	"plasma": "res://assets/sprites/skills/smasher_hanryeongtan_skill_orb.png",
@@ -36,6 +37,7 @@ const VIPER_SKILL_ICON_PATHS := {
 	"gaksital_vision_fan_throw": "res://assets/sprites/stage1/gaksital/gaksital_fan_projectile_imagegen_v1.png",
 	"cheongringwi_vision_dragon_torrent": "res://assets/sprites/skills/cheongringwi_vision_earth_vein_quake_skill_orb_imagegen_v1.png",
 	"yeonmyo_vision_bonghongwe": "res://assets/sprites/skills/yeonmyo_vision_bonghongwe_skill_orb_imagegen_v1.png",
+	"molewang_vision_tunnel_raid": "res://assets/sprites/skills/molewang_vision_tunnel_raid_skill_orb_watercolor_unified_v1.png",
 	"shadow_step": "res://assets/sprites/skills/viper_shadow_step_skill_orb.png",
 	"wall_leap_raid": "res://assets/sprites/skills/viper_wall_leap_raid_skill_orb_imagegen_v1.png",
 	"ricochet_slash": "res://assets/sprites/skills/viper_ricochet_slash_skill_orb_imagegen_v2.png",
@@ -58,6 +60,7 @@ const COMMANDO_SKILL_ICON_PATHS := {
 	"gaksital_vision_fan_throw": "res://assets/sprites/stage1/gaksital/gaksital_fan_projectile_imagegen_v1.png",
 	"cheongringwi_vision_dragon_torrent": "res://assets/sprites/skills/cheongringwi_vision_earth_vein_quake_skill_orb_imagegen_v1.png",
 	"yeonmyo_vision_bonghongwe": "res://assets/sprites/skills/yeonmyo_vision_bonghongwe_skill_orb_imagegen_v1.png",
+	"molewang_vision_tunnel_raid": "res://assets/sprites/skills/molewang_vision_tunnel_raid_skill_orb_watercolor_unified_v1.png",
 	"supply_drop": "res://assets/sprites/skills/commando_supply_drop_skill_orb_hwangyeok_v1.png",
 	"emergency_supply": "res://assets/sprites/skills/commando_emergency_supply_skill_orb_hwangyeok_v1.png",
 	"commando_pistol": "res://assets/sprites/skills/commando_pistol_skill_orb_hwangyeok_v1.png",
@@ -68,3 +71,9 @@ const COMMANDO_SKILL_ICON_PATHS := {
 	"ak47": "res://assets/sprites/skills/commando_ak47_skill_orb_hwangyeok_v1.png",
 	"bazooka": "res://assets/sprites/skills/commando_bazooka_skill_orb_hwangyeok_v1.png",
 }
+
+# Imported watercolor sources must keep their bounded VRAM representation in
+# battle, background prewarm and perk UI, including a cold first consumer.
+const PAINTERLY_ICON_PATHS := [
+	SMASHER_SKILL_ICON_PATHS["molewang_vision_tunnel_raid"],
+]

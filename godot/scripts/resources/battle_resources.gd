@@ -411,7 +411,7 @@ func get_transition_texture_prewarm_jobs(context: Dictionary = {}) -> Array:
 	for icon_path_value in icon_paths.values():
 		var icon_path := str(icon_path_value)
 		if icon_path != "":
-			jobs.append({"path": icon_path, "prefer_imported": false})
+			jobs.append({"path": icon_path, "prefer_imported": icon_path in BattleSkillIconPaths.PAINTERLY_ICON_PATHS})
 	return jobs
 
 
@@ -634,6 +634,8 @@ func prewarm_result_textures_before_first_score_step(
 
 
 func _load_texture_resource(path: String) -> Texture2D:
+	if path in BattleSkillIconPaths.PAINTERLY_ICON_PATHS:
+		return _load_imported_texture_resource(path)
 	return SmasherPixelTextures.prepare(path, ProjectResourceLoader.load_texture(
 		path,
 		"Missing sprite at %s",
@@ -1593,6 +1595,7 @@ func _prewarm_selected_skill_icon_texture_step(character_type: String, step_inde
 		return true
 	var temp_key := _get_transition_skill_icon_temp_key(cache_key, skill_id)
 	var spec := _texture_spec([temp_key], str(paths[skill_id]))
+	spec["prefer_imported"] = str(paths[skill_id]) in BattleSkillIconPaths.PAINTERLY_ICON_PATHS
 	if not _prewarm_texture_spec_step(spec):
 		return false
 	var texture: Variant = _resource_cache.get(temp_key, null)

@@ -261,6 +261,7 @@ const SKILL_ICON_PATHS := {
 	"gaksital_vision_fan_throw": "res://assets/sprites/stage1/gaksital/gaksital_fan_projectile_imagegen_v1.png",
 	"cheongringwi_vision_dragon_torrent": "res://assets/sprites/skills/cheongringwi_vision_earth_vein_quake_skill_orb_imagegen_v1.png",
 	"yeonmyo_vision_bonghongwe": "res://assets/sprites/skills/yeonmyo_vision_bonghongwe_skill_orb_imagegen_v1.png",
+	"molewang_vision_tunnel_raid": BattleSkillIconPaths.SMASHER_SKILL_ICON_PATHS["molewang_vision_tunnel_raid"],
 	"drive": "res://assets/sprites/skills/smasher_drive_skill_orb.png",
 	"power_smashing": "res://assets/sprites/skills/smasher_power_smashing_skill_orb.png",
 	"plasma": "res://assets/sprites/skills/smasher_hanryeongtan_skill_orb.png",
@@ -308,6 +309,7 @@ const MANUAL_ICON_PATHS := {
 	"unlock_gaksital_vision_fan_throw": "res://assets/sprites/stage1/gaksital/gaksital_fan_projectile_imagegen_v1.png",
 	"unlock_cheongringwi_vision_dragon_torrent": "res://assets/sprites/perks/cheongringwi_vision_earth_vein_quake_manual_icon_imagegen_v1.png",
 	"unlock_yeonmyo_vision_bonghongwe": "res://assets/sprites/perks/yeonmyo_vision_bonghongwe_manual_icon_imagegen_v1.png",
+	"unlock_molewang_vision_tunnel_raid": "res://assets/sprites/perks/molewang_vision_tunnel_raid_manual_icon_imagegen_v1.png",
 	"unlock_wall_leap_raid": "res://assets/sprites/perks/viper_wall_leap_raid_manual_icon_imagegen_v1.png",
 	"unlock_ricochet_slash": "res://assets/sprites/perks/viper_ricochet_slash_manual_icon_imagegen_v2.png",
 	"unlock_magnum_grip": "res://assets/sprites/perks/smasher_heubinjang_manual_icon.png",
@@ -991,7 +993,7 @@ func _get_texture(path: String) -> Texture2D:
 	if _texture_cache.has(path):
 		return _texture_cache[path]
 	var texture: Texture2D = null
-	if bool(VRAM_COMPRESSED_ICON_PATHS.get(path, false)):
+	if bool(VRAM_COMPRESSED_ICON_PATHS.get(path, false)) or path in BattleSkillIconPaths.PAINTERLY_ICON_PATHS:
 		texture = ProjectResourceLoader.load_imported_texture(
 			path,
 			"Missing VRAM-compressed runtime perk icon at %s",

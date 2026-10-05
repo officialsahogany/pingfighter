@@ -34,6 +34,10 @@ const YEONMYO_VISION_BONGHONGWE_ID := "yeonmyo_vision_bonghongwe"
 const YEONMYO_VISION_BONGHONGWE_ICON: Texture2D = preload(
 	"res://assets/sprites/skills/yeonmyo_vision_bonghongwe_skill_orb_imagegen_v1.png"
 )
+const MOLEWANG_VISION_TUNNEL_RAID_ID := "molewang_vision_tunnel_raid"
+const MOLEWANG_VISION_TUNNEL_RAID_ICON: Texture2D = preload(
+	"res://assets/sprites/skills/molewang_vision_tunnel_raid_skill_orb_watercolor_unified_v1.png"
+)
 
 const TEXTURE_ORB_EDGE_FILL_EXTRA := 2.0
 # 피드백26-2: 근두운비행 진입/착지 때 초식 슬롯이 동전처럼 뒤집힌다(아이콘 가로폭 |cos(π·t)|, 반환점에서 면이 바뀜).
@@ -285,6 +289,8 @@ func _resolve_skill_icon_texture(skill_name: String, skill_icons: Dictionary) ->
 		return CHEONGRINGWI_VISION_DRAGON_TORRENT_ICON
 	if skill_name == YEONMYO_VISION_BONGHONGWE_ID:
 		return YEONMYO_VISION_BONGHONGWE_ICON
+	if skill_name == MOLEWANG_VISION_TUNNEL_RAID_ID:
+		return MOLEWANG_VISION_TUNNEL_RAID_ICON
 	return null
 
 
