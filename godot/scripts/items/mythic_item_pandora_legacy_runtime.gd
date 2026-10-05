@@ -9,9 +9,17 @@ const RuntimePerkActivationNotifier := preload(
 const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_flags.gd")
 const PerkConversionValues := preload("res://scripts/characters/perk_conversion_values.gd")
 const GamepadInput := preload("res://scripts/core/gamepad_input.gd")
+const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 
 const ITEM_PANDORA_LEGACY := "pandora_legacy"
 const CARD_COUNT := 3
+# Choice icons are queued at the round-win score event and collected by worker
+# reads before the next serve opens the casket, which otherwise decoded them in
+# that physics frame (10/05 live: pandora_selection 70-130 ms).
+const ICON_PREFETCH_MAX_MSEC := 30000
+const ICON_PREFETCH_MAX_POLLS := 4000
+
+var _icon_prefetch_pending: Array[String] = []
 const ACTIVE_ITEM_KOREAN_NAMES := {
 	"gauge_charge": "탕약",
 	"life_elixir": "오색약수",
@@ -123,6 +131,8 @@ func try_queue_round_win(
 	if choices.size() < CARD_COUNT:
 		return false
 	runtime.pandora_legacy_selection_state.queue_choices(choices)
+	if owner is Node:
+		_prefetch_choice_icons(choices)
 	RuntimePerkActivationNotifier.notify_from_deps(
 		deps,
 		"pandora_legacy",
@@ -180,6 +190,36 @@ func _finish_confirmation(runtime: Object) -> void:
 		runtime.audio_router.play_pickup_audio(runtime, registry)
 	runtime._sync_owner(owner, registry)
 	_queue_owner_redraw(owner)
+
+
+func _prefetch_choice_icons(choices: Array) -> void:
+	for choice: Variant in choices:
+		var path := str((choice as Dictionary).get("icon_path", "")) if choice is Dictionary else ""
+		if path.is_empty() or _icon_prefetch_pending.has(path) or ProjectResourceLoader.get_cached_texture(path) != null:
+			continue
+		_icon_prefetch_pending.append(path)
+	if _icon_prefetch_pending.is_empty():
+		return
+	ProjectResourceLoader.request_texture_group_threaded(_icon_prefetch_pending)
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null and not tree.process_frame.is_connected(_pump_icon_prefetch):
+		tree.process_frame.connect(_pump_icon_prefetch)
+
+
+func _pump_icon_prefetch() -> void:
+	# Same bounded worker lane as the equipped skill cut-ins: one collection per
+	# frame, no synchronous fallback here; the casket keeps its own load path.
+	if not _icon_prefetch_pending.is_empty():
+		var result := ProjectResourceLoader.prewarm_texture_threaded_step(
+			_icon_prefetch_pending[0], "", "", ICON_PREFETCH_MAX_MSEC, ICON_PREFETCH_MAX_POLLS, false, true, false
+		)
+		if bool(result.get("done", false)) and str(result.get("phase", "")) != "foreign_slot_wait":
+			_icon_prefetch_pending.pop_front()
+		ProjectResourceLoader.request_texture_group_threaded(_icon_prefetch_pending)
+	if _icon_prefetch_pending.is_empty():
+		var tree := Engine.get_main_loop() as SceneTree
+		if tree != null and tree.process_frame.is_connected(_pump_icon_prefetch):
+			tree.process_frame.disconnect(_pump_icon_prefetch)
 
 
 func _prepare_selection(runtime: Object, owner: Object) -> void:

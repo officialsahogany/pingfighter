@@ -32,6 +32,29 @@ class FakeOwner:
 		redraw_calls += 1
 
 
+class LiveSceneOwner:
+	extends Node
+
+	var active_item_slots: Array = []
+	var equipment_slots: Dictionary = {}
+	var passive_item_inventory: Array = []
+	var passive_item_slots: Dictionary = {}
+	var equipped_passive_items: Dictionary = {}
+	var mythic_item_state: Dictionary = {}
+	var selected_character_type := "smasher"
+	var accessory_slot_count := 2
+	var pandora_legacy_equipped := false
+	var pandora_legacy_active := false
+	var pandora_legacy_pending := false
+	var pandora_legacy_selection_active := false
+	var pandora_legacy_selection_items: Array = []
+	var pandora_legacy_selected_index := 0
+	var redraw_calls := 0
+
+	func queue_redraw() -> void:
+		redraw_calls += 1
+
+
 class FakeRegistry:
 	var mythic_item_runtime: Object
 	var active_item_runtime: Object
@@ -183,11 +206,43 @@ func _init() -> void:
 	passive_runtime.update_pandora_legacy_selection_overlay(0.18)
 	_expect(_inventory_has_item(passive_runtime, "speedboots"), "passive Pandora choice should enter passive inventory")
 
+	_verify_round_win_prefetches_choice_icons()
+
 	# The late-equipped C2 entry can have a threaded texture request in flight.
 	# Production shutdown drains this loader; the standalone smoke must too.
 	ProjectResourceLoader.clear_caches()
 	print("pandora_legacy_port_smoke: ok")
 	quit(0)
+
+
+func _verify_round_win_prefetches_choice_icons() -> void:
+	# 10/05 live: opening the casket at the next serve decoded the three choice
+	# icons inside that physics frame (pandora_selection 70-130 ms).
+	ProjectResourceLoader.clear_caches()
+	var runtime: Object = MythicItemRuntime.new()
+	var owner := LiveSceneOwner.new()
+	var registry := FakeRegistry.new(runtime, ActiveItemRuntime.new())
+	runtime.acquire_item("pandora_legacy", owner, registry, {"trigger_chance": 100.0, "selection_quality": 100.0}, true, false)
+	_expect(runtime.try_queue_pandora_legacy_round_win({"owner": owner, "registry": registry}), "a scene-owner round win must queue the casket")
+	var pandora: Object = runtime.get("pandora_legacy_runtime")
+	var requested: Array = (pandora.get("_icon_prefetch_pending") as Array).duplicate()
+	_expect(requested.size() == 3, "the round win must queue worker reads for all three choice icons")
+	var deadline := Time.get_ticks_msec() + 10000
+	while not (pandora.get("_icon_prefetch_pending") as Array).is_empty() and Time.get_ticks_msec() < deadline:
+		pandora.call("_pump_icon_prefetch")
+		OS.delay_msec(5)
+	for path: Variant in requested:
+		_expect(ProjectResourceLoader.get_cached_texture(str(path)) != null, "choice icon must be cached before the casket opens: %s" % str(path))
+	owner.free()
+	var fake_runtime: Object = MythicItemRuntime.new()
+	var fake_owner := FakeOwner.new()
+	var fake_registry := FakeRegistry.new(fake_runtime, ActiveItemRuntime.new())
+	fake_runtime.acquire_item("pandora_legacy", fake_owner, fake_registry, {"trigger_chance": 100.0, "selection_quality": 100.0}, true, false)
+	_expect(fake_runtime.try_queue_pandora_legacy_round_win({"owner": fake_owner, "registry": fake_registry}), "reverse leg: a detached owner still queues the casket")
+	_expect(
+		(fake_runtime.get("pandora_legacy_runtime").get("_icon_prefetch_pending") as Array).is_empty(),
+		"reverse leg: detached owners keep the casket's own load path without worker reads"
+	)
 
 
 func _verify_pandora_runtime_owns_selection_constants() -> void:
