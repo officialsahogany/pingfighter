@@ -552,6 +552,15 @@ func _finish_victory_highlight(
 func _try_start_victory_loot_phase(registry: Object, owner: Object, reset_game_callback: Callable) -> bool:
 	# 승리 시 결과화면 직행 대신 보스 드랍 전리품 페이즈를 먼저 연다. 시작에
 	# 실패하면 false를 돌려 기존 결과화면 래더가 그대로 이어진다.
+	# F5 NPC 미리보기 전투는 저장 그래프에 없는 임시 노드라 보상 영수증이 저장되지
+	# 않는다(카드판이 영수증을 영원히 기다린다). 승리는 바로 이벤트 결과로 간다.
+	var flow_owner: Object = _get_instance(registry, "tower_ascent_flow_owner")
+	if (
+		flow_owner != null
+		and flow_owner.has_method("is_debug_npc_preview_fight")
+		and bool(flow_owner.is_debug_npc_preview_fight())
+	):
+		return false
 	var loot_state: Object = _get_instance(registry, "victory_loot_phase_state")
 	if loot_state == null or not loot_state.has_method("start"):
 		return false

@@ -29,8 +29,31 @@ class TransitionSink:
 		encounters.append(encounter.duplicate(true))
 		return true
 
+class WonScoreboard:
+	extends RefCounted
+	func get_player_points() -> int: return 3
+	func get_boss_points() -> int: return 0
+	func is_match_won() -> bool: return true
+
+class LostScoreboard:
+	extends RefCounted
+	func get_player_points() -> int: return 2
+	func get_boss_points() -> int: return 7
+	func get_win_goal() -> int: return 7
+	func get_last_scoring_side() -> String: return "boss"
+
+class LootProbe:
+	extends RefCounted
+	var calls := 0
+	func is_active() -> bool: return false
+	func start(_owner: Object, _registry: Object, _player: int, _boss: int, _finish: Callable) -> bool:
+		calls += 1
+		return true
+
 var _failures: Array[String] = []
 var _event_fights := 0
+var _continues := 0
+var _exits := 0
 
 
 func _initialize() -> void:
@@ -139,12 +162,13 @@ func _initialize() -> void:
 	_verify_event_fight("sanjeok", "fight", "victory")
 	_verify_event_fight("monkey_forest", "pet", "victory")
 	_verify_event_fight("monkey_forest", "pet", "reopen_npc")
+	_verify_event_fight("monkey_forest", "pet", "defeat")
 	Flags.debug_clear_vertical_slice_override()
 	for failure in _failures:
 		push_error(failure)
 	if _failures.is_empty():
 		print("FB23-B2: tabs=3 remembered=1 pool_addition=1 entered=%d end_work=%d rng_unchanged=1 route_unchanged=1 pool_unconsumed=1" % [entry_count, entry_count])
-		print("F5_EVENT_FIGHT: fights=%d transition=driver held_through_combat=1 victory_returns_modal=1 exit_restores_run=1" % _event_fights)
+		print("F5_EVENT_FIGHT: fights=%d transition=driver held_through_combat=1 victory_skips_loot_journal=1 victory_returns_modal=1 defeat_no_settlement=1 exit_restores_run=1" % _event_fights)
 		print("stage_debug_picker_npc_tab_smoke: ok")
 	quit(0 if _failures.is_empty() else 1)
 
@@ -189,6 +213,17 @@ func _verify_event_fight(event_id: String, action_suffix: String, ending: String
 			_expect(flow.debug_close_npc_node(), label + "F5 combat tab ends the held fight")
 			_expect(not flow.is_active() and flow.get("_debug_npc_node").is_empty(), label + "held preview released")
 		"victory":
+			# User 2026-10-06: the preview victory froze on an empty card board. The
+			# reward journal cannot be saved from the synthetic node.
+			var driver: Object = registry.entries["battle_scene_match_flow_driver"]
+			var loot := LootProbe.new()
+			registry.entries["victory_loot_phase_state"] = loot
+			registry.entries["scoreboard_state"] = WonScoreboard.new()
+			_expect(flow.is_debug_npc_preview_fight(), label + "battle is a preview fight")
+			_expect(
+				not bool(driver.call("_try_start_victory_loot_phase", registry, null, Callable())) and loot.calls == 0,
+				label + "preview victory skips the reward journal phase"
+			)
 			_expect(flow.prepare_vertical_slice_combat(null, {"node_reward_bundle": {"gold": 5}}), label + "victory prepares on the preview node")
 			_expect(flow.begin_vertical_slice(null, Callable(self, "_ignore_route")), label + "victory returns to the event")
 			_expect(flow.get_phase() == Flow.PHASE_NODE_MODAL and flow.get_current_node_id() == preview_id, label + "victory result reopens the event modal")
@@ -196,6 +231,34 @@ func _verify_event_fight(event_id: String, action_suffix: String, ending: String
 			EventFixture.drain(flow)
 			flow.update_selective(0.01)
 			_expect(flow.get_phase() == Flow.PHASE_ROUTE_AIM, label + "leaving the result returns to the map route")
+			_expect(
+				not flow.is_debug_npc_preview_fight()
+				and bool(driver.call("_try_start_victory_loot_phase", registry, null, Callable()))
+				and loot.calls == 1,
+				label + "a real run victory still opens the loot phase"
+			)
+		"defeat":
+			var previous_ember := OS.get_environment("TOWER_ASCENT_EMBER_RULES")
+			OS.set_environment("TOWER_ASCENT_EMBER_RULES", "1")
+			registry.entries["scoreboard_state"] = LostScoreboard.new()
+			var defeats_before: int = flow.get_run_defeat_count()
+			var continues_before := _continues
+			_expect(
+				flow.resolve_defeat(registry, null, Callable(self, "_continued"), Callable(self, "_exited")),
+				label + "preview defeat handled"
+			)
+			_expect(flow.get_phase() == Flow.PHASE_NODE_MODAL and flow.get_current_node_id() == preview_id, label + "defeat reopens the event modal")
+			_expect(flow.get_run_defeat_count() == defeats_before and _exits == 0, label + "defeat records no run defeat or settlement")
+			_expect(flow.get_phase_name() != "RUN_SETTLEMENT", label + "defeat does not settle the real run")
+			EventFixture.drain(flow)
+			flow.update_selective(0.01)
+			_expect(
+				_continues == continues_before + 1 and not flow.is_active()
+				and str(flow.get_event_combat_state().get("status", "")) == "in_combat",
+				label + "defeat reply retries the same fight"
+			)
+			OS.set_environment("TOWER_ASCENT_EMBER_RULES", previous_ember)
+			_expect(flow.debug_close_npc_node(), label + "F5 combat tab ends the retried fight")
 		"reopen_npc":
 			_expect(flow.debug_open_npc_node("shop", "", null, registry), label + "F5 NPC tab opens during the fight")
 			for _frame in range(8):
@@ -216,6 +279,14 @@ func _verify_event_fight(event_id: String, action_suffix: String, ending: String
 
 func _ignore_route(_encounter: Dictionary = {}) -> void:
 	pass
+
+
+func _continued() -> void:
+	_continues += 1
+
+
+func _exited() -> void:
+	_exits += 1
 
 
 func _key(code: int) -> InputEventKey:

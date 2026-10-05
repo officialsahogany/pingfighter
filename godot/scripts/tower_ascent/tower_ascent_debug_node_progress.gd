@@ -10,7 +10,7 @@ var _debug_npc_saved_snapshot: Dictionary = {}
 
 func debug_open_npc_node(kind: String, event_id: String, owner: Object, registry: Object) -> bool:
 	if not _debug_npc_node.is_empty():
-		if not _active:
+		if is_debug_npc_preview_fight():
 			# A preview event fight is still running; it ends without a route.
 			_restore_debug_npc_preview()
 		elif not _try_enter_route_aim_from_node_modal():
@@ -89,11 +89,40 @@ func debug_close_npc_node() -> bool:
 		return false
 	# A direct F5 combat selection owns its next battle; do not dispatch a route.
 	_finish_callback = Callable()
-	if not _active:
+	if is_debug_npc_preview_fight():
 		# A preview event fight already left the modal; only the run returns.
 		_restore_debug_npc_preview()
 		return true
 	_finish_vertical_slice()
+	return true
+
+
+# The battle of an event fight started from an F5 preview node. Its node is not
+# in the saved graph, so the run must not journal, settle or save from it.
+func is_debug_npc_preview_fight() -> bool:
+	return not _active and not _debug_npc_node.is_empty()
+
+
+# A preview fight's defeat stays in the preview: the event's defeat reply and
+# retry, without a run defeat, chance-gem spend or Ember settlement.
+func resolve_defeat_scoped(
+	registry: Object,
+	owner: Object,
+	continue_callback: Callable,
+	exit_callback: Callable,
+	resume_recorded_event: bool = false
+) -> bool:
+	if resume_recorded_event or not is_debug_npc_preview_fight():
+		return super.resolve_defeat_scoped(
+			registry, owner, continue_callback, exit_callback, resume_recorded_event
+		)
+	if not _defeat_resolver.is_scoreboard_player_defeat(registry):
+		return false
+	var defeat: Dictionary = _scripted_event_node.record_combat_defeat(_current_node_id)
+	if not bool(defeat.get("accepted", false)):
+		return false
+	if bool(defeat.get("changed", false)):
+		_resume_event_combat_after_defeat(owner, registry, continue_callback)
 	return true
 
 
