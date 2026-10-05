@@ -826,7 +826,7 @@ func _expect_han_miryang_painting_b_set(smasher: Dictionary) -> void:
 		_expect(is_equal_approx(float(smasher.get(key + "_interval", 0.0)), 1.0 / 48.0), "Han Miryang %s should play the smoothed 1/48 s frames" % key)
 		_expect(smasher.get(key + "_trim_rect", null) == Rect2(34.0, 16.0, 1144.0, 1007.0), "Han Miryang %s should trim the wide click cells" % key)
 		_expect(smasher.get(key + "_framing_rect", null) == Rect2(189.0, 20.0, 738.0, 987.0), "Han Miryang %s should frame the idle reference" % key)
-	_expect(str(smasher.get("chest_click_motion_sheet_path", "")).ends_with("han_miryang_b_upperbody_chest_max97_v2_page00.png"), "Han Miryang chest should use the painting-B chest take")
+	_expect(str(smasher.get("chest_click_motion_sheet_path", "")).ends_with("han_miryang_b_upperbody_chest_max97_v2b_page00.png"), "Han Miryang chest should use the painting-B chest take")
 	_expect(is_equal_approx(float(smasher.get("chest_click_motion_interval", 0.0)), 0.021), "Han Miryang chest should keep the shared 0.021 s cadence")
 	_expect(is_equal_approx(float(smasher.get("click_motion_voice_delay", -1.0)), 1.45), "Han Miryang click voice should start with the speaking mouth in the guard")
 	_expect(is_equal_approx(float(smasher.get("chest_click_motion_voice_delay", -1.0)), 0.25), "Han Miryang chest voice should start with the talking mouth")

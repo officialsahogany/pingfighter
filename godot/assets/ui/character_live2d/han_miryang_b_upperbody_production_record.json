@@ -3,12 +3,13 @@
   "runtime_id": "ufo_player",
   "date": "2026-10-04",
   "status": "promoted",
-  "set": "painting B upper body: idle still-motion v6, click video v19b (the v19 racket swing into a guard with RIFE half steps, after the hair / jaw clean-up, painting-style silhouette ink and skin tone match), 193 x 1/48 (also select-confirm), chest video v2",
+  "set": "painting B upper body: idle still-motion v6, click video v19b (the v19 racket swing into a guard with RIFE half steps, after the hair / jaw clean-up, painting-style silhouette ink and skin tone match), 193 x 1/48 (also select-confirm), chest video v2b (v2 after the same clean-up, blush skin kept)",
   "landing_history": [
     "ca2298a2e: set landed with the click v5 shield take",
     "8411f1b16: click v10 racket take replaced v5",
     "dd2d8822e: click v19 (racket swing into a guard, RIFE 193 x 1/48) replaced v10",
-    "click v19b (the same frames after the hair / jaw clean-up, silhouette ink and skin tone match) replaces v19 (this record revision)"
+    "f5b1cf78a: click v19b (the same frames after the hair / jaw clean-up, silhouette ink and skin tone match) replaced v19",
+    "chest v2b (the same 97 frames after the hair / jaw clean-up and silhouette ink) replaces chest v2 (this record revision)"
   ],
   "user_decisions_2026_10_04_kst": [
     {
@@ -98,14 +99,15 @@
     "still": "live2d_preview_still_path = han_miryang_b_upperbody_idle_stillmotion194_v6_still.png",
     "click": "click_motion_* 8 v19b pages 5x5 (25 x 7 + 18) in 1200 x 1024 cells, count 193, interval 1/48, min_duration 4.03, trim_rect Rect2(34, 16, 1144, 1007), framing_rect Rect2(189, 20, 738, 987)",
     "confirm_intro": "confirm_intro_* = the click pages with the same cadence, trim and framing (select-confirm replays the click)",
-    "chest": "chest_click_motion_* 4 pages 5x5 in 1024 cells, count 97, interval 0.021, min_duration 2.04, trim_rect Rect2(127, 36, 738, 987); chest_click_hit_rect Rect2(0.2954, 0.3536, 0.3659, 0.1925)",
+    "chest": "chest_click_motion_* 4 v2b pages 5x5 in 1024 cells, count 97, interval 0.021, min_duration 2.04, trim_rect Rect2(127, 36, 738, 987); chest_click_hit_rect Rect2(0.2954, 0.3536, 0.3659, 0.1925)",
     "lossless_list": "all 17 PNG paths of the set in large_live2d_lossless_exception_paths (click entries now v19b)",
-    "superseded_files": "click v5, v10 and v19 pages (han_miryang_b_upperbody_click_max97_v5_*, click_max97_v10_*, click_max193_v19_*, + .import) stay in the tree unreferenced",
+    "superseded_files": "click v5, v10 and v19 pages (han_miryang_b_upperbody_click_max97_v5_*, click_max97_v10_*, click_max193_v19_*, chest_max97_v2_*, + .import) stay in the tree unreferenced",
     "unchanged": "top-level live2d_trim_rect, live2d_fullframe_* and live2d_fullframe_sheet_path (fallback chain), full-body Live2D keys",
     "smoke_pins": [
       "godot/tests/character_selection_viper_start_smoke.gd (_expect_han_miryang_painting_b_set, voice delays 0.50 / 0.25)",
       "godot/tests/character_live_preview_paged_sheet_smoke.gd (8 pages, 194 frames, frame 193 on page 7)",
-      "godot/tests/character_selection_viper_start_smoke.gd confirm_intro_sheet_path ends with the v19b page00"
+      "godot/tests/character_selection_viper_start_smoke.gd confirm_intro_sheet_path ends with the v19b page00",
+      "godot/tests/character_selection_viper_start_smoke.gd chest_click_motion_sheet_path ends with the chest v2b page00"
     ]
   },
   "source": {
@@ -457,6 +459,27 @@
         ],
         "native_edge_band_frames": [],
         "last_vs_f0_alpha_iou": 0.9967
+      },
+      "cleanup_v2b": {
+        "chain": [
+          "fix_hair_teal_fringe.py --seam-end-from 90: hair-band despill, bright teal / cyan specks and lines inside the hair, jaw glints; upper-face protection masks; seam weights from the measured chest fade (F0-F6 in, F90-F96 out)",
+          "reline_jaw.py --seam-end-from 90: the jaw edge facing the transparent gap redrawn with the painting edge profile",
+          "ink_silhouette.py --seam-end-from 90: every silhouette inked like the painting",
+          "no skin tone match: the chest acting is a blush"
+        ],
+        "builds": [
+          "chest_video_build_v2_hairfix1",
+          "chest_video_build_v2_hairfix2",
+          "chest_video_build_v2_hairfix3"
+        ],
+        "seam_check": "MAD(build_i, seam cell 2i): F0 0.0 -> F6 4.07 (start fade k 6); F90 5.13 -> F96 0.0 (return fade from F90)",
+        "measure": "visible hair-edge teal 20,688 -> 295 px over 97 frames (measure_hair_teal.py)",
+        "invariants": [
+          "first and last cells byte-identical to v2",
+          "eye masks unchanged in every frame (asserted)",
+          "bottom 14 cut rows unchanged",
+          "frame count, cadence, trim, voice delay unchanged"
+        ]
       }
     },
     "per_frame_recenter": false
@@ -651,32 +674,32 @@
     ],
     "chest": [
       {
-        "path": "res://assets/ui/character_live2d/han_miryang_b_upperbody_chest_max97_v2_page00.png",
-        "sha256": "c6cbb7a951ddcad668c2135f837ed4cbd48497a7da1608096ed4e0f2178f48d5",
-        "bytes": 20904602,
-        "uid": "uid://cm00bfpbmccwl",
-        "source": "art_sources/han_miryang_live2d_claude_20261004/chest_video_build_v2/page00.png"
+        "path": "res://assets/ui/character_live2d/han_miryang_b_upperbody_chest_max97_v2b_page00.png",
+        "sha256": "90ec1d8d84a5869f9263545a16caf180327ed69940ce46e86dbb9cca97c2ce97",
+        "bytes": 20675123,
+        "uid": "uid://c6oqbwj5buscy",
+        "source": "art_sources/han_miryang_live2d_claude_20261004/chest_video_build_v2_hairfix3/page00.png"
       },
       {
-        "path": "res://assets/ui/character_live2d/han_miryang_b_upperbody_chest_max97_v2_page01.png",
-        "sha256": "86f42d57ddeac5fad931d33bc6adcbd669e1339e52fed56c61bbb28194e60d10",
-        "bytes": 19578852,
-        "uid": "uid://cg0j7udn7kkxx",
-        "source": "art_sources/han_miryang_live2d_claude_20261004/chest_video_build_v2/page01.png"
+        "path": "res://assets/ui/character_live2d/han_miryang_b_upperbody_chest_max97_v2b_page01.png",
+        "sha256": "b400b8b2c20fdfa5761492c95ee385526552cdcd504a163efde0fc3bd39afe2a",
+        "bytes": 19423707,
+        "uid": "uid://2dnyxti7c3bn",
+        "source": "art_sources/han_miryang_live2d_claude_20261004/chest_video_build_v2_hairfix3/page01.png"
       },
       {
-        "path": "res://assets/ui/character_live2d/han_miryang_b_upperbody_chest_max97_v2_page02.png",
-        "sha256": "c7a54379e8f7dc18d85ec0ca7a397db552676cba66505f2e970fa2f9cd4f8ebe",
-        "bytes": 18716003,
-        "uid": "uid://cc2tfop70jkfp",
-        "source": "art_sources/han_miryang_live2d_claude_20261004/chest_video_build_v2/page02.png"
+        "path": "res://assets/ui/character_live2d/han_miryang_b_upperbody_chest_max97_v2b_page02.png",
+        "sha256": "2aa546a27f4ee56d943e2e3f25bf943017749548451a53cb70c076db9110fcc2",
+        "bytes": 18445833,
+        "uid": "uid://dtfceifwnyhwo",
+        "source": "art_sources/han_miryang_live2d_claude_20261004/chest_video_build_v2_hairfix3/page02.png"
       },
       {
-        "path": "res://assets/ui/character_live2d/han_miryang_b_upperbody_chest_max97_v2_page03.png",
-        "sha256": "4777114d4eeb30b5da385776cbcc26599303cde22a8a0310360ccacf2de93936",
-        "bytes": 18355291,
-        "uid": "uid://b3wj51s3ysqc6",
-        "source": "art_sources/han_miryang_live2d_claude_20261004/chest_video_build_v2/page03.png"
+        "path": "res://assets/ui/character_live2d/han_miryang_b_upperbody_chest_max97_v2b_page03.png",
+        "sha256": "67566024f2eb7116ace37decc74ff02a9cf91672427d3d8e4f0d6e330e94f780",
+        "bytes": 18279962,
+        "uid": "uid://c1n55xasup7ft",
+        "source": "art_sources/han_miryang_live2d_claude_20261004/chest_video_build_v2_hairfix3/page03.png"
       }
     ],
     "still": {
@@ -901,6 +924,31 @@
         "vulkan_qa": "PASS with the click at 193 x 1/48 on 8 pages (captures every 4th frame); HEAD chest context is empty by design of HEAD",
         "entry_loading": "main-tree manual A/B in entry_budget.json: read median 789 -> 830 MiB (+5.2 percent), UNBUDGETED"
       }
+    },
+    "head_gate_run_chest_v2b": {
+      "environment": "HEAD code 7a1191bca05d4106087d7db3ed599bbd215dc11a + the chest v2b change (git archive private project, junctions to the main tree assets, voice and .godot/imported)",
+      "evidence": "art_sources/han_miryang_live2d_claude_20261004/qa/head_gate_chest_v2b",
+      "lines": [
+        "WARN PASS res://scripts/ui/character_select_data.gd",
+        "WARN PASS res://tests/character_selection_viper_start_smoke.gd",
+        "SMOKE PASS character_selection_viper_start_smoke",
+        "SMOKE PASS character_live_preview_paged_sheet_smoke",
+        "SMOKE PASS character_select_confirm_intro_state_smoke",
+        "SMOKE PASS character_select_gamepad_navigation_smoke",
+        "SMOKE PASS character_select_live2d_touch_cursor_smoke",
+        "SMOKE PASS character_select_preview_vfx_host_clip_smoke",
+        "SMOKE PASS character_select_preview_vfx_host_lifecycle_smoke",
+        "SMOKE PASS character_select_skill_hover_tooltip_smoke",
+        "SMOKE PASS character_select_skill_preview_resolver_smoke",
+        "SMOKE PASS character_live_preview_sheet_geometry_smoke",
+        "SMOKE PASS character_live_preview_one_shot_restore_smoke",
+        "SMOKE FAIL character_select_large_sheet_import_smoke",
+        "COUNTERPROOF old-pins-vs-new-catalog FAIL (expect FAIL)",
+        "COUNTERPROOF new-pins-vs-old-catalog FAIL (expect FAIL)",
+        "candidate files restored",
+        "HEADLESS PASS",
+        "VULKAN QA PASS"
+      ]
     }
   },
   "known_residuals": [
@@ -923,7 +971,8 @@
     "art_sources/han_miryang_live2d_claude_20261004/preview_hairfix_v19_final/user_spots_final.png",
     "art_sources/han_miryang_live2d_claude_20261004/preview_hairfix_v19_final/edges_before_after.png",
     "art_sources/han_miryang_live2d_claude_20261004/preview_hairfix_v19_final/jaw_before_after.png",
-    "art_sources/han_miryang_live2d_claude_20261004/preview_hairfix_v19_final/full_head_before_after_1p5x.mp4"
+    "art_sources/han_miryang_live2d_claude_20261004/preview_hairfix_v19_final/full_head_before_after_1p5x.mp4",
+    "art_sources/han_miryang_live2d_claude_20261004/preview_chest_v2b"
   ],
   "user_decisions_2026_10_05_kst": [
     {
@@ -960,6 +1009,11 @@
       "time": "final",
       "quote": "마무리",
       "effect": "skin tone match included; v19b landed in place of v19"
+    },
+    {
+      "time": "after the click v19b landing",
+      "quote": "가슴라투디도 누끼불량좀 잡아야할듯",
+      "effect": "the click v19b clean-up chain (hair band despill and glints, jaw redraw, silhouette ink) applied to the chest; skin tone left as is because the chest acting is a blush"
     }
   ]
 }
