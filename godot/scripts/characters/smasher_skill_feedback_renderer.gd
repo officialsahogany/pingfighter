@@ -6,6 +6,9 @@ const PowerSmashFeedbackEffectRenderer := preload("res://scripts/characters/smas
 const SmasherSkillTimingMonitorRenderer := preload("res://scripts/characters/smasher_skill_timing_monitor_renderer.gd")
 const DASH_STATUS_COLOR := Color(0.20, 0.80, 1.0)
 const HALF_DASH_STATUS_COLOR := Color(0.60, 0.60, 1.0, 0.40)
+const DASH_STATUS_TEXT := "활주!"
+const HALF_DASH_STATUS_TEXT := "짧은 활주!"
+const DASH_STATUS_BOX_WIDTH := 160.0
 const MAGNUM_FIELD_RAY_COUNT := 4
 const MAX_RENDERED_MAGNUM_PARTICLES := 32
 
@@ -86,9 +89,10 @@ func draw_banners(canvas: Node2D, width: float, height: float, context: Dictiona
 
 
 func _draw_dash_status(canvas: Node2D, font: Font, center_x: float, height: float, is_half_dash: bool) -> void:
-	var text: String = "HALF DASH!" if is_half_dash else "DASH!"
+	var text: String = HALF_DASH_STATUS_TEXT if is_half_dash else DASH_STATUS_TEXT
 	var color: Color = HALF_DASH_STATUS_COLOR if is_half_dash else DASH_STATUS_COLOR
-	canvas.draw_string(font, Vector2(center_x - 30.0, height - 30.0), text, HORIZONTAL_ALIGNMENT_CENTER, -1.0, 16, color)
+	var box_left: float = center_x - DASH_STATUS_BOX_WIDTH * 0.5
+	canvas.draw_string(font, Vector2(box_left, height - 30.0), text, HORIZONTAL_ALIGNMENT_CENTER, DASH_STATUS_BOX_WIDTH, 16, color)
 
 
 func _draw_drive_banner(
