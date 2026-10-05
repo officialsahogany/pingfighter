@@ -4482,3 +4482,49 @@ CPU 풀 물리(중력·감쇠 클램프·램프 알파)·풀 상한·`restart`·
 `-Renderer gl_compatibility` 에서 폴백 lit>0, raw-GPU 반증 lit=0, 실호스트
 꼬리 차분 >0 을, `-Renderer mobile` 에서 GPU 경로 lit>0 을 잰다
 (2026-09-21: 9,152/0/589 대 9,363/8,290/639, 평균 색 0.57 대 0.58).
+
+<a id="grt-068"></a>
+## Godot canvas_item_set_clip 재그리기 해제 트랩 (바깥에서 건 clip 은 두 번째 그리기부터 풀린다, 자기 _draw 에서 매번 다시 건다)
+
+**사건 (2026-10-05, 초식 툴팁 리뷰 P2).** 툴팁 배율로 키운 미리보기 장면이
+창틀·툴팁 밖으로 새는 문제를 고치려고, 툴팁 캔버스 밑 자식 Node2D
+(`skill_orb_tooltip_preview_clip_host.gd` 첫 판)에
+`RenderingServer.canvas_item_set_clip(true)` 와
+`canvas_item_set_custom_rect(true, 창 구멍)` 을 `_ready` 와 부모 그리기 중
+`show_preview()` 에서 걸었다. 실창 Vulkan 픽셀 검사는 clip 을 아예 끈 반증과
+같은 57,411px 유출을 냈다. 바깥에서 clip 을 건 Node2D 를 한 번만 그린
+실험은 잘렸는데(구멍 안 3,160px, 밖 0px), 매 프레임 `queue_redraw()` 하는
+같은 노드는 500px 사각형을 통째로 그렸다.
+
+**메커니즘.** 4.6.2 `CanvasItem::_redraw_callback()`
+(`scene/main/canvas_item.cpp`)은 `draw_commands_dirty` 일 때, 즉 이미 한 번
+그린 노드일 때 먼저 `canvas_item_clear` 를 부른다.
+`RendererCanvasRender::Item::clear()`
+(`servers/rendering/renderer_canvas_render.h`)는 명령 목록과 함께
+`clip = false` 로 되돌리고 `custom_rect`·`rect` 는 남긴다. 그래서 바깥에서 건
+clip 은 노드의 첫 그리기에서만 살아 있고 두 번째 그리기부터 풀린다.
+`Control` 이 `NOTIFICATION_DRAW` 마다 `canvas_item_set_custom_rect` 와
+`canvas_item_set_clip(clip_contents)` 를 다시 거는 이유도 같다
+(`scene/gui/control.cpp` 3946~3949). 같은 콜백의 순서는
+`NOTIFICATION_DRAW` → `draw` 신호 → `_draw()` 이므로, 부모 `draw` 신호에 붙인
+처리기는 부모 `_draw()` 보다 먼저 돈다.
+
+**규칙.** 즉시 그리기 노드를 RenderingServer clip 으로 자를 때는 그 노드
+자신의 `_draw()` 첫머리에서 `canvas_item_set_clip` 과
+`canvas_item_set_custom_rect` 를 매번 다시 건다. 또는 `clip_contents` 가 켜진
+Control 을 쓴다. `_ready`·생성 직후·부모 그리기 중에 한 번 거는 것은 첫
+프레임만 맞는다. clip 여부는 헤드리스에서 보이지 않으므로 한 번만 그리는
+실험이나 구조 단언으로 판정하지 말고, 매 프레임 다시 그리는 상태에서 실창
+픽셀로 잰다. 부모 그리기 결과로 자식 보이기를 정할 때는 신호 순서에 기대지
+말고 지연 호출로 그리기가 끝난 뒤 판정한다.
+
+**봉인 상태.** 실창 픽셀 검사 `godot/tools/run_skill_tooltip_preview_clip_pixel_qa.ps1`
+이 생산 경로(`SmasherSkillOrbTooltipRenderer._draw_effect_preview_window`)로
+미리보기 40종 × 16시점에서 창 구멍 밖 유출 0 과 구멍 안 장면 출력을 요구하고,
+`-NoClip`(그리기 뒤 clip 을 끄는 하위 클래스) 반증은 유출이 0 보다 커야 한다
+(2026-10-05: 0px / 57,412px, 재리뷰 2026-10-06 45종: 0px / 71,333px). clip 을
+`show_preview()` 에서만 거는 옛 자리로 되돌린 스크래치 변형은 57,411px 로 RED.
+헤드리스 씰 `skill_tooltip_chrome_preview_rework_smoke` 8번 레그는 장면이 잘린
+자식에 그려지는 경로·clip rect·보이기(신호 순서 양쪽)를 봉인하지만 clip
+플래그 자체는 보지 못한다. 픽셀 검사는 실창 전용이라 CI 에 없으므로 **부분
+봉인**이다.

@@ -67,3 +67,4 @@ grt-064	Godot 실창 성능 수용 로그의 교차-씬 경계·환경 혼합 �
 grt-065	Godot blend_add 프리멀티플라이 알파² 소멸 트랩 (rgb×alpha 를 ADD 에 넣으면 빛이 alpha² 로 죽는다)
 grt-066	Godot draw_colored_polygon 호출당 삼각분할 비용 트랩 (볼록 쿼드도 예외 없음, 4점 텍스처 쿼드는 draw_primitive)
 grt-067	Godot Compatibility(WebGL2) 수동 파티클 방출 미지원 트랩 (emit_particle 은 경고 한 줄로 버려지고 ParticleProcessMaterial 은 방출 색을 매 프레임 덮어쓴다)
+grt-068	Godot canvas_item_set_clip 재그리기 해제 트랩 (바깥에서 건 clip 은 두 번째 그리기부터 풀린다, 자기 _draw 에서 매번 다시 건다)

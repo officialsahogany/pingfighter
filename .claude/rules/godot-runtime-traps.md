@@ -707,3 +707,13 @@ Full rule: `docs/godot_runtime_traps.md`.
 - 처방: 수동 방출은 `scripts/effects/fx_particle_layer.gd`(FxParticleLayer) 로만 한다. Forward+/Mobile 은 GPUParticles2D 자식에 전달하고, Compatibility 는 고정 풀(중력·선형 감쇠·크기 범위·램프)을 `_draw` 로 그린다. 색은 GPU 와 같이 재질 `color`×램프만 쓴다.
 - 검출: 헤드리스 스모크는 이 결함을 못 본다. `tools/run_fx_particle_layer_compat_visual_qa.ps1 -Renderer gl_compatibility` 의 raw-GPU 반증(lit=0)과 폴백(lit>0), `-Renderer mobile` 의 GPU 경로를 함께 받는다.
 - 씰: `fx_particle_layer_compat_fallback_smoke`(CPU 풀 물리·풀 상한·실호스트 방출·역방향).
+
+## GRT-068 — Godot canvas_item_set_clip 재그리기 해제 트랩 (바깥에서 건 clip 은 두 번째 그리기부터 풀린다, 자기 _draw 에서 매번 다시 건다)
+
+[Full ledger](../../docs/godot_runtime_traps.md#grt-068)
+
+- 사건: 초식 툴팁 미리보기 잘라내기 자식(Node2D)에 `canvas_item_set_clip`+`canvas_item_set_custom_rect` 를 `_ready`·부모 그리기 중에 걸었더니, 매 프레임 다시 그리는 장면이 clip 을 끈 반증과 같은 57,411px 를 창 밖에 그렸다.
+- 원인: 4.6.2 `CanvasItem::_redraw_callback()` 은 두 번째 그리기부터 `canvas_item_clear` 를 먼저 부르고 `Item::clear()` 가 `clip = false` 로 되돌린다(`custom_rect` 는 남김). 첫 그리기는 clear 가 없어 한 번만 그린 실험은 잘려 보인다.
+- 처방: clip 은 그 노드 자신의 `_draw()` 첫머리에서 매번 다시 건다(Control 이 `NOTIFICATION_DRAW` 마다 `clip_contents` 를 다시 거는 것과 같다). 또는 `clip_contents` Control 을 쓴다.
+- 순서: 같은 콜백은 `NOTIFICATION_DRAW` → `draw` 신호 → `_draw()` 라 부모 `draw` 신호 처리기가 부모 `_draw()` 보다 먼저 돈다. 부모 그리기 결과로 자식 보이기를 정하면 지연 호출로 판정한다.
+- 검증: 헤드리스는 clip 을 못 본다. 매 프레임 다시 그리는 상태에서 실창 픽셀 유출 0 과 clip 을 끈 반증 유출 > 0 을 함께 받는다(`tools/run_skill_tooltip_preview_clip_pixel_qa.ps1`).
