@@ -53,10 +53,11 @@ static func ember_floor(node: Dictionary) -> int:
 
 
 # 보스 불씨 범위(사용자 2026-10-05): 층 대표 보스·중간 보스 구분 없이 노드의 게임플레이 층으로만 정한다.
-# 인덱스 = 층 - 1. 표보다 높은 층(9~12층)은 마지막 칸(8층) 값을 쓴다.
+# 인덱스 = 층 - 1. 마지막 칸(9층 7~8)은 그보다 높은 층(10~12층)에도 쓴다.
 const BOSS_EMBER_RANGE_BY_FLOOR: Array[Vector2i] = [
 	Vector2i(3, 4), Vector2i(3, 4), Vector2i(3, 5), Vector2i(4, 5),
 	Vector2i(4, 6), Vector2i(5, 6), Vector2i(5, 6), Vector2i(6, 7),
+	Vector2i(7, 8),
 ]
 
 

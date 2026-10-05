@@ -102,11 +102,11 @@ func _verify_ordinary_nodes() -> void:
 			normal_count += 1
 	_expect(normal_count > 12 and values.size() > 1, "ordinary production graph keeps varied seeded goals")
 	for floor_number in range(1, 13):
-		# 층 대표·중간 보스 구분 없음(사용자 2026-10-05): 층별 범위의 아래 끝. 9층 이상은 8층 값.
+		# 층 대표·중간 보스 구분 없음(사용자 2026-10-05): 층별 범위의 아래 끝. 9층 이상은 7.
 		var node := {"id": "normal-fallback", "kind": "boss", "segment_floor": floor_number, "gatekeeper": floor_number % 2 == 0}
 		flow.set("_graph_node_by_id", {"normal-fallback": node})
 		flow.set("_current_node_id", "normal-fallback")
-		var expected := 3 if floor_number <= 3 else (4 if floor_number <= 5 else (5 if floor_number <= 7 else 6))
+		var expected := 3 if floor_number <= 3 else (4 if floor_number <= 5 else (5 if floor_number <= 7 else (6 if floor_number == 8 else 7)))
 		_verify_configure(flow, registry, expected, carried, "ordinary fallback floor=%d" % floor_number)
 		print("tower_sanjeok_ember_normal: floor=%d actual=%d expected=%d" % [floor_number, registry.entries.match_score_state.get_win_goal(), expected])
 	print("tower_sanjeok_ember_normal_seeded: nodes=%d distinct_goals=%d" % [normal_count, values.size()])
