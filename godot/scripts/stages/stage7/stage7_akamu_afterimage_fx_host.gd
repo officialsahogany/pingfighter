@@ -13,7 +13,10 @@ var _perf_content_host: RefCounted = preload("res://scripts/core/battle_perf_par
 #   1) 홀로그램 / 탈출 실루엣 — 글리치 찢김 + 색분리 + 채움 스캔 밴드 + 증발
 #      절단선 + Tween 붕괴 섬광.
 #   2) 초고속 잔상 / 대쉬 웨이크 — Line2D 리본 1개로 만든 **시간축 스트리크**
-#      (반투명 원 복사가 아니다) + 웨이크 광원 쿼드 + GPUParticles2D 속도 불똥.
+#      (반투명 원 복사가 아니다) + 웨이크 쿼드 + GPUParticles2D 불티.
+#      2026-10-05: 금빛 가산 광원에서 은은한 어두운 보라 먹(MIX 몸통 셰이더)으로 바꿨다. 원본 trail 도
+#      어두운 보라 고스트였다. 리본 점·웨이크·환영이 전부 보스 몸 그림 중심 한 줄에 서고, 먹이 몸통을
+#      덮지 않게 웨이크 머리와 리본 머리를 몸 뒤로 물린다(호스트는 보스보다 위 z 다).
 #   3) 분신 — 본체와 갈리는 접지 발광 + 상시 스캔이 걸린 글리치 몸통. 등장과
 #      소멸이 같은 절단선 하나로 표현된다.
 #
@@ -61,7 +64,7 @@ const SUPERSPEED_GHOST_POOL := 5
 const ESCAPE_GHOST_POOL := 5
 const CLONE_POOL := 8
 const TRAIL_RIBBON_MAX_POINTS := 30
-const SPARK_AMOUNT := 26
+const SPARK_AMOUNT := 10
 const SPARK_FIXED_FPS := 30
 
 const GHOST_SPRITE_SIZE := Vector2(128.0, 128.0)
@@ -70,20 +73,32 @@ const ESCAPE_VISUAL_CENTER_Y_OFFSET := 12.0
 
 const WAKE_LENGTH_PX := 210.0
 const WAKE_HEIGHT_PX := 92.0
+# 웨이크 머리는 몸 중심에서 이만큼 뒤에서 시작한다(돌진 시트의 뒤쪽 몸 끝은 몸 중심 뒤 27~60px).
+const WAKE_HEAD_GAP_PX := 30.0
+# 리본 머리 쪽(최신) 점 중 몸 중심 반경 안의 것은 잇지 않는다. 멈춰 있는 동안 몸 위에 쌓인 점이
+# 몸통에 먹을 칠하지 않게 한다.
+const TRAIL_HEAD_CLEARANCE_PX := 34.0
 const TRAIL_RIBBON_WIDTH_PX := 54.0
 const COLLAPSE_FLASH_SEC := 0.34
 const COLLAPSE_FLASH_SIZE_PX := 300.0
 
-# 채널 팔레트. 허깨비(옛 홀로그램)·탈출 잔상·그림자 분신은 먹 그림자 몸통에 진홍 테 빛, 초고속은
-# 주황 계열, 황금 분신은 금색이다(옛 시안 홀로그램·보랏빛 분신은 2026-09-25 에 걷었다).
+# 채널 팔레트. 허깨비(옛 홀로그램)·탈출 잔상·그림자 분신은 먹 그림자 몸통에 진홍 테 빛, 황금 분신은
+# 금색이다(옛 시안 홀로그램·보랏빛 분신은 2026-09-25 에 걷었다). 극정호신 꼬리는 2026-10-05 에 금빛에서
+# 은은한 어두운 보라 먹으로 바꿨다(사용자 "이펙트가 너무과함 은은한 어두운 보라색으로").
 const HOLOGRAM_TINT := Color(0.36, 0.30, 0.34)
 const HOLOGRAM_HOT := Color(0.96, 0.36, 0.26)
 const ESCAPE_TINT := Color(0.38, 0.31, 0.34)
 const ESCAPE_HOT := Color(0.96, 0.42, 0.30)
-const SUPERSPEED_GHOST_TINT := Color(1.0, 0.66, 0.30)
-const SUPERSPEED_GHOST_HOT := Color(1.0, 0.86, 0.52)
-const SUPERSPEED_TRAIL_CORE := Color(1.0, 0.72, 0.34)
-const SUPERSPEED_TRAIL_EDGE := Color(1.0, 0.26, 0.06)
+const SUPERSPEED_GHOST_TINT := Color(0.36, 0.22, 0.50)
+const SUPERSPEED_GHOST_HOT := Color(0.58, 0.40, 0.82)
+# 꼬리 먹 틴트. 흰 스트리크 조각에서 몸통 셰이더 색은 틴트 x 1.34 라 화면 먹색은 약 (0.24, 0.12, 0.34).
+const SUPERSPEED_INK_TINT := Color(0.18, 0.09, 0.255)
+const SUPERSPEED_INK_HOT := Color(0.46, 0.30, 0.66)
+# 불티는 가산이라 밝은 보라 대신 옅은 보라 빛가루만 남긴다.
+const SUPERSPEED_MOTE_COLOR := Color(0.46, 0.30, 0.68, 0.42)
+const WAKE_INK_ALPHA := 0.42
+const TRAIL_INK_ALPHA := 0.55
+const SUPERSPEED_GHOST_ALPHA := 0.60
 const SHADOW_CLONE_TINT := Color(0.34, 0.28, 0.33)
 const SHADOW_CLONE_HOT := Color(0.94, 0.32, 0.24)
 const SHADOW_CLONE_GLOW := Color(0.86, 0.26, 0.18)
@@ -104,9 +119,21 @@ const GLITCH_COMMON_PARAMS := {
 	"flicker": 0.0,
 }
 const SUPERSPEED_GHOST_PARAMS := {
-	"rim_gain": 1.45,
-	"source_color_mix": 0.18,
+	"rim_gain": 0.55,
+	"source_color_mix": 0.08,
 	"cut_low": 0.0,
+}
+# 꼬리 먹(웨이크 쿼드·리본): 흰 스트리크 조각의 알파를 그대로 먹 농도로 쓴다. 테 빛·원본색·절단선 없이
+# 조각 전체(UV 0~1)를 읽는다. 몸통 셰이더의 주사 띠 알파 보정(+0.28)은 sweep_gain 과 따로 남아
+# 먹을 가로지르는 띠로 보이므로, 시드 0·속도 0 으로 띠를 조각 위 끝(알파 0)에 세워 둔다.
+const SUPERSPEED_INK_PARAMS := {
+	"rim_gain": 0.0,
+	"source_color_mix": 0.0,
+	"cut_low": 0.0,
+	"region_uv_min": Vector2.ZERO,
+	"region_uv_size": Vector2.ONE,
+	"seed": 0.0,
+	"sweep_speed": 0.0,
 }
 const ESCAPE_GHOST_PARAMS := {
 	"rim_gain": 1.25,
@@ -118,30 +145,6 @@ const HOLOGRAM_BODY_PARAMS := {
 }
 const CLONE_BODY_PARAMS := {
 	"rim_gain": 1.60,
-}
-const WAKE_LIGHT_PARAMS := {
-	"intensity": 1.15,
-	"flow_speed": 3.4,
-	"striation_density": 5.0,
-	"striation_gain": 0.72,
-	"head_bloom_gain": 1.55,
-	"head_bias": 0.86,
-	"taper": 1.5,
-	"sparkle": 0.55,
-	"pulse_depth": 0.0,
-	"chroma_uv": 0.0,
-}
-const TRAIL_LIGHT_PARAMS := {
-	"intensity": 0.95,
-	"flow_speed": 2.6,
-	"striation_density": 3.0,
-	"striation_gain": 0.62,
-	"head_bloom_gain": 0.85,
-	"head_bias": 0.90,
-	"taper": 2.1,
-	"sparkle": 0.40,
-	"pulse_depth": 0.0,
-	"chroma_uv": 0.0,
 }
 # 방사형 광원(접지 발광 / 헤일로 / 섬광)은 진행축 항을 끄고 저주파 맥동만 쓴다.
 const RADIAL_LIGHT_PARAMS := {
@@ -377,7 +380,7 @@ func get_debug_status() -> Dictionary:
 
 # ---------------------------------------------------------------- channels
 
-# 대쉬 웨이크: 원본의 draw_line 3줄을 진행축 광원 쿼드 + 속도 불똥으로 치환.
+# 대쉬 웨이크: 원본의 draw_line 3줄을 진행축 먹 쿼드 + 보라 불티로 치환.
 func _sync_dash_wake(state: Dictionary, shake: Vector2) -> void:
 	var dash_direction: int = clampi(int(state.get("dash_direction", 0)), -1, 1)
 	var superspeed_active: bool = bool(state.get("superspeed_active", false))
@@ -391,25 +394,21 @@ func _sync_dash_wake(state: Dictionary, shake: Vector2) -> void:
 	if texture_size.x <= 0.0 or texture_size.y <= 0.0:
 		_hide_sprite(_wake_streak)
 		return
+	# dash_center 는 방어막 중심 = 보스 몸 그림 중심이다.
 	var center: Vector2 = _as_vector2(state.get("dash_center", _field_size * 0.5), _field_size * 0.5) + shake
-	# 머리(u=1)가 보스 쪽, 꼬리가 진행 반대쪽. 진행이 -x 면 x 배율을 뒤집는다.
+	# 머리(u=1)가 보스 쪽, 꼬리가 진행 반대쪽. 진행이 -x 면 x 배율을 뒤집는다. 머리는 몸 뒤로 물린다.
+	var head: Vector2 = center + Vector2(float(-dash_direction) * WAKE_HEAD_GAP_PX, 0.0)
 	_wake_streak.texture = streak_texture
-	_wake_streak.position = center + Vector2(float(-dash_direction) * WAKE_LENGTH_PX * 0.5, 0.0)
+	_wake_streak.region_rect = Rect2(Vector2.ZERO, texture_size)
+	_wake_streak.position = head + Vector2(float(-dash_direction) * WAKE_LENGTH_PX * 0.5, 0.0)
 	_wake_streak.scale = Vector2(
 		float(dash_direction) * WAKE_LENGTH_PX / texture_size.x,
 		WAKE_HEIGHT_PX / texture_size.y
 	)
 	_wake_streak.modulate = Color(1.0, 1.0, 1.0, 1.0)
 	_wake_streak.visible = true
-	var material := _wake_streak.material as ShaderMaterial
-	if material != null:
-		_apply_params(material, WAKE_LIGHT_PARAMS)
-		material.set_shader_parameter("elapsed", elapsed_sec)
-		# 안정 시드: 방향만 반영하고 셰이크/위치는 넣지 않는다.
-		material.set_shader_parameter("seed", 3.10 + float(dash_direction))
-		material.set_shader_parameter("core_color", SUPERSPEED_TRAIL_CORE)
-		material.set_shader_parameter("edge_color", SUPERSPEED_TRAIL_EDGE)
-	_wake_sparks.position = center
+	_apply_ink_params(_wake_streak.material as ShaderMaterial, WAKE_INK_ALPHA)
+	_wake_sparks.position = head
 	_wake_sparks.visible = true
 	_wake_sparks.emitting = true
 	var process_material := _wake_sparks.process_material as ParticleProcessMaterial
@@ -426,13 +425,26 @@ func _sync_trail_ribbon(state: Dictionary, shake: Vector2) -> void:
 		_hide_ribbon()
 		return
 	var trails: Array = trail_value
-	var usable: int = mini(trails.size(), TRAIL_RIBBON_MAX_POINTS)
+	var first_index: int = maxi(0, trails.size() - TRAIL_RIBBON_MAX_POINTS)
+	# 머리 쪽(최신) 점이 몸 중심 반경 안이면 잇지 않는다. 먹 리본이 몸통을 덮지 않게 한다.
+	var end_index: int = trails.size()
+	var body_value: Variant = state.get("dash_center", null)
+	if body_value is Vector2:
+		var body_center: Vector2 = body_value
+		while end_index > first_index:
+			var newest: Variant = trails[end_index - 1]
+			if not (newest is Dictionary):
+				break
+			var newest_center: Vector2 = _as_vector2((newest as Dictionary).get("center", Vector2.ZERO), Vector2.ZERO)
+			if newest_center.distance_to(body_center) >= TRAIL_HEAD_CLEARANCE_PX:
+				break
+			end_index -= 1
+	var usable: int = end_index - first_index
 	if usable < 2:
 		_hide_ribbon()
 		return
 	# 배열은 오래된 것부터다. 그대로 꼬리 -> 머리 순서로 이어 붙이면 리본
-	# UV.x 가 0(꼬리) -> 1(머리) 로 흘러 셰이더의 진행축 계약과 맞는다.
-	var first_index: int = trails.size() - usable
+	# UV.x 가 0(꼬리) -> 1(머리) 로 흘러 스트리크 조각의 진행축 계약과 맞는다.
 	_resize_ribbon(usable)
 	var newest_alpha := 0.0
 	for slot in range(usable):
@@ -450,13 +462,7 @@ func _sync_trail_ribbon(state: Dictionary, shake: Vector2) -> void:
 		return
 	_trail_ribbon.visible = true
 	_trail_ribbon.modulate = Color(1.0, 1.0, 1.0, newest_alpha)
-	var material := _trail_ribbon.material as ShaderMaterial
-	if material != null:
-		_apply_params(material, TRAIL_LIGHT_PARAMS)
-		material.set_shader_parameter("elapsed", elapsed_sec)
-		material.set_shader_parameter("seed", 1.70)
-		material.set_shader_parameter("core_color", SUPERSPEED_TRAIL_CORE)
-		material.set_shader_parameter("edge_color", SUPERSPEED_TRAIL_EDGE)
+	_apply_ink_params(_trail_ribbon.material as ShaderMaterial, TRAIL_INK_ALPHA)
 
 
 func _sync_superspeed_ghosts(
@@ -481,15 +487,15 @@ func _sync_superspeed_ghosts(
 			if alpha <= 0.004:
 				continue
 			var visual_scale: float = clampf(float(entry.get("visual_scale", 1.0)), 0.2, 1.0)
-			var center: Vector2 = _as_vector2(entry.get("center", Vector2.ZERO), Vector2.ZERO) \
-				+ Vector2(0.0, ESCAPE_VISUAL_CENTER_Y_OFFSET) + shake
+			# 상태 소유자가 몸 그림 중심을 싣는다(탈출 잔상처럼 +12 를 더하지 않는다).
+			var center: Vector2 = _as_vector2(entry.get("center", Vector2.ZERO), Vector2.ZERO) + shake
 			var material := _apply_glitch_sprite(
 				_superspeed_ghosts[slot],
 				ghost_texture,
 				ghost_region,
 				center,
 				GHOST_SPRITE_SIZE * visual_scale,
-				alpha,
+				alpha * SUPERSPEED_GHOST_ALPHA,
 				# 시드는 고스트 index(안정 id)에서만 뽑는다. 위치/셰이크 금지.
 				11.0 + float(int(entry.get("index", slot))) * 2.37,
 				SUPERSPEED_GHOST_TINT,
@@ -766,6 +772,18 @@ func _apply_params(material: ShaderMaterial, params: Dictionary) -> void:
 		material.set_shader_parameter(str(key_value), params[key_value])
 
 
+# 극정호신 꼬리 먹(웨이크·리본). 몸통 셰이더 기본값(찢김·스캔·주사 띠·노이즈)은 공통 묶음이 끈다.
+func _apply_ink_params(material: ShaderMaterial, alpha: float) -> void:
+	if material == null:
+		return
+	_apply_params(material, GLITCH_COMMON_PARAMS)
+	_apply_params(material, SUPERSPEED_INK_PARAMS)
+	material.set_shader_parameter("elapsed", elapsed_sec)
+	material.set_shader_parameter("alpha_scale", alpha)
+	material.set_shader_parameter("tint", SUPERSPEED_INK_TINT)
+	material.set_shader_parameter("hot_color", SUPERSPEED_INK_HOT)
+
+
 func _trigger_collapse_flash(center: Vector2) -> void:
 	var glow_texture := VfxTextureCache.get_texture(VfxTextureCache.KEY_SOFT_GLOW)
 	if _collapse_flash == null or not is_instance_valid(_collapse_flash) or glow_texture == null:
@@ -899,17 +917,18 @@ func _build_children() -> void:
 	_trail_ribbon.begin_cap_mode = Line2D.LINE_CAP_ROUND
 	_trail_ribbon.end_cap_mode = Line2D.LINE_CAP_ROUND
 	_trail_ribbon.width_curve = _build_trail_width_curve()
-	_trail_ribbon.material = _build_light_material()
+	# 꼬리 먹은 가리는 쪽(MIX)이다. 가산으로는 밝은 장지 위에서 어두운 보라가 나오지 않는다(GRT-047).
+	_trail_ribbon.material = _build_glitch_material()
 	_trail_ribbon.visible = false
 	_trail_ribbon.z_index = 0
 	_playfield_clip.add_child(_trail_ribbon)
 
-	_wake_streak = _new_light_sprite("AkamuSuperspeedDashWake", 1)
+	_wake_streak = _new_glitch_sprite("AkamuSuperspeedDashWake", 1)
 
 	_wake_sparks = GPUParticles2D.new()
 	_wake_sparks.name = "AkamuSuperspeedWakeSparks"
 	_wake_sparks.amount = SPARK_AMOUNT
-	_wake_sparks.lifetime = 0.42
+	_wake_sparks.lifetime = 0.50
 	_wake_sparks.one_shot = false
 	_wake_sparks.explosiveness = 0.0
 	_wake_sparks.randomness = 0.85
@@ -1003,17 +1022,17 @@ static func _build_trail_width_curve() -> Curve:
 static func _build_spark_process_material() -> ParticleProcessMaterial:
 	var material := ParticleProcessMaterial.new()
 	material.direction = Vector3(-1.0, 0.0, 0.0)
-	material.spread = 24.0
+	material.spread = 18.0
 	material.gravity = Vector3.ZERO
-	material.initial_velocity_min = 120.0
-	material.initial_velocity_max = 340.0
-	material.damping_min = 220.0
-	material.damping_max = 420.0
-	material.scale_min = 0.035
-	material.scale_max = 0.11
-	material.color = Color(1.0, 0.62, 0.24, 0.85)
+	material.initial_velocity_min = 60.0
+	material.initial_velocity_max = 180.0
+	material.damping_min = 160.0
+	material.damping_max = 300.0
+	material.scale_min = 0.03
+	material.scale_max = 0.075
+	material.color = SUPERSPEED_MOTE_COLOR
 	material.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	material.emission_box_extents = Vector3(14.0, 26.0, 0.0)
+	material.emission_box_extents = Vector3(10.0, 22.0, 0.0)
 	return material
 
 

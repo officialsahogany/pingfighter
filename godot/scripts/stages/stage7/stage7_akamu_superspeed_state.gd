@@ -1,6 +1,7 @@
 extends RefCounted
 
 const BossSkillTriggerClass := preload("res://scripts/stages/common/boss_skill_trigger_class.gd")
+const Geometry := preload("res://scripts/stages/stage7/stage7_akamu_geometry_state.gd")
 
 const LEGACY_FPS := 60.0
 const DURATION_SEC := 10.0
@@ -42,6 +43,9 @@ var motion_frame_accumulator := 0.0
 var boss_pos := Vector2.ZERO
 var boss_size := Vector2(100.0, 40.0)
 var visual_scale := 1.0
+# 꼬리 점·잔상은 보스 몸 그림 중심에 놓는다(와이드는 패들 히트박스 중심보다 44px 아래). 컨텍스트에서 받는다.
+var hitbox_height := 40.0
+var field_width := Geometry.WidthPolicy.DEFAULT_PLAYFIELD_WIDTH
 var trail_spawn_accumulator := 0.0
 var afterimages: Array = []
 var dark_particles: Array = []
@@ -67,6 +71,7 @@ func clear_round_transients() -> void:
 	boss_pos = Vector2.ZERO
 	boss_size = Vector2(100.0, 40.0)
 	visual_scale = 1.0
+	hitbox_height = 40.0
 	trail_spawn_accumulator = 0.0
 	afterimages.clear()
 	dark_particles.clear()
@@ -142,6 +147,7 @@ func try_start(
 		fallback_boss_size
 	)
 	visual_scale = clampf(float(context.get("boss_paddle_shrink_scale", 1.0)), 0.2, 1.0)
+	_sync_body_geometry(context)
 	active = true
 	remaining_sec = DURATION_SEC
 	text_remaining_sec = TEXT_SEC
@@ -184,9 +190,10 @@ func advance_runtime(
 		)),
 		boss_size
 	)
+	_sync_body_geometry(context)
 	var follow_pos: Vector2 = boss_pos if active else _as_vector2(effect_boss_pos, boss_pos)
 	var follow_size: Vector2 = boss_size if active else _as_vector2(effect_boss_size, boss_size)
-	_update_afterimages(frame_scale, delta, follow_pos + follow_size * 0.5)
+	_update_afterimages(frame_scale, delta, _body_center(follow_pos, follow_size))
 	if not active:
 		return {}
 	remaining_sec = maxf(0.0, remaining_sec - delta)
@@ -225,7 +232,7 @@ func notify_dash_started(
 	dash_target_center_x = target_center_x
 	dash_duration_frames = duration_frames
 	dash_timer_frames = duration_frames
-	_spawn_afterimages(new_boss_pos + new_boss_size * 0.5)
+	_spawn_afterimages(_body_center(new_boss_pos, new_boss_size))
 
 
 func notify_dash_finished(new_boss_pos: Vector2) -> void:
@@ -408,7 +415,7 @@ func _advance_dark_particles_tick() -> void:
 func _spawn_trail() -> void:
 	trails.append({
 		"kind": "superspeed_trail",
-		"center": boss_pos + boss_size * 0.5,
+		"center": _body_center(boss_pos, boss_size),
 		"size": boss_size,
 		"visual_scale": visual_scale,
 		"alpha": 180.0 / 255.0,
@@ -429,6 +436,16 @@ func _advance_trails_tick() -> void:
 		write_index += 1
 	if write_index < trails.size():
 		trails.resize(write_index)
+
+
+func _sync_body_geometry(context: Dictionary) -> void:
+	hitbox_height = float(context.get("boss_hitbox_height", boss_size.y))
+	field_width = float(context.get("width", field_width))
+
+
+# 보스 액터 렌더러와 같은 몸 그림 중심. 꼬리 리본·웨이크·잔상이 몸과 같은 높이로 늘어선다.
+func _body_center(pos: Vector2, size: Vector2) -> Vector2:
+	return Geometry.body_center(pos, size, hitbox_height, field_width, visual_scale)
 
 
 func _as_vector2(value: Variant, fallback: Vector2) -> Vector2:

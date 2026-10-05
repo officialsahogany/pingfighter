@@ -18,8 +18,8 @@ const KEY_PARTICLE_RIM := "particle_rim"
 const KEY_THIN_RING := "thin_ring"
 const KEY_AURA_GLOW_STACK := "aura_glow_stack"
 const KEY_DARK_FLAME := "dark_flame"
-# 배치 V3 잔상 레인 기저 조각. 둘 다 화이트 + 알파 프로파일이고, 색과 겹은
-# stage7_akamu_afterimage.gdshader 가 얹는다.
+# 배치 V3 잔상 레인 기저 조각. 둘 다 화이트 + 알파 프로파일이고 색은 셰이더가 얹는다.
+# 스트리크는 극정호신 꼬리 먹(몸통 셰이더, MIX), 소프트 글로우는 가산 광원(stage7_akamu_afterimage.gdshader)용.
 const KEY_SPEED_STREAK := "speed_streak"
 const KEY_SOFT_GLOW := "soft_glow"
 const BAKE_KEYS := [
@@ -168,8 +168,8 @@ static func _bake_ring(size: int, rings: Array) -> Texture2D:
 
 
 # 속도 스트리크 기저 조각. 진행축(u)으로 굵기와 밀도가 자라고, 횡단면(v)은
-# 가우시안 페더라 어느 배율로 늘여도 둘레 선이 생기지 않는다. 셰이더가
-# 필라멘트/색분리/머리 광원을 얹으므로 여기서는 실루엣만 굽는다.
+# 가우시안 페더라 어느 배율로 늘여도 둘레 선이 생기지 않는다. 여기서는 실루엣만
+# 굽고 색과 농도는 셰이더가 얹는다.
 static func _bake_speed_streak() -> Texture2D:
 	var width := SPEED_STREAK_TEXTURE_WIDTH
 	var height := SPEED_STREAK_TEXTURE_HEIGHT
@@ -189,6 +189,9 @@ static func _bake_speed_streak() -> Texture2D:
 		for y in range(height):
 			var v := (float(y) + 0.5 - center_y) / half_width
 			var falloff := exp(-v * v * 2.35)
+			# 위아래 끝 행에서 0 으로 닫는다. 머리 쪽 가우시안 꼬리(약 9%)가 조각 경계에서 끊겨
+			# 먹(MIX)으로 칠하면 사각 테두리로 읽혔다(2026-10-05 극정호신 꼬리).
+			falloff *= 1.0 - smoothstep(0.78, 1.0, absf(float(y) + 0.5 - center_y) / center_y)
 			var a := clampf(falloff * longitudinal, 0.0, 1.0)
 			if a > 0.003:
 				img.set_pixel(x, y, Color(1.0, 1.0, 1.0, a))

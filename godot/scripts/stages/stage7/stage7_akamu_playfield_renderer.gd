@@ -1412,8 +1412,8 @@ func _draw_superspeed_silhouette(
 ) -> void:
 	if not is_trail and float(payload.get("delay_remaining_sec", 0.0)) > 0.0:
 		return
+	# 극정호신 꼬리·환영은 상태 소유자가 몸 그림 중심을 싣는다(탈출 잔상처럼 +12 를 더하지 않는다).
 	var center: Vector2 = _as_vector2(payload.get("center", payload.get("pos", Vector2.ZERO))) \
-		+ Vector2(0.0, ESCAPE_VISUAL_CENTER_Y_OFFSET) \
 		+ shake_offset
 	var payload_size: Vector2 = _as_vector2(payload.get("size", Vector2(100.0, 40.0)))
 	var visual_scale: float = clampf(float(payload.get("visual_scale", 1.0)), 0.2, 1.0)
@@ -1421,15 +1421,15 @@ func _draw_superspeed_silhouette(
 	var alpha: float = clampf(float(payload.get("alpha", 0.25)), 0.0, 1.0)
 	if alpha <= 0.001:
 		return
-	# 원본 파리티: trail은 보스 이미지의 어두운 보라 고스트(RGB_SUB 근사),
-	# 환영 분신은 주황 ADD 틴트 고스트(모듈레이트 근사).
+	# 원본 파리티: trail은 보스 이미지의 어두운 보라 고스트(RGB_SUB 근사). 환영 분신은 원본의 주황 ADD
+	# 틴트였지만 2026-10-05 셰이더 호스트와 같이 은은한 어두운 보라로 맞췄다.
 	var ghost_modulate := Color(0.55, 0.45, 0.65, alpha * 0.85) if is_trail \
-		else Color(1.0, 0.72, 0.42, alpha)
+		else Color(0.58, 0.44, 0.76, alpha * 0.60)
 	if _draw_boss_frame_ghost(canvas, center, GHOST_SPRITE_SIZE * visual_scale, ghost_modulate):
 		return
 	var body_rect := Rect2(center - draw_size * 0.5, draw_size)
 	var body_color := Color(0.08, 0.02, 0.11, alpha * (0.30 if is_trail else 0.58))
-	var edge_color := Color(1.0, 0.28, 0.06, alpha * (0.24 if is_trail else 0.52))
+	var edge_color := Color(0.52, 0.34, 0.74, alpha * (0.24 if is_trail else 0.40))
 	canvas.draw_rect(body_rect, body_color)
 	canvas.draw_rect(body_rect.grow(1.5), edge_color, false, 1.5)
 	canvas.draw_circle(
@@ -1471,10 +1471,11 @@ func _draw_superspeed_dash_wake(
 		var y_offset: float = (float(index) - 1.0) * 15.0
 		var start := center + Vector2(float(-dash_direction) * 22.0, y_offset)
 		var end := start + backward * (48.0 + float(index) * 15.0)
+		# 셰이더 호스트 준비 전 로딩 프레임 폴백. 색은 호스트의 어두운 보라 먹과 맞춘다.
 		canvas.draw_line(
 			start,
 			end,
-			Color(1.0, 0.25, 0.06, 0.34 - float(index) * 0.07),
+			Color(0.36, 0.20, 0.52, 0.30 - float(index) * 0.07),
 			3.0 - float(index) * 0.5,
 			true
 		)

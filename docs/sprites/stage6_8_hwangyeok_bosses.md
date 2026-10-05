@@ -63,6 +63,14 @@ golden clones stay gold. The renderer's code fallback uses the same ink and crim
 `stage7_akamu_afterimage_hologram_fx_smoke` checks that the decoy carries zero tear, scan and split, an ink
 tint and a crimson rim.
 
+The Superspeed (극정호신) dash trail is a subtle dark-purple ink, not a golden additive light (user, 2026-10-05:
+"too much, make it a subtle dark purple"; the original Python trail was a dark purple ghost too). The wake quad
+and the time-axis ribbon use the MIX body shader with a dark-purple tint; the afterimage silhouettes are dark
+purple with a soft violet rim; the motes are a few faint violet specks. Every layer sits on the boss body-centre
+line from `stage7_akamu_geometry_state.body_center()`, and the wake and ribbon heads stay behind the body so
+the ink never paints over 묵선. The streak fragment fades to zero on its top and bottom rows. Seal:
+`stage7_akamu_superspeed_ink_trail_smoke` (production state and renderer path, 760 and 1334).
+
 ## Still to redesign
 
 Boss skill cards (floors 6, 7 and 8), floor 6/8 pillar and floor 8 centre-field art, the neon trim lines in

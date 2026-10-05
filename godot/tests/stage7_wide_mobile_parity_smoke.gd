@@ -6,7 +6,8 @@ const Fixture := preload("res://tests/support/stage7_wide_mobile_fixture.gd")
 # 그대로다(EXPECTED_RNG 불변으로 확인).
 # 2026-10-05 묵선 바람 방어막을 몸 그림 중심에 놓아 오라 중심·각성 폭발 입자 위치만 (0, +12) 바뀌었다
 # (HEAD 상태와 키 경로별 비교로 확인, 난수 소비 불변 = EXPECTED_RNG 그대로).
-const EXPECTED := "a7bd919cce5855af3cee18f305746541c0c81a354e791e8ca26a9e2d07ee3745"
+# 같은 날 극정호신 꼬리 점도 몸 그림 중심으로 옮겨 꼬리 점 중심만 (0, +12) 바뀌었다(같은 방식으로 확인).
+const EXPECTED := "b764fd4c5bcd8ec9051167af366a8d60351e0644499e6fe5ba5e1b708ac30d8d"
 const EXPECTED_RNG := -1387193619824545880
 
 func _init() -> void:

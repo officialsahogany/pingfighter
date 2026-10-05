@@ -147,7 +147,7 @@ func _run() -> void:
 	)
 	_expect(
 		bool(status.get("wake_streak_visible", false)),
-		"dash wake should render as a light quad instead of draw_line strokes"
+		"dash wake should render as an ink quad instead of draw_line strokes"
 	)
 	_expect(
 		bool(status.get("wake_sparks_emitting", false)),
@@ -494,21 +494,42 @@ func _verify_channel_uniforms(host: Node) -> void:
 	_expect(ribbon is Line2D, "superspeed trail should be a Line2D streak ribbon")
 	if ribbon is Line2D:
 		var ribbon_material := (ribbon as Line2D).material as ShaderMaterial
+		# 2026-10-05: 극정호신 꼬리는 금빛 가산 광원이 아니라 은은한 어두운 보라 먹(MIX)이다.
 		_expect(
 			ribbon_material != null
 				and ribbon_material.shader != null
-				and ribbon_material.shader.resource_path == LIGHT_SHADER_PATH,
-			"trail ribbon must use the ADD light shader"
+				and ribbon_material.shader.resource_path == GLITCH_SHADER_PATH,
+			"trail ribbon must be MIX ink on the body shader, not the ADD light shader"
 		)
 		_expect(
 			(ribbon as Line2D).texture_mode == Line2D.LINE_TEXTURE_STRETCH,
 			"trail ribbon must stretch its streak texture along the motion axis"
 		)
 		if ribbon_material != null:
+			var ribbon_tint: Variant = ribbon_material.get_shader_parameter("tint")
 			_expect(
-				float(ribbon_material.get_shader_parameter("flow_speed")) > 0.0,
-				"trail ribbon striations must advance on the time axis"
+				ribbon_tint is Color and (ribbon_tint as Color).get_luminance() < 0.2
+					and (ribbon_tint as Color).b > (ribbon_tint as Color).g + 0.08
+					and (ribbon_tint as Color).r > (ribbon_tint as Color).g,
+				"trail ribbon ink must be dark purple, not gold (got %s)" % str(ribbon_tint)
 			)
+			var ribbon_alpha: Variant = ribbon_material.get_shader_parameter("alpha_scale")
+			_expect(
+				(ribbon_alpha is float or ribbon_alpha is int) and float(ribbon_alpha) <= 0.6,
+				"trail ribbon ink must stay subtle (got %s)" % str(ribbon_alpha)
+			)
+	var wake: Node = host.get_node_or_null(
+		"AkamuAfterimagePlayfieldClip/AkamuSuperspeedDashWake"
+	)
+	_expect(wake is Sprite2D, "dash wake should be a sprite quad")
+	if wake is Sprite2D:
+		var wake_material := (wake as Sprite2D).material as ShaderMaterial
+		_expect(
+			wake_material != null
+				and wake_material.shader != null
+				and wake_material.shader.resource_path == GLITCH_SHADER_PATH,
+			"dash wake must be MIX ink like the ribbon"
+		)
 
 	var clone_glow: Node = host.get_node_or_null(
 		"AkamuAfterimagePlayfieldClip/AkamuCloneGroundGlow0"
