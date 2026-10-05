@@ -52,12 +52,16 @@ static func ember_floor(node: Dictionary) -> int:
 	return maxi(1, int(node.get("segment_floor", node.get("floor", 1))))
 
 
+# 보스 불씨 범위(사용자 2026-10-05): 층 대표 보스·중간 보스 구분 없이 노드의 게임플레이 층으로만 정한다.
+# 인덱스 = 층 - 1. 표보다 높은 층(9~12층)은 마지막 칸(8층) 값을 쓴다.
+const BOSS_EMBER_RANGE_BY_FLOOR: Array[Vector2i] = [
+	Vector2i(3, 4), Vector2i(3, 4), Vector2i(3, 5), Vector2i(4, 5),
+	Vector2i(4, 6), Vector2i(5, 6), Vector2i(5, 6), Vector2i(6, 7),
+]
+
+
 static func ember_range_for_node(node: Dictionary) -> Vector2i:
-	var floor_number := ember_floor(node)
-	var low := 3 if floor_number <= 2 else (4 if floor_number <= 5 else (5 if floor_number <= 8 else 6))
-	if not bool(node.get("gatekeeper", false)):
-		low -= 1
-	return Vector2i(low, low + 1)
+	return BOSS_EMBER_RANGE_BY_FLOOR[mini(ember_floor(node), BOSS_EMBER_RANGE_BY_FLOOR.size()) - 1]
 
 
 static func ember_for_node(node: Dictionary) -> int:

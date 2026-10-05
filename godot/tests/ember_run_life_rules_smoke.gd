@@ -731,6 +731,13 @@ func _test_nodes_pickups() -> void:
 	OS.set_environment("TOWER_ASCENT_EMBER_RULES", "1")
 	_check(stripped_graph == legacy_graph, "f ember RNG leaves original map stream unchanged")
 	_check(Tuning.ember_range_for_node({"floor": 9, "segment_floor": 2, "gatekeeper": true}) == Vector2i(3, 4), "f segment floor authoritative")
+	# 사용자 2026-10-05: 층 대표·중간 보스 구분 없이 층별 표. 9~12층은 8층 값.
+	var floor_ember_table := {1: Vector2i(3, 4), 2: Vector2i(3, 4), 3: Vector2i(3, 5), 4: Vector2i(4, 5),
+		5: Vector2i(4, 6), 6: Vector2i(5, 6), 7: Vector2i(5, 6), 8: Vector2i(6, 7), 9: Vector2i(6, 7), 12: Vector2i(6, 7)}
+	for floor_number: int in floor_ember_table:
+		for gatekeeper: bool in [true, false]:
+			var node := {"segment_floor": floor_number, "gatekeeper": gatekeeper}
+			_check(Tuning.ember_range_for_node(node) == floor_ember_table[floor_number] and Tuning.ember_for_node(node) == floor_ember_table[floor_number].x, "f floor %d boss ember range gatekeeper=%s" % [floor_number, gatekeeper])
 	var run := Run.new()
 	run.begin("pickup-seal")
 	var pickups := Pickup.new()
