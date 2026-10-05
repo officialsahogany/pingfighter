@@ -36,7 +36,7 @@
 | 돌무지 장군 대시 `dolmuji_dash_autosprite_v1` | 좌우 먼지 구름 | 3, 4, 5 | 10 / 372 | taper |
 | 돌무지 장군 공격 `dolmuji_attack_autosprite_v1` | 먼지 구름, 파편 | 4, 5 | 10 / 372 | taper |
 | 돌무지 장군 승리 `dolmuji_victory_autosprite_v1` | 빛줄기(좌우·셀 위쪽) | 2 | 10 / 372 / 셀 위 | wave |
-| 묵선 공격 `mukseon_attack_autosprite_v1` | 날아가는 창 | 5 | 오른쪽 369 | wave |
+| 묵선 공격 `mukseon_attack_autosprite_v1` (2026-10-05 칠한 치비 고프레임으로 바꾸며 지움) | 날아가는 창 | 5 | 오른쪽 369 | wave |
 
 정확한 끝선·방향·칸·모양은 `repair_jobs.json`, 원본과 최종 sha256 은 각 매니페스트의 `edge_cut_repair_20260926`
 블록에 있다. 입력은 항상 원본 AutoSprite 시트다(1차 결과 위에 덧대지 않았다).

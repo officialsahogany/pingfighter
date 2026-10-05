@@ -2,9 +2,9 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cjdt2sa8autrr"
-path.bptc="res://.godot/imported/mukseon_idle_autosprite_v1.png-2a86fcd63ec6ff1c4f11ed3b5d4a45b8.bptc.ctex"
-path.astc="res://.godot/imported/mukseon_idle_autosprite_v1.png-2a86fcd63ec6ff1c4f11ed3b5d4a45b8.astc.ctex"
+uid="uid://cwx35th20q1yy"
+path.bptc="res://.godot/imported/mukseon_defeat_loop_chibi_hf_v2_5x7.png-ca04d24b75cfc2db6e4823ef99c6aa98.bptc.ctex"
+path.astc="res://.godot/imported/mukseon_defeat_loop_chibi_hf_v2_5x7.png-ca04d24b75cfc2db6e4823ef99c6aa98.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,8 +12,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/sprites/bosses/stage7_mukseon/mukseon_idle_autosprite_v1.png"
-dest_files=["res://.godot/imported/mukseon_idle_autosprite_v1.png-2a86fcd63ec6ff1c4f11ed3b5d4a45b8.bptc.ctex", "res://.godot/imported/mukseon_idle_autosprite_v1.png-2a86fcd63ec6ff1c4f11ed3b5d4a45b8.astc.ctex"]
+source_file="res://assets/sprites/bosses/stage7_mukseon/mukseon_defeat_loop_chibi_hf_v2_5x7.png"
+dest_files=["res://.godot/imported/mukseon_defeat_loop_chibi_hf_v2_5x7.png-ca04d24b75cfc2db6e4823ef99c6aa98.bptc.ctex", "res://.godot/imported/mukseon_defeat_loop_chibi_hf_v2_5x7.png-ca04d24b75cfc2db6e4823ef99c6aa98.astc.ctex"]
 
 [params]
 

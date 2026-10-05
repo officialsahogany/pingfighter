@@ -7287,9 +7287,12 @@ This section is intentionally long; use search to find the nearest owner.
     `stage7_akamu_prebattle_overlay_host.gd` — prebattle intro video state,
     overlay host, catalog route, input/modal/readiness gates, teardown, and
     transition cleanup.
-  - Sprite contract: nine 4x2 sheets (dash is native left/right, mirroring
-    forbidden) — `docs/sprites/stage7_akamu_rigo.md` +
-    `stage7_akamu_boss_sprite_manifest.json`.
+  - Sprite contract: fourteen painted-chibi high-frame sheets with grids
+    declared in the renderer `MOTION_GRIDS` (one frontal walk sheet; dash
+    keeps native left/right sheets, mirroring forbidden) plus the 4x2
+    continue portal — `docs/sprites/stage7_mukseon.md`. The older Akamu Rigo
+    set (`docs/sprites/stage7_akamu_rigo.md`) is read only by the legacy
+    stage-clear result actor.
   - Regression guard: `tests/stage7_akamu_slice1_smoke.gd` (routing, deps,
     score-carry, freeze, collision + intangibility, prewarm dispatch,
     overdrive committed-bounce gating, result-reset fanout) +

@@ -2,9 +2,9 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cxfl7edihiapp"
-path.bptc="res://.godot/imported/mukseon_dash_left_autosprite_v1.png-1ad1a0d7bb1013ca364a86250434962b.bptc.ctex"
-path.astc="res://.godot/imported/mukseon_dash_left_autosprite_v1.png-1ad1a0d7bb1013ca364a86250434962b.astc.ctex"
+uid="uid://dtvnd776hw4gj"
+path.bptc="res://.godot/imported/mukseon_victory_portal_chibi_hf_v2_4x2.png-0407de1374ee9a9d96d32bf964966b75.bptc.ctex"
+path.astc="res://.godot/imported/mukseon_victory_portal_chibi_hf_v2_4x2.png-0407de1374ee9a9d96d32bf964966b75.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,8 +12,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/sprites/bosses/stage7_mukseon/mukseon_dash_left_autosprite_v1.png"
-dest_files=["res://.godot/imported/mukseon_dash_left_autosprite_v1.png-1ad1a0d7bb1013ca364a86250434962b.bptc.ctex", "res://.godot/imported/mukseon_dash_left_autosprite_v1.png-1ad1a0d7bb1013ca364a86250434962b.astc.ctex"]
+source_file="res://assets/sprites/bosses/stage7_mukseon/mukseon_victory_portal_chibi_hf_v2_4x2.png"
+dest_files=["res://.godot/imported/mukseon_victory_portal_chibi_hf_v2_4x2.png-0407de1374ee9a9d96d32bf964966b75.bptc.ctex", "res://.godot/imported/mukseon_victory_portal_chibi_hf_v2_4x2.png-0407de1374ee9a9d96d32bf964966b75.astc.ctex"]
 
 [params]
 

@@ -7,67 +7,117 @@ const BossEnragedVisual := preload("res://scripts/status/boss_enraged_visual.gd"
 
 # Stage 7 boss actor renderer (runtime variant id stays akamu_rigo; the boss is 묵선).
 #
-# The eight native 4x2 sheets are prewarmed one texture per loading step. The
-# code-native actor remains only as the short loading fallback; once prewarm is
-# complete every runtime pose is selected from the promoted AutoSprite set.
+# The sheets are prewarmed one texture per loading step. The code-native actor
+# remains only as the short loading fallback; once prewarm is complete every
+# runtime pose is selected from the promoted AutoSprite set.
 #
-# 환격전 묵선(2026-09-25): 옛 아카무 리고 닌자 시트를 흑의 자객 묵선(쇠부채·표창) AutoSprite 수채 시트로 바꿨다.
-# 셀은 384(256 몸 셀 + 사방 64 여백)라 몸 크기·발 위치는 옛 256 셀과 같고, 여백은 부채·표창·돌진이
-# 셀 가장자리에서 잘리지 않게 하는 자리다. 그리기 사각형도 같은 비율(1.5배)로 넓힌다.
+# 묵선 칠한 치비 고프레임(2026-10-05 보스 기준, docs/sprites/stage7_mukseon.md): 모든 모션이 같은 정면 한발
+# 기준 자세·같은 768 카메라의 원본 프레임을 320 칸에 담는다. 칸은 MOTION_GRIDS 로 선언하고 반복은 주기 시간,
+# 한 번 재생은 진행도로 고른다. 모든 칸을 한 배율·한 발 앵커로 그려서 포즈가 바뀌어도 몸 크기가 튀지 않는다.
+# 몸 사각형(get_visual_rect, 128)과 그 중심은 기하 소유자 그대로라 바람 방어막·분신·상태 표시는 그대로다.
 
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const StatusEffectOverlayRenderer := preload("res://scripts/status/status_effect_overlay_renderer.gd")
+const ScoreboardState := preload("res://scripts/hud/scoreboard_state.gd")
 
 const SHEET_DIR := "res://assets/sprites/bosses/stage7_mukseon/"
 const SHEET_PATHS := {
-	"idle": SHEET_DIR + "mukseon_idle_autosprite_v1.png",
-	"walk_left": SHEET_DIR + "mukseon_walk_left_autosprite_v1.png",
-	"walk_right": SHEET_DIR + "mukseon_walk_right_autosprite_v1.png",
-	"attack": SHEET_DIR + "mukseon_attack_autosprite_v1.png",
-	"dash_left": SHEET_DIR + "mukseon_dash_left_autosprite_v1.png",
-	"dash_right": SHEET_DIR + "mukseon_dash_right_autosprite_v1.png",
-	"victory": SHEET_DIR + "mukseon_victory_autosprite_v1.png",
-	"defeat": SHEET_DIR + "mukseon_defeat_autosprite_v1.png",
-	"stun": SHEET_DIR + "mukseon_stun_autosprite_v1.png",
-}
-const SHEET_BODY_CELL := 256.0
-const SHEET_CELL_MARGIN := 64.0
-# 돌진 시트는 선 자세 → 돌진 → 선 자세 원샷이라, 돌진이 이어지는 동안은 돌진 자세 칸만 돈다.
-const DASH_LOOP_FRAMES := {
-	"dash_left": [2, 3, 4],
-	"dash_right": [1, 2, 3],
+	"idle": SHEET_DIR + "mukseon_idle_chibi_hf_v2_4x6.png",
+	"walk": SHEET_DIR + "mukseon_walk_chibi_hf_v2_5x5.png",
+	"hit": SHEET_DIR + "mukseon_hit_chibi_hf_v2_5x5.png",
+	"cast_shuriken": SHEET_DIR + "mukseon_cast_shuriken_chibi_hf_v2_5x6.png",
+	"cast_clone": SHEET_DIR + "mukseon_cast_clone_chibi_hf_v2_5x6.png",
+	"dash_left": SHEET_DIR + "mukseon_dash_left_chibi_hf_v2_5x5.png",
+	"dash_right": SHEET_DIR + "mukseon_dash_right_chibi_hf_v2_5x5.png",
+	"turn": SHEET_DIR + "mukseon_turn_chibi_hf_v2_4x5.png",
+	"stun": SHEET_DIR + "mukseon_stun_chibi_hf_v2_5x8.png",
+	"victory": SHEET_DIR + "mukseon_victory_chibi_hf_v2_4x8.png",
+	"victory_loop": SHEET_DIR + "mukseon_victory_loop_chibi_hf_v2_6x8.png",
+	"defeat": SHEET_DIR + "mukseon_defeat_chibi_hf_v2_3x5.png",
+	"defeat_slump": SHEET_DIR + "mukseon_defeat_slump_chibi_hf_v2_3x6.png",
+	"defeat_loop": SHEET_DIR + "mukseon_defeat_loop_chibi_hf_v2_5x7.png",
 }
 const PREWARM_TEXTURE_KEYS := [
 	"idle",
-	"walk_left",
-	"walk_right",
-	"attack",
+	"walk",
+	"hit",
+	"cast_shuriken",
+	"cast_clone",
 	"dash_left",
 	"dash_right",
-	"victory",
-	"defeat",
+	"turn",
 	"stun",
+	"victory",
+	"victory_loop",
+	"defeat",
+	"defeat_slump",
+	"defeat_loop",
 ]
-const GRID_COLS := 4
-const GRID_ROWS := 2
-const FRAME_COUNT := GRID_COLS * GRID_ROWS
+# Declared atlas grids (columns, rows, frames), copied from
+# docs/art_candidates/mukseon_chibi_highframe_20261005/mukseon_chibi_highframe_runtime_manifest_v2.json.
+# Cells run left to right, top to bottom; trailing cells may be empty. Never inferred from texture size.
+const MOTION_GRIDS := {
+	"idle": Vector3i(4, 6, 21),
+	"walk": Vector3i(5, 5, 25),
+	"hit": Vector3i(5, 5, 25),
+	"cast_shuriken": Vector3i(5, 6, 29),
+	"cast_clone": Vector3i(5, 6, 29),
+	"dash_left": Vector3i(5, 5, 25),
+	"dash_right": Vector3i(5, 5, 25),
+	"turn": Vector3i(4, 5, 19),
+	"stun": Vector3i(5, 8, 40),
+	"victory": Vector3i(4, 8, 32),
+	"victory_loop": Vector3i(6, 8, 46),
+	"defeat": Vector3i(3, 5, 13),
+	"defeat_slump": Vector3i(3, 6, 17),
+	"defeat_loop": Vector3i(5, 7, 35),
+}
+# Segments inside one sheet (first cell of each later segment, from the manifest). Throwing stars:
+# the fan guard charges while the cast runs (cells 0-12), the flick and the rise back play during the
+# throw window that starts with the projectiles (cell 13 on).
+const SHURIKEN_RELEASE_CELL := 13
+# Dashes: lean in, the held low lunge, then the lean-in frames reversed to stand back up.
+# Vector2i(first lunge cell, first stand-up cell).
+const DASH_SEGMENT_CELLS := {
+	"dash_left": Vector2i(5, 20),
+	"dash_right": Vector2i(6, 19),
+}
+const DASH_IN_PROGRESS := 0.18
+const DASH_OUT_PROGRESS := 0.82
+# Every cell is the 768px AutoSprite camera scaled to 320px, so the feet of the front-step anchor,
+# (383, 644) in that camera, sit on SOURCE_GROUND_ANCHOR in every sheet.
+const SOURCE_CELL_SIZE := 320.0
+const SOURCE_GROUND_ANCHOR := Vector2(159.583, 268.333)
+# One camera cell -> 144 game px keeps the anchor body (ponytail tip to soles, 205 cell px) about
+# 92 game px tall, inside the boss standard's 86-96 band.
+const CELL_DRAW_SIZE := 144.0
+# The feet stay where the 2026-09-25 sheets put them: 55 px below the body rect centre (0.93 of 128).
+const FOOT_BELOW_CENTER := 55.0
 const DRAW_SIZE := Geometry.BODY_DRAW_SIZE
 const VISUAL_CENTER_Y_OFFSET := Geometry.BODY_CENTER_Y_OFFSET
 const MOVING_THRESHOLD := 0.12
 const MOVE_RELEASE_SEC := 0.12
-const FRAME_INTERVAL_SEC := {
-	"idle": 0.16,
-	"walk_left": 0.09,
-	"walk_right": 0.09,
-	"attack": 0.06,
-	# 원본 stage8dash 파리티: 방향별 2프레임 런지를 0.08s 간격으로 교차 재생
-	# (시트는 A,B 타일링 4x2). 원본 코드의 좌우 스왑 결함은 아트 기준으로 교정.
-	"dash_left": 0.08,
-	"dash_right": 0.08,
-	"victory": 0.11,
-	"defeat": 0.11,
-	"stun": 0.085,
-}
+# Loop lengths in seconds (walk a little faster than the take, the dizzy sway near its speed).
+const WALK_CYCLE_SEC := 0.84
+const IDLE_CYCLE_SEC := 1.25
+const STUN_CYCLE_SEC := 1.60
+const VICTORY_LOOP_CYCLE_SEC := 1.60
+const DEFEAT_LOOP_CYCLE_SEC := 1.60
+# Ball contact follows the shared animation state's 8 steps of 0.075 s.
+const HIT_STEP_COUNT := 8
+const HIT_STEP_SEC := 0.075
+# stage7_akamu_shuriken_state.CAST_SEC: the guard charges this long before the stars fly.
+const SHURIKEN_WINDUP_SEC := 0.30
+# Used only when a dash publishes no progress (the Superspeed dash loops the held lunge).
+const DASH_FALLBACK_CYCLE_SEC := 0.48
+const TURN_DURATION_SEC := 0.48
+const TURN_HOLD_SEC := 0.08
+# The shared result context runs 8 steps of 0.18 s and then holds; each one-shot reaction spans it.
+const RESULT_ONCE_SEC := 1.44
+const SLUMP_ONCE_SEC := 0.60
+# A lost point's result ends with the scoreboard, so only the match-end loot phase lasts long enough
+# to reach the sit-down slump.
+const MATCH_DEFEAT_SLUMP_DELAY_SEC := ScoreboardState.SCOREBOARD_TOTAL_DURATION + 0.05
 const HOOD_COLOR := Color(0.12, 0.15, 0.23, 0.98)
 const MASK_COLOR := Color(0.30, 0.34, 0.42, 0.96)
 const EYE_COLOR := Color(0.86, 0.30, 0.22, 0.95)
@@ -93,6 +143,18 @@ var _move_release_sec := 0.0
 var _last_msec := 0
 var _time := 0.0
 var _wind_aura_superspeed := false
+var _pending_facing := 0
+var _pending_facing_time := 0.0
+var _turn_active := false
+var _turn_time := 0.0
+var _idle_time := 0.0
+var _walk_time := 0.0
+var _hit_step_seen := -1
+var _hit_step_time := 0.0
+var _stun_time := 0.0
+var _shuriken_windup_time := 0.0
+var _result_key := ""
+var _result_time := 0.0
 
 
 func prewarm_assets() -> void:
@@ -111,7 +173,11 @@ func prewarm_assets_step() -> bool:
 	# Prefer the editor-imported texture so loading never decodes the source PNG
 	# in the warmup frame. The shared loader still falls back to source-first
 	# when an import artifact is genuinely unavailable (fresh checkout/tests).
-	_textures[key] = ProjectResourceLoader.load_imported_texture(str(SHEET_PATHS[key]))
+	var texture: Texture2D = ProjectResourceLoader.load_imported_texture(str(SHEET_PATHS[key]))
+	var grid: Vector3i = MOTION_GRIDS[key]
+	if texture != null and texture.get_size() != Vector2(grid.x, grid.y) * SOURCE_CELL_SIZE:
+		push_error("Mukseon atlas is outside its declared grid: " + key)
+	_textures[key] = texture
 	_prewarm_step_index += 1
 	if _prewarm_step_index >= PREWARM_TEXTURE_KEYS.size():
 		_assets_prewarmed = true
@@ -128,6 +194,18 @@ func reset() -> void:
 	_last_msec = 0
 	_time = 0.0
 	_wind_aura_superspeed = false
+	_pending_facing = 0
+	_pending_facing_time = 0.0
+	_turn_active = false
+	_turn_time = 0.0
+	_idle_time = 0.0
+	_walk_time = 0.0
+	_hit_step_seen = -1
+	_hit_step_time = 0.0
+	_stun_time = 0.0
+	_shuriken_windup_time = 0.0
+	_result_key = ""
+	_result_time = 0.0
 
 
 func clear_transient_canvas_items() -> void:
@@ -193,8 +271,7 @@ func get_asset_status() -> Dictionary:
 		var loaded: bool = _textures.get(key, null) is Texture2D
 		status["stage7_akamu_" + key] = loaded
 		all_loaded = all_loaded and loaded
-	status["stage7_akamu_walk"] = bool(status.get("stage7_akamu_walk_left", false)) \
-		and bool(status.get("stage7_akamu_walk_right", false))
+	status["motion_frame_counts"] = _motion_frame_counts()
 	status["prewarm_complete"] = _assets_prewarmed
 	status["generated_art_loaded"] = all_loaded
 	status["uses_code_native_placeholder"] = not _assets_prewarmed
@@ -211,12 +288,13 @@ func get_debug_sheet_paths() -> Dictionary:
 
 func get_debug_grid_contract() -> Dictionary:
 	return {
-		"cols": GRID_COLS,
-		"rows": GRID_ROWS,
-		"frame_count": FRAME_COUNT,
+		"motion_grids": MOTION_GRIDS.duplicate(),
+		"source_cell_size": SOURCE_CELL_SIZE,
+		"source_ground_anchor": SOURCE_GROUND_ANCHOR,
+		"cell_draw_size": CELL_DRAW_SIZE,
+		"foot_below_center": FOOT_BELOW_CENTER,
 		"draw_size": DRAW_SIZE,
-		"body_cell": SHEET_BODY_CELL,
-		"cell_margin": SHEET_CELL_MARGIN,
+		"body_box": _body_box_in_cell(),
 	}
 
 
@@ -229,10 +307,9 @@ func get_debug_selected_pose(context: Dictionary) -> Dictionary:
 
 
 func get_debug_source_rect(state: String, frame: int) -> Rect2:
-	var texture_value: Variant = _textures.get(state, null)
-	if not (texture_value is Texture2D):
+	if not (_textures.get(state, null) is Texture2D):
 		return Rect2()
-	return _get_source_rect(texture_value as Texture2D, frame)
+	return _get_cell_rect(state, frame)
 
 
 # 그림자분신은 보스의 "현재" 포즈 프레임을 어둡고 반투명한 틴트로 복제한다
@@ -243,27 +320,29 @@ func get_shadow_clone_frame_spec(context: Dictionary) -> Dictionary:
 	if not _assets_prewarmed:
 		return {}
 	var pose: Dictionary = _select_pose(context)
-	var texture_value: Variant = _textures.get(str(pose.get("key", "idle")), null)
+	var key: String = str(pose.get("key", "idle"))
+	var texture_value: Variant = _textures.get(key, null)
 	if not (texture_value is Texture2D):
+		key = "idle"
 		texture_value = _textures.get("idle", null)
 	if not (texture_value is Texture2D):
 		return {}
 	var texture: Texture2D = texture_value as Texture2D
-	# 분신은 몸 셀(여백 제외 256 영역)만 복제해 옛 셀과 같은 크기·자리에 그려진다.
+	# 분신은 지금 칸에서 몸 사각형(128)에 해당하는 정사각 영역만 복제해 몸과 같은 크기·자리에 그려진다.
 	return {
 		"texture": texture,
-		"source_rect": _get_body_source_rect(texture, int(pose.get("frame", 0))),
+		"source_rect": _get_body_source_rect(key, int(pose.get("frame", 0))),
 		"tint": SHADOW_CLONE_TINT,
 	}
 
 
 func _select_pose(context: Dictionary) -> Dictionary:
 	if bool(context.get("boss_defeat_active", false)):
-		return {"key": "defeat", "frame": _result_frame(context, "boss_defeat_frame")}
+		return _defeat_pose(_result_elapsed(context))
 	if bool(context.get("boss_victory_active", false)):
-		return {"key": "victory", "frame": _result_frame(context, "boss_victory_frame")}
+		return _victory_pose(_result_elapsed(context))
 	if _is_stunned(context):
-		return {"key": "stun", "frame": _stun_frame(context)}
+		return {"key": "stun", "frame": _loop_cell("stun", _stun_time, STUN_CYCLE_SEC)}
 	if _is_dash_active(context):
 		# 원본 파리티: 대시는 방향별 시트. 극정호신 대시 방향 → 선언된 facing
 		# → 이동 추적 facing 순으로 해석한다.
@@ -276,22 +355,124 @@ func _select_pose(context: Dictionary) -> Dictionary:
 			var declared_facing: int = int(context.get("boss_facing", 0))
 			dash_direction = declared_facing if declared_facing != 0 else _facing
 		var dash_key := "dash_left" if dash_direction < 0 else "dash_right"
-		return {"key": dash_key, "frame": _dash_frame(context, dash_key)}
-	if _is_attack_active(context):
-		return {"key": "attack", "frame": _attack_frame(context)}
+		return {"key": dash_key, "frame": _dash_cell(dash_key, context)}
+	# Skill casts outrank the plain contact swing.
+	if bool(context.get("stage7_akamu_clone_casting", false)):
+		return {"key": "cast_clone", "frame": _once_cell("cast_clone", float(context.get("stage7_akamu_clone_cast_progress", 0.0)))}
+	if str(context.get("stage7_akamu_cloud_dash_phase", "")) == "pre":
+		return {"key": "cast_clone", "frame": _once_cell("cast_clone", float(context.get("stage7_akamu_cloud_phase_progress", 0.0)))}
+	if bool(context.get("stage7_akamu_shuriken_casting", false)):
+		return {"key": "cast_shuriken", "frame": _segment_cell(0, SHURIKEN_RELEASE_CELL, _shuriken_windup_time / SHURIKEN_WINDUP_SEC)}
+	var attack_active: bool = bool(context.get("stage7_akamu_boss_attack_active", false))
+	if attack_active and str(context.get("stage7_akamu_boss_attack_source", "")) == "shuriken":
+		return {"key": "cast_shuriken", "frame": _segment_cell(SHURIKEN_RELEASE_CELL, _frame_count("cast_shuriken"), _attack_progress(context))}
+	if bool(context.get("boss_hit_active", false)):
+		return {"key": "hit", "frame": _once_cell("hit", _hit_progress(context))}
+	if attack_active:
+		return {"key": "hit", "frame": _once_cell("hit", _attack_progress(context))}
+	if _turn_active:
+		return {"key": "turn", "frame": _once_cell("turn", _turn_time / TURN_DURATION_SEC)}
 	if _is_moving or bool(context.get("boss_is_walking", false)):
-		var facing: int = int(context.get("boss_facing", _facing))
-		if facing == 0:
-			facing = _facing
-		var walk_key := "walk_left" if facing < 0 else "walk_right"
-		return {
-			"key": walk_key,
-			"frame": posmod(int(context.get("boss_sprite_frame", _loop_frame(walk_key))), FRAME_COUNT),
-		}
-	return {
-		"key": "idle",
-		"frame": posmod(int(context.get("boss_idle_frame", _loop_frame("idle"))), FRAME_COUNT),
-	}
+		return {"key": "walk", "frame": _loop_cell("walk", _walk_time, WALK_CYCLE_SEC)}
+	return {"key": "idle", "frame": _loop_cell("idle", _idle_time, IDLE_CYCLE_SEC)}
+
+
+# The result state's own clock wins when it is published; otherwise this renderer's clock,
+# restarted whenever a result begins, stands in.
+func _result_elapsed(context: Dictionary) -> float:
+	return maxf(0.0, float(context.get("boss_result_elapsed", _result_time)))
+
+
+# Point won: the hop and fan flourish play once, then she keeps laughing on the loop whose first
+# cell is the flourish's final pose.
+func _victory_pose(elapsed: float) -> Dictionary:
+	if elapsed < RESULT_ONCE_SEC:
+		return {"key": "victory", "frame": _once_cell("victory", elapsed / RESULT_ONCE_SEC)}
+	return {"key": "victory_loop", "frame": _loop_cell("victory_loop", elapsed - RESULT_ONCE_SEC, VICTORY_LOOP_CYCLE_SEC)}
+
+
+# Point lost: she stays standing. Only the match-end loot phase runs past
+# MATCH_DEFEAT_SLUMP_DELAY_SEC, where she sits down and then sulks on a loop.
+func _defeat_pose(elapsed: float) -> Dictionary:
+	if elapsed < MATCH_DEFEAT_SLUMP_DELAY_SEC:
+		return {"key": "defeat", "frame": _once_cell("defeat", elapsed / RESULT_ONCE_SEC)}
+	var slump_elapsed := elapsed - MATCH_DEFEAT_SLUMP_DELAY_SEC
+	if slump_elapsed < SLUMP_ONCE_SEC:
+		return {"key": "defeat_slump", "frame": _once_cell("defeat_slump", slump_elapsed / SLUMP_ONCE_SEC)}
+	return {"key": "defeat_loop", "frame": _loop_cell("defeat_loop", slump_elapsed - SLUMP_ONCE_SEC, DEFEAT_LOOP_CYCLE_SEC)}
+
+
+# Ball contact runs on the shared state's steps, which can start mid-way for an anticipated strike;
+# inside each step this renderer's clock fills the cells.
+func _hit_progress(context: Dictionary) -> float:
+	if context.has("boss_hit_progress"):
+		return float(context.get("boss_hit_progress", 0.0))
+	var steps := maxi(1, int(context.get("boss_hit_frame_count", HIT_STEP_COUNT)))
+	var step_sec := maxf(0.001, float(context.get("boss_hit_frame_speed", HIT_STEP_SEC)))
+	var within := clampf(_hit_step_time / step_sec, 0.0, 0.999)
+	return (float(int(context.get("boss_hit_frame", 0))) + within) / float(steps)
+
+
+# Progress through the 0.2 s boss attack window (1 - remaining / total).
+func _attack_progress(context: Dictionary) -> float:
+	var total: float = float(context.get("stage7_akamu_boss_attack_total", 0.0))
+	if total <= 0.0:
+		return 0.0
+	return clampf(1.0 - float(context.get("stage7_akamu_boss_attack_remaining", 0.0)) / total, 0.0, 1.0)
+
+
+# Dash progress walks the lean-in, the held lunge and the stand-up. The cloud veil's dive runs the
+# first half while it goes down and the second half on the way up; the Superspeed dash publishes no
+# progress and loops the held lunge.
+func _dash_cell(key: String, context: Dictionary) -> int:
+	var segments: Vector2i = DASH_SEGMENT_CELLS.get(key, Vector2i(0, _frame_count(key)))
+	var progress := -1.0
+	var cloud_phase: String = str(context.get("stage7_akamu_cloud_dash_phase", ""))
+	if bool(context.get("stage7_akamu_escape_active", false)):
+		progress = float(context.get("stage7_akamu_escape_progress", 0.0))
+	elif cloud_phase == "down":
+		progress = 0.5 * clampf(float(context.get("stage7_akamu_cloud_phase_progress", 0.0)), 0.0, 1.0)
+	elif cloud_phase == "up":
+		progress = 0.5 + 0.5 * clampf(float(context.get("stage7_akamu_cloud_phase_progress", 0.0)), 0.0, 1.0)
+	elif bool(context.get("boss_dash_active", false)) and context.has("boss_dash_progress"):
+		progress = float(context.get("boss_dash_progress", 0.0))
+	if progress < 0.0:
+		var hold_count := maxi(1, segments.y - segments.x)
+		return segments.x + int(floor(_time / DASH_FALLBACK_CYCLE_SEC * float(hold_count))) % hold_count
+	progress = clampf(progress, 0.0, 1.0)
+	if progress < DASH_IN_PROGRESS:
+		return _segment_cell(0, segments.x, progress / DASH_IN_PROGRESS)
+	if progress < DASH_OUT_PROGRESS:
+		return _segment_cell(segments.x, segments.y, (progress - DASH_IN_PROGRESS) / (DASH_OUT_PROGRESS - DASH_IN_PROGRESS))
+	return _segment_cell(segments.y, _frame_count(key), (progress - DASH_OUT_PROGRESS) / (1.0 - DASH_OUT_PROGRESS))
+
+
+func _frame_count(key: String) -> int:
+	var grid: Vector3i = MOTION_GRIDS.get(key, Vector3i(1, 1, 1))
+	return maxi(1, grid.z)
+
+
+func _motion_frame_counts() -> Dictionary:
+	var counts := {}
+	for key in PREWARM_TEXTURE_KEYS:
+		counts[str(key)] = _frame_count(str(key))
+	return counts
+
+
+func _once_cell(key: String, progress: float) -> int:
+	var count := _frame_count(key)
+	return clampi(int(floor(clampf(progress, 0.0, 1.0) * float(count))), 0, count - 1)
+
+
+func _loop_cell(key: String, elapsed: float, cycle_sec: float) -> int:
+	var count := _frame_count(key)
+	return int(floor(maxf(0.0, elapsed) / cycle_sec * float(count))) % count
+
+
+# Cells first..end-1 of one sheet by progress through that segment.
+func _segment_cell(first: int, end: int, progress: float) -> int:
+	var count := maxi(1, end - first)
+	return first + clampi(int(floor(clampf(progress, 0.0, 1.0) * float(count))), 0, count - 1)
 
 
 func _draw_sprite_pose(
@@ -304,6 +485,7 @@ func _draw_sprite_pose(
 	var key: String = str(pose.get("key", "idle"))
 	var texture_value: Variant = _textures.get(key, null)
 	if not (texture_value is Texture2D):
+		key = "idle"
 		texture_value = _textures.get("idle", null)
 	if not (texture_value is Texture2D):
 		return
@@ -323,7 +505,7 @@ func _draw_sprite_pose(
 		BossEnragedVisual.glow_modulate(context),
 		texture_value as Texture2D,
 		target_rect,
-		_get_source_rect(texture_value as Texture2D, int(pose.get("frame", 0))),
+		_get_cell_rect(key, int(pose.get("frame", 0))),
 		modulate * BossEnragedVisual.body_modulate(context)
 	)
 	# 원본 파리티(2026-07-11): 무형은 판정 전용 — 파란 펄스 사각 아웃라인은
@@ -334,32 +516,37 @@ func _draw_sprite_pose(
 	# 원본에 없는 V자 잔상이 붙는다(2026-07-11 라이브 QA 리포트).
 
 
-func _get_source_rect(texture: Texture2D, frame: int) -> Rect2:
-	if texture == null:
-		return Rect2()
-	var texture_size: Vector2 = texture.get_size()
-	var cell_size := Vector2(
-		texture_size.x / float(GRID_COLS),
-		texture_size.y / float(GRID_ROWS)
-	)
-	var safe_frame := posmod(frame, FRAME_COUNT)
+# The declared cell of a motion (no texture-size inference).
+func _get_cell_rect(key: String, frame: int) -> Rect2:
+	var grid: Vector3i = MOTION_GRIDS.get(key, Vector3i(1, 1, 1))
+	var index := clampi(frame, 0, maxi(1, grid.z) - 1)
+	@warning_ignore("integer_division")
+	var row := index / maxi(1, grid.x)
 	return Rect2(
-		Vector2(float(safe_frame % GRID_COLS), float(safe_frame / GRID_COLS)) * cell_size,
-		cell_size
+		Vector2(float(index % maxi(1, grid.x)), float(row)) * SOURCE_CELL_SIZE,
+		Vector2(SOURCE_CELL_SIZE, SOURCE_CELL_SIZE)
 	)
 
 
-# 몸 셀(사방 여백을 뺀 안쪽)만 가리키는 원본 사각형.
-func _get_body_source_rect(texture: Texture2D, frame: int) -> Rect2:
-	var cell := _get_source_rect(texture, frame)
-	var inset := cell.size * (SHEET_CELL_MARGIN / (SHEET_BODY_CELL + SHEET_CELL_MARGIN * 2.0))
-	return Rect2(cell.position + inset, cell.size - inset * 2.0)
+# 몸 사각형(DRAW_SIZE, 몸 중심)이 칸 안에서 차지하는 정사각 영역. 분신·잔상은 이 영역을 몸 크기 사각형에 복제한다.
+static func _body_box_in_cell() -> Rect2:
+	var cell_per_game := SOURCE_CELL_SIZE / CELL_DRAW_SIZE
+	var size := DRAW_SIZE * cell_per_game
+	var centre := SOURCE_GROUND_ANCHOR - Vector2(0.0, FOOT_BELOW_CENTER * cell_per_game)
+	return Rect2(centre - size * 0.5, size)
 
 
-# 몸 사각형(draw_size)을 여백 비율만큼 사방으로 넓힌 시트 그리기 사각형. 몸 중심·크기는 그대로다.
+func _get_body_source_rect(key: String, frame: int) -> Rect2:
+	var box := _body_box_in_cell()
+	return Rect2(_get_cell_rect(key, frame).position + box.position, box.size)
+
+
+# 모든 칸을 한 배율로 그리고 기준 자세 발 앵커를 몸 중심 아래 FOOT_BELOW_CENTER 에 놓는다(난쟁이 축소면 함께 준다).
 func _sheet_target_rect(center: Vector2, draw_size: Vector2) -> Rect2:
-	var grow := draw_size * (SHEET_CELL_MARGIN / SHEET_BODY_CELL)
-	return Rect2(center - draw_size * 0.5 - grow, draw_size + grow * 2.0)
+	var visual_scale := draw_size.y / DRAW_SIZE.y
+	var cell_scale := CELL_DRAW_SIZE / SOURCE_CELL_SIZE * visual_scale
+	var feet := center + Vector2(0.0, FOOT_BELOW_CENTER * visual_scale)
+	return Rect2(feet - SOURCE_GROUND_ANCHOR * cell_scale, Vector2(CELL_DRAW_SIZE, CELL_DRAW_SIZE) * visual_scale)
 
 
 func _is_stunned(context: Dictionary) -> bool:
@@ -385,68 +572,47 @@ func _is_attack_active(context: Dictionary) -> bool:
 		or str(context.get("stage7_akamu_cloud_dash_phase", "")) == "pre"
 
 
-func _result_frame(context: Dictionary, primary_key: String) -> int:
-	return clampi(
-		int(context.get(primary_key, context.get("boss_result_frame", _loop_frame("defeat")))),
-		0,
-		FRAME_COUNT - 1
-	)
-
-
-func _stun_frame(context: Dictionary) -> int:
-	if context.has("active_item_boss_stun_frame"):
-		return posmod(int(context.get("active_item_boss_stun_frame", 0)), FRAME_COUNT)
-	return _loop_frame("stun")
-
-
-func _dash_frame(context: Dictionary, dash_key: String = "dash_right") -> int:
-	var raw: int = _loop_frame(dash_key)
-	if context.has("boss_dash_frame"):
-		raw = int(context.get("boss_dash_frame", 0))
-	var loop_frames: Array = DASH_LOOP_FRAMES.get(dash_key, [])
-	if loop_frames.is_empty():
-		return posmod(raw, FRAME_COUNT)
-	return int(loop_frames[posmod(raw, loop_frames.size())])
-
-
-func _attack_frame(context: Dictionary) -> int:
-	if context.has("boss_hit_frame") and bool(context.get("boss_hit_active", false)):
-		return posmod(int(context.get("boss_hit_frame", 0)), FRAME_COUNT)
-	if bool(context.get("stage7_akamu_clone_casting", false)):
-		var progress: float = clampf(float(context.get("stage7_akamu_clone_cast_progress", 0.0)), 0.0, 1.0)
-		return clampi(floori(progress * float(FRAME_COUNT)), 0, FRAME_COUNT - 1)
-	# 공격 시트는 windup→peak→recovery 핑퐁 8프레임 원샷. 고정 루프로 재생하면
-	# 0.20초 창이 3~4프레임(정점)에서 끝나 스윙이 잘린다(사용자: "공격 모션 잘려보임").
-	# 공격 창의 진행도(1 - remaining/total)에 8프레임을 매핑해 전체 스윙이 정확히
-	# 한 번 재생되고 recovery까지 끝나게 한다.
-	var attack_total: float = float(context.get("stage7_akamu_boss_attack_total", 0.0))
-	if attack_total > 0.0:
-		var remaining: float = float(context.get("stage7_akamu_boss_attack_remaining", 0.0))
-		var attack_progress: float = clampf(1.0 - remaining / attack_total, 0.0, 1.0)
-		return clampi(floori(attack_progress * float(FRAME_COUNT)), 0, FRAME_COUNT - 1)
-	return _loop_frame("attack")
-
-
-func _loop_frame(state: String) -> int:
-	var interval: float = float(FRAME_INTERVAL_SEC.get(state, 0.1))
-	return int(_time / maxf(0.001, interval)) % FRAME_COUNT
-
-
 func _update_motion_state(dt: float, center_x: float, context: Dictionary) -> void:
-	var declared_facing: int = int(context.get("boss_facing", _facing))
-	if declared_facing != 0:
-		_facing = -1 if declared_facing < 0 else 1
+	var stunned := _is_stunned(context)
+	_stun_time = _stun_time + dt if stunned else 0.0
+	_shuriken_windup_time = _shuriken_windup_time + dt if bool(context.get("stage7_akamu_shuriken_casting", false)) else 0.0
+	var result_key := ""
+	if bool(context.get("boss_defeat_active", false)):
+		result_key = "defeat"
+	elif bool(context.get("boss_victory_active", false)):
+		result_key = "victory"
+	if result_key != _result_key:
+		_result_key = result_key
+		_result_time = 0.0
+	elif result_key != "":
+		_result_time += dt
+	var hit_step := int(context.get("boss_hit_frame", 0)) if bool(context.get("boss_hit_active", false)) else -1
+	if hit_step != _hit_step_seen:
+		_hit_step_seen = hit_step
+		_hit_step_time = 0.0
+	else:
+		_hit_step_time += dt
+	# A direction change inside a stun, result, dash, cast or strike is hidden by that pose, so it
+	# re-faces silently instead of queueing a late twirl.
+	var busy := stunned or result_key != "" or _is_dash_active(context) or _is_attack_active(context)
+	if busy:
+		_turn_active = false
+		_turn_time = 0.0
 	if is_inf(_last_center_x):
 		_last_center_x = center_x
+		var declared_facing: int = int(context.get("boss_facing", 0))
+		if declared_facing != 0:
+			_facing = -1 if declared_facing < 0 else 1
 		_is_moving = bool(context.get("boss_is_walking", false))
 		if _is_moving:
 			_move_release_sec = MOVE_RELEASE_SEC
 		return
 	var delta_x: float = center_x - _last_center_x
+	_last_center_x = center_x
 	if absf(delta_x) > MOVING_THRESHOLD:
-		_facing = -1 if delta_x < 0.0 else 1
 		_is_moving = true
 		_move_release_sec = MOVE_RELEASE_SEC
+		_update_requested_facing(dt, -1 if delta_x < 0.0 else 1, busy)
 	elif bool(context.get("boss_is_walking", false)):
 		_is_moving = true
 		_move_release_sec = MOVE_RELEASE_SEC
@@ -454,7 +620,37 @@ func _update_motion_state(dt: float, center_x: float, context: Dictionary) -> vo
 		_move_release_sec = maxf(0.0, _move_release_sec - dt)
 		if _move_release_sec <= 0.0:
 			_is_moving = false
-	_last_center_x = center_x
+	_idle_time = 0.0 if _is_moving else _idle_time + dt
+	_walk_time = _walk_time + dt if _is_moving else 0.0
+	if _turn_active:
+		_turn_time += dt
+		if _turn_time >= TURN_DURATION_SEC:
+			_turn_active = false
+			_turn_time = 0.0
+
+
+# A facing change that holds for TURN_HOLD_SEC plays the twirl; while another pose hides the body
+# the boss re-faces at once.
+func _update_requested_facing(delta: float, requested: int, busy: bool) -> void:
+	if requested == 0 or requested == _facing or _turn_active:
+		_pending_facing = 0
+		_pending_facing_time = 0.0
+		return
+	if busy:
+		_facing = requested
+		_pending_facing = 0
+		_pending_facing_time = 0.0
+		return
+	if _pending_facing != requested:
+		_pending_facing = requested
+		_pending_facing_time = 0.0
+	_pending_facing_time += delta
+	if _pending_facing_time >= TURN_HOLD_SEC:
+		_facing = requested
+		_turn_active = _textures.get("turn", null) is Texture2D
+		_turn_time = 0.0
+		_pending_facing = 0
+		_pending_facing_time = 0.0
 
 
 func _draw_placeholder_actor(canvas: CanvasItem, context: Dictionary, center: Vector2, draw_size: Vector2) -> void:

@@ -2,9 +2,9 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bwv4j0yjtv2dg"
-path.bptc="res://.godot/imported/mukseon_stun_autosprite_v1.png-d9ca9ca540a4a14e561970197018b308.bptc.ctex"
-path.astc="res://.godot/imported/mukseon_stun_autosprite_v1.png-d9ca9ca540a4a14e561970197018b308.astc.ctex"
+uid="uid://dd24und3mspwt"
+path.bptc="res://.godot/imported/mukseon_cast_clone_chibi_hf_v2_5x6.png-65b27ec56c6591f94d6aae4f6cc7aa05.bptc.ctex"
+path.astc="res://.godot/imported/mukseon_cast_clone_chibi_hf_v2_5x6.png-65b27ec56c6591f94d6aae4f6cc7aa05.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,8 +12,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/sprites/bosses/stage7_mukseon/mukseon_stun_autosprite_v1.png"
-dest_files=["res://.godot/imported/mukseon_stun_autosprite_v1.png-d9ca9ca540a4a14e561970197018b308.bptc.ctex", "res://.godot/imported/mukseon_stun_autosprite_v1.png-d9ca9ca540a4a14e561970197018b308.astc.ctex"]
+source_file="res://assets/sprites/bosses/stage7_mukseon/mukseon_cast_clone_chibi_hf_v2_5x6.png"
+dest_files=["res://.godot/imported/mukseon_cast_clone_chibi_hf_v2_5x6.png-65b27ec56c6591f94d6aae4f6cc7aa05.bptc.ctex", "res://.godot/imported/mukseon_cast_clone_chibi_hf_v2_5x6.png-65b27ec56c6591f94d6aae4f6cc7aa05.astc.ctex"]
 
 [params]
 

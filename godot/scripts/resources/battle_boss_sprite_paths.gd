@@ -87,3 +87,5 @@ const STAGE5_HONGRYUN_BOSS_TURN_PATH := "res://assets/sprites/stage5/stage5_hong
 const STAGE5_HONGRYUN_BOSS_VICTORY_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_victory_portal_lively_v3_4x2.png"
 
 const STAGE6_TETRISER_BOSS_VICTORY_PATH := "res://assets/sprites/bosses/stage6_tetriser/stage6_tetriser_boss_victory_4x2.png"
+# 묵선 칠한 치비 고프레임(2026-10-05): 웃음 반복 8장을 4x2 / 384 로 줄인 이어하기 포털(4층 이상 인계 크기 계약).
+const STAGE7_MUKSEON_BOSS_VICTORY_PATH := "res://assets/sprites/bosses/stage7_mukseon/mukseon_victory_portal_chibi_hf_v2_4x2.png"

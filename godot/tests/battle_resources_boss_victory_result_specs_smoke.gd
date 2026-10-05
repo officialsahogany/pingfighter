@@ -10,13 +10,14 @@ const EXPECTED_BOSS_VICTORY_PATHS := {
 	4: "res://assets/sprites/stage4/stage4_ponk_boss_victory.png",
 	5: "res://assets/sprites/stage5/stage5_hongryun_boss_victory_portal_lively_v3_4x2.png",
 	6: "res://assets/sprites/bosses/stage6_tetriser/stage6_tetriser_boss_victory_4x2.png",
+	7: "res://assets/sprites/bosses/stage7_mukseon/mukseon_victory_portal_chibi_hf_v2_4x2.png",
 }
 
 var _failures: Array[String] = []
 
 
 func _init() -> void:
-	for stage_id in range(1, 7):
+	for stage_id in range(1, 8):
 		_verify_boss_victory_result_spec(stage_id)
 
 	if _failures.is_empty():
