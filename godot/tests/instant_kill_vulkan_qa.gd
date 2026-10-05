@@ -245,7 +245,8 @@ func _run() -> void:
 # 각 단계는 상태 플래그가 아니라 일어난 일로 판정한다(Codex 리뷰 2026-10-05: 92% 지점만 보던 완주 검사와 승리 진입 미확인).
 #   완주: 끝나기 직전 관측한 전광판 시계 + 그 프레임에 더해질 process delta 가 끝 시각에 닿는다(허용치 = 마지막 한 프레임).
 #   다음 서브: 서브 대기 플래그가 아니라 실제 서브 시작(round_start_time_msec 갱신, 전광판이 끝난 뒤).
-#   승리: 전광판 승리 전환·보스 혼 승천·승리 하이라이트·전리품 단계 가운데 하나가 실제로 켜졌다(전광판 전에는 꺼져 있었다).
+#   승리: 전광판 승리 전환·보스 혼 승천·승리 하이라이트·전리품 단계 가운데 하나가 실제로 켜졌다. 전광판 전과 전광판이 도는
+#   매 프레임에는 꺼져 있어야 한다(Codex 재리뷰 2026-10-06: 시작 전·종료 후만 보면 도중의 조기 진입을 놓친다).
 func _follow_after_kill(kill: Object, scoreboard: Object, started_msec: int) -> void:
 	var after_wait := 0
 	while bool(kill.active) and after_wait < 600:
@@ -264,6 +265,8 @@ func _follow_after_kill(kill: Object, scoreboard: Object, started_msec: int) -> 
 	var board_end_msec := -1
 	var max_board_timer := 0.0
 	var predicted_end := 0.0
+	var early_victory := ""
+	var early_victory_timer := -1.0
 	var follow := 0
 	while follow < 1800:
 		var board_timer := float(scoreboard.get_timer())
@@ -282,6 +285,11 @@ func _follow_after_kill(kill: Object, scoreboard: Object, started_msec: int) -> 
 			board_ended_sec = float(Time.get_ticks_msec() - started_msec) / 1000.0
 			board_end_msec = Time.get_ticks_msec()
 			break
+		# 아직 끝나지 않은 전광판 위에서 승리 연출이 먼저 켜지면 순서가 깨진 것이다(끝 판정 뒤에 본다: 결승점의 전광판 승리 전환은 끝이다).
+		var running_victory := _victory_entered()
+		if running_victory != "" and early_victory == "":
+			early_victory = running_victory
+			early_victory_timer = board_timer
 		# process_frame 은 같은 프레임 _process 앞에 온다: 이번 프레임 전광판 갱신이 더할 시간 = 지금의 process delta.
 		predicted_end = float(scoreboard.get_timer()) + float(_main.get_process_delta_time())
 		await process_frame
@@ -291,6 +299,7 @@ func _follow_after_kill(kill: Object, scoreboard: Object, started_msec: int) -> 
 	_expect(board_started_sec >= 0.0 and board_started_sec >= kill_end_sec - 0.05, "the scoreboard starts only after 즉살 ends")
 	_expect(mark_index == board_marks.size(), "the scoreboard passes every capture mark (%d/%d)" % [mark_index, board_marks.size()])
 	_expect(board_ended_sec > board_started_sec, "the scoreboard reaches its end")
+	_expect(early_victory == "", "no victory presentation starts while the scoreboard is still running (%s at %.3f)" % [early_victory, early_victory_timer])
 	_expect(predicted_end >= board_total - 0.002, "the scoreboard runs its full length (last frame reaches %.3f of %.3f)" % [predicted_end, board_total])
 	if _final:
 		var victory := ""
