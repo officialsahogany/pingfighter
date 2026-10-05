@@ -10,9 +10,14 @@ extends SceneTree
 #  5. 인물 = 예열된 실제 전투 시트 한 칸. 캐시에 없으면 그리지 않고(빈 사전) 옛 도식으로 돌아간다. 발밑·칸·자세 대체 규칙.
 #  6. 한미량·호란 기준점(공 띄우는 머리 위, 뿔피리 끝, 겨눈 손)이 실제 시트 좌표에서 나온다.
 #  7. 호버 중 매 프레임 StyleBoxFlat 할당이 없다(툴팁·미리보기 둘 다 한 상자를 고쳐 쓴다).
+#  8. 미리보기 잘라내기(리뷰 P2 2026-10-05: 확대한 장면이 창틀·툴팁 밖으로 샜다): 장면은 툴팁 캔버스가 아니라 창 안쪽 구멍으로
+#     잘린 자식에 그려진다. 자식이 붙기 전 첫 프레임은 장면을 그리지 않는다. 툴팁을 그리지 않은 부모 그리기 뒤에는 숨는다.
+#     부모가 _draw() 대신 먼저 연결한 draw 신호 처리기로 그려도(신호 순서가 반대) 같다.
+#     실제 픽셀 유출 0 은 실창 검사 tools/run_skill_tooltip_preview_clip_pixel_qa.ps1(반증 -NoClip)이 본다.
 
 const TooltipRenderer := preload("res://scripts/hud/smasher_skill_orb_tooltip_renderer.gd")
 const PreviewRenderer := preload("res://scripts/hud/skill_orb_tooltip_effect_preview_renderer.gd")
+const PreviewClipHost := preload("res://scripts/hud/skill_orb_tooltip_preview_clip_host.gd")
 const ActorSprites := preload("res://scripts/hud/skill_orb_tooltip_preview_actor_sprites.gd")
 const SkillTooltipChrome := preload("res://scripts/hud/skill_tooltip_chrome.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
@@ -20,6 +25,7 @@ const BattleResources := preload("res://scripts/resources/battle_resources.gd")
 const ViperSkillConfig := preload("res://scripts/characters/viper_skill_config.gd")
 const SmasherSkillConfig := preload("res://scripts/characters/smasher_skill_config.gd")
 const CommandoSkillConfig := preload("res://scripts/characters/commando_skill_config.gd")
+const CommonSkillCatalog := preload("res://scripts/characters/common_skill_catalog.gd")
 
 const SCALE := 2.88
 const TOOLTIP_PADDING_BASE := 12.0
@@ -36,6 +42,20 @@ class DrawProbe:
 			job.call(self)
 
 
+# draw 신호에 먼저 연결한 처리기로 그리는 캔버스(잘라내기 자식의 신호 연결보다 앞선다).
+class SignalDrawProbe:
+	extends Node2D
+
+	var job: Callable = Callable()
+
+	func _init() -> void:
+		draw.connect(_on_draw)
+
+	func _on_draw() -> void:
+		if job.is_valid():
+			job.call(self)
+
+
 class RecordingPreview:
 	extends RefCounted
 
@@ -45,8 +65,8 @@ class RecordingPreview:
 	func set_actor_character(character: String) -> void:
 		actor = character
 
-	func draw_in_window(_canvas: CanvasItem, window_rect: Rect2, effect_type: String, _color: Color, scale_factor: float) -> void:
-		calls.append({"rect": window_rect, "type": effect_type, "scale": scale_factor})
+	func draw_in_window(canvas: CanvasItem, window_rect: Rect2, effect_type: String, _color: Color, scale_factor: float) -> void:
+		calls.append({"rect": window_rect, "type": effect_type, "scale": scale_factor, "canvas": canvas})
 
 
 var _failures: Array[String] = []
@@ -66,6 +86,7 @@ func _run() -> void:
 	await _actor_sprite_leg()
 	await _anchor_leg()
 	await _stylebox_reuse_leg()
+	await _preview_clip_leg()
 	_clear_cache()
 	_probe.queue_free()
 	await process_frame
@@ -155,6 +176,9 @@ func _layout_and_scale_leg() -> void:
 	_expect(not SkillTooltipChrome.is_ready() and is_zero_approx(SkillTooltipChrome.get_header_outset_base()), "layout: chrome is not ready and the header plate is not widened before prewarm")
 	var recorder := RecordingPreview.new()
 	renderer.set("effect_preview_renderer", recorder)
+	# 첫 그리기는 미리보기 잘라내기 자식을 붙이기만 한다(항목 8). 두 번째부터 장면이 그려진다.
+	await _draw_once(func(canvas: CanvasItem) -> void: renderer.call("_draw_tooltip", canvas, context, skill_data))
+	recorder.calls.clear()
 	await _draw_once(func(canvas: CanvasItem) -> void: renderer.call("_draw_tooltip", canvas, context, skill_data))
 	_expect(recorder.calls.size() == 1, "scale: the fallback tooltip draws its preview once through draw_in_window (calls=%d)" % recorder.calls.size())
 	if recorder.calls.size() == 1:
@@ -194,8 +218,18 @@ func _preview_family_leg() -> void:
 			var effect_type := str(((data_map as Dictionary)[skill_name] as Dictionary).get("effect_type", ""))
 			if not effect_type.is_empty() and not types.has(effect_type):
 				types.append(effect_type)
-	for extra in ["odins_eye_dark_swamp", "dalji_vision_chain_top", "gaksital_vision_fan_throw", "cheongringwi_vision_dragon_torrent", "yeonmyo_vision_bonghongwe"]:
-		types.append(extra)
+	types.append("odins_eye_dark_swamp")
+	var vision_types := 0
+	var constants: Dictionary = (CommonSkillCatalog as Script).get_script_constant_map()
+	for constant_name in constants.keys():
+		if not str(constant_name).ends_with("_ID") or str(constant_name).ends_with("_UNLOCK_ID"):
+			continue
+		var data: Dictionary = CommonSkillCatalog.get_skill_data(str(constants[constant_name]))
+		var vision_type := str(data.get("effect_type", ""))
+		if str(data.get("name", "")) == str(constants[constant_name]) and bool(data.get("vision_chosik", false)) and not vision_type.is_empty() and not types.has(vision_type):
+			types.append(vision_type)
+			vision_types += 1
+	_expect(vision_types >= 5, "preview: the family sweep reads every vision chosik preview from the common catalog (%d)" % vision_types)
 	_expect(types.size() >= 35, "preview: the family sweep covers every configured effect type (%d)" % types.size())
 	var window := Rect2(Vector2(200.0, 300.0), Vector2(260.0, 90.0) * SCALE)
 	for phase_ms in [0, 700, 1400, 2100, 2900]:
@@ -301,3 +335,72 @@ func _stylebox_reuse_leg() -> void:
 		seen.append(primitives.get("_panel_style"))
 	)
 	_expect(seen.size() == 3 and seen[0] != null and seen[0] == seen[1] and seen[1] == seen[2], "stylebox: preview primitives reuse one StyleBoxFlat across calls and frames")
+
+
+func _preview_clip_leg() -> void:
+	_clear_cache()
+	_expect(_cache_atlas(), "clip: the atlas can be cached for the framed window")
+	var canvas := DrawProbe.new()
+	root.add_child(canvas)
+	var renderer: Object = TooltipRenderer.new()
+	var recorder := RecordingPreview.new()
+	renderer.set("effect_preview_renderer", recorder)
+	var skill_data: Dictionary = (CommandoSkillConfig.SKILL_DATA[CommandoSkillConfig.SKILL_DATA.keys()[0]] as Dictionary).duplicate(true)
+	var context := _hover_context("commando")
+	var draw_tooltip := func(target: CanvasItem) -> void: renderer.call("_draw_tooltip", target, context, skill_data)
+	await _draw_canvas(canvas, draw_tooltip)
+	var host := canvas.get_node_or_null(NodePath(PreviewClipHost.NODE_NAME)) as Node2D
+	_expect(recorder.calls.is_empty(), "clip: the first frame draws no scene while the clip child is not attached yet (calls=%d)" % recorder.calls.size())
+	_expect(host != null and host.is_inside_tree(), "clip: the tooltip attaches one clip child to its canvas")
+	if host == null:
+		canvas.queue_free()
+		await process_frame
+		return
+	_expect(not host.visible, "clip: the child stays hidden until a tooltip shows a preview")
+	await _draw_canvas(canvas, draw_tooltip)
+	await _draw_canvas(canvas, draw_tooltip)
+	var hosts := 0
+	for child in canvas.get_children():
+		if child is PreviewClipHost:
+			hosts += 1
+	_expect(hosts == 1, "clip: repeated tooltip frames reuse a single clip child (%d)" % hosts)
+	_expect(recorder.calls.size() == 2, "clip: each tooltip frame draws the scene once (calls=%d)" % recorder.calls.size())
+	if not recorder.calls.is_empty():
+		var last: Dictionary = recorder.calls[recorder.calls.size() - 1]
+		_expect(last.get("canvas", null) == host, "clip: the scene draws on the clipped child, not on the tooltip canvas")
+		var clip_rect: Rect2 = host.get("clip_rect")
+		_expect(Rect2(last.get("rect", Rect2())).is_equal_approx(clip_rect), "clip: the clip rect is the window the scene is laid out in")
+		var framed: Dictionary = renderer.call("_build_tooltip_metrics", context, skill_data)
+		var tooltip_pos: Vector2 = renderer.call("_get_tooltip_position", context, float(framed.get("tooltip_width", 0.0)), float(framed.get("tooltip_height", 0.0)), SCALE)
+		var tooltip_rect := Rect2(tooltip_pos, Vector2(float(framed.get("tooltip_width", 0.0)), float(framed.get("tooltip_height", 0.0))))
+		_expect(clip_rect.size.x > 0.0 and tooltip_rect.encloses(clip_rect), "clip: the clip rect lies inside the tooltip")
+		_expect(is_equal_approx(float(last.get("scale", 0.0)), SCALE), "clip: the clipped scene still receives the tooltip scale")
+	_expect(host.visible and bool(host.call("is_shown_for_tests")), "clip: the child is visible while the tooltip draws")
+	await _draw_canvas(canvas, func(_target: CanvasItem) -> void: pass)
+	_expect(not host.visible and not bool(host.call("is_shown_for_tests")), "clip: a canvas frame without the tooltip hides the clipped scene the same frame")
+	recorder.calls.clear()
+	await _draw_canvas(canvas, draw_tooltip)
+	_expect(host.visible and recorder.calls.size() == 1, "clip: the scene comes back when the tooltip draws again")
+	canvas.queue_free()
+	await process_frame
+
+	var signal_canvas := SignalDrawProbe.new()
+	root.add_child(signal_canvas)
+	recorder.calls.clear()
+	await _draw_canvas(signal_canvas, draw_tooltip)
+	await _draw_canvas(signal_canvas, draw_tooltip)
+	var signal_host := signal_canvas.get_node_or_null(NodePath(PreviewClipHost.NODE_NAME)) as Node2D
+	_expect(signal_host != null and signal_host.visible and recorder.calls.size() == 1, "clip: a canvas drawing from an earlier draw-signal handler keeps the scene visible (calls=%d)" % recorder.calls.size())
+	await _draw_canvas(signal_canvas, func(_target: CanvasItem) -> void: pass)
+	_expect(signal_host != null and not signal_host.visible, "clip: that canvas also hides the scene on a frame without the tooltip")
+	signal_canvas.queue_free()
+	await process_frame
+	_clear_cache()
+
+
+func _draw_canvas(canvas: Node2D, job: Callable) -> void:
+	canvas.set("job", job)
+	canvas.queue_redraw()
+	await process_frame
+	await process_frame
+	canvas.set("job", Callable())

@@ -11830,6 +11830,19 @@ This section is intentionally long; use search to find the nearest owner.
   cinnabar seal, keycap and qi/cooldown icons, their slice table and frame
   inset. `battle_resources` core texture specs prewarm the atlas; without it
   the tooltip renderer draws a procedural fallback at the old geometry.
+- `scripts/hud/skill_orb_tooltip_preview_clip_host.gd`
+  Owns clipping the tooltip effect preview to the brass window hole (review
+  P2, 2026-10-05: the scaled scenes spilled over the rim and below the
+  tooltip). The tooltip renderer attaches one hidden child per tooltip canvas
+  on first use (deferred add, no scene that frame) and calls `show_preview()`
+  from its draw; the child draws the backdrop and the scene under
+  `canvas_item_set_clip` + custom rect, re-applied at the top of every
+  `_draw` because a redraw clears the clip flag (the same reason Control
+  re-applies `clip_contents` per draw). It hides itself when its parent
+  redraws without showing a preview, independent of draw-signal order.
+  Pixel proof: `tools/run_skill_tooltip_preview_clip_pixel_qa.ps1` (zero spill
+  for every preview type over 16 time samples, non-empty scene inside the
+  hole; `-NoClip` counterproof must spill).
 - `scripts/hud/skill_orb_tooltip_hover_state.gd`
   Owns frame-time skill-orb and Commando current-firearm panel hover-state
   detection for the final tooltip overlay. It builds the required pillar

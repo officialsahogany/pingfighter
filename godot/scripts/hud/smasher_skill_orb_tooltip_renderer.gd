@@ -7,6 +7,7 @@ const SmasherSkillOrbRenderer := preload("res://scripts/hud/smasher_skill_orb_re
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
 const SkillOrbTooltipEffectPreviewRenderer := preload("res://scripts/hud/skill_orb_tooltip_effect_preview_renderer.gd")
 const SkillTooltipChrome := preload("res://scripts/hud/skill_tooltip_chrome.gd")
+const SkillOrbTooltipPreviewClipHost := preload("res://scripts/hud/skill_orb_tooltip_preview_clip_host.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const NimbusSkillRuntime := preload("res://scripts/characters/smasher_nimbus_skill_runtime.gd")
 const RuntimePerkProgression := preload("res://scripts/characters/runtime_perk_progression.gd")
@@ -44,6 +45,7 @@ const DESCRIPTION_COLOR := Color(0.88, 0.86, 0.80)
 const SEAL_TEXT_COLOR := Color(1.0, 0.94, 0.84)
 # 진사 낙관 그림이 원색에 가까워 HUD 중저채도 기준(art_direction 4절)에 맞게 살짝 누른다.
 const SEAL_PLATE_MODULATE := Color(0.86, 0.78, 0.76)
+const PREVIEW_CLIP_PENDING_META := &"skill_tooltip_preview_clip_pending"
 const SEAL_PAD_X := 6.0
 const SEAL_PAD_Y := 1.0
 const FALLBACK_LACQUER := Color(0.065, 0.08, 0.115, 0.95)
@@ -1031,26 +1033,64 @@ func _draw_section_plate(canvas: CanvasItem, rect: Rect2, accent: Color, scale_f
 		_draw_panel(canvas, rect, Color(0.09, 0.11, 0.15, 0.82), Color(FALLBACK_BRASS.r, FALLBACK_BRASS.g, FALLBACK_BRASS.b, 0.42), 1.0 * scale_factor, 4.0 * scale_factor)
 
 
-# 미리보기 창: 밤 먹물 산수 바탕 → 장면(툴팁 배율로 확대) → 금테 창틀. 그림이 없으면 어두운 판 + 같은 확대 장면.
+# 미리보기 창: 금테 창틀은 이 캔버스에, 밤 먹물 산수 바탕과 장면은 창 안쪽 구멍으로 잘린 자식(SkillOrbTooltipPreviewClipHost)에
+# 그린다. 장면은 창 중심 기준 고정 px 로 짜여 일부 효과(회천비륜 방패 궤적, 천뢰진각 파동)가 창 밖까지 그리므로, 툴팁 배율로
+# 키운 뒤 자르지 않으면 창틀·툴팁 밖으로 샌다(리뷰 P2 2026-10-05). 그림 틀이 없으면 어두운 판 안쪽을 같은 방식으로 자른다.
 func _draw_effect_preview_window(canvas: CanvasItem, rect: Rect2, effect_type: String, color: Color, scale_factor: float, character: String) -> void:
-	var inner := rect
 	var has_chrome := SkillTooltipChrome.is_ready()
+	var inner := rect
 	if has_chrome:
 		inner = SkillTooltipChrome.get_content_rect("preview_window", rect, scale_factor)
-		if not SkillTooltipChrome.draw_piece(canvas, "preview_backdrop", inner, scale_factor):
-			_draw_panel(canvas, inner, Color(0.03, 0.045, 0.07, 0.95), Color(0.0, 0.0, 0.0, 0.0), 0.0, 0.0)
 	else:
 		_draw_panel(canvas, rect, Color(0.03, 0.045, 0.07, 0.90), Color(FALLBACK_BRASS.r, FALLBACK_BRASS.g, FALLBACK_BRASS.b, 0.45), 1.0 * scale_factor, 6.0 * scale_factor)
-	# 장면 아래쪽에 스킬 색 빛을 아주 옅게 깔아 창마다 성격이 보이게 한다(선 없음, 가장자리로 갈수록 0).
-	_draw_soft_glow(canvas, Vector2(inner.get_center().x, inner.end.y - inner.size.y * 0.10), Vector2(inner.size.x * 0.40, inner.size.y * 0.26), color, 0.18)
-	if effect_preview_renderer.has_method("set_actor_character"):
-		effect_preview_renderer.set_actor_character(character_runtime.normalize(character) if not character.is_empty() else "")
-	if effect_preview_renderer.has_method("draw_in_window"):
-		effect_preview_renderer.draw_in_window(canvas, inner, effect_type, color, scale_factor)
+		inner = rect.grow(-1.0 * maxf(1.0, scale_factor))
+	var host: Node2D = _ensure_preview_clip_host(canvas)
+	if host != null:
+		host.call("show_preview", {
+			"clip_rect": inner,
+			"window_rect": inner,
+			"effect_type": effect_type,
+			"color": color,
+			"scale_factor": scale_factor,
+			"character": character_runtime.normalize(character) if not character.is_empty() else "",
+			"has_chrome": has_chrome,
+		})
 	else:
-		_draw_effect_preview(canvas, inner, effect_type, color, 0.0)
+		# 잘라낼 자식이 붙기 전 첫 프레임(또는 트리 밖 캔버스): 바탕만 그리고 장면은 그리지 않는다. 잘리지 않은 장면은 한 번도 보이지 않는다.
+		draw_preview_backdrop(canvas, inner, color, scale_factor, has_chrome)
 	if has_chrome:
 		SkillTooltipChrome.draw_piece(canvas, "preview_window", rect, scale_factor)
+
+
+# 창 안 바탕: 밤 먹물 산수(그림 틀이 있을 때) + 장면 아래 아주 옅은 스킬 색 빛(선 없음, 가장자리로 갈수록 0).
+# 잘라내는 자식이 자기 _draw 에서 부른다(첫 프레임만 이 캔버스).
+func draw_preview_backdrop(target: CanvasItem, inner: Rect2, color: Color, scale_factor: float, has_chrome: bool) -> void:
+	if has_chrome and not SkillTooltipChrome.draw_piece(target, "preview_backdrop", inner, scale_factor):
+		_draw_panel(target, inner, Color(0.03, 0.045, 0.07, 0.95), Color(0.0, 0.0, 0.0, 0.0), 0.0, 0.0)
+	_draw_soft_glow(target, Vector2(inner.get_center().x, inner.end.y - inner.size.y * 0.10), Vector2(inner.size.x * 0.40, inner.size.y * 0.26), color, 0.18)
+
+
+# 캔버스마다 자식 하나(툴팁 오버레이, 보상·시작 화면 카드 캔버스). 처음 쓰는 프레임에 만들어 다음 프레임에 붙인다(그리기 도중
+# add_child 를 피한다). 노드 하나를 처음 한 번 만드는 비용뿐이고, 부모가 지워지면 같이 지워진다.
+func _ensure_preview_clip_host(canvas: CanvasItem) -> Node2D:
+	if canvas == null or not canvas.is_inside_tree():
+		return null
+	var existing := canvas.get_node_or_null(NodePath(SkillOrbTooltipPreviewClipHost.NODE_NAME)) as Node2D
+	if existing != null:
+		existing.set("preview_renderer", effect_preview_renderer)
+		existing.set("backdrop_renderer", self)
+		return existing if existing.is_inside_tree() else null
+	if canvas.has_meta(PREVIEW_CLIP_PENDING_META):
+		return null
+	var host: Node2D = SkillOrbTooltipPreviewClipHost.new()
+	host.name = SkillOrbTooltipPreviewClipHost.NODE_NAME
+	host.set("preview_renderer", effect_preview_renderer)
+	host.set("backdrop_renderer", self)
+	host.visible = false
+	canvas.set_meta(PREVIEW_CLIP_PENDING_META, true)
+	canvas.add_child.call_deferred(host)
+	canvas.remove_meta.call_deferred(PREVIEW_CLIP_PENDING_META)
+	return null
 
 
 # 가운데 peak_alpha 에서 가장자리 0 으로 떨어지는 빛. 타원 8겹을 바깥부터 쌓아 겹마다 알파를 조금씩만 더하므로
