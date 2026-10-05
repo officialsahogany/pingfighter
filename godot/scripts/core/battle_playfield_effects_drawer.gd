@@ -895,6 +895,37 @@ func install_currency_gain_rise_aura_hook(actor_context: Dictionary, registry: O
 	return true
 
 
+# 벼리 화차(2026-10-06): 청사진·화차 몸은 플레이어 스프라이트 직전 훅에 그려 벼리가 앞에 선다(공·미사일은 그 위).
+# 그리기 경로라 만들지 않고 캐시만 본다(화차 상태는 벼리 부트 예열이 만든다).
+func install_blacksmith_turret_ground_hook(actor_context: Dictionary, registry: Object, shake_offset: Vector2, draw_context: Dictionary = {}) -> bool:
+	if not _is_character_context(draw_context, PlayerCharacterRuntime.BLACKSMITH):
+		return false
+	var turret_state: Object = _get_cached_instance(registry, "blacksmith_turret_state")
+	if turret_state == null or not turret_state.has_method("has_ground_visual") or not bool(turret_state.has_ground_visual()):
+		return false
+	var previous: Variant = actor_context.get("lingpet_body_draw", null)
+	var previous_hook: Callable = previous if previous is Callable else Callable()
+	actor_context["lingpet_body_draw"] = func(body_canvas: Object) -> void:
+		turret_state.draw_ground(body_canvas, shake_offset)
+		if previous_hook.is_valid():
+			previous_hook.call(body_canvas)
+	return true
+
+
+# 벼리 화차 앞 레이어: 미사일·연기·건설 HUD.
+func draw_blacksmith_turret_effects(
+	canvas: CanvasItem,
+	registry: Object,
+	shake_offset: Vector2,
+	draw_context: Dictionary = {}
+) -> void:
+	if not _is_character_context(draw_context, PlayerCharacterRuntime.BLACKSMITH):
+		return
+	var turret_state: Object = _get_cached_instance(registry, "blacksmith_turret_state")
+	if turret_state != null and turret_state.has_method("draw_overlay"):
+		turret_state.draw_overlay(canvas, shake_offset)
+
+
 func _live_currency_gain_rise(registry: Object) -> Object:
 	if registry == null or not registry.has_method("get_cached_instance"):
 		return null

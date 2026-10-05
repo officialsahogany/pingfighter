@@ -453,6 +453,37 @@ func draw(
 			_draw_texture_region(canvas, blacksmith_stun_texture_typed, player_visual_rect, _get_blacksmith_stun_sprite_region(context), context)
 			return
 
+	# 벼리 화차 망치질(2026-10-06): 청사진 곁에서 ↓를 누르고 있는 동안 공격 시트(4x4)의 들기·내려치기 칸을
+	# 망치 위상으로 돌며 청사진 쪽을 본다(원본은 발토르 망치를 따로 그렸다).
+	if bool(context.get("blacksmith_turret_hammer_active", false)):
+		var hammer_side: int = int(context.get("blacksmith_turret_hammer_side", 1))
+		var hammer_texture = context.get("player_attack_left_sheet" if hammer_side < 0 else "player_attack_right_sheet", null)
+		if hammer_texture is Texture2D:
+			var hammer_texture_typed: Texture2D = hammer_texture
+			var hammer_cols: int = maxi(1, int(context.get("player_directional_attack_grid_cols", PLAYER_DIRECTIONAL_ATTACK_GRID_COLS)))
+			var hammer_rows: int = maxi(1, int(context.get("player_directional_attack_grid_rows", PLAYER_DIRECTIONAL_ATTACK_GRID_ROWS)))
+			var hammer_frame: int = clampi(int(context.get("blacksmith_turret_hammer_frame", 0)), 0, hammer_cols * hammer_rows - 1)
+			var hammer_cell_w: float = float(context.get("player_directional_attack_cell_width", 160.0))
+			var hammer_cell_h: float = float(context.get("player_directional_attack_cell_height", 160.0))
+			_draw_texture_with_customization_overlays(
+				canvas,
+				hammer_texture_typed,
+				player_visual_rect,
+				_get_cell_region(hammer_frame, hammer_cols, hammer_cell_w, hammer_cell_h),
+				context,
+				"attack",
+				hammer_frame,
+				"left" if hammer_side < 0 else "right",
+				{
+					"grid_cols": hammer_cols,
+					"grid_rows": hammer_rows,
+					"frame_count": hammer_cols * hammer_rows,
+					"cell_width": hammer_cell_w,
+					"cell_height": hammer_cell_h,
+				}
+			)
+			return
+
 	if bool(context.get("player_hit_active", false)) and bool(context.get("player_hit_center", false)) and bool(context.get("has_viper_up_kick_sheet", false)):
 		var up_kick_texture = _get_viper_up_kick_texture(context)
 		if up_kick_texture is Texture2D:

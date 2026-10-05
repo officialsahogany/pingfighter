@@ -40,12 +40,19 @@ func update(
 		motion_config["player_skill_input_locked"] = true
 	var next_special_gauge: float = float(motion_config.get("special_gauge", 0.0))
 	var shield_state: Object = deps.get("blacksmith_thor_shield_state", null)
+	var turret_state: Object = deps.get("blacksmith_turret_state", null)
+	# 원본: 건설 HUD 가 열린 동안 키 입력은 HUD 가 먹는다. 토르 실드 들기·스윙도 그동안 쉰다.
+	var turret_menu_open: bool = (
+		turret_state != null
+		and turret_state.has_method("is_build_menu_open")
+		and bool(turret_state.is_build_menu_open())
+	)
 	var shield_result: Dictionary = {}
 	var shield_hard_rooted := false
 	if shield_state != null and shield_state.has_method("update_input"):
 		shield_result = shield_state.update_input(
 			delta,
-			input_snapshot,
+			{} if turret_menu_open else input_snapshot,
 			Time.get_ticks_msec(),
 			next_special_gauge,
 			player_pos,
@@ -59,11 +66,29 @@ func update(
 		if shield_state.has_method("is_swing_recovery_locked") and bool(shield_state.is_swing_recovery_locked()):
 			# Swing post-lag: no steering and no dash until it wears off.
 			motion_config["horizontal_input_locked"] = true
+	# 화차 건설(2026-10-06): 건설 HUD·청사진 망치질·화차·미사일이 이 한 곳에서 돈다. 망치질은 기력을 쓴다.
+	if turret_state != null and turret_state.has_method("update_control"):
+		var turret_result: Dictionary = turret_state.update_control(
+			delta,
+			input_snapshot,
+			next_special_gauge,
+			player_pos,
+			motion_config,
+			deps
+		)
+		next_special_gauge = float(turret_result.get("special_gauge", next_special_gauge))
+		shield_result["special_gauge"] = next_special_gauge
 	motion_config["special_gauge"] = next_special_gauge
 	var shared_deps: Dictionary = deps
-	if shield_state != null and shield_state.has_method("blocks_dash") and bool(shield_state.blocks_dash()):
+	var turret_blocks_dash: bool = (
+		turret_state != null
+		and turret_state.has_method("blocks_dash")
+		and bool(turret_state.blocks_dash())
+	)
+	if turret_blocks_dash or (shield_state != null and shield_state.has_method("blocks_dash") and bool(shield_state.blocks_dash())):
 		# Original parity: no dash (활주) while the Thor Shield is up, from the
-		# deploy press to the fold's last tick (user 2026-10-04). The shared
+		# deploy press to the fold's last tick (user 2026-10-04), nor while the
+		# 화차 ↓-first lock holds (↓/right-click pressed before a direction). The shared
 		# controller takes its dash trigger only from the dash_input_reader lane;
 		# swap that lane for this call alone and leave the caller's deps untouched.
 		shared_deps = deps.duplicate()

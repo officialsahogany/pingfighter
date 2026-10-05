@@ -105,6 +105,8 @@ func step_motion(
 		_process_horn_strawberry_field(step_result, scene, deps)
 	elif event == "lingpet_bone_barrier":
 		_process_lingpet_bone_barrier(step_result, scene, deps)
+	elif event == "blacksmith_turret":
+		_process_blacksmith_turret(step_result, scene, deps)
 	elif event == "holy_barrier":
 		_process_holy_barrier(step_result, scene, context, deps)
 	elif event == "adversity_armor":
@@ -302,6 +304,14 @@ func _build_step_context(context: Dictionary, scene: Dictionary, deps: Dictionar
 		var blacksmith_shield_state: Object = deps.get("blacksmith_thor_shield_state", null)
 		if blacksmith_shield_state != null and blacksmith_shield_state.has_method("get_ball_collision_context"):
 			step_context.merge(blacksmith_shield_state.get_ball_collision_context(step_context), true)
+		# 벼리 화차(2026-10-06): 보스가 친 공만 몸으로 받는다. 마지막 타자가 비었으면 서브한 쪽이다
+		# (ball_update_controller 의 last_hit_by 폴백과 같다).
+		var blacksmith_turret_state: Object = deps.get("blacksmith_turret_state", null)
+		if blacksmith_turret_state != null and blacksmith_turret_state.has_method("get_ball_collision_context"):
+			var turret_ball_owner := str(context.get("last_hit_by", "")).strip_edges().to_lower()
+			if turret_ball_owner == "":
+				turret_ball_owner = str(scene.get("ball_serve_origin", context.get("ball_serve_origin", ""))).strip_edges().to_lower()
+			step_context.merge(blacksmith_turret_state.get_ball_collision_context(turret_ball_owner), true)
 	if context.has("hud_obstacles"):
 		step_context["hud_obstacles"] = context["hud_obstacles"]
 	# 땅굴파기 잠행 중에는 기본 패들이 막지 못한다. 위 세린 분기가 쉬는 동안 true 를 다시
@@ -421,6 +431,20 @@ func _process_lingpet_bone_barrier(step_result: Dictionary, scene: Dictionary, d
 			deps.get("registry", null)
 		)
 	_register_ball_hit_pulse(step_result, scene, deps, "lingpet_bone_barrier", 0.72 if built else 0.38)
+
+
+# 벼리 화차(2026-10-06): 원본처럼 공을 화차 상자 위로 올려 곧장 위로 돌려보내고 마지막 타자를 플레이어로 바꾼다.
+# 화차는 그때마다 체력 1 을 잃는다(0 이면 그 자리에서 무너진다).
+func _process_blacksmith_turret(step_result: Dictionary, scene: Dictionary, deps: Dictionary) -> void:
+	scene["ball_vel"] = _get_vector2(step_result, "ball_vel", _get_vector2(scene, "ball_vel", Vector2.ZERO))
+	scene["ball_pos"] = _get_vector2(step_result, "ball_pos", _get_vector2(scene, "ball_pos", Vector2.ZERO))
+	var intensity: Object = deps.get("ball_intensity", null)
+	if intensity != null and intensity.has_method("register_hit"):
+		intensity.register_hit("player")
+	var turret_state: Object = deps.get("blacksmith_turret_state", null)
+	if turret_state != null and turret_state.has_method("notify_ball_hit"):
+		turret_state.notify_ball_hit(_get_vector2(step_result, "impact_pos", _get_vector2(scene, "ball_pos", Vector2.ZERO)), deps)
+	_register_ball_hit_pulse(step_result, scene, deps, "blacksmith_turret", 0.72)
 
 
 func _process_adversity_armor(step_result: Dictionary, scene: Dictionary, deps: Dictionary) -> void:

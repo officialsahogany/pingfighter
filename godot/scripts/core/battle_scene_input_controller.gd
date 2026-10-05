@@ -32,6 +32,9 @@ const TowerAscentScreenSpaceSurfacePolicy := preload(
 const VisionInputExclusivePolicy := preload(
 	"res://scripts/characters/vision_input_exclusive_policy.gd"
 )
+const BattleBlacksmithBuildMenuInputRouter := preload(
+	"res://scripts/core/battle_blacksmith_build_menu_input_router.gd"
+)
 
 const FULLSCREEN_TOGGLE_KEY := BattleSystemShortcutInputRouter.FULLSCREEN_TOGGLE_KEY
 const BGM_TOGGLE_KEY := BattleSystemShortcutInputRouter.BGM_TOGGLE_KEY
@@ -50,6 +53,7 @@ var _combat_shortcut_input_router := BattleCombatShortcutInputRouter.new()
 var _pre_intro_stage_input_router := BattlePreIntroStageInputRouter.new()
 var _tower_map_overlay_input_router := BattleTowerMapOverlayInputRouter.new()
 var _throw_aim_input_router := BattleActiveItemThrowAimInputRouter.new()
+var _blacksmith_build_menu_input_router := BattleBlacksmithBuildMenuInputRouter.new()
 
 
 func handle_unhandled_input(
@@ -116,6 +120,9 @@ func handle_unhandled_input(
 	if _reward_modal_input_router.handle_input(event, owner, registry, module_getter):
 		return
 
+	# 벼리 화차 건설 HUD 가 열려 있으면 ESC 는 일시정지 대신 HUD 만 닫는다(원본).
+	if _blacksmith_build_menu_input_router.handle_escape(event, owner, registry):
+		return
 	var overlay_input: Object = _get_overlay_input_controller(module_getter)
 	if overlay_input != null and overlay_input.has_method("handle_input"):
 		if bool(overlay_input.handle_input(event, owner, registry, module_getter, context)):
@@ -127,6 +134,14 @@ func handle_unhandled_input(
 	# layer for the entire Shift hold.
 	if VisionInputExclusivePolicy.is_active_for_owner(owner, registry):
 		_mark_handled(owner)
+		return
+	# 벼리 화차 건설 HUD(2026-10-06): 열린 동안 키·버튼 누름을 HUD 가 먹는다(원본). 활성 아이템 숫자키보다 먼저.
+	if _blacksmith_build_menu_input_router.handle_input(
+		event,
+		owner,
+		registry,
+		Callable(self, "_tower_event_in_playfield_coordinates").bind(owner, module_getter)
+	):
 		return
 	if _handle_active_item_hud_input(event, owner, registry, module_getter, context):
 		return

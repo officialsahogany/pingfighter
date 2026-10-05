@@ -177,6 +177,7 @@ func build(owner: Object, shake_offset: Vector2, registry) -> Dictionary:
 		"power_smash_text_duration_frames": POWER_SMASH_TEXT_DURATION_FRAMES,
 	}
 	_merge_blacksmith_thor_shield_state_context(context, selected_character_type, registry)
+	_merge_blacksmith_turret_hammer_context(context, selected_character_type, registry)
 	var encounter := _event_combat_encounter(registry)
 	context["boss_display_name"] = str(encounter.get("display_name", ""))
 	context["event_encounter_id"] = str(encounter.get("encounter_id", ""))
@@ -272,6 +273,20 @@ func _merge_blacksmith_thor_shield_state_context(context: Dictionary, character_
 		var key_name := str(key)
 		if key_name.begins_with("blacksmith_umbrella") or key_name == "blacksmith_thor_shield_open_ratio":
 			context[key_name] = snapshot[key]
+
+
+# 벼리 화차 망치질 자세(2026-10-06): 공격 시트 칸·방향을 장면 문맥에 싣는다(배우 문맥이 렌더러로 옮긴다).
+# 그리기 경로라 만들지 않고 캐시만 본다(화차 상태는 벼리 부트 예열이 만든다).
+func _merge_blacksmith_turret_hammer_context(context: Dictionary, character_type: String, registry) -> void:
+	if character_type != PlayerCharacterRuntime.BLACKSMITH:
+		return
+	var turret_state: Object = registry.get_cached_instance("blacksmith_turret_state") if registry != null and registry.has_method("get_cached_instance") else null
+	if turret_state == null or not turret_state.has_method("get_hammer_pose"):
+		return
+	var pose: Dictionary = turret_state.get_hammer_pose()
+	context["blacksmith_turret_hammer_active"] = bool(pose.get("active", false))
+	context["blacksmith_turret_hammer_frame"] = int(pose.get("frame", 0))
+	context["blacksmith_turret_hammer_side"] = int(pose.get("side", 1))
 
 
 # S3-b §C-1: 탑다운 합성 활성 여부 — defer 스위치와 M 콜백 게이트가 읽는다.

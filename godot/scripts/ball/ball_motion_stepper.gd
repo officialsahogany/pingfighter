@@ -56,6 +56,11 @@ func step(ball_pos: Vector2, effective_move: Vector2, ball_vel: Vector2, context
 			lingpet_bone_barrier_result["ball_pos"] = lingpet_bone_barrier_result.get("ball_pos", ball_pos)
 			return lingpet_bone_barrier_result
 
+		if context.has("blacksmith_turret_hit_rect"):
+			var blacksmith_turret_result: Dictionary = collision_detector.check_blacksmith_turret(ball_pos, ball_vel, ball_size, context)
+			if not blacksmith_turret_result.is_empty():
+				return blacksmith_turret_result
+
 		var trampoline_result: Dictionary = collision_detector.check_trampoline(ball_pos, ball_vel, ball_size, context)
 		if not trampoline_result.is_empty():
 			trampoline_result["ball_pos"] = trampoline_result.get("ball_pos", ball_pos)

@@ -64,6 +64,7 @@ func get_player_control_context_keys(character_type: String) -> Array:
 			"blacksmith_thor_shield_state",
 			"blacksmith_skill_state",
 			"blacksmith_skill_config",
+			"blacksmith_turret_state",
 		])
 	else:
 		keys.append_array([
@@ -185,6 +186,7 @@ func _get_match_player_skill_keys(character_type: String) -> Array:
 			"blacksmith_skill_state",
 			"blacksmith_skill_config",
 			"blacksmith_thor_shield_state",
+			"blacksmith_turret_state",
 		])
 	else:
 		keys.append_array(BattleSceneUpdatePrewarmKeySets.MATCH_SMASHER_SKILL_PREWARM_KEYS)

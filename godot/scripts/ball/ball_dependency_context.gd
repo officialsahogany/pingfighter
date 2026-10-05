@@ -349,6 +349,7 @@ func _append_blacksmith_round_deps(
 	perf_label_prefix: String = ""
 ) -> void:
 	deps["blacksmith_thor_shield_state"] = _get_round_instance(registry, "blacksmith_thor_shield_state", perf_logger, perf_label_prefix)
+	deps["blacksmith_turret_state"] = _get_round_instance(registry, "blacksmith_turret_state", perf_logger, perf_label_prefix)
 	deps["blacksmith_skill_state"] = _get_round_instance(registry, "blacksmith_skill_state", perf_logger, perf_label_prefix)
 	deps["blacksmith_skill_config"] = _get_round_instance(registry, "blacksmith_skill_config", perf_logger, perf_label_prefix)
 	deps["skill_state"] = deps["blacksmith_skill_state"]
@@ -442,6 +443,7 @@ func _append_blacksmith_update_deps(deps: Dictionary, registry, include_generic_
 	deps["blacksmith_skill_state"] = skill_state
 	deps["blacksmith_skill_config"] = skill_config
 	deps["blacksmith_thor_shield_state"] = _get_instance(registry, "blacksmith_thor_shield_state")
+	deps["blacksmith_turret_state"] = _get_instance(registry, "blacksmith_turret_state")
 
 
 func _append_legacy_stage_update_deps(deps: Dictionary, registry) -> void:

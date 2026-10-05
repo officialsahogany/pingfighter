@@ -1665,7 +1665,25 @@ This section is intentionally long; use search to find the nearest owner.
   the shared paddle movement controller and routes blacksmith input through
   this state; `blacksmith_input_reader.gd`, `blacksmith_skill_state.gd`, and
   `blacksmith_skill_config.gd` provide the runtime ID and compatibility
-  surface until the redesigned construction skill kit is implemented.
+  surface; the construction kit lives in the 화차 owner below.
+- `scripts/characters/blacksmith_turret_state.gd` and
+  `blacksmith_turret_renderer.gd`
+  Own 벼리's 화차 construction skill, slice 1 of the original Valthor turret
+  (2026-10-06): the ↓/S/right-click 30-frame build-HUD hold, the original
+  ↓-first dash lock, blueprint placement under 벼리, hammer construction that
+  drains 45 gauge per second within 70 px up to 220, and the Lv.1 turret's
+  aim, recoil, 300-frame homing missile (12-frame boss stun with a 33.3 px/frame
+  knockback decaying 0.85x), boss-ball body bounce with 3 HP, round-reset
+  persistence of the turret and blueprint, and the hammer pose request. The
+  state ticks once per physics frame on the player-control path
+  (`blacksmith_player_controller.gd`); the ball path only reads its collision
+  context and reports blocks (`ball_motion_event_processor.gd`). The renderer
+  bakes the body, head, missile, HUD icon, and eleven blueprint steps into
+  ArrayMeshes once when the state is created by 벼리's boot warmup.
+  `scripts/core/battle_blacksmith_build_menu_input_router.gd` owns the open
+  HUD's key, mouse, and pad events. `blacksmith_skill_config.gd` keeps
+  `blacksmith_turret` as the fixed first orb of the five slots. Reinforcement,
+  overdrive, overheat, manual fire, and coin drops are not ported yet.
 - `scripts/core/match_score_state.gd`
   Owns match score rules: player/boss score, deuce state, deuce target
   progression, normal win-goal checks, score-result snapshots for the
@@ -9217,6 +9235,13 @@ This section is intentionally long; use search to find the nearest owner.
   unique prewarm projection, split primary/tail SFX-bus projections, and player
   cache. It does not own playback pitch or dynamic volume, the fan-pool cursor,
   event timing, or round cleanup.
+- `scripts/audio/blacksmith_turret_audio.gd`
+  Owns four 벼리 화차 cue specs from the original game (construction loop,
+  build complete, turret destroyed, own-missile hit), native gains, eager
+  creation and SFX-bus order, and player cache. GameAudio owns the
+  construction loop's play, pause, and stop; the stop is registered in
+  `gameplay_loop_audio_cleanup.gd`. Blueprint, fire, and ball-block cues reuse
+  item-get, throw, and paddle-hit.
 - `scripts/audio/blacksmith_thor_shield_audio.gd`
   Owns four Blacksmith Thor Shield one-shot cue specs, native gains, stable
   eager Open/Close/Swing/Block creation and SFX-bus order, and player cache. It

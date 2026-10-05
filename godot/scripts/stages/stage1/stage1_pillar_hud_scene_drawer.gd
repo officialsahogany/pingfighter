@@ -462,6 +462,14 @@ func _draw_stage1_pillar_ui(
 				0.0,
 				1.0
 			)
+	# 벼리 화차 구슬(2026-10-06): 화차가 없고 남은 건설 기력을 지금 기력이 덮으면 밝힌다. 구슬 비용은 0 이고 발동은 건설 창이다.
+	if _skill_snapshot_has_skill(skill_config_snapshot, "blacksmith_turret"):
+		var blacksmith_turret_state: Object = _get_cached_module(registry, "blacksmith_turret_state")
+		vision_ready_overrides["blacksmith_turret"] = (
+			blacksmith_turret_state != null
+			and blacksmith_turret_state.has_method("is_hud_ready")
+			and bool(blacksmith_turret_state.is_hud_ready(float(context.get("special_gauge", 0.0))))
+		)
 	if nimbus_cards_showing:
 		vision_cooldown_ratios.merge(nimbus_skill_runtime.get_hud_cooldown_ratios(now_msec), true)
 		vision_ready_overrides.merge(nimbus_skill_runtime.get_hud_ready_overrides(now_msec, float(context.get("special_gauge", 0.0)), int(dash_snapshot.get("tokens", 0)) >= 1), true)

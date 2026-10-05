@@ -29,6 +29,8 @@ func draw(
 		_draw_yeonmyo_vision_bonghongwe_symbol(canvas, center, icon_radius, color, symbol_color)
 	elif skill_name == "molewang_vision_tunnel_raid":
 		_draw_molewang_vision_tunnel_raid_symbol(canvas, center, icon_radius, color, symbol_color)
+	elif skill_name == "blacksmith_turret":
+		_draw_blacksmith_turret_symbol(canvas, center, icon_radius, symbol_color)
 	elif skill_name.begins_with("horn_strawberry_"):
 		_draw_horn_strawberry_symbol(canvas, center, icon_radius, skill_name, color, symbol_color, is_active)
 	else:
@@ -206,6 +208,23 @@ func _draw_molewang_vision_tunnel_raid_symbol(
 	)
 	canvas.draw_circle(center + Vector2(-icon_radius * 0.40, -icon_radius * 0.02), icon_radius * 0.07, earth)
 	canvas.draw_circle(center + Vector2(icon_radius * 0.42, -icon_radius * 0.10), icon_radius * 0.06, earth)
+
+
+# 벼리 화차(2026-10-06): 원본 건설 HUD 화차 아이콘(_create_turret_icon)의 받침·몸통·안쪽 판·포신·끝 구슬.
+# 준비가 아니면 symbol_color(회색)로 어둡게 곱한다.
+func _draw_blacksmith_turret_symbol(
+	canvas: CanvasItem,
+	center: Vector2,
+	icon_radius: float,
+	symbol_color: Color
+) -> void:
+	var unit := icon_radius / 24.0
+	var base := center + Vector2(0.0, 6.0 * unit)
+	canvas.draw_rect(Rect2(base + Vector2(-12.0, 4.0) * unit, Vector2(24.0, 8.0) * unit), Color8(70, 55, 35) * symbol_color)
+	canvas.draw_rect(Rect2(base + Vector2(-10.0, -14.0) * unit, Vector2(20.0, 24.0) * unit), Color8(130, 120, 110) * symbol_color)
+	canvas.draw_rect(Rect2(base + Vector2(-6.0, -10.0) * unit, Vector2(12.0, 16.0) * unit), Color8(90, 80, 70) * symbol_color)
+	canvas.draw_line(base + Vector2(0.0, -14.0) * unit, base + Vector2(0.0, -28.0) * unit, Color8(210, 180, 90) * symbol_color, maxf(2.0, 5.0 * unit))
+	canvas.draw_circle(base + Vector2(0.0, -28.0) * unit, maxf(2.0, 5.0 * unit), Color8(235, 205, 120) * symbol_color)
 
 
 func _draw_drive_symbol(

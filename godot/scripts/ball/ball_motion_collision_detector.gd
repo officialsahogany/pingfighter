@@ -10,6 +10,7 @@ const EVENT_BOSS_PADDLE := "boss_paddle"
 const EVENT_HOLY_BARRIER := "holy_barrier"
 const EVENT_HORN_STRAWBERRY_FIELD := "horn_strawberry_field"
 const EVENT_LINGPET_BONE_BARRIER := "lingpet_bone_barrier"
+const EVENT_BLACKSMITH_TURRET := "blacksmith_turret"
 const EVENT_BRICK_WALL := "brick_wall"
 const EVENT_TRAMPOLINE := "trampoline"
 const EVENT_CAMPFIRE := "campfire"
@@ -669,6 +670,27 @@ func check_lingpet_bone_barrier(ball_pos: Vector2, ball_vel: Vector2, ball_size:
 			"reflect_speed_mult": reflect_speed_mult,
 		}
 	return {}
+
+
+# 벼리 화차(2026-10-06, 원본 update_blacksmith_turret): 보스가 친 공이 화차(머리까지 위로 넓힌 상자)에 닿으면
+# 공 아래끝을 상자 위 4px 로 올리고, 속도 크기(최소 7)로 곧장 위로, 가로 속도는 0.6배로 돌려보낸다.
+func check_blacksmith_turret(ball_pos: Vector2, ball_vel: Vector2, ball_size: float, context: Dictionary) -> Dictionary:
+	if not bool(context.get("blacksmith_turret_active", false)) or bool(context.get("blacksmith_turret_ball_owned_by_player", true)):
+		return {}
+	var hit_rect: Rect2 = _as_rect2(context.get("blacksmith_turret_hit_rect", Rect2()), Rect2())
+	if hit_rect.size.x <= 0.0 or hit_rect.size.y <= 0.0:
+		return {}
+	var ball_rect := Rect2(ball_pos.x - ball_size * 0.5, ball_pos.y - ball_size * 0.5, ball_size, ball_size)
+	if not hit_rect.intersects(ball_rect):
+		return {}
+	var speed := maxf(float(context.get("blacksmith_turret_bounce_min_speed", 7.0)), ball_vel.length())
+	ball_pos.y = minf(ball_pos.y, hit_rect.position.y - float(context.get("blacksmith_turret_bounce_gap", 4.0)) - ball_size * 0.5)
+	return {
+		"event": EVENT_BLACKSMITH_TURRET,
+		"ball_pos": ball_pos,
+		"ball_vel": Vector2(ball_vel.x * float(context.get("blacksmith_turret_bounce_x_damp", 0.6)), -speed),
+		"impact_pos": Vector2(ball_pos.x, hit_rect.position.y),
+	}
 
 
 # 벼리 토르 실드 plate contact (user 2026-10-04). The shield state publishes the drawn

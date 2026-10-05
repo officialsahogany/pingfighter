@@ -78,6 +78,7 @@ func build_deps(registry: Object, character_type: String = "") -> Dictionary:
 		"smasher_dash_spirit_state": _get_instance(registry, "smasher_dash_spirit_state") if include_smasher else null,
 		"smasher_shield_kiting_state": _get_instance(registry, "smasher_shield_kiting_state") if include_smasher else null,
 		"blacksmith_thor_shield_state": _get_instance(registry, "blacksmith_thor_shield_state") if include_blacksmith else null,
+		"blacksmith_turret_state": _get_instance(registry, "blacksmith_turret_state") if include_blacksmith else null,
 		"laurel_leaf_shield_state": _get_instance(registry, "laurel_leaf_shield_state"),
 		"monkey_blessing_delivery_state": _get_instance(registry, "monkey_blessing_delivery_state"),
 		"commando_reload_delivery_state": _get_instance(registry, "commando_reload_delivery_state"),

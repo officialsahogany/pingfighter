@@ -11,6 +11,7 @@ var _core_match_feedback_rng_ready := false
 
 const GameAudioPlayerFactory := preload("res://scripts/audio/game_audio_player_factory.gd")
 const BlacksmithThorShieldAudio := preload("res://scripts/audio/blacksmith_thor_shield_audio.gd")
+const BlacksmithTurretAudio := preload("res://scripts/audio/blacksmith_turret_audio.gd")
 const PerkFusionCombatAudio := preload("res://scripts/audio/perk_fusion_combat_audio.gd")
 const CommandoSkillAudio := preload("res://scripts/audio/commando_skill_audio.gd")
 const CoreBallDashAudio := preload("res://scripts/audio/core_ball_dash_audio.gd")
@@ -209,6 +210,7 @@ var player_factory: Object = GameAudioPlayerFactory.new()
 var han_miryang_prologue_tablet_crack_sfx: AudioStreamPlayer
 var han_miryang_prologue_tablet_crack_tail_sfx: AudioStreamPlayer
 var blacksmith_thor_shield_audio: Object = BlacksmithThorShieldAudio.new()
+var blacksmith_turret_audio: Object = BlacksmithTurretAudio.new()
 var perk_fusion_combat_audio: Object = PerkFusionCombatAudio.new()
 var commando_skill_audio: Object = CommandoSkillAudio.new()
 var core_ball_dash_audio: Object = CoreBallDashAudio.new()
@@ -1700,6 +1702,8 @@ func _setup_smasher_skill_sfx() -> void:
 	stage1_boss_skill_audio.setup(owner_node, player_factory, Callable(self, "_create_optional_sfx"))
 	gaksital_fan_sfx_cursor = 0
 	blacksmith_thor_shield_audio.setup(owner_node, player_factory)
+	blacksmith_turret_audio.setup(owner_node, player_factory)
+	_enable_loop(blacksmith_turret_audio.get_player("construction"))
 	viper_skill_audio.setup(owner_node, player_factory)
 	_enable_loop(viper_jetpack_sfx)
 	_enable_loop(chaos_spear_blackhole_sfx)
@@ -2117,6 +2121,54 @@ func play_thor_shield_swing() -> void:
 
 func play_thor_shield_block() -> void:
 	_play_with_pitch(thor_shield_block_sfx, randf_range(0.98, 1.02))
+
+
+# 벼리 화차(2026-10-06): 원본 큐를 그대로 쓴다(청사진 = 아이템 획득음, 발사 = 던지기, 완공 = stage6beamcharge,
+# 파괴 = stage6bosshit, 제 미사일에 맞음 = defense_hit). 공을 받아낼 때는 패들 타격음이다(blacksmith_turret_state).
+func play_blacksmith_turret_blueprint() -> void:
+	play_item_get()
+
+
+func play_blacksmith_turret_fire() -> void:
+	play_throw()
+
+
+func play_blacksmith_turret_complete() -> void:
+	_play_with_pitch(blacksmith_turret_audio.get_player("complete"), randf_range(0.98, 1.02))
+
+
+func play_blacksmith_turret_destroyed() -> void:
+	_play_with_pitch(blacksmith_turret_audio.get_player("destroyed"), randf_range(0.98, 1.02))
+
+
+func play_blacksmith_turret_self_hit() -> void:
+	_play_with_pitch(blacksmith_turret_audio.get_player("self_hit"), randf_range(0.98, 1.02))
+
+
+# 망치질 소리(원본 construction.wav 반복): 0 정지 / 1 일시정지(청사진만 남음, 원본처럼 같은 자리에서 이어짐) / 2 재생.
+func sync_blacksmith_turret_construction(state: int) -> void:
+	var player := blacksmith_turret_audio.get_player("construction") as AudioStreamPlayer
+	if player == null or player.stream == null:
+		return
+	if state >= 2:
+		if player.stream_paused:
+			player.stream_paused = false
+		elif not player.playing:
+			player.play()
+	elif state == 1:
+		if player.playing and not player.stream_paused:
+			player.stream_paused = true
+	else:
+		stop_blacksmith_turret_construction()
+
+
+func stop_blacksmith_turret_construction() -> void:
+	var player := blacksmith_turret_audio.get_player("construction") as AudioStreamPlayer
+	if player == null:
+		return
+	player.stream_paused = false
+	if player.playing:
+		player.stop()
 
 
 func play_spellbreaker_guard_parry() -> void:
@@ -4419,7 +4471,7 @@ func _volume_to_db(volume: float) -> float:
 
 
 func _get_sfx_players() -> Array:
-	return game_ui_feedback_audio.get_sfx_bus_players() + core_ball_dash_audio.get_players() + smasher_skill_audio.get_skill_players() + stage1_boss_skill_audio.get_primary_players() + blacksmith_thor_shield_audio.get_players() + viper_skill_audio.get_players() + commando_skill_audio.get_sfx_bus_players() + item_reward_feedback_audio.get_sfx_bus_players() + [
+	return game_ui_feedback_audio.get_sfx_bus_players() + core_ball_dash_audio.get_players() + smasher_skill_audio.get_skill_players() + stage1_boss_skill_audio.get_primary_players() + blacksmith_thor_shield_audio.get_players() + blacksmith_turret_audio.get_players() + viper_skill_audio.get_players() + commando_skill_audio.get_sfx_bus_players() + item_reward_feedback_audio.get_sfx_bus_players() + [
 		han_miryang_prologue_tablet_crack_sfx,
 		han_miryang_prologue_tablet_crack_tail_sfx,
 		lingpet_acquire_cutin_sfx,

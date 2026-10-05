@@ -208,6 +208,8 @@ func draw(
 		install_lingpet_draw_hooks(actor_context, lingpet_body_runtime, shake_offset)
 		# 피드백29-13: 획득 오오라(무혼·금화·불씨)는 같은 "플레이어 스프라이트 직전" 슬롯에 링펫 몸통보다 먼저 깔린다.
 		effects_drawer.install_currency_gain_rise_aura_hook(actor_context, registry, shake_offset)
+		# 벼리 화차: 청사진·화차 몸도 같은 "플레이어 스프라이트 직전" 슬롯에 그려 벼리가 그 앞에 선다.
+		effects_drawer.install_blacksmith_turret_ground_hook(actor_context, registry, shake_offset, draw_context)
 	var sample_start: int = _perf_begin(perf_logger)
 	effects_drawer.draw_actors(canvas, registry, draw_context, actor_context, perf_logger)
 	_perf_end(perf_logger, "01.actors.total", sample_start)
@@ -365,6 +367,9 @@ func draw(
 	sample_start = _perf_begin(perf_logger)
 	effects_drawer.draw_impact_and_combo_effects(canvas, registry, shake_offset, draw_context)
 	_perf_end(perf_logger, "27.impact_combo", sample_start)
+	sample_start = _perf_begin(perf_logger)
+	effects_drawer.draw_blacksmith_turret_effects(canvas, registry, shake_offset, draw_context)
+	_perf_end(perf_logger, "27b.blacksmith_turret", sample_start)
 	if _should_draw_weather_effects(registry, draw_context):
 		sample_start = _perf_begin(perf_logger)
 		_draw_weather_effects(canvas, registry, shake_offset, draw_context)

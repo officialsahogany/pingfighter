@@ -906,6 +906,17 @@ func build(context: Dictionary, deps: Dictionary, perf_logger: Object = null) ->
 		and not bool(actor_context.get("player_defeat_active", false))
 	)
 	actor_context["blacksmith_stun_sheet_active"] = blacksmith_stun_sheet_active
+	# 벼리 화차 망치질(2026-10-06): 토르 실드·스턴·승패 화면이 아닐 때 공격 시트로 청사진을 내려친다.
+	actor_context["blacksmith_turret_hammer_active"] = (
+		is_blacksmith
+		and bool(context.get("blacksmith_turret_hammer_active", false))
+		and not blacksmith_thor_shield_deploy_active
+		and not blacksmith_stun_sheet_active
+		and not bool(actor_context.get("player_victory_active", false))
+		and not bool(actor_context.get("player_defeat_active", false))
+	)
+	actor_context["blacksmith_turret_hammer_frame"] = int(context.get("blacksmith_turret_hammer_frame", 0))
+	actor_context["blacksmith_turret_hammer_side"] = int(context.get("blacksmith_turret_hammer_side", 1))
 	actor_context.merge(warp_gate_context, true)
 	var nimbus_state: Object = deps.get("smasher_nimbus_ride_state", null)
 	if is_smasher and nimbus_state != null:

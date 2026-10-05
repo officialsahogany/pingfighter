@@ -170,6 +170,11 @@ func reset_power_and_drive(deps: Dictionary, reset_mythic: bool = true) -> void:
 	if blacksmith_shield_state != null and blacksmith_shield_state.has_method("reset_round"):
 		blacksmith_shield_state.reset_round(deps)
 
+	# 벼리 화차: 화차와 청사진은 득점 뒤에도 남고 미사일·건설 HUD·망치질 소리만 접는다(원본).
+	var blacksmith_turret_state = deps.get("blacksmith_turret_state", null)
+	if blacksmith_turret_state != null and blacksmith_turret_state.has_method("reset_round"):
+		blacksmith_turret_state.reset_round(deps)
+
 	var mythic_item_runtime = deps.get("mythic_item_runtime", null)
 	if reset_mythic and mythic_item_runtime != null and mythic_item_runtime.has_method("reset_round"):
 		mythic_item_runtime.reset_round(deps.get("registry", null))

@@ -29,6 +29,10 @@ const MODULES := {
 		"path": "res://scripts/characters/blacksmith_thor_shield_state.gd",
 		"label": "blacksmith thor shield state",
 	},
+	"blacksmith_turret_state": {
+		"path": "res://scripts/characters/blacksmith_turret_state.gd",
+		"label": "blacksmith hwacha turret state",
+	},
 	"commando_weapon_controller": {
 		"path": "res://scripts/characters/commando_weapon_controller.gd",
 		"label": "commando weapon controller",

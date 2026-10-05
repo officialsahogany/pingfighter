@@ -4,6 +4,7 @@ const SkillOrbTooltipPreviewDrawPrimitives := preload("res://scripts/hud/skill_o
 const SkillOrbTooltipPreviewActorSprites := preload("res://scripts/hud/skill_orb_tooltip_preview_actor_sprites.gd")
 const SkillTooltipChrome := preload("res://scripts/hud/skill_tooltip_chrome.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
+const BlacksmithTurretRenderer := preload("res://scripts/characters/blacksmith_turret_renderer.gd")
 const BattleCoreTexturePaths := preload("res://scripts/resources/battle_core_texture_paths.gd")
 const PREVIEW_BALL_FILL_RATIO := 0.68
 
@@ -157,6 +158,8 @@ func _draw_effect_preview(canvas: CanvasItem, rect: Rect2, effect_type: String, 
 		_draw_overdrive_meteor_break_preview(canvas, rect, color)
 	elif effect_type == "void_phantom_split":
 		_draw_void_phantom_split_preview(canvas, rect, color)
+	elif effect_type == "blacksmith_turret":
+		_draw_blacksmith_turret_preview(canvas, rect, color)
 	else:
 		_draw_drive_curve_preview(canvas, rect, color)
 
@@ -2791,3 +2794,65 @@ func _draw_mini_star_gd(canvas: CanvasItem, center: Vector2, size: float, color:
 		points.append(center + Vector2(cos(outer_angle), sin(outer_angle)) * size)
 		points.append(center + Vector2(cos(inner_angle), sin(inner_angle)) * size * 0.4)
 	canvas.draw_colored_polygon(points, color)
+
+
+# 벼리 화차(2026-10-06): 앞 35% 는 청사진을 망치질해 세우고, 나머지는 화차가 보스를 겨눠 유도 미사일을 쏘아
+# 기절시키고 밀어낸다. 그림은 전투와 같은 구운 메시를 축소해 쓴다(blacksmith_turret_renderer.gd).
+func _draw_blacksmith_turret_preview(canvas: CanvasItem, rect: Rect2, color: Color) -> void:
+	var metrics: Dictionary = _preview_metrics(rect)
+	var progress: float = float(_now_ms() % 4000) / 4000.0
+	var left: float = float(metrics["left"])
+	var right: float = float(metrics["right"])
+	var top: float = float(metrics["top"])
+	var ground_y: float = float(metrics["bottom"]) - 3.0
+	canvas.draw_line(Vector2(left + 6.0, ground_y), Vector2(right - 6.0, ground_y), Color(0.62, 0.50, 0.34, 0.75), 1.0)
+	var base := Vector2(left + 58.0, ground_y)
+	var boss_center := Vector2(right - 52.0, top + 12.0)
+	if progress < 0.35:
+		var build: float = progress / 0.35
+		BlacksmithTurretRenderer.draw_preview_blueprint(canvas, base, build, 0.9)
+		# 망치가 내려칠 때마다 불티.
+		if int(_now_ms() / 160.0) % 2 == 0:
+			for spark_index in range(3):
+				var start := base + Vector2(-8.0 + 8.0 * float(spark_index), -20.0)
+				canvas.draw_line(start, start + Vector2(2.0, -5.0), Color(1.0, 0.86, 0.47, 0.85), 1.0)
+		_draw_turret_preview_boss(canvas, boss_center, false)
+		return
+	var fire: float = (progress - 0.35) / 0.65
+	var aim: float = (boss_center - (base + Vector2(0.0, -30.0))).angle()
+	BlacksmithTurretRenderer.draw_preview_turret(canvas, base, aim, 0.52)
+	var muzzle: Vector2 = BlacksmithTurretRenderer.get_preview_muzzle(base, aim, 0.52)
+	var hit_at := 0.62
+	var knock := 0.0
+	if fire >= 0.08 and fire < hit_at:
+		# 유도 곡선: 위로 뜬 뒤 보스 쪽으로 휘어 들어간다.
+		var t: float = (fire - 0.08) / (hit_at - 0.08)
+		var control := Vector2(lerpf(muzzle.x, boss_center.x, 0.25), top - 6.0)
+		var a := muzzle.lerp(control, t)
+		var b := control.lerp(boss_center, t)
+		BlacksmithTurretRenderer.draw_preview_missile(canvas, a.lerp(b, t), (b - a).angle(), 0.42)
+	elif fire >= hit_at:
+		var after: float = clampf((fire - hit_at) / 0.25, 0.0, 1.0)
+		knock = 16.0 * (1.0 - pow(1.0 - after, 3.0))
+		if after < 1.0:
+			for burst_index in range(6):
+				var angle: float = TAU * float(burst_index) / 6.0
+				var reach: float = 4.0 + 12.0 * after
+				canvas.draw_line(
+					boss_center + Vector2(cos(angle), sin(angle)) * reach * 0.4,
+					boss_center + Vector2(cos(angle), sin(angle)) * reach,
+					Color(1.0, 0.86, 0.47, 1.0 - after),
+					1.5
+				)
+	_draw_turret_preview_boss(canvas, boss_center + Vector2(knock, 0.0), fire >= hit_at)
+
+
+func _draw_turret_preview_boss(canvas: CanvasItem, center: Vector2, stunned: bool) -> void:
+	var body := Rect2(center - Vector2(15.0, 6.0), Vector2(30.0, 12.0))
+	canvas.draw_rect(body, Color(0.55, 0.22, 0.22, 0.9))
+	canvas.draw_rect(body, Color(1.0, 0.80, 0.62, 0.9), false, 1.0)
+	if stunned:
+		var spin: float = float(_now_ms()) * 0.006
+		for star_index in range(3):
+			var angle: float = spin + TAU * float(star_index) / 3.0
+			canvas.draw_circle(center + Vector2(cos(angle) * 12.0, -11.0 + sin(angle) * 3.0), 1.8, Color(1.0, 0.92, 0.35, 0.95))
