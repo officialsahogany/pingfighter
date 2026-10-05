@@ -31,6 +31,8 @@ const BattleRenderQuality := preload(
 const ChosikSocketCatalog := preload("res://scripts/characters/chosik_socket_catalog.gd")
 const ChosikSocketLocalization := preload("res://scripts/characters/chosik_socket_localization.gd")
 const ChosikSocketModel := preload("res://scripts/tower_ascent/tower_reward_pick_chosik_socket_model.gd")
+const ChosikSocketForgeLayout := preload("res://scripts/hud/chosik_socket_forge_layout.gd")
+const ChosikSocketForgeRenderer := preload("res://scripts/hud/chosik_socket_forge_renderer.gd")
 const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_flags.gd")
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
@@ -129,7 +131,16 @@ var _replacement_candidates: Array[Dictionary] = []
 var _replacement_selected_index := 0
 var _chosik_skill_id := ""
 var _chosik_selected_index := -1
-var _chosik_show_all := false
+var _chosik_hover_bead := -1
+# 구슬 채우기 연출(2~5단, chosik_socket_forge_renderer 시간표). 단은 결제 때 이미 올라 있고 이 값은 보여 주기만 한다.
+var _chosik_fill_active := false
+var _chosik_fill_elapsed := 0.0
+var _chosik_fill_from_tier := 0
+var _chosik_fill_target_tier := 0
+var _chosik_fill_waiver_text := ""
+var _chosik_fill_ping_count := 0
+var _chosik_fill_pings_rung := 0
+var _chosik_fill_reveal_rung := false
 var _chosik_hover_card_index := -1
 var _chosik_orb_slots: Array[Dictionary] = []
 var _chosik_orb_slots_frame := -1
@@ -247,6 +258,7 @@ func reset() -> void:
 	_current_perk_slot_status.clear()
 	_perk_slot_status_dirty = false
 	_reset_upgrade_success_presentation()
+	_finish_chosik_fill()
 	_owner = null
 	_registry = null
 	_flow_owner = null
@@ -281,8 +293,9 @@ func _clear_inline_modal() -> void:
 	_replacement_selected_index = 0
 	_chosik_skill_id = ""
 	_chosik_selected_index = -1
-	_chosik_show_all = false
 	_chosik_hover_card_index = -1
+	_chosik_hover_bead = -1
+	_finish_chosik_fill()
 
 
 func _track_offered_vision(offer: Dictionary) -> void:
@@ -311,6 +324,7 @@ func update(delta: float) -> void:
 	else:
 		_reset_auto_finish_hold()
 	_update_upgrade_success_presentation(delta)
+	_update_chosik_fill(delta)
 
 
 func handle_input(event: InputEvent, view_size: Vector2 = VIEW_SIZE) -> bool:
@@ -1726,6 +1740,11 @@ func _handle_chosik_input(event: InputEvent, view_size: Vector2) -> bool:
 	if modal_model.is_empty():
 		_clear_inline_modal()
 		return true
+	if _chosik_fill_active:
+		# 채우는 동안은 키 하나로 연출만 건너뛴다(클릭으로 다시 사지 않게 다른 입력은 막는다).
+		if _is_upgrade_success_skip_event(event):
+			_finish_chosik_fill()
+		return true
 	if _upgrade_success_active:
 		if _is_upgrade_success_skip_event(event):
 			_finish_upgrade_success_presentation()
@@ -1769,15 +1788,20 @@ func _handle_chosik_input(event: InputEvent, view_size: Vector2) -> bool:
 	return true
 
 
-# 버튼 동작("back_arrow"·"back"·"checkbox"·"confirm") 또는 고르는 카드("card:N").
+# 버튼 동작("back_arrow"·"back"·"confirm"), 고르는 카드("card:N"), 구슬 채우기 화면의 구슬("bead:N").
+# 초식 모달에는 체크박스가 없다(그 자리는 안내 문구).
 func _get_chosik_action_at(position: Vector2, view_size: Vector2, modal_model: Dictionary) -> String:
 	var chosik_value: Variant = modal_model.get("chosik_socket", {})
-	var phase := str((chosik_value as Dictionary).get("phase", "")) if chosik_value is Dictionary else ""
+	var chosik: Dictionary = chosik_value if chosik_value is Dictionary else {}
+	var phase := str(chosik.get("phase", ""))
 	var action := _get_upgrade_action_at(position, view_size, modal_model)
-	if action == "checkbox" and phase != ChosikSocketModel.PHASE_COMPARE:
+	if action == "checkbox":
 		action = ""
 	if not action.is_empty():
 		return action
+	if str(chosik.get("view", "")) == "forge":
+		var bead := ChosikSocketForgeLayout.bead_index_at(_get_chosik_forge_layout(modal_model), position)
+		return "bead:%d" % bead if bead >= 0 else ""
 	if phase != ChosikSocketModel.PHASE_BRANCH_PICK and phase != ChosikSocketModel.PHASE_COMPLETION:
 		return ""
 	if _card_renderer == null or not _card_renderer.has_method("get_tower_reward_upgrade_card_index_at"):
@@ -1792,11 +1816,12 @@ func _get_chosik_action_at(position: Vector2, view_size: Vector2, modal_model: D
 
 
 func _set_chosik_hover(action: String) -> void:
+	_chosik_hover_bead = int(action.substr(5)) if action.begins_with("bead:") else -1
 	if action.begins_with("card:"):
 		_upgrade_hover_action = ""
 		_chosik_hover_card_index = int(action.substr(5))
 		return
-	_upgrade_hover_action = action
+	_upgrade_hover_action = "" if action.begins_with("bead:") else action
 	_chosik_hover_card_index = -1
 
 
@@ -1812,7 +1837,16 @@ func _press_chosik_action(action: String, pressed: bool, view_size: Vector2) -> 
 
 
 func _handle_chosik_action(action: String, view_size: Vector2 = VIEW_SIZE) -> void:
-	var phase := ChosikSocketModel.resolve_phase(_get_chosik_state(), _chosik_skill_id)
+	var state := _get_chosik_state()
+	var phase := ChosikSocketModel.resolve_phase(state, _chosik_skill_id)
+	if action.begins_with("bead:"):
+		# 다음 빈 구슬을 누르면 채운다(확인 버튼과 같은 결제). 다른 구슬은 올려 두면 그 단의 효과만 보여 준다.
+		if (
+			phase == ChosikSocketModel.PHASE_COMPARE
+			and int(action.substr(5)) == ChosikSocketCatalog.get_filled_socket_count(int(state.call("get_tier", _chosik_skill_id)))
+		):
+			_try_purchase_chosik(view_size)
+		return
 	if action.begins_with("card:"):
 		if phase == ChosikSocketModel.PHASE_BRANCH_PICK or phase == ChosikSocketModel.PHASE_COMPLETION:
 			var index := int(action.substr(5))
@@ -1823,9 +1857,6 @@ func _handle_chosik_action(action: String, view_size: Vector2 = VIEW_SIZE) -> vo
 	match action:
 		"back_arrow", "back":
 			_clear_inline_modal()
-		"checkbox":
-			if phase == ChosikSocketModel.PHASE_COMPARE:
-				_chosik_show_all = not _chosik_show_all
 		"confirm":
 			if phase == ChosikSocketModel.PHASE_COMPLETION:
 				_choose_chosik_completion()
@@ -1835,7 +1866,17 @@ func _handle_chosik_action(action: String, view_size: Vector2 = VIEW_SIZE) -> vo
 
 func _move_chosik_selection(direction: int, modal_model: Dictionary) -> void:
 	var chosik_value: Variant = modal_model.get("chosik_socket", {})
-	var phase := str((chosik_value as Dictionary).get("phase", "")) if chosik_value is Dictionary else ""
+	var chosik: Dictionary = chosik_value if chosik_value is Dictionary else {}
+	var phase := str(chosik.get("phase", ""))
+	if str(chosik.get("view", "")) == "forge":
+		# 방향키로 구슬을 하나씩 짚어 그 단의 효과를 본다.
+		if direction != 0:
+			var start := _chosik_hover_bead
+			if start < 0:
+				start = ChosikSocketCatalog.SOCKET_COUNT - 1 if direction > 0 else 0
+			_chosik_hover_bead = posmod(start + signi(direction), ChosikSocketCatalog.SOCKET_COUNT)
+			UiButtonAudioFeedback.play_registry(_registry, "play_ui_button_hover")
+		return
 	if phase != ChosikSocketModel.PHASE_BRANCH_PICK and phase != ChosikSocketModel.PHASE_COMPLETION:
 		return
 	var cards_value: Variant = modal_model.get("cards", [])
@@ -1859,7 +1900,26 @@ func _build_chosik_modal_model(view_size: Vector2 = VIEW_SIZE) -> Dictionary:
 	var completion_value: Variant = state.call("get_completion", _chosik_skill_id)
 	var completion: Dictionary = completion_value if completion_value is Dictionary else {}
 	var skill_name := _get_chosik_skill_name(_chosik_skill_id)
-	var cards := _build_chosik_cards(phase, tier, branch, completion, skill_name)
+	# 2단부터의 강화는 "구슬 채우기" 화면이다(사용자 2026-10-05 "빈구슬이 하나씩 채워지면서 강화되는 느낌").
+	# 넷째 구슬을 채우는 동안(단은 이미 5단·완성 보상 대기)에도 연출이 끝날 때까지 이 화면을 유지한다.
+	var forge_view := (
+		_chosik_fill_active
+		or phase == ChosikSocketModel.PHASE_COMPARE
+		or phase == ChosikSocketModel.PHASE_MAXED
+	)
+	var cards: Array[Dictionary] = []
+	if forge_view:
+		cards.append(ChosikSocketModel.build_skill_card(
+			_chosik_skill_id,
+			skill_name,
+			tier,
+			branch,
+			completion,
+			_get_chosik_icon_path(_chosik_skill_id),
+			"current"
+		))
+	else:
+		cards = _build_chosik_cards(phase, tier, branch, completion, skill_name)
 	if cards.is_empty():
 		return {}
 	var title := skill_name
@@ -1869,28 +1929,31 @@ func _build_chosik_modal_model(view_size: Vector2 = VIEW_SIZE) -> Dictionary:
 	var has_next_level := true
 	var needs_selection := false
 	var show_all_levels := false
-	match phase:
-		ChosikSocketModel.PHASE_BRANCH_PICK:
-			title = "%s · %s" % [skill_name, ChosikSocketLocalization.text("branch_select_title")]
-			notice = ChosikSocketLocalization.text("branch_select_lock_notice")
-			confirm_text = ChosikSocketLocalization.text("branch_select_confirm")
+	if forge_view:
+		confirm_text = ChosikSocketLocalization.text("forge_confirm")
+		notice = ChosikSocketLocalization.text("forge_hint")
+		if not _chosik_fill_active and phase == ChosikSocketModel.PHASE_COMPARE:
 			base_cost = int(state.call("get_next_cost", _chosik_skill_id))
-			needs_selection = true
-			show_all_levels = true
-		ChosikSocketModel.PHASE_COMPARE:
-			base_cost = int(state.call("get_next_cost", _chosik_skill_id))
-			show_all_levels = _chosik_show_all
-		ChosikSocketModel.PHASE_COMPLETION:
-			title = "%s · %s" % [skill_name, ChosikSocketLocalization.text("completion_title")]
-			notice = ChosikSocketLocalization.text("completion_notice")
-			confirm_text = ChosikSocketLocalization.text("branch_select_confirm")
-			needs_selection = true
-			show_all_levels = true
-		ChosikSocketModel.PHASE_MAXED:
+		elif not _chosik_fill_active and phase == ChosikSocketModel.PHASE_MAXED:
 			has_next_level = false
 			notice = ChosikSocketLocalization.text("completion_owned", {
 				"reward": ChosikSocketModel.get_completion_reward_name(completion, skill_name, branch),
 			})
+	else:
+		match phase:
+			ChosikSocketModel.PHASE_BRANCH_PICK:
+				title = "%s · %s" % [skill_name, ChosikSocketLocalization.text("branch_select_title")]
+				notice = ChosikSocketLocalization.text("branch_select_lock_notice")
+				confirm_text = ChosikSocketLocalization.text("branch_select_confirm")
+				base_cost = int(state.call("get_next_cost", _chosik_skill_id))
+				needs_selection = true
+				show_all_levels = true
+			ChosikSocketModel.PHASE_COMPLETION:
+				title = "%s · %s" % [skill_name, ChosikSocketLocalization.text("completion_title")]
+				notice = ChosikSocketLocalization.text("completion_notice")
+				confirm_text = ChosikSocketLocalization.text("branch_select_confirm")
+				needs_selection = true
+				show_all_levels = true
 	var cost := _get_effective_chosik_cost(base_cost) if base_cost > 0 else 0
 	var affordable := int(_get_balances().get("muhon", 0)) >= cost
 	var selection_ready := (
@@ -1907,6 +1970,25 @@ func _build_chosik_modal_model(view_size: Vector2 = VIEW_SIZE) -> Dictionary:
 		)
 		if chrome_status_value is Dictionary:
 			chrome_status = (chrome_status_value as Dictionary).duplicate(true)
+	var chosik := {
+		"phase": phase,
+		"view": "forge" if forge_view else "cards",
+		"notice": notice,
+		"skill_id": _chosik_skill_id,
+		"tier": tier,
+		"branch": branch,
+		"selected_index": _chosik_selected_index,
+		"hover_card_index": _chosik_hover_card_index,
+	}
+	if forge_view:
+		chosik["forge"] = _build_chosik_forge_model(
+			phase,
+			tier,
+			branch,
+			completion,
+			skill_name,
+			base_cost > 0 and affordable
+		)
 	var model := {
 		"kind": MODE_CHOSIK,
 		"perk_id": _chosik_skill_id,
@@ -1917,7 +1999,12 @@ func _build_chosik_modal_model(view_size: Vector2 = VIEW_SIZE) -> Dictionary:
 		"target_level": mini(tier + 1, ChosikSocketCatalog.MAX_TIER) if base_cost > 0 else tier,
 		"has_next_level": has_next_level,
 		"can_upgrade": has_next_level,
-		"confirm_enabled": has_next_level and affordable and selection_ready,
+		"confirm_enabled": (
+			has_next_level
+			and affordable
+			and selection_ready
+			and not (forge_view and base_cost <= 0)
+		),
 		"show_all_levels": show_all_levels,
 		"hover_action": _upgrade_hover_action,
 		"pressed_action": _upgrade_pressed_action,
@@ -1941,15 +2028,7 @@ func _build_chosik_modal_model(view_size: Vector2 = VIEW_SIZE) -> Dictionary:
 			else ""
 		),
 		"max_rank_text": ChosikSocketLocalization.text("max_tier"),
-		"chosik_socket": {
-			"phase": phase,
-			"notice": notice,
-			"skill_id": _chosik_skill_id,
-			"tier": tier,
-			"branch": branch,
-			"selected_index": _chosik_selected_index,
-			"hover_card_index": _chosik_hover_card_index,
-		},
+		"chosik_socket": chosik,
 	}
 	if _card_renderer != null and _card_renderer.has_method("build_tower_reward_upgrade_layout"):
 		var layout_value: Variant = _card_renderer.call(
@@ -1960,6 +2039,88 @@ func _build_chosik_modal_model(view_size: Vector2 = VIEW_SIZE) -> Dictionary:
 		if layout_value is Dictionary:
 			model["layout"] = (layout_value as Dictionary).duplicate(true)
 	return model
+
+
+# 구슬 채우기 화면 모델(chosik_socket_forge_renderer). 채우는 동안에는 결제로 이미 오른 단을 "이전 단 → 오른 단"으로 보여 준다.
+# 미리 보기 칸은 올려 둔 구슬의 단(없으면 다음 구슬)이고, 늘어난 값은 지금 단과 비교해 적는다.
+func _build_chosik_forge_model(
+	phase: String,
+	tier: int,
+	branch: String,
+	completion: Dictionary,
+	skill_name: String,
+	can_fill: bool
+) -> Dictionary:
+	var skill_id := _chosik_skill_id
+	var filling := _chosik_fill_active
+	var from_tier := clampi(_chosik_fill_from_tier, ChosikSocketCatalog.MIN_TIER, tier) if filling else tier
+	var effect_mult := ChosikSocketCatalog.get_branch_effect_mult(completion)
+	var branch_name := ChosikSocketLocalization.branch_name(branch)
+	var next_index := -1
+	if phase == ChosikSocketModel.PHASE_COMPARE and not filling:
+		next_index = ChosikSocketCatalog.get_filled_socket_count(tier)
+	var preview_title := ""
+	var preview_rows: Array[Dictionary] = []
+	if not filling:
+		var preview_tier := -1
+		if _chosik_hover_bead >= 0 and _chosik_hover_bead < ChosikSocketCatalog.SOCKET_COUNT:
+			preview_tier = _chosik_hover_bead + ChosikSocketCatalog.MIN_TIER + 1
+			preview_title = ChosikSocketLocalization.text("forge_bead", {"index": _chosik_hover_bead + 1, "tier": preview_tier})
+		elif next_index >= 0:
+			preview_tier = tier + 1
+			preview_title = ChosikSocketLocalization.text("forge_next", {"tier": preview_tier})
+		if preview_tier > ChosikSocketCatalog.MIN_TIER:
+			preview_rows = ChosikSocketModel.build_tier_stat_rows(
+				branch,
+				preview_tier,
+				effect_mult,
+				tier if preview_tier > tier else -1,
+				preview_tier >= ChosikSocketCatalog.MAX_TIER and completion.is_empty()
+			)
+	var tint := ChosikSocketCatalog.get_icon_tint(branch, ChosikSocketCatalog.MAX_TIER)
+	var reward_name := ChosikSocketModel.get_completion_reward_name(completion, skill_name, branch)
+	var fill: Dictionary = {}
+	if filling:
+		fill = {
+			"active": true,
+			"elapsed": _chosik_fill_elapsed,
+			"bead_index": from_tier - ChosikSocketCatalog.MIN_TIER,
+			"from_tier": from_tier,
+			"target_tier": tier,
+			"final": tier >= ChosikSocketCatalog.MAX_TIER,
+			"muhon_waiver_text": _chosik_fill_waiver_text,
+		}
+	return {
+		"skill_id": skill_id,
+		"icon_id": skill_id,
+		"tier": tier,
+		"branch": branch,
+		"header": ChosikSocketLocalization.text("branch_tier_label", {"branch": branch_name, "tier": tier}),
+		"header_from": ChosikSocketLocalization.text("branch_tier_label", {"branch": branch_name, "tier": from_tier}),
+		"accent": ChosikSocketCatalog.get_socket_glow_color(branch),
+		"tint_rgb": Color(tint.r, tint.g, tint.b),
+		"tint_from": ChosikSocketCatalog.get_tint_strength(from_tier),
+		"tint_to": ChosikSocketCatalog.get_tint_strength(tier),
+		"uvs": ChosikSocketCatalog.get_socket_uvs(skill_id, _get_chosik_icon_path(skill_id)),
+		"filled": ChosikSocketCatalog.get_filled_socket_count(from_tier),
+		"next_index": next_index,
+		"can_fill": can_fill,
+		"affordable": can_fill,
+		"hover_bead": _chosik_hover_bead,
+		"pressed_bead": int(_upgrade_pressed_action.substr(5)) if _upgrade_pressed_action.begins_with("bead:") else -1,
+		"current_title": ChosikSocketLocalization.text("forge_current"),
+		"current_rows": ChosikSocketModel.build_tier_stat_rows(branch, tier, effect_mult, from_tier if filling else -1, false),
+		"completion_text": (
+			ChosikSocketLocalization.text("completion_owned", {"reward": reward_name})
+			if not reward_name.is_empty()
+			else ""
+		),
+		"preview_title": preview_title,
+		"preview_rows": preview_rows,
+		"fill": fill,
+		"static_lod": BattleRenderQuality.is_fps_cap_lod_active() or BattleRenderQuality.is_high_refresh_lod_active(),
+		"time_sec": float(Time.get_ticks_msec()) / 1000.0,
+	}
 
 
 func _build_chosik_cards(
@@ -1977,34 +2138,10 @@ func _build_chosik_cards(
 			for branch_id: String in ChosikSocketCatalog.get_branches_for_skill(skill_id):
 				cards.append(ChosikSocketModel.build_branch_card(skill_id, branch_id, icon_path))
 		ChosikSocketModel.PHASE_COMPARE:
-			if _chosik_show_all:
-				for level in range(ChosikSocketCatalog.MIN_TIER, ChosikSocketCatalog.MAX_TIER + 1):
-					var level_card := ChosikSocketModel.build_skill_card(
-						skill_id,
-						skill_name,
-						level,
-						branch if level > ChosikSocketCatalog.MIN_TIER else "",
-						{},
-						icon_path,
-						"level"
-					)
-					level_card["is_current_level"] = level == tier
-					level_card["cool_tone"] = level > tier
-					cards.append(level_card)
-			else:
-				cards.append(ChosikSocketModel.build_skill_card(
-					skill_id, skill_name, tier, branch, {}, icon_path, "current"
-				))
-				cards.append(ChosikSocketModel.build_skill_card(
-					skill_id,
-					skill_name,
-					tier + 1,
-					branch,
-					{},
-					icon_path,
-					"next",
-					tier
-				))
+			# 2단 이후의 강화는 구슬 채우기 화면이 그린다(카드 비교 없음). 남은 소비자용 현재 단 카드 한 장.
+			cards.append(ChosikSocketModel.build_skill_card(
+				skill_id, skill_name, tier, branch, {}, icon_path, "current"
+			))
 		ChosikSocketModel.PHASE_COMPLETION:
 			var state := _get_chosik_state()
 			var offer_value: Variant = state.call("get_completion_offer", skill_id) if state != null else []
@@ -2075,6 +2212,7 @@ func _get_effective_chosik_cost(base_cost: int) -> int:
 func _try_purchase_chosik(view_size: Vector2 = VIEW_SIZE) -> void:
 	if (
 		_upgrade_success_active
+		or _chosik_fill_active
 		or _flow_owner == null
 		or not _flow_owner.has_method("apply_reward_pick_chosik_socket")
 	):
@@ -2108,21 +2246,6 @@ func _try_purchase_chosik(view_size: Vector2 = VIEW_SIZE) -> void:
 	var target_branch := str(check.get("branch", ""))
 	var from_branch := str(state.call("get_branch", skill_id))
 	var skill_name := _get_chosik_skill_name(skill_id)
-	var icon_path := _get_chosik_icon_path(skill_id)
-	var before_card := ChosikSocketModel.build_skill_card(
-		skill_id, skill_name, from_tier, from_branch, {}, icon_path, "current"
-	)
-	var after_card := ChosikSocketModel.build_skill_card(
-		skill_id,
-		skill_name,
-		target_tier,
-		target_branch,
-		{},
-		icon_path,
-		"current",
-		from_tier
-	)
-	var success_target_rect := _resolve_upgrade_success_target_rect(model)
 	var result_value: Variant = _flow_owner.call(
 		"apply_reward_pick_chosik_socket",
 		skill_id,
@@ -2138,7 +2261,6 @@ func _try_purchase_chosik(view_size: Vector2 = VIEW_SIZE) -> void:
 		return
 	_chosik_selected_index = -1
 	_chosik_hover_card_index = -1
-	_chosik_show_all = false
 	_reward_session_id += 1
 	var waiver_text := (
 		_get_muhon_waiver_feedback_text(result)
@@ -2154,16 +2276,12 @@ func _try_purchase_chosik(view_size: Vector2 = VIEW_SIZE) -> void:
 			"tier": target_tier,
 		})
 	)
-	var presentation_started := _start_upgrade_success_presentation(
-		success_target_rect,
-		from_tier,
-		target_tier,
-		before_card,
-		after_card,
-		waiver_text
-	)
-	if not presentation_started:
-		UiButtonAudioFeedback.play_registry(_registry, "play_ui_card_select")
+	# 무공 강화의 카드 연소 대신 구슬 채우기 연출(chosik_socket_forge_renderer). 늘어난 효과 줄마다 핑을 울린다.
+	var ping_count := 0
+	for row: Dictionary in ChosikSocketModel.build_tier_stat_rows(target_branch, target_tier, 1.0, from_tier, false):
+		if not str(row.get("delta", "")).is_empty():
+			ping_count += 1
+	_start_chosik_fill(from_tier, target_tier, waiver_text, mini(ping_count, UPGRADE_SUCCESS_DELTA_PING_MAX))
 
 
 func _grant_chosik_advance(skill_id: String, branch: String, target_tier: int) -> bool:
@@ -2259,6 +2377,74 @@ func _choose_chosik_completion() -> void:
 func _notify_chosik_changed() -> void:
 	if _runtime_state != null and _runtime_state.has_method("notify_chosik_socket_changed"):
 		_runtime_state.call("notify_chosik_socket_changed", _owner, _registry)
+
+
+func _start_chosik_fill(from_tier: int, target_tier: int, waiver_text: String, ping_count: int) -> void:
+	_chosik_fill_active = true
+	_chosik_fill_elapsed = 0.0
+	_chosik_fill_from_tier = from_tier
+	_chosik_fill_target_tier = target_tier
+	_chosik_fill_waiver_text = waiver_text
+	_chosik_fill_ping_count = ping_count
+	_chosik_fill_pings_rung = 0
+	_chosik_fill_reveal_rung = false
+	_upgrade_hover_action = ""
+	_upgrade_pressed_action = ""
+	_chosik_hover_bead = -1
+	UiButtonAudioFeedback.play_registry(_registry, "play_tower_reward_upgrade_press")
+
+
+# 무공 강화 연출과 같은 소리 박자: 구매음 → 섬광 때 등장음 → 늘어난 효과 줄마다 핑.
+func _update_chosik_fill(delta: float) -> void:
+	if not _chosik_fill_active:
+		return
+	var duration := ChosikSocketForgeRenderer.fill_duration(_chosik_fill_target_tier >= ChosikSocketCatalog.MAX_TIER)
+	_chosik_fill_elapsed = minf(duration, _chosik_fill_elapsed + maxf(0.0, delta))
+	if not _chosik_fill_reveal_rung and _chosik_fill_elapsed >= ChosikSocketForgeRenderer.FILL_FLASH_SEC:
+		_chosik_fill_reveal_rung = true
+		UiButtonAudioFeedback.play_registry(_registry, "play_tower_reward_upgrade_reveal")
+	while (
+		_chosik_fill_pings_rung < _chosik_fill_ping_count
+		and _chosik_fill_elapsed >= (
+			ChosikSocketForgeRenderer.FILL_ROWS_START_SEC
+			+ ChosikSocketForgeRenderer.FILL_ROWS_STEP_SEC * float(_chosik_fill_pings_rung)
+		)
+	):
+		_chosik_fill_pings_rung += 1
+		var audio: Object = UiButtonAudioFeedback.registry_audio(_registry)
+		if audio != null and audio.has_method("play_tower_reward_upgrade_delta_ping"):
+			audio.call("play_tower_reward_upgrade_delta_ping", _chosik_fill_pings_rung)
+	if _chosik_fill_elapsed >= duration:
+		_finish_chosik_fill(false)
+
+
+# 키로 건너뛰거나 모달을 닫으면 아직 울리는 소리를 줄여 끈다. 끝까지 보면 등장음이 그대로 울려 끝난다.
+func _finish_chosik_fill(interrupted: bool = true) -> void:
+	if interrupted and _chosik_fill_active:
+		UiButtonAudioFeedback.play_registry(_registry, "stop_tower_reward_upgrade_sounds")
+	_chosik_fill_active = false
+	_chosik_fill_elapsed = 0.0
+	_chosik_fill_from_tier = 0
+	_chosik_fill_target_tier = 0
+	_chosik_fill_waiver_text = ""
+	_chosik_fill_ping_count = 0
+	_chosik_fill_pings_rung = 0
+	_chosik_fill_reveal_rung = false
+
+
+# 구슬 자리: 그리는 쪽과 같은 배치 함수에 같은 카드 띠·소켓 좌표를 넘긴다(GRT-022).
+func _get_chosik_forge_layout(modal_model: Dictionary) -> Dictionary:
+	var layout_value: Variant = modal_model.get("layout", {})
+	var chosik_value: Variant = modal_model.get("chosik_socket", {})
+	var layout: Dictionary = layout_value if layout_value is Dictionary else {}
+	var forge_value: Variant = (chosik_value as Dictionary).get("forge", {}) if chosik_value is Dictionary else {}
+	var forge: Dictionary = forge_value if forge_value is Dictionary else {}
+	var band_value: Variant = layout.get("card_band_rect", Rect2())
+	var uvs_value: Variant = forge.get("uvs", [])
+	return ChosikSocketForgeLayout.build(
+		band_value if band_value is Rect2 else Rect2(),
+		uvs_value if uvs_value is Array else []
+	)
 
 
 func _has_actionable_chosik_upgrade() -> bool:
@@ -2943,6 +3129,9 @@ func _prewarm_card_assets() -> void:
 		_icon_renderer.call("prewarm_assets")
 	if _icon_renderer != null and _icon_renderer.has_method("prewarm_chosik_colorize"):
 		_icon_renderer.call("prewarm_chosik_colorize")
+	# 구슬 채우기 화면의 유리알·채움·금테 텍스처(그리기에서는 굽지 않는다, 한 번 구우면 다시 굽지 않음).
+	if ChosikSocketCatalog.is_enabled():
+		ChosikSocketForgeRenderer.prewarm()
 	if _card_renderer != null and _card_renderer.has_method("prewarm_tower_reward_chosik_orb_overlay"):
 		_card_renderer.call("prewarm_tower_reward_chosik_orb_overlay")
 

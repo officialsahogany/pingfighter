@@ -167,6 +167,27 @@ const TEXT := {
 		"ko": "{branch} 효과 50% 강화", "en": "{branch} effect +50%", "zh": "{branch}效果 +50%", "ja": "{branch}効果 +50%",
 		"es": "Efecto de {branch} +50%", "pt-BR": "Efeito de {branch} +50%", "ru": "Эффект «{branch}» +50%",
 	},
+	# 강화 화면 "구슬 채우기"(2~5단). 빈 구슬이 하나씩 차오르며 한 단씩 오른다.
+	"forge_current": {
+		"ko": "지금 효과", "en": "Current effects", "zh": "当前效果", "ja": "現在の効果",
+		"es": "Efectos actuales", "pt-BR": "Efeitos atuais", "ru": "Текущие эффекты",
+	},
+	"forge_next": {
+		"ko": "다음 구슬 · {tier}단", "en": "Next orb · Tier {tier}", "zh": "下一颗珠·{tier}段", "ja": "次の珠・{tier}段",
+		"es": "Siguiente orbe · nivel {tier}", "pt-BR": "Próximo orbe · nível {tier}", "ru": "Следующая бусина · ступень {tier}",
+	},
+	"forge_bead": {
+		"ko": "구슬 {index} · {tier}단", "en": "Orb {index} · Tier {tier}", "zh": "第{index}颗珠·{tier}段", "ja": "{index}つ目の珠・{tier}段",
+		"es": "Orbe {index} · nivel {tier}", "pt-BR": "Orbe {index} · nível {tier}", "ru": "Бусина {index} · ступень {tier}",
+	},
+	"forge_confirm": {
+		"ko": "구슬 채우기", "en": "Fill Orb", "zh": "注满珠子", "ja": "珠を満たす",
+		"es": "Llenar orbe", "pt-BR": "Encher orbe", "ru": "Наполнить бусину",
+	},
+	"forge_hint": {
+		"ko": "빈 구슬에 마우스를 올리면 그 단의 효과를 봅니다", "en": "Hover an empty orb to see its tier", "zh": "将鼠标移到空珠上可查看该段效果", "ja": "空の珠にカーソルを合わせるとその段の効果を表示",
+		"es": "Pasa el cursor sobre un orbe vacío para ver su nivel", "pt-BR": "Passe o cursor sobre um orbe vazio para ver o nível", "ru": "Наведите на пустую бусину, чтобы увидеть ступень",
+	},
 	"stagger_popup": {
 		"ko": "경직", "en": "Stagger", "zh": "僵直", "ja": "硬直",
 		"es": "Parálisis", "pt-BR": "Paralisia", "ru": "Оцепенение",

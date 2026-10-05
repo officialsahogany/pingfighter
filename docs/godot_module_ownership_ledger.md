@@ -14478,5 +14478,9 @@ D1 rev6 preserves the opt-in gate:
   전투 툴팁 `smasher_skill_orb_tooltip_renderer` 는 2단부터 제목 "선풍각 · 염암계 3단"(들지 않는 언어는 이름 아래 줄)·종파 색
   테두리·소켓 상자를 그리고, 소켓으로 움직이는 선풍각에는 천각심법 줄을 적지 않는다. 보상 화면 구슬 툴팁은
   `build_chosik_orb_overlay_model` 의 `tooltip_rows` 를 `chosik_socket_orb_overlay_renderer` 가 그린다.
+- 구슬 채우기(10/05, 사용자 "빈구슬이 하나씩 채워지면서 강화되는 느낌"): 2~5단 강화 화면은 `chosik_socket_forge_renderer`
+  (강화 모달 렌더러가 카드 띠 자리를 넘김, 유리알·채움·금테 텍스처는 보상 화면 시작 프리웜)와 `chosik_socket_forge_layout`
+  (그리기·클릭 공용 배치, GRT-022)이 맡는다. 연출 시계·소리는 `tower_reward_pick_state` 의 `_chosik_fill_*` 가 소유하고
+  무공 강화 성공 연출(카드 연소)은 쓰지 않는다.
 - 씰: `chosik_socket_seonpunggak_smoke`, `tower_reward_pick_chosik_socket_smoke`. 실창: `tools/chosik_socket_reward_visual_qa.gd`.
   기획: `docs/chosik_socket_upgrade_design.md` §10.

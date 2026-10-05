@@ -23,6 +23,9 @@ const ChosikSocketLocalization := preload("res://scripts/characters/chosik_socke
 const ChosikSocketModel := preload("res://scripts/tower_ascent/tower_reward_pick_chosik_socket_model.gd")
 const PerkFusionByproductCatalog := preload("res://scripts/characters/perk_fusion_byproduct_catalog.gd")
 const ChosikSocketIconColorize := preload("res://scripts/characters/chosik_socket_icon_colorize.gd")
+const ChosikSocketForgeLayout := preload("res://scripts/hud/chosik_socket_forge_layout.gd")
+const ChosikSocketForgeRenderer := preload("res://scripts/hud/chosik_socket_forge_renderer.gd")
+const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 
 const BOSS_SLOT_ID := "floor_01_dalji"
 const RESOLUTION_ID := "reward-pick-chosik-socket"
@@ -169,6 +172,21 @@ class OrbLayerHarness:
 		draw_count += 1
 
 
+# 실제 보상 화면 그리기 경로(state.draw → 보상 화면 렌더러 → 강화 모달 → 구슬 채우기 화면).
+class ModalHarness:
+	extends Node2D
+
+	var state: Object = null
+	var view_size := Vector2.ZERO
+	var draw_count := 0
+
+	func _draw() -> void:
+		if state == null:
+			return
+		state.draw(self, view_size)
+		draw_count += 1
+
+
 func _init() -> void:
 	OS.set_environment("TOWER_ASCENT_EMBER_RULES", "0")
 	call_deferred("_run")
@@ -187,6 +205,7 @@ func _run() -> void:
 	_verify_production_economy_chosik_transaction()
 	await _verify_orb_layer_draw_receipts()
 	await _verify_orb_tooltip_rows_follow_socket_state()
+	await _verify_forge_draw_receipt_geometry()
 	PerkConversionFlags.debug_set_enabled(conversion_was_enabled)
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
 	if _failures.is_empty():
@@ -392,57 +411,90 @@ func _verify_orb_entry_hover_press_and_branch_pick() -> void:
 		and str(chosik_state.get_branch(SKILL)) == ChosikSocketCatalog.BRANCH_SEOMYEONG,
 		"confirming the school must pay four Muhon through the transaction and lock the branch at tier 2"
 	)
-	var success := _inline_modal(fx).get("upgrade_success", {}) as Dictionary
-	var before_choice := (success.get("display_card", {}) as Dictionary).get("choice", {}) as Dictionary
-	_expect(
-		bool(success.get("active", false))
-		and int(success.get("source_level", 0)) == 1
-		and int(success.get("target_level", 0)) == 2
-		and int((before_choice.get("chosik_sockets", {}) as Dictionary).get("lit", -1)) == 0,
-		"the purchase must reuse the upgrade presentation starting from the unlit tier-1 card"
-	)
-	fx.state.update(1.6)
-	success = _inline_modal(fx).get("upgrade_success", {}) as Dictionary
-	var after_choice := (success.get("display_card", {}) as Dictionary).get("choice", {}) as Dictionary
-	_expect(
-		str(success.get("display_stage", "")) == "upgraded"
-		and int((after_choice.get("chosik_sockets", {}) as Dictionary).get("lit", -1)) == 1
-		and (after_choice.get("icon_tint", Color.WHITE) as Color) != Color.WHITE,
-		"the swap must light the first socket and tint the icon one step"
-	)
-	_press_key(fx, KEY_SPACE)
+	# 무공 강화의 카드 연소가 아니라 첫 구슬이 차오르는 연출이 시작된다(사용자 2026-10-05).
 	modal = _inline_modal(fx)
-	var compare_cards: Array = modal.get("cards", []) as Array
+	var forge := _forge(modal)
+	var fill := forge.get("fill", {}) as Dictionary
 	_expect(
-		str((modal.get("chosik_socket", {}) as Dictionary).get("phase", "")) == "compare"
-		and compare_cards.size() == 2
-		and int((compare_cards[0] as Dictionary).get("display_level", 0)) == 2
-		and int((compare_cards[1] as Dictionary).get("display_level", 0)) == 3
-		and _row_deltas(compare_cards[1] as Dictionary) == ["(▲13%)", "(▲20%)", "(▲11%)"]
-		and str(modal.get("show_all_text", "")) == ChosikSocketLocalization.text("show_all_tiers")
+		not bool((modal.get("upgrade_success", {}) as Dictionary).get("active", false))
+		and str((modal.get("chosik_socket", {}) as Dictionary).get("view", "")) == "forge"
+		and bool(fill.get("active", false))
+		and int(fill.get("bead_index", -1)) == 0
+		and int(fill.get("from_tier", 0)) == 1
+		and int(fill.get("target_tier", 0)) == 2
+		and int(forge.get("filled", -1)) == 0
+		and is_zero_approx(float(forge.get("tint_from", -1.0)))
+		and float(forge.get("tint_to", 0.0)) > 0.0
+		and not bool(modal.get("confirm_enabled", true)),
+		"confirming the school must start filling the first orb (not the Mugong card burn) with confirm locked"
+	)
+	fx.state.update(0.6)
+	_tap(fx, ((modal.get("layout", {}) as Dictionary).get("confirm_button_rect", Rect2()) as Rect2).get_center())
+	_expect(
+		fx.flow.chosik_calls.size() == 1
+		and bool((_forge(_inline_modal(fx)).get("fill", {}) as Dictionary).get("active", false)),
+		"a click during the fill must neither buy another orb nor cut the fill"
+	)
+	fx.state.update(1.2)
+	modal = _inline_modal(fx)
+	forge = _forge(modal)
+	_expect(
+		(forge.get("fill", {}) as Dictionary).is_empty()
+		and int(forge.get("filled", -1)) == 1
+		and int(forge.get("next_index", -1)) == 1
+		and str(forge.get("header", "")) == ChosikSocketLocalization.text("branch_tier_label", {
+			"branch": ChosikSocketLocalization.branch_name(ChosikSocketCatalog.BRANCH_SEOMYEONG),
+			"tier": 2,
+		})
+		and str(forge.get("preview_title", "")) == ChosikSocketLocalization.text("forge_next", {"tier": 3})
+		and _deltas_of(forge.get("preview_rows", [])) == ["(▲13%)", "(▲20%)", "(▲11%)"]
+		and (forge.get("uvs", []) as Array).size() == ChosikSocketCatalog.SOCKET_COUNT
 		and int(modal.get("cost", -1)) == 5
-		and ((modal.get("layout", {}) as Dictionary).get("arrow_rect", Rect2()) as Rect2).has_area(),
-		"after the first socket the modal must compare tier 2 with tier 3 at cost five"
+		and bool(modal.get("confirm_enabled", false))
+		and str(modal.get("confirm_text", "")) == ChosikSocketLocalization.text("forge_confirm")
+		and str((modal.get("chosik_socket", {}) as Dictionary).get("notice", "")) == ChosikSocketLocalization.text("forge_hint")
+		and (modal.get("cards", []) as Array).size() == 1,
+		"after the first orb the forge must show one lit orb, the next orb (tier 3 gains) and a cost of five, with no compare cards"
 	)
-	var level_text := str(fx.renderer.get("_choice_labels")._level_text((compare_cards[1] as Dictionary).get("choice", {})))
-	_expect(
-		level_text == "%s %s" % [
-			ChosikSocketLocalization.branch_name(ChosikSocketCatalog.BRANCH_SEOMYEONG),
-			ChosikSocketLocalization.text("tier_short", {"tier": 3}),
-		],
-		"the next card must read '<school> 3단'"
+	var forge_layout := ChosikSocketForgeLayout.build(
+		(modal.get("layout", {}) as Dictionary).get("card_band_rect", Rect2()),
+		forge.get("uvs", [])
 	)
-	_tap(fx, ((modal.get("layout", {}) as Dictionary).get("checkbox_rect", Rect2()) as Rect2).get_center())
-	modal = _inline_modal(fx)
-	var all_cards: Array = modal.get("cards", []) as Array
-	var current_count := 0
-	for card_value: Variant in all_cards:
-		if bool((card_value as Dictionary).get("is_current_level", false)):
-			current_count += 1
-	_expect(
-		bool(modal.get("show_all_levels", false)) and all_cards.size() == 5 and current_count == 1,
-		"the compare checkbox must show all five tiers with the current tier stamped"
-	)
+	var bead_centers: Array = forge_layout.get("bead_centers", [])
+	if bead_centers.size() == ChosikSocketCatalog.SOCKET_COUNT:
+		_move(fx, bead_centers[3])
+		forge = _forge(_inline_modal(fx))
+		var preview_texts: Array = []
+		for row_value: Variant in forge.get("preview_rows", []) as Array:
+			preview_texts.append(str((row_value as Dictionary).get("text", "")))
+		_expect(
+			int(forge.get("hover_bead", -1)) == 3
+			and str(forge.get("preview_title", "")) == ChosikSocketLocalization.text("forge_bead", {"index": 4, "tier": 5})
+			and ChosikSocketLocalization.text("completion_hint") in preview_texts,
+			"hovering the last empty orb must preview tier 5 and its completion reward"
+		)
+		_tap(fx, bead_centers[3])
+		_expect(fx.flow.chosik_calls.size() == 1, "tapping an orb that is not next must not buy")
+		_tap(fx, bead_centers[1])
+		forge = _forge(_inline_modal(fx))
+		_expect(
+			fx.flow.chosik_calls.size() == 2
+			and int(fx.flow.chosik_calls[1].get("target_tier", 0)) == 3
+			and int(chosik_state.get_tier(SKILL)) == 3
+			and int((forge.get("fill", {}) as Dictionary).get("bead_index", -1)) == 1,
+			"tapping the next empty orb must buy it and fill the second orb"
+		)
+		_press_key(fx, KEY_SPACE)
+		_expect(
+			(_forge(_inline_modal(fx)).get("fill", {}) as Dictionary).is_empty()
+			and int(_forge(_inline_modal(fx)).get("filled", -1)) == 2,
+			"a key must skip the fill straight to the lit orb"
+		)
+		_move(fx, Vector2.ZERO)
+		_press_key(fx, KEY_RIGHT)
+		_expect(int(_forge(_inline_modal(fx)).get("hover_bead", -1)) == 0, "the arrow keys must point at orbs one by one")
+	else:
+		_expect(false, "the forge must lay out four orbs (got %d)" % bead_centers.size())
 	_press_key(fx, KEY_ESCAPE)
 	_expect(str(fx.state.get("_mode")) == "board", "escape must close the chosik modal back to the board")
 	_teardown(fx)
@@ -459,16 +511,25 @@ func _verify_compare_to_completion_choice() -> void:
 		_teardown(fx)
 		return
 	_tap(fx, slot.get("center", Vector2.ZERO))
-	var yeomam_next: Dictionary = (_inline_modal(fx).get("cards", []) as Array)[1]
 	_expect(
-		_row_deltas(yeomam_next) == [
+		_deltas_of(_forge(_inline_modal(fx)).get("preview_rows", [])) == [
 			ChosikSocketLocalization.text("delta_pp", {"value": 3}),
 			"(▲13%)",
 		],
-		"the stagger delta must keep its percentage-point unit (%p)"
+		"the next-orb stagger gain must keep its percentage-point unit (%p)"
 	)
 	for target_tier in [3, 4, 5]:
 		_press_key(fx, KEY_ENTER)
+		if target_tier == 5:
+			var final_modal := _inline_modal(fx)
+			var final_fill := _forge(final_modal).get("fill", {}) as Dictionary
+			_expect(
+				str((final_modal.get("chosik_socket", {}) as Dictionary).get("view", "")) == "forge"
+				and str((final_modal.get("chosik_socket", {}) as Dictionary).get("phase", "")) == "completion"
+				and bool(final_fill.get("final", false))
+				and int(final_fill.get("bead_index", -1)) == 3,
+				"filling the fourth orb must stay on the forge until the fill ends, then open the completion choice"
+			)
 		_press_key(fx, KEY_SPACE)
 		_expect(int(chosik_state.get_tier(SKILL)) == target_tier, "ENTER must buy tier %d" % target_tier)
 	var paid: Array[int] = []
@@ -546,6 +607,15 @@ func _verify_compare_to_completion_choice() -> void:
 		and not bool(modal.get("confirm_enabled", true))
 		and str(modal.get("max_rank_text", "")) == ChosikSocketLocalization.text("max_tier"),
 		"after the choice the modal must become the read-only tier-5 view"
+	)
+	var maxed_forge := _forge(modal)
+	_expect(
+		str((modal.get("chosik_socket", {}) as Dictionary).get("view", "")) == "forge"
+		and int(maxed_forge.get("filled", -1)) == ChosikSocketCatalog.SOCKET_COUNT
+		and int(maxed_forge.get("next_index", 0)) == -1
+		and str(maxed_forge.get("preview_title", "?")).is_empty()
+		and not str(maxed_forge.get("completion_text", "")).is_empty(),
+		"the tier-5 view must show four lit orbs, no next orb and the chosen completion reward"
 	)
 	var maxed_texts: Array = []
 	for row_value: Variant in ((modal.get("cards", []) as Array)[0] as Dictionary).get("stat_rows", []) as Array:
@@ -800,6 +870,138 @@ func _verify_orb_tooltip_rows_follow_socket_state() -> void:
 	)
 	harness.queue_free()
 	_teardown(fx)
+
+
+# 구슬 채우기 화면을 실제 그리기 경로로 그려, 그린 구슬 자리 = 클릭 판정 자리(GRT-022), 채우는 도중·끝난 뒤 구슬 상태,
+# 섬광 뒤 아이콘 색이 오르는 중간값, 정적 LOD 에서도 네 구슬이 그려지는지 본다(UI-004).
+func _verify_forge_draw_receipt_geometry() -> void:
+	var fx := _build_fixture("viper")
+	var chosik_state: Object = fx.runtime.get_chosik_socket_state()
+	chosik_state.advance(SKILL, ChosikSocketCatalog.BRANCH_YEOMAM)
+	var slot := _find_orb_slot(fx, SKILL)
+	if slot.is_empty():
+		_expect(false, "the forge draw fixture must find the shadow_step orb")
+		_teardown(fx)
+		return
+	_tap(fx, slot.get("center", Vector2.ZERO))
+	var harness := ModalHarness.new()
+	harness.state = fx.state
+	harness.view_size = fx.view_size
+	get_root().add_child(harness)
+	var upgrades: Object = fx.renderer.get("_reward_upgrades")
+	harness.queue_redraw()
+	await process_frame
+	var receipt: Dictionary = upgrades.get_last_chosik_forge_receipt()
+	var modal := _inline_modal(fx)
+	var layout := ChosikSocketForgeLayout.build(
+		(modal.get("layout", {}) as Dictionary).get("card_band_rect", Rect2()),
+		_forge(modal).get("uvs", [])
+	)
+	var centers: Array = layout.get("bead_centers", [])
+	_expect(
+		harness.draw_count >= 1
+		and _bead_states(receipt) == ["filled", "next", "empty", "empty"]
+		and _bead_centers_match(receipt, centers)
+		and bool(receipt.get("textures_ready", false))
+		and ChosikSocketForgeRenderer.is_prewarmed()
+		and str(upgrades.get_last_tower_reward_upgrade_draw_receipt().get("mode", "")) == "chosik_forge"
+		and int(upgrades.get_last_tower_reward_upgrade_draw_receipt().get("normal_card_count", -1)) == 0
+		and str(receipt.get("preview_title", "")) == ChosikSocketLocalization.text("forge_next", {"tier": 3}),
+		"the production draw must paint the forge (no compare cards) with orbs exactly on the hit-test centers (receipt %s)" % str(receipt.get("beads", []))
+	)
+	if centers.size() == ChosikSocketCatalog.SOCKET_COUNT:
+		_move(fx, centers[2])
+		harness.queue_redraw()
+		await process_frame
+		receipt = upgrades.get_last_chosik_forge_receipt()
+		var hovered := (receipt.get("beads", []) as Array)[2] as Dictionary
+		_expect(
+			float(hovered.get("radius", 0.0)) > float(layout.get("bead_radius", 0.0))
+			and str(receipt.get("preview_title", "")) == ChosikSocketLocalization.text("forge_bead", {"index": 3, "tier": 4}),
+			"hovering an empty orb must lift it and preview its tier in the drawn info panel"
+		)
+	_move(fx, Vector2.ZERO)
+	_press_key(fx, KEY_ENTER)
+	fx.state.update(0.6)
+	harness.queue_redraw()
+	await process_frame
+	receipt = upgrades.get_last_chosik_forge_receipt()
+	_expect(
+		_bead_states(receipt) == ["filled", "filling", "empty", "empty"]
+		and int(receipt.get("filling_index", -1)) == 1
+		and float(receipt.get("fill_level", 0.0)) > 0.0
+		and float(receipt.get("fill_level", 1.0)) < 1.0
+		and float(receipt.get("flash_progress", 0.0)) < 0.0
+		and str(receipt.get("header_text", "")) == str(_forge(_inline_modal(fx)).get("header_from", "?")),
+		"mid-fill the second orb must be partly filled before the flash, with the old tier still titled (receipt fill=%s)" % str(receipt.get("fill_level", -1.0))
+	)
+	var from_strength := ChosikSocketCatalog.get_tint_strength(2)
+	var to_strength := ChosikSocketCatalog.get_tint_strength(3)
+	fx.state.update(0.47)
+	harness.queue_redraw()
+	await process_frame
+	receipt = upgrades.get_last_chosik_forge_receipt()
+	_expect(
+		float(receipt.get("flash_progress", -1.0)) >= 0.0
+		and float(receipt.get("tint_strength", 0.0)) > from_strength
+		and float(receipt.get("tint_strength", 1.0)) < to_strength
+		and str(receipt.get("header_text", "")) == str(_forge(_inline_modal(fx)).get("header", "?")),
+		"after the flash the icon colour must be climbing toward the new tier and the title must read the new tier"
+	)
+	fx.state.update(1.0)
+	harness.queue_redraw()
+	await process_frame
+	receipt = upgrades.get_last_chosik_forge_receipt()
+	_expect(
+		_bead_states(receipt) == ["filled", "filled", "next", "empty"]
+		and is_equal_approx(float(receipt.get("tint_strength", 0.0)), to_strength),
+		"after the fill the second orb must stay lit and the third must become next"
+	)
+	var previous_max_fps := int(Engine.max_fps)
+	Engine.max_fps = BattleRenderQuality.FPS_CAP_LOD_MAX_FPS
+	BattleRenderQuality.reset_cache_for_test()
+	harness.queue_redraw()
+	await process_frame
+	receipt = upgrades.get_last_chosik_forge_receipt()
+	_expect(
+		bool(receipt.get("static_lod", false)) and (receipt.get("beads", []) as Array).size() == ChosikSocketCatalog.SOCKET_COUNT,
+		"the static HUD LOD must still draw all four orbs"
+	)
+	Engine.max_fps = previous_max_fps
+	BattleRenderQuality.reset_cache_for_test()
+	harness.queue_free()
+	_teardown(fx)
+
+
+func _forge(modal: Dictionary) -> Dictionary:
+	var chosik_value: Variant = modal.get("chosik_socket", {})
+	var forge_value: Variant = (chosik_value as Dictionary).get("forge", {}) if chosik_value is Dictionary else {}
+	return forge_value if forge_value is Dictionary else {}
+
+
+func _deltas_of(rows_value: Variant) -> Array:
+	var deltas: Array = []
+	if rows_value is Array:
+		for row_value: Variant in rows_value as Array:
+			deltas.append(str((row_value as Dictionary).get("delta", "")))
+	return deltas
+
+
+func _bead_states(receipt: Dictionary) -> Array:
+	var states: Array = []
+	for bead_value: Variant in receipt.get("beads", []) as Array:
+		states.append(str((bead_value as Dictionary).get("state", "")))
+	return states
+
+
+func _bead_centers_match(receipt: Dictionary, centers: Array) -> bool:
+	var beads: Array = receipt.get("beads", []) as Array
+	if beads.size() != centers.size() or beads.is_empty():
+		return false
+	for index in range(beads.size()):
+		if not ((beads[index] as Dictionary).get("center", Vector2.INF) as Vector2).is_equal_approx(centers[index]):
+			return false
+	return true
 
 
 func _row_texts(orb: Dictionary) -> Array:

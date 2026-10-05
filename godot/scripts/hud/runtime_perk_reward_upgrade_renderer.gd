@@ -39,6 +39,9 @@ const TowerRewardUpgradeSuccessFxHost := preload(
 
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 
+# 초식 소켓 강화 2~5단은 카드 비교 대신 "구슬 채우기" 화면을 카드 띠 자리에 그린다(chosik_socket.view == "forge").
+const ChosikSocketForgeRenderer := preload("res://scripts/hud/chosik_socket_forge_renderer.gd")
+
 const CARD_ICON_DRAW_SCALE = ChoiceCards.CARD_ICON_DRAW_SCALE
 
 const CARD_MEDALLION_RADIUS_RATIO = ChoiceCards.CARD_MEDALLION_RADIUS_RATIO
@@ -99,6 +102,8 @@ var _tower_reward_current_owned_stamp_texture: Texture2D = null
 
 var _last_tower_reward_upgrade_chrome_source := "none"
 
+var _chosik_forge: ChosikSocketForgeRenderer = null
+
 
 func _init(text: OverlayTextRenderer, labels: ChoiceLabels, cards: ChoiceCards, buttons: OverlayButtons, clock: PresentationClock) -> void:
 	_text = text
@@ -106,6 +111,36 @@ func _init(text: OverlayTextRenderer, labels: ChoiceLabels, cards: ChoiceCards, 
 	_cards = cards
 	_buttons = buttons
 	_clock = clock
+	_chosik_forge = ChosikSocketForgeRenderer.new(text)
+
+
+func get_last_chosik_forge_receipt() -> Dictionary:
+	return _chosik_forge.get_last_receipt() if _chosik_forge != null else {}
+
+
+func _get_chosik_forge_model(modal_model: Dictionary) -> Dictionary:
+	var chosik := _get_dict(modal_model.get("chosik_socket", {}))
+	if str(chosik.get("view", "")) != "forge":
+		return {}
+	return _get_dict(chosik.get("forge", {}))
+
+
+# 구슬 채우기 화면: 굽은 카드 띠를 덮고 그 자리에 큰 초식 그림·구슬·효과 칸을 그린다. 무혼 면제 띠는 채우는 동안만.
+func _draw_chosik_forge(canvas: CanvasItem, forge: Dictionary, layout: Dictionary, icon_renderer: Object, reduced_lod: bool, cover_band: bool) -> void:
+	var band_rect := _get_rect2(layout.get("card_band_rect", Rect2()))
+	if cover_band:
+		_draw_tower_reward_upgrade_dynamic_card_band(canvas, band_rect, reduced_lod)
+	_chosik_forge.draw(canvas, forge, band_rect, icon_renderer, reduced_lod)
+	var fill := _get_dict(forge.get("fill", {}))
+	if bool(fill.get("active", false)):
+		_draw_tower_reward_upgrade_muhon_waiver_feedback(
+			canvas,
+			{"muhon_waiver_text": str(fill.get("muhon_waiver_text", ""))},
+			layout,
+			reduced_lod
+		)
+	_last_tower_reward_upgrade_draw_receipt["mode"] = "chosik_forge"
+	_last_tower_reward_upgrade_draw_receipt["normal_card_count"] = 0
 
 
 func _notification(what: int) -> void:
@@ -473,7 +508,10 @@ func draw_tower_reward_upgrade_modal(
 		str(modal_model.get("hover_action", "")) == "back_arrow",
 		str(modal_model.get("pressed_action", "")) == "back_arrow"
 	)
-	if upgrade_success_active:
+	var chosik_forge := _get_chosik_forge_model(modal_model)
+	if not chosik_forge.is_empty():
+		_draw_chosik_forge(canvas, chosik_forge, layout, icon_renderer, reduced_lod, true)
+	elif upgrade_success_active:
 		var display_card := _get_dict(upgrade_success.get("display_card", {}))
 		var target_rect := _get_rect2(upgrade_success.get(
 			"target_rect",
@@ -661,7 +699,17 @@ func _draw_tower_reward_upgrade_approved_modal(
 	)
 	var cards: Array = _get_array(modal_model.get("cards", []))
 	var card_rects: Array = _get_array(layout.get("card_rects", []))
-	if upgrade_success_active:
+	var chosik_forge := _get_chosik_forge_model(modal_model)
+	if not chosik_forge.is_empty():
+		_draw_chosik_forge(
+			canvas,
+			chosik_forge,
+			layout,
+			icon_renderer,
+			reduced_lod,
+			not (upgrade_success_active or bool(layout.get("cover_baked_card_band", false)))
+		)
+	elif upgrade_success_active:
 		var display_card := _get_dict(upgrade_success.get("display_card", {}))
 		var target_rect := _get_rect2(upgrade_success.get(
 			"target_rect",
@@ -762,10 +810,13 @@ func _draw_tower_reward_upgrade_approved_modal(
 	)
 
 
-# 초식 소켓 강화 모달: 화살표는 단계 비교에서만 그린다(종파 선택·5단 완성은 나란히 고르는 카드).
+# 초식 소켓 강화 모달에는 화살표가 없다(종파 선택·5단 완성은 나란히 고르는 카드, 강화는 구슬 채우기 화면).
 func _is_chosik_socket_arrow_visible(modal_model: Dictionary) -> bool:
 	var chosik_modal := _get_dict(modal_model.get("chosik_socket", {}))
-	return chosik_modal.is_empty() or str(chosik_modal.get("phase", "")) == "compare"
+	return (
+		chosik_modal.is_empty()
+		or (str(chosik_modal.get("phase", "")) == "compare" and str(chosik_modal.get("view", "")) != "forge")
+	)
 
 
 # 초식 소켓 강화 모달의 체크박스 자리 안내(종파 선택·5단 완성·완성 뒤 보기). 비교 단계는 안내 없이

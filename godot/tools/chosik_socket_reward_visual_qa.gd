@@ -10,6 +10,7 @@ const TowerRewardPickState := preload("res://scripts/tower_ascent/tower_reward_p
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 const ChosikSocketCatalog := preload("res://scripts/characters/chosik_socket_catalog.gd")
+const ChosikSocketForgeLayout := preload("res://scripts/hud/chosik_socket_forge_layout.gd")
 
 const OUTPUT_DIR := "res://.godot/codex_captures/chosik_socket_reward"
 const WINDOW_SIZE := Vector2i(2020, 1246)
@@ -222,20 +223,44 @@ func _run() -> void:
 	_move(reward_state, other.get_center(), view_size)
 	await _capture(main_node, "04_branch_selected_other_hover.png")
 
-	# 05~07: 2단 구매 연출과 비교 단계.
+	# 05~07: 종파를 고르면 첫 구슬이 차오른다(빛이 흘러옴 → 차오름 → 섬광 → 다 찬 구슬과 다음 구슬).
 	_tap(reward_state, (layout.get("confirm_button_rect", Rect2()) as Rect2).get_center(), view_size)
-	reward_state.update(0.9)
-	await _capture(main_node, "05_forge_burn.png")
-	reward_state.update(0.9)
-	await _capture(main_node, "06_forge_reveal_tier2.png")
-	reward_state.update(2.0)
-	await _capture(main_node, "07_compare_tier2_tier3.png")
+	reward_state.update(0.25)
+	await _capture(main_node, "05_fill_comet.png")
+	reward_state.update(0.40)
+	await _capture(main_node, "06_fill_liquid.png")
+	reward_state.update(0.37)
+	await _capture(main_node, "06b_fill_flash.png")
+	reward_state.update(1.0)
+	await _capture(main_node, "07_forge_tier2.png")
+	var forge_modal := _modal(reward_state, view_size)
+	var forge_value: Variant = (forge_modal.get("chosik_socket", {}) as Dictionary).get("forge", {})
+	var forge_layout := ChosikSocketForgeLayout.build(
+		(forge_modal.get("layout", {}) as Dictionary).get("card_band_rect", Rect2()),
+		(forge_value as Dictionary).get("uvs", []) if forge_value is Dictionary else []
+	)
+	var bead_centers: Array = forge_layout.get("bead_centers", [])
+	if bead_centers.size() != ChosikSocketCatalog.SOCKET_COUNT:
+		_fail("the forge did not lay out four orbs")
+		return
+	_move(reward_state, bead_centers[3], view_size)
+	await _capture(main_node, "07b_forge_hover_bead4.png")
+	_move(reward_state, Vector2.ZERO, view_size)
+	Engine.max_fps = BattleRenderQuality.FPS_CAP_LOD_MAX_FPS
+	BattleRenderQuality.reset_cache_for_test()
+	await _capture(main_node, "07d_forge_static_lod.png")
+	Engine.max_fps = previous_max_fps
+	BattleRenderQuality.reset_cache_for_test()
 
-	# 08~10: 5단까지, 완성 보상.
+	# 08~10: 5단까지(넷째 구슬은 네 구슬이 함께 빛나는 섬광), 완성 보상.
 	flow.balances["muhon"] = 40
-	for _tier in range(3):
+	for _tier in range(2):
 		_key(reward_state, KEY_ENTER, view_size)
 		_key(reward_state, KEY_SPACE, view_size)
+	_key(reward_state, KEY_ENTER, view_size)
+	reward_state.update(1.05)
+	await _capture(main_node, "07c_fill_final_flash.png")
+	_key(reward_state, KEY_SPACE, view_size)
 	await _capture(main_node, "08_completion_three_cards.png")
 	_key(reward_state, KEY_RIGHT, view_size)
 	await _capture(main_node, "09_completion_selected.png")
