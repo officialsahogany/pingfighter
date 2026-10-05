@@ -15,6 +15,11 @@ extends RefCounted
 # 서브 가로채기·본 공 주차와 넘김 실행은 weather_rift_round_bridge.gd 가 소유한다. 틈 물리 틱은 본 공과
 # 같은 자리(update_ball 콜백 끝)에서 한 번만 돈다. 패들이 이미 움직인 뒤라 판정이 한 프레임 늦지 않다.
 #
+# 속도 모델은 본 공과 같다(사용자 2026-10-05 "때리면 급격히 빨라지는 문제"): 슬롯의 vel 은 기본 속도이고 실제 이동은
+# vel × boost 다. 타구는 본 공과 같은 정책(ball_impact_boost_policy)으로 순간 가속(boost)을 주고 그 가속은 본 공처럼
+# 잦아들어 1 로 돌아온다. 본 공 자리를 넘기고 받을 때 기본 속도·부스트·감쇠·하한·랠리 상한 보너스를 그대로 옮긴다
+# (가속을 기본 속도로 굳히면 넘길 때마다 쌓여 공이 서브 속도의 세 배까지 빨라진다).
+#
 # 할당: 공 슬롯·꼬리·섬광 고리는 생성 때 한 번 만들고 재사용한다. 틱마다 새 컨테이너를 만들지
 # 않는다. 사건(발사·벽·패들·놓침)은 드문 경계라 events 에 적고 다리가 같은 틱에 소비한다.
 # 난수: 틈이 열릴 때 전역 RNG 에서 시드 하나만 받고, 발사 방향은 자체 RandomNumberGenerator 로
@@ -39,6 +44,11 @@ const SLOT_MAIN := 4
 const BALL_COUNT := 3
 # 원래 공속도(서브 속도) 대비 -30%.
 const SPEED_RATIO := 0.70
+const BallImpactBoostPolicy := preload("res://scripts/ball/ball_impact_boost_policy.gd")
+# 본 공과 같은 실효 속도 상한(ball_speed_policy.DEFAULT_MAX_BALL_SPEED)과 타구당 랠리 상한 보너스.
+const MAX_EFFECTIVE_SPEED := 26.0
+const RALLY_BONUS_PER_HIT := 0.5
+const RALLY_BONUS_MAX := 10.0
 # 틈 물리 패들 반사: 막을 때마다 조금씩 빨라지되 원래 공속도를 넘기지 않는다. 이미 빠른 공(본 공
 # 자리에서 내려온 공)을 느리게 만들지는 않는다.
 const PADDLE_HIT_SPEEDUP := 1.04
@@ -111,6 +121,10 @@ var _next_serial := 1
 var _boss_target_serial := 0
 var _burst_cursor := 0
 var _rng := RandomNumberGenerator.new()
+var _impact_policy := BallImpactBoostPolicy.new()
+# 타구 가속 정책 문맥(본 공 ball_physics 와 같은 키: 리그·층·날씨). 다리가 발사 시작 때 리그·층을 적는다. 틈 물리 공은
+# 틈 날씨 동안에만 있으므로 날씨는 늘 틈이다(정책이 틈의 타구 가속을 본 공과 같이 줄인다).
+var _impact_context := {"ai_mode": "champion", "current_stage": 1, "weather_active": true, "weather_type": "rift"}
 
 
 func _init() -> void:
@@ -118,7 +132,8 @@ func _init() -> void:
 	for index in BALL_COUNT:
 		balls.append({
 			"index": index, "state": SLOT_PENDING, "serial": 0, "pos": Vector2.ZERO, "vel": Vector2.ZERO,
-			"speed": 0.0, "cooldown": 0.0, "age": 0.0, "hits": 0, "last_side": "",
+			"speed": 0.0, "boost": 1.0, "boost_decay": 1.0, "boost_min": 1.0, "rally_bonus": 0.0,
+			"cooldown": 0.0, "age": 0.0, "hits": 0, "last_side": "",
 			"launched_msec": 0, "resolved_msec": 0, "exit_side": "",
 			"trail_head": 0, "trail_count": 0,
 		})
@@ -156,6 +171,12 @@ func is_barrage_active() -> bool:
 
 func has_fired() -> bool:
 	return fired
+
+
+# 타구 가속 정책 문맥(리그·층)을 본 공 물리와 맞춘다.
+func configure_impact(ai_mode: String, current_stage: int) -> void:
+	_impact_context["ai_mode"] = ai_mode
+	_impact_context["current_stage"] = current_stage
 
 
 # 서브 신호로 발사를 시작한다. 열린 틈에서만 한 번 시작된다.
@@ -248,11 +269,19 @@ func get_player_eta(index: int, player_line_y: float) -> float:
 	if index < 0 or index >= balls.size():
 		return INF
 	var slot: Dictionary = balls[index]
-	var vel: Vector2 = slot.vel
+	var vel: Vector2 = get_effective_velocity(index)
 	if vel.y <= 0.001:
 		return INF
 	var pos: Vector2 = slot.pos
 	return maxf(0.0, player_line_y - pos.y) / vel.y
+
+
+# 한 물리 프레임 이동량(기본 속도 × 부스트).
+func get_effective_velocity(index: int) -> Vector2:
+	if index < 0 or index >= balls.size():
+		return Vector2.ZERO
+	var slot: Dictionary = balls[index]
+	return Vector2(slot.vel) * float(slot.boost)
 
 
 # 본 공 자리를 넘겨받을 후보: 틈 물리 공 중 HANDOFF_ETA_FRAMES 안에 플레이어 줄에 닿는 가장 급한 공(-1 = 없음).
@@ -286,33 +315,45 @@ func promote(index: int) -> bool:
 	return true
 
 
-# 본 공 자리 공을 틈 물리로 내려놓는다. pos/vel 은 본 공의 위치·실효 속도(ball_vel × 임팩트 부스트).
-func demote_main(pos: Vector2, vel: Vector2, last_side: String = "") -> int:
+# 본 공 자리 공을 틈 물리로 내려놓는다. 본 공의 위치·기본 속도(ball_vel)·부스트·감쇠·하한·랠리 상한 보너스를 그대로
+# 받는다(가속을 기본 속도에 굳히지 않는다).
+func demote_main(
+	pos: Vector2, vel: Vector2, boost: float = 1.0, boost_decay: float = 1.0, boost_min: float = 1.0,
+	rally_bonus: float = 0.0, last_side: String = ""
+) -> int:
 	if main_index < 0:
 		return -1
 	var index := main_index
 	var slot: Dictionary = balls[index]
 	slot.state = SLOT_FLYING
-	slot.pos = pos
-	slot.vel = vel
-	slot.speed = vel.length()
+	_store_motion(slot, pos, vel, boost, boost_decay, boost_min, rally_bonus, last_side)
 	slot.cooldown = 0.0
-	if last_side != "":
-		slot.last_side = last_side
-	_record_trail(slot, pos)
 	main_index = -1
 	main_render_valid = false
 	return index
 
 
-# 본 공 자리 공의 위치·실효 속도를 본 공에서 받아 적는다(보스 표적·꼬리·내려놓기 대비, 물리 틱마다 한 번).
-func sync_main(pos: Vector2, vel: Vector2, last_side: String = "") -> void:
+# 본 공 자리 공의 움직임을 본 공에서 받아 적는다(보스 표적·꼬리·내려놓기 대비, 물리 틱마다 한 번).
+func sync_main(
+	pos: Vector2, vel: Vector2, boost: float = 1.0, boost_decay: float = 1.0, boost_min: float = 1.0,
+	rally_bonus: float = 0.0, last_side: String = ""
+) -> void:
 	if main_index < 0:
 		return
-	var slot: Dictionary = balls[main_index]
+	_store_motion(balls[main_index], pos, vel, boost, boost_decay, boost_min, rally_bonus, last_side)
+
+
+func _store_motion(
+	slot: Dictionary, pos: Vector2, vel: Vector2, boost: float, boost_decay: float, boost_min: float,
+	rally_bonus: float, last_side: String
+) -> void:
 	slot.pos = pos
 	slot.vel = vel
 	slot.speed = vel.length()
+	slot.boost = maxf(0.01, boost)
+	slot.boost_decay = boost_decay
+	slot.boost_min = boost_min
+	slot.rally_bonus = rally_bonus
 	if last_side != "":
 		slot.last_side = last_side
 	_record_trail(slot, pos)
@@ -366,7 +407,7 @@ func select_boss_target(boss_line_y: float, player_line_y: float) -> int:
 		var state := int(slot.state)
 		if state != SLOT_FLYING and state != SLOT_MAIN:
 			continue
-		var eta := _estimate_boss_eta(slot.pos, slot.vel, boss_line_y, player_line_y)
+		var eta := _estimate_boss_eta(slot.pos, get_effective_velocity(index), boss_line_y, player_line_y)
 		if int(slot.serial) == _boss_target_serial:
 			current = index
 			current_eta = eta
@@ -414,9 +455,9 @@ func apply_boss_ai_context(context: Dictionary) -> bool:
 	context["ball_active"] = true
 	context["waiting_for_serve"] = false
 	context["void_phantom_deception_active"] = false
-	context["ball_impact_boost"] = 1.0
-	context["ball_boost_decay_rate"] = 1.0
-	context["ball_min_boost"] = 1.0
+	context["ball_impact_boost"] = float(slot.boost)
+	context["ball_boost_decay_rate"] = float(slot.boost_decay)
+	context["ball_min_boost"] = float(slot.boost_min)
 	context["prediction_play_left"] = BALL_HALF
 	context["prediction_play_right"] = field_width - BALL_HALF
 	context["prediction_reflect_velocity"] = true
@@ -452,6 +493,10 @@ func _reset_runtime() -> void:
 		slot.pos = Vector2.ZERO
 		slot.vel = Vector2.ZERO
 		slot.speed = 0.0
+		slot.boost = 1.0
+		slot.boost_decay = 1.0
+		slot.boost_min = 1.0
+		slot.rally_bonus = 0.0
 		slot.cooldown = 0.0
 		slot.age = 0.0
 		slot.hits = 0
@@ -486,6 +531,11 @@ func _launch_next(now: int) -> void:
 	slot.pos = center
 	slot.vel = direction * base_speed
 	slot.speed = base_speed
+	# 틈은 공을 고르게 뱉는다(서브의 출발 가속 없음).
+	slot.boost = 1.0
+	slot.boost_decay = 1.0
+	slot.boost_min = 1.0
+	slot.rally_bonus = 0.0
 	slot.cooldown = 0.0
 	slot.age = 0.0
 	slot.hits = 0
@@ -506,14 +556,14 @@ func _launch_next(now: int) -> void:
 
 func _step_ball(slot: Dictionary, step_scale: float, player_rect: Rect2, boss_rect: Rect2, hud_obstacles: Array, now: int) -> void:
 	var pos: Vector2 = slot.pos
-	var vel: Vector2 = slot.vel
+	var vel: Vector2 = _settle_boost(slot, step_scale)
 	var cooldown: float = maxf(0.0, float(slot.cooldown) - step_scale)
 	slot.age = float(slot.age) + step_scale
-	var travel := vel.length() * step_scale
+	var travel := vel.length() * float(slot.boost) * step_scale
 	var substeps := maxi(1, ceili(travel / SUBSTEP_PX))
 	var sub_scale := step_scale / float(substeps)
 	for _i in substeps:
-		pos += vel * sub_scale
+		pos += vel * float(slot.boost) * sub_scale
 		if pos.x - BALL_HALF <= 0.0 and vel.x < 0.0:
 			pos.x = BALL_HALF
 			vel.x = -vel.x
@@ -528,12 +578,12 @@ func _step_ball(slot: Dictionary, step_scale: float, player_rect: Rect2, boss_re
 		var ball_rect := Rect2(pos.x - BALL_HALF, pos.y - BALL_HALF, BALL_SIZE, BALL_SIZE)
 		if cooldown <= 0.0:
 			if vel.y > 0.0 and player_rect.size.x > 0.0 and ball_rect.intersects(player_rect):
-				vel = _deflect_off_paddle(slot, pos, player_rect, true)
+				vel = _deflect_off_paddle(slot, pos, vel, player_rect, true)
 				pos.y = player_rect.position.y - BALL_HALF
 				cooldown = PADDLE_HIT_COOLDOWN_FRAMES
 				_on_paddle(slot, "player", Vector2(pos.x, player_rect.position.y), vel, now)
 			elif vel.y < 0.0 and boss_rect.size.x > 0.0 and ball_rect.intersects(boss_rect):
-				vel = _deflect_off_paddle(slot, pos, boss_rect, false)
+				vel = _deflect_off_paddle(slot, pos, vel, boss_rect, false)
 				pos.y = boss_rect.end.y + BALL_HALF
 				cooldown = PADDLE_HIT_COOLDOWN_FRAMES
 				_on_paddle(slot, "boss", Vector2(pos.x, boss_rect.end.y), vel, now)
@@ -547,6 +597,27 @@ func _step_ball(slot: Dictionary, step_scale: float, player_rect: Rect2, boss_re
 	slot.vel = vel
 	slot.cooldown = cooldown
 	_record_trail(slot, pos)
+
+
+# 본 공 프레임의 부스트 처리와 같다: 감쇠(ball_impact_decay_policy: 하한 위에서만 감쇠율^프레임) → 1 아래로 내려가지
+# 않음(apply_ball_speed_limits 의 max(1, boost)) → 틈 날씨 랠리 최저속 바닥(base_speed = 서브 속도 × 0.70) → 실효 상한
+# (26 + 랠리 보너스)을 넘으면 기본 속도를 줄인다(_cap_effective_velocity). 기본 속도를 돌려준다.
+func _settle_boost(slot: Dictionary, step_scale: float) -> Vector2:
+	var vel: Vector2 = slot.vel
+	var boost := float(slot.boost)
+	var boost_min := float(slot.boost_min)
+	if boost > boost_min:
+		boost = maxf(boost * pow(clampf(float(slot.boost_decay), 0.01, 0.9999), step_scale), boost_min)
+	boost = maxf(boost, 1.0)
+	var speed := vel.length()
+	if speed > 0.0001:
+		boost = maxf(boost, base_speed / speed)
+		var cap := MAX_EFFECTIVE_SPEED + float(slot.rally_bonus)
+		if speed * boost > cap:
+			vel = vel.normalized() * (cap / boost)
+	slot.boost = boost
+	slot.vel = vel
+	return vel
 
 
 # 와이드 전장 HUD 범퍼(원·사각)에서 튕긴다. 판정 식은 본 공의 check_hud_obstacles 와 같고,
@@ -596,13 +667,20 @@ func _bounce_off_hud_obstacles(slot: Dictionary, pos: Vector2, vel: Vector2, hud
 	return vel
 
 
-func _deflect_off_paddle(slot: Dictionary, pos: Vector2, rect: Rect2, upward: bool) -> Vector2:
+# 틈 물리 패들 반사. 기본 속도는 4% 오르되 원래 공속도를 넘기지 않고(빠른 공은 늦추지 않는다), 순간 가속은 본 공 타구와
+# 같은 정책·입력(타구 전 속도 벡터·타구 전 기본 속도·발사 각)으로 주고 프레임마다 잦아든다. 랠리 상한 보너스도 본 공처럼 쌓인다.
+func _deflect_off_paddle(slot: Dictionary, pos: Vector2, pre_vel: Vector2, rect: Rect2, upward: bool) -> Vector2:
 	var half_width := maxf(1.0, rect.size.x * 0.5)
 	var offset := clampf((pos.x - rect.get_center().x) / half_width, -1.0, 1.0)
 	var angle := deg_to_rad(PADDLE_DEFLECT_DEG) * offset
-	var current := float(slot.speed)
+	var current := pre_vel.length()
 	var cap := base_speed / SPEED_RATIO * MAX_SPEED_RATIO
 	var speed := maxf(current, minf(current * PADDLE_HIT_SPEEDUP, cap))
+	var impact: Dictionary = _impact_policy.compute_dynamic_impact_boost(pre_vel, current, angle, _impact_context)
+	slot.boost = maxf(1.0, float(impact.get("boost", 1.0)))
+	slot.boost_decay = float(impact.get("decay_rate", 1.0))
+	slot.boost_min = float(impact.get("min_boost", 1.0))
+	slot.rally_bonus = minf(float(slot.rally_bonus) + RALLY_BONUS_PER_HIT, RALLY_BONUS_MAX)
 	slot.speed = speed
 	slot.hits = int(slot.hits) + 1
 	return Vector2(sin(angle), cos(angle) * (-1.0 if upward else 1.0)) * speed
@@ -610,19 +688,20 @@ func _deflect_off_paddle(slot: Dictionary, pos: Vector2, rect: Rect2, upward: bo
 
 func _on_wall(slot: Dictionary, impact: Vector2, vel: Vector2, now: int) -> void:
 	_push_burst(BURST_WALL, impact, vel.normalized(), "", now)
-	events.append({"type": EVENT_WALL, "serial": int(slot.serial), "pos": impact, "speed": vel.length()})
+	events.append({"type": EVENT_WALL, "serial": int(slot.serial), "pos": impact, "speed": vel.length() * float(slot.boost)})
 
 
 func _on_paddle(slot: Dictionary, side: String, impact: Vector2, vel: Vector2, now: int) -> void:
 	slot.last_side = side
 	_push_burst(BURST_PADDLE, impact, vel.normalized(), side, now)
-	events.append({"type": EVENT_PADDLE, "serial": int(slot.serial), "side": side, "pos": impact, "speed": vel.length()})
+	events.append({"type": EVENT_PADDLE, "serial": int(slot.serial), "side": side, "pos": impact, "speed": vel.length() * float(slot.boost)})
 
 
 # scoring_side 는 점수를 얻는 쪽(공이 위로 나가면 보스가 놓친 것 = 플레이어 득점).
 func _resolve_miss(slot: Dictionary, pos: Vector2, vel: Vector2, scoring_side: String, now: int) -> void:
+	var effective := vel * float(slot.boost)
 	_mark_resolved(slot, pos, vel, scoring_side, now)
-	events.append({"type": EVENT_MISS, "serial": int(slot.serial), "scoring_side": scoring_side, "pos": pos, "vel": vel})
+	events.append({"type": EVENT_MISS, "serial": int(slot.serial), "scoring_side": scoring_side, "pos": pos, "vel": effective})
 
 
 func _mark_resolved(slot: Dictionary, pos: Vector2, vel: Vector2, scoring_side: String, now: int) -> void:

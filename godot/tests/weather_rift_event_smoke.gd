@@ -36,6 +36,9 @@ extends SceneTree
 ##     스킬 상태 정리, 마지막 공이면 평소 득점 경로. 반대: 틈이 없으면 평소 득점 경로.
 ## 16) 시간 정지(천뢰격 발동 정지·회중시계) 동안 틈 물리 공·발사 시계가 멈춘다. 반대: 풀리면 움직인다.
 ## 17) 공속 정책: 틈 날씨 동안 랠리 최저속이 70%라 틈의 공이 원래 공속도로 당겨지지 않는다. 반대: 다른 날씨는 원래 최저속.
+## 18) 타구 가속(사용자 2026-10-05 "때리면 급격히 빨라지는 문제" · "지금보다 약간만 더 서서히 빨라지게"): 틈 날씨의 타구
+##     순간 가속은 1 초과분이 0.75배(감쇠 시간 그대로, 다른 날씨는 그대로), 틈 물리 타구도 같은 정책이고 프레임마다 잦아든다.
+##     본 공 자리를 넘기고 받아도 기본 속도·부스트가 그대로 오가서 가속이 기본 속도로 굳어 쌓이지 않는다.
 
 const WeatherEventState := preload("res://scripts/stages/common/weather_event_state.gd")
 const WeatherRiftState := preload("res://scripts/stages/common/weather_rift_state.gd")
@@ -59,11 +62,12 @@ const EmberPanel := preload("res://scripts/hud/scoreboard_overlay_ember_panel_re
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const DebugPicker := preload("res://scripts/core/weather_debug_picker.gd")
 const EnergyBallRenderer := preload("res://scripts/ball/energy_ball_renderer.gd")
+const BallImpactBoostPolicy := preload("res://scripts/ball/ball_impact_boost_policy.gd")
 
 const TICK := 1.0 / 60.0
 const HIDDEN := Vector2(-100.0, -100.0)
 const FAR_AWAY := Vector2(-4000.0, 0.0)
-const EXPECTED_LEG_COUNT := 17
+const EXPECTED_LEG_COUNT := 18
 
 var _failures: Array[String] = []
 var _leg_count := 0
@@ -81,6 +85,7 @@ var panel_script: Object = EmberPanel
 var renderer_script: Object = WeatherEventRenderer
 var speed_policy_script: Object = BallSpeedPolicy
 var rift_renderer_script: Object = WeatherRiftRenderer
+var impact_policy_script: Object = BallImpactBoostPolicy
 
 
 class OwnerFixture:
@@ -112,6 +117,7 @@ class OwnerFixture:
 	var trampoline_launch_speed_cap_frames := 0.0
 	var perk_fusion_overload_speed_cap := 0.0
 	var perk_fusion_overload_speed_cap_frames := 0.0
+	var rally_speed_cap_bonus := 0.0
 	var player_pos := Vector2(302.5, 700.0)
 	var player_paddle_width := 155.0
 	var player_paddle_height := 50.0
@@ -322,6 +328,7 @@ func _run() -> void:
 	_verify_main_ball_score_routing()
 	_verify_time_freeze_pauses_rift()
 	_verify_rift_speed_floor()
+	_verify_hit_burst_model()
 	LanguageSettings.set_test_locale_override("")
 	RowPresentation.clear()
 	_expect(_leg_count == EXPECTED_LEG_COUNT, "all %d rift legs must execute (ran %d)" % [EXPECTED_LEG_COUNT, _leg_count])
@@ -388,7 +395,11 @@ func _verify_rift_state_physics() -> void:
 	hit.step(1.0, player_rect, Rect2(), obstacles, 0)
 	var after: Vector2 = slot0.vel
 	_expect(after.y < 0.0 and after.x > 0.0, "player paddle sends the ball back up and toward the struck edge (%s)" % str(after))
-	_expect(absf(after.length() - 7.0 * WeatherRiftState.PADDLE_HIT_SPEEDUP) < 0.01, "paddle hit speeds the rift ball up by 4%%")
+	_expect(absf(after.length() - 7.0 * WeatherRiftState.PADDLE_HIT_SPEEDUP) < 0.01, "paddle hit speeds the rift ball's base up by 4%%")
+	var hit_angle := deg_to_rad(WeatherRiftState.PADDLE_DEFLECT_DEG) * clampf((440.0 - player_rect.get_center().x) / (player_rect.size.x * 0.5), -1.0, 1.0)
+	var expected_burst: Dictionary = BallImpactBoostPolicy.new().compute_dynamic_impact_boost(Vector2(0.0, 7.0), 7.0, hit_angle,
+		{"ai_mode": "champion", "current_stage": 1, "weather_active": true, "weather_type": "rift"})
+	_expect(absf(float(slot0.boost) - float(expected_burst.boost)) < 0.0001 and float(slot0.boost) > 1.2, "a rift paddle hit gives the main-ball launch burst (%.3f vs %.3f)" % [float(slot0.boost), float(expected_burst.boost)])
 	_expect(_has_event(hit, WeatherRiftState.EVENT_PADDLE), "paddle contact emits a paddle event")
 	# 속도 상한: 서브 속도(10)를 넘지 않고, 이미 빠른 공은 늦추지 않는다.
 	slot0.speed = 9.9
@@ -401,6 +412,10 @@ func _verify_rift_state_physics() -> void:
 	slot0.pos = Vector2(380.0, 685.0)
 	slot0.vel = Vector2(0.0, 14.0)
 	slot0.cooldown = 0.0
+	# 순간 가속이 다 잦아든 빠른 공(앞 타구의 부스트를 지운다).
+	slot0.boost = 1.0
+	slot0.boost_decay = 1.0
+	slot0.boost_min = 1.0
 	hit.step(1.0, player_rect, Rect2(), obstacles, 0)
 	_expect(absf(Vector2(slot0.vel).length() - 14.0) < 0.01, "a faster ball handed back from the main slot keeps its speed on a rift paddle bounce")
 	# 벽 반사 + 골라인.
@@ -884,7 +899,8 @@ func _verify_handoff_policy() -> void:
 	battle.driver.update_rift_balls(owner, registry, TICK)
 	_expect(int(rift.main_index) == 0 and bridge.promotion_count == 1, "the descending ball takes the main slot")
 	_expect(owner.ball_active and owner.ball_pos == Vector2(rift.balls[0].pos) and owner.ball_vel == Vector2(0.0, 6.0), "the main ball becomes that rift ball (position and velocity)")
-	_expect(is_equal_approx(owner.ball_impact_boost, 1.0) and not owner.drive_ball_active and owner.ball_spin_strength == 0.0, "per-ball fields restart as a freshly served ball")
+	_expect(not owner.drive_ball_active and owner.ball_spin_strength == 0.0, "per-ball fields restart as a freshly served ball")
+	_expect(is_equal_approx(owner.ball_impact_boost, float(rift.balls[0].boost)) and not is_equal_approx(owner.ball_impact_boost, 1.7), "the main ball takes the rift ball's own boost, not the previous main ball's (%.3f)" % owner.ball_impact_boost)
 	_expect(owner.interpolation_resets > resets_before and effects.clears > clears_before and not bridge.parked, "handoff resets interpolation, clears trails and lifts the park")
 	_expect(int(rift.balls[1].state) == WeatherRiftState.SLOT_FLYING, "an ascending ball stays on rift physics")
 	# 본 공이 위로 간다(플레이어가 쳐냈다): 내려오는 다음 공이 오면 본 공을 실효 속도 그대로 내려놓고 바꾼다.
@@ -896,7 +912,7 @@ func _verify_handoff_policy() -> void:
 	_expect(int(rift.main_index) == 1 and bridge.promotion_count == 2, "a plain ascending main ball hands the slot to the descending ball")
 	var demoted: Dictionary = rift.balls[0]
 	_expect(int(demoted.state) == WeatherRiftState.SLOT_FLYING, "the demoted ball flies on rift physics")
-	_expect(Vector2(demoted.vel).y < 0.0 and absf(Vector2(demoted.vel).length() - Vector2(1.0, -6.0).length() * 1.5) < 0.01, "the demoted ball keeps its effective speed (vel x impact boost)")
+	_expect(Vector2(demoted.vel).is_equal_approx(Vector2(1.0, -6.0)) and is_equal_approx(float(demoted.boost), 1.5), "the demoted ball keeps its base velocity and its boost separately (no baked burst)")
 	_expect(owner.ball_pos == Vector2(rift.balls[1].pos), "the main ball is now the second rift ball")
 	# 본 공이 천뢰격 비행(소유) 중이면 바꾸지 않는다.
 	owner.ball_vel = Vector2(0.0, -6.0)
@@ -1017,6 +1033,87 @@ func _verify_rift_speed_floor() -> void:
 	_expect(absf(policy.enforce_minimum_rally_speed(slow, plain).length() - base) < 0.0001, "without the rift the same ball is pulled to the normal floor")
 	var fire := {"current_stage": 1, "ai_mode": "champion", "weather_active": true, "weather_type": "fire"}
 	_expect(float(policy.get_minimum_rally_speed(fire)) > base, "fire weather keeps its own raised floor")
+
+
+# --- 18) 타구 가속 모델 -------------------------------------------------------------------------------
+
+func _verify_hit_burst_model() -> void:
+	_leg_count += 1
+	var policy: Object = impact_policy_script.new()
+	var plain_context := {"ai_mode": "champion", "current_stage": 1}
+	var rift_context := {"ai_mode": "champion", "current_stage": 1, "weather_active": true, "weather_type": "rift"}
+	var plain: Dictionary = policy.compute_dynamic_impact_boost(Vector2(0.0, 7.0), 7.0, 0.2, plain_context)
+	var softened: Dictionary = policy.compute_dynamic_impact_boost(Vector2(0.0, 7.0), 7.0, 0.2, rift_context)
+	var expected := 1.0 + (float(plain.boost) - 1.0) * BallImpactBoostPolicy.RIFT_IMPACT_BURST_SCALE
+	_expect(absf(float(softened.boost) - expected) < 0.0001 and float(softened.boost) < float(plain.boost), "rift weather trims the burst above 1 to 0.75x (%.3f -> %.3f)" % [float(plain.boost), float(softened.boost)])
+	var plain_frames := log(float(plain.min_boost) / float(plain.boost)) / log(float(plain.decay_rate))
+	var softened_frames := log(float(softened.min_boost) / float(softened.boost)) / log(float(softened.decay_rate))
+	_expect(absf(plain_frames - softened_frames) < 0.01, "the trimmed burst settles over the same frames (%.2f vs %.2f)" % [plain_frames, softened_frames])
+	var fire: Dictionary = policy.compute_dynamic_impact_boost(Vector2(0.0, 7.0), 7.0, 0.2,
+		{"ai_mode": "champion", "current_stage": 1, "weather_active": true, "weather_type": "fire"})
+	_expect(is_equal_approx(float(fire.boost), float(plain.boost)), "other weather keeps the normal burst")
+	# 틈 물리 공의 순간 가속은 프레임마다 잦아들어 기본 속도로 돌아온다.
+	var rift: Object = rift_state_script.new()
+	rift.arm(760.0, 5, 0)
+	rift.begin_barrage(9.68, 0)
+	rift.launched_count = WeatherRiftState.BALL_COUNT
+	var slot: Dictionary = rift.balls[0]
+	slot.state = WeatherRiftState.SLOT_FLYING
+	slot.serial = 81
+	slot.pos = Vector2(380.0, 600.0)
+	slot.vel = Vector2(0.0, -7.2)
+	slot.speed = 7.2
+	slot.boost = 2.6
+	slot.boost_decay = 0.95
+	slot.boost_min = 0.58
+	var y_before: float = Vector2(slot.pos).y
+	rift.step(1.0, Rect2(), Rect2(), [], 0)
+	var first_move: float = y_before - Vector2(slot.pos).y
+	_expect(absf(first_move - 7.2 * 2.6 * 0.95) < 0.05, "a bursting rift ball moves base x boost (%.2f px)" % first_move)
+	for _frame in 40:
+		rift.step(1.0, Rect2(), Rect2(), [], 0)
+	_expect(is_equal_approx(float(slot.boost), 1.0) and is_equal_approx(Vector2(slot.vel).length(), 7.2), "the burst settles back to the base speed (boost %.3f)" % float(slot.boost))
+	# 넘기고 받기를 거듭해도 가속이 기본 속도로 굳지 않는다.
+	var battle := _make_battle(5, 4)
+	var owner: OwnerFixture = battle.owner
+	var registry: Object = battle.registry
+	battle.weather.force_start_weather_event("rift", 1, 0, owner, registry)
+	battle.callbacks._serve_ball(owner, registry)
+	var live: Object = battle.weather.get_rift_state()
+	live.set("_launch_timer_frames", 1.0e9)
+	live.launched_count = WeatherRiftState.BALL_COUNT
+	live.balls[2].state = WeatherRiftState.SLOT_RESOLVED
+	_force_flying(live, 0, 91, Vector2(380.0, 600.0), Vector2(0.0, 6.0))
+	_force_flying(live, 1, 92, Vector2(200.0, 200.0), Vector2(0.0, -2.0))
+	battle.driver.update_rift_balls(owner, registry, TICK)
+	_expect(int(live.main_index) == 0, "first ball takes the main slot")
+	for round_trip in 3:
+		# 본 공 파이프라인의 타구를 흉내: 기본 속도는 그대로 위로, 순간 가속 2.6.
+		owner.ball_vel = Vector2(0.0, -6.0)
+		owner.ball_impact_boost = 2.6
+		owner.ball_boost_decay_rate = 0.95
+		owner.ball_min_boost = 0.58
+		owner.ball_pos = Vector2(380.0, 600.0)
+		var other := 1 - int(live.main_index)
+		_force_flying(live, other, 93 + round_trip, Vector2(380.0, 620.0), Vector2(0.0, 6.0))
+		battle.driver.update_rift_balls(owner, registry, TICK)
+		var demoted_index := 1 - int(live.main_index)
+		var demoted: Dictionary = live.balls[demoted_index]
+		_expect(is_equal_approx(Vector2(demoted.vel).length(), 6.0), "round trip %d: the swapped-out ball keeps base 6.0 (%.2f)" % [round_trip, Vector2(demoted.vel).length()])
+	# 돌아오는 공은 자기 기본 속도·아직 잦아드는 부스트·자기 랠리 상한 보너스를 그대로 가져온다.
+	var incoming := 1 - int(live.main_index)
+	owner.ball_vel = Vector2(0.0, -6.0)
+	owner.rally_speed_cap_bonus = 4.0
+	_force_flying(live, incoming, 99, Vector2(380.0, 620.0), Vector2(0.0, 6.0))
+	live.balls[incoming].boost = 1.7
+	live.balls[incoming].boost_decay = 0.95
+	live.balls[incoming].boost_min = 0.58
+	live.balls[incoming].rally_bonus = 1.5
+	battle.driver.update_rift_balls(owner, registry, TICK)
+	var returned: Dictionary = live.balls[incoming]
+	_expect(int(live.main_index) == incoming and is_equal_approx(owner.ball_vel.length(), 6.0), "a returning ball brings its base speed back")
+	_expect(owner.ball_impact_boost > 1.0 and is_equal_approx(owner.ball_impact_boost, float(returned.boost)), "a returning ball keeps its decaying boost (%.3f)" % owner.ball_impact_boost)
+	_expect(is_equal_approx(owner.rally_speed_cap_bonus, 1.5), "a returning ball brings its own rally cap bonus, not the previous ball's (%.2f)" % owner.rally_speed_cap_bonus)
 
 
 # --- 고정물 ----------------------------------------------------------------------------------------

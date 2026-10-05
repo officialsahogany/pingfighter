@@ -35,6 +35,11 @@ const SERVE_LAUNCH_MIN_BOOST := 0.74
 const SERVE_LAUNCH_DECAY_FRAMES := BOOST_DECAY_FRAMES
 const JUNIOR_IMPACT_BOOST_SCALE := 1.0
 const JUNIOR_MIN_IMPACT_BOOST := 1.05
+# 혼란의 틈: 틈의 공은 원래 공속도의 70%로 나와 실효 상한에 덜 걸리므로 같은 타구라도 본 공보다 상대적으로 크게 튄다
+# (1층 평타 정점 3.19배, 본 공은 상한에 걸려 약 2.69배). 사용자 2026-10-05 "너무급격히빨라지는데 지금보다 약간만 더
+# 서서히 빨라지게": 틈 날씨 동안 타구 순간 가속의 1 초과분을 0.75배로 줄여 본 공과 비슷한 정점(약 2.64배)에 맞춘다.
+# 감쇠율은 줄인 값으로 다시 구하므로 잦아드는 시간은 그대로다.
+const RIFT_IMPACT_BURST_SCALE := 0.75
 
 var angle_boost_policy: Object = BallImpactAngleBoostPolicy.new()
 var decay_policy: Object = BallImpactDecayPolicy.new()
@@ -68,6 +73,8 @@ func compute_dynamic_impact_boost(
 	dynamic_boost *= LAUNCH_BURST_MULT
 	dynamic_boost *= OVERALL_BOOST_SCALE
 	dynamic_boost = min(dynamic_boost, get_stage_impact_boost_cap(int(context.get("current_stage", 1))))
+	if bool(context.get("weather_active", false)) and str(context.get("weather_type", "")) == "rift":
+		dynamic_boost = 1.0 + (dynamic_boost - 1.0) * RIFT_IMPACT_BURST_SCALE
 
 	var launch_angle_deg: float = abs(rad_to_deg(launch_angle_rad))
 	var vertical_decay_strength: float = _get_vertical_decay_strength(launch_angle_deg)

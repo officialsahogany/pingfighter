@@ -5207,9 +5207,12 @@ This section is intentionally long; use search to find the nearest owner.
   (last launch + 280 ms), the three rift-ball slots (launched one at a time
   at 70% of the stage serve speed, ±55° around vertical; `FLYING` on rift
   physics or `MAIN` while the owner's main ball represents it), their
-  allocation-free physics (walls, wide HUD bumpers, paddle deflection with a
-  4% speed-up capped at the serve speed that never slows a faster ball, goal
-  lines), main-slot handoff candidates and the promote/demote/sync/resolve
+  allocation-free physics on the main-ball speed model (base velocity x
+  decaying impact boost, 70% rally floor, 26 + rally-bonus effective cap;
+  walls, wide HUD bumpers, paddle deflection with a 4% base speed-up capped at
+  the serve speed that never slows a faster ball plus the
+  `ball_impact_boost_policy` launch burst, goal lines), main-slot handoff
+  candidates and the promote/demote/sync/resolve
   slot bookkeeping, boss-AI target selection with hysteresis (a `MAIN`
   target keeps the real main-ball keys), and the per-tick event list plus
   presentation trail/burst rings. It never touches score, embers, the
@@ -5234,7 +5237,9 @@ This section is intentionally long; use search to find the nearest owner.
   psychoball hitstop), the main-ball handoff (a rift ball descending toward
   the player takes the main-ball slot before contact so the real ball
   pipeline owns its paddle bounce and skills; a plain ascending main ball is
-  demoted at its effective speed; an owned main ball keeps the slot), routing
+  demoted; both directions carry base velocity, impact boost, decay, minimum,
+  and rally cap bonus so a hit burst never becomes base speed; an owned main
+  ball keeps the slot), routing
   of main-slot goals offered by `battle_scene_update_callbacks._handle_ball_score_event`,
   immediate ember deductions for non-final misses (score state +
   `ember_run_life_state.accept_score(side, live=true)` + top-mini sparkle +
@@ -8439,8 +8444,9 @@ This section is intentionally long; use search to find the nearest owner.
   boost travel distance with delayed high-speed burst softening, slow rally
   carry-floor ramping, straight high-rally carry-floor clamping with a balanced late-rally floor, 15% raised
   overall boost scale tuning, reduced serve-only launch burst, stage boost caps,
-  early-rally boost softening, junior boost scaling,
-  decay-rate calculation, and the public boost-policy facade.
+  early-rally boost softening, junior boost scaling, the 혼란의 틈 burst trim
+  (`RIFT_IMPACT_BURST_SCALE`, 0.75 of the burst above 1 while the rift weather
+  is active), decay-rate calculation, and the public boost-policy facade.
 - `scripts/ball/ball_impact_angle_boost_policy.gd`
   Owns paddle-hit angle boost lookup. Current tuning intentionally returns
   the straight-hit boost multiplier for every angle, leaving outgoing angle

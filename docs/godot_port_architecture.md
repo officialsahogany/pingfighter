@@ -5351,16 +5351,31 @@ the normal ball.
   of the contact line takes the main-ball slot before contact, so the real
   ball pipeline owns its paddle bounce, skill activation (천뢰격, 벽력타, and
   other contact skills), skill flight, stage collisions, boss bounce, and goal.
-  The bridge writes the owner ball (position, velocity, freshly served per-ball
-  fields), resets render interpolation, and clears ball trails. A main ball
-  that is ascending and not owned is demoted back to rift physics at its
-  effective speed (`ball_vel` x impact boost). The slot does not change hands
+  The bridge writes the owner ball (position, freshly served per-ball fields,
+  and the ball's own motion), resets render interpolation, and clears ball
+  trails. A main ball that is ascending and not owned is demoted back to rift
+  physics. Both directions carry the ball's base velocity, decaying impact
+  boost, boost decay and minimum, and rally cap bonus (2026-10-05 fix: baking
+  `ball_vel` x boost into the base on demotion made a post-hit burst permanent,
+  and each swap ratcheted the speed up to about three times the launch speed).
+  The slot does not change hands
   while the main ball reaches the player first or is owned by a skill or hold
   (`is_main_ball_owned`: `skip_ball_motion_step`, `drive_ball_active`, power
   smash freeze/parabola/ghost, overdrive, void phantom, wheel rebound, magnum
   grip, warp-gate capture, Sanjeok hold, Serin bank shot and kick knockback);
   that candidate bounces on rift physics instead. Smasher's 120-frame global
   skill cooldown already blocks a second 천뢰격/벽력타 inside that window.
+- Rift physics uses the main-ball speed model: travel is base velocity x
+  impact boost; the boost decays each frame like `ball_impact_decay_policy`,
+  never drops below 1 or below the 70% rift rally floor, and the effective
+  speed is capped at 26 plus the rally bonus. A rift-physics paddle bounce
+  raises the base 4% (up to the serve speed, never slowing a faster ball), takes
+  the launch burst from `ball_impact_boost_policy` with the main-ball inputs
+  (pre-hit velocity, pre-hit speed, launch angle), and adds 0.5 rally bonus.
+  While the rift weather is active the policy trims the burst above 1 by
+  `RIFT_IMPACT_BURST_SCALE` (0.75): a slow rift ball otherwise peaks at 3.19x
+  on stage 1, against about 2.69x for a normal ball under the speed cap; the
+  decay time is unchanged (user 2026-10-05 "약간만 더 서서히 빨라지게").
 - `weather_rift_round_bridge.gd` owns the match seam. The serve callback asks
   the weather driver first; a rift round closes serve wait with
   `round_flow_state.begin_serve()` and parks the main ball (Odin's-Eye
@@ -5392,11 +5407,12 @@ the normal ball.
   `energy_ball_renderer.gd`); the main-slot ball is drawn by the ball renderer.
   All three carry the rift mark (two jade motes and a faint violet aura), and
   the main-slot mark follows the interpolated ball draw position.
-- Seals: `weather_rift_event_smoke.gd` (17 legs) and
+- Seals: `weather_rift_event_smoke.gd` (18 legs) and
   `weather_rift_handoff_production_smoke.gd` (production boot, real physics
   frames and real `Input` actions: 천뢰격 and 벽력타 fire on a handed-over rift
   ball, an owned main ball keeps the slot, a main-slot goal is an immediate
-  deduction, rift rally floor 70%).
+  deduction, rift rally floor 70%, a post-hit burst survives a swap without
+  becoming base speed).
 
 ### Stage 3 playfield rendering boundary
 

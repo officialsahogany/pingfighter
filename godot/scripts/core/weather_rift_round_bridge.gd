@@ -15,7 +15,9 @@ extends RefCounted
 #   공이 본 공 자리를 넘겨받는다. 넘겨받은 공은 본 공 그 자체라 본 공 파이프라인이 패들 반사·초식·
 #   스킬 비행·스테이지 충돌·보스 반사·득점을 그대로 처리한다. 자리가 차 있으면 (1) 본 공도 플레이어에게
 #   먼저 닿거나 (2) 본 공이 스킬·홀드에 소유돼 있으면 넘기지 않는다(그 비행이 끊기거나 다른 공으로
-#   옮겨 붙는다). 그 밖에는 본 공을 실효 속도 그대로 틈 물리로 내려놓고 후보를 올린다. (2)의 후보는 틈
+#   옮겨 붙는다). 그 밖에는 본 공을 틈 물리로 내려놓고 후보를 올린다. 넘기고 받을 때 기본 속도·순간 가속(부스트)·감쇠·
+#   하한·랠리 상한 보너스를 그대로 옮긴다(사용자 2026-10-05 "때리면 급격히 빨라지는 문제": 타구 직후 부스트를 기본 속도로
+#   굳히면 넘길 때마다 쌓여 공이 서브 속도의 세 배까지 빨라진다). (2)의 후보는 틈
 #   물리 반사(초식 없음)로 막는다. 한미량 천뢰격·벽력타는 발동 뒤 120프레임 전역 쿨타임이라 그 창에서는
 #   일반 공이라도 초식이 나가지 않는다.
 # - 놓침: 남은 공이 있으면 즉시 차감한다(점수 상태 score_for + 불씨 accept_score(live) + 상단 미니판
@@ -40,14 +42,11 @@ const SIDE_PLAYER := "player"
 const SIDE_BOSS := "boss"
 
 # 본 공 자리 넘김 때 공 하나에 묶이는 본 공 필드를 갓 서브한 공 값으로 되돌린다(ball_round_state 공통
-# 스냅숏의 공 몫). 위치·속도·활성은 넘김이 따로 적는다.
+# 스냅숏의 공 몫). 위치·기본 속도·부스트·감쇠·하한·랠리 상한 보너스·활성은 넘김이 그 공의 값으로 따로 적는다.
 const HANDOFF_BALL_FIELDS := {
 	"skip_ball_motion_step": false,
 	"perk_fusion_overload_speed_cap": 0.0,
 	"perk_fusion_overload_speed_cap_frames": 0.0,
-	"ball_impact_boost": 1.0,
-	"ball_boost_decay_rate": 0.975,
-	"ball_min_boost": 0.70,
 	"ball_serve_origin": "",
 	"player_collision_cooldown": 0.0,
 	"boss_collision_cooldown": 0.0,
@@ -104,6 +103,11 @@ func try_begin_serve(weather: Object, owner: Object, registry: Object) -> bool:
 	var rift: Object = weather.get_rift_state()
 	if rift == null or not bool(rift.begin_barrage(_resolve_serve_speed(owner))):
 		return false
+	# 틈 물리 타구의 순간 가속도 본 공 물리와 같은 리그·층 문맥으로 계산한다.
+	rift.configure_impact(
+		str(_speed_context.get("ai_mode", "champion")),
+		int(_speed_context.get("current_stage", 1))
+	)
 	var round_state: Object = _get_instance(registry, "round_flow_state")
 	if round_state != null and round_state.has_method("begin_serve"):
 		round_state.begin_serve(Time.get_ticks_msec())
@@ -139,7 +143,11 @@ func update(weather: Object, owner: Object, registry: Object, delta: float) -> v
 	else:
 		rift.sync_main(
 			OwnerReader.get_vector2(owner, "ball_pos", Vector2.ZERO),
-			_read_main_effective_velocity(owner),
+			OwnerReader.get_vector2(owner, "ball_vel", Vector2.ZERO),
+			float(OwnerReader.get_value(owner, "ball_impact_boost", 1.0)),
+			float(OwnerReader.get_value(owner, "ball_boost_decay_rate", 1.0)),
+			float(OwnerReader.get_value(owner, "ball_min_boost", 1.0)),
+			float(OwnerReader.get_value(owner, "rally_speed_cap_bonus", 0.0)),
 			_read_last_hit_side(registry)
 		)
 	if is_ball_time_frozen(owner, registry):
@@ -280,7 +288,12 @@ func _promote(rift: Object, index: int, owner: Object, registry: Object) -> void
 		owner.set(key, HANDOFF_BALL_FIELDS[key])
 	owner.set("ball_pos", pos)
 	owner.set("ball_pos_prev", pos)
+	# 그 공의 움직임 그대로: 기본 속도와 아직 잦아드는 중인 순간 가속, 그 공의 랠리 상한 보너스.
 	owner.set("ball_vel", vel)
+	owner.set("ball_impact_boost", float(slot.boost))
+	owner.set("ball_boost_decay_rate", float(slot.boost_decay))
+	owner.set("ball_min_boost", float(slot.boost_min))
+	owner.set("rally_speed_cap_bonus", float(slot.rally_bonus))
 	owner.set("ball_active", true)
 	if owner.has_method("reset_ball_interpolation"):
 		owner.reset_ball_interpolation()
@@ -292,7 +305,11 @@ func _promote(rift: Object, index: int, owner: Object, registry: Object) -> void
 func _demote_main(rift: Object, owner: Object, registry: Object) -> void:
 	rift.demote_main(
 		OwnerReader.get_vector2(owner, "ball_pos", Vector2.ZERO),
-		_read_main_effective_velocity(owner),
+		OwnerReader.get_vector2(owner, "ball_vel", Vector2.ZERO),
+		float(OwnerReader.get_value(owner, "ball_impact_boost", 1.0)),
+		float(OwnerReader.get_value(owner, "ball_boost_decay_rate", 1.0)),
+		float(OwnerReader.get_value(owner, "ball_min_boost", 1.0)),
+		float(OwnerReader.get_value(owner, "rally_speed_cap_bonus", 0.0)),
 		_read_last_hit_side(registry)
 	)
 	_park_main_ball(owner, registry)
@@ -477,7 +494,7 @@ func _clear_ball_presentation(registry: Object) -> void:
 		ball_renderer.clear()
 
 
-# 본 공의 실효 속도(한 물리 프레임 이동량): ball_vel × 임팩트 부스트. 내려놓은 공이 같은 빠르기로 이어 난다.
+# 본 공의 실효 속도(한 물리 프레임 이동량): ball_vel × 임팩트 부스트. 득점 사건(실점 파단 방향)에만 쓴다.
 func _read_main_effective_velocity(owner: Object) -> Vector2:
 	var vel := OwnerReader.get_vector2(owner, "ball_vel", Vector2.ZERO)
 	return vel * maxf(0.0, float(OwnerReader.get_value(owner, "ball_impact_boost", 1.0)))

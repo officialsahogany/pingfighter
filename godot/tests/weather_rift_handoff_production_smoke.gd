@@ -13,12 +13,15 @@ extends SceneTree
 ##  4) 벽력타: 비운 본 공 자리를 다음 공이 넘겨받고 ui_right + ui_accept 를 접촉 직전에 누르면 실 드라이브가 발동한다.
 ##  5) 최저속: 틈 날씨 동안 실 공 물리의 랠리 최저속이 원래의 70%라 넘겨받은 공이 원래 속도로 당겨지지 않는다.
 ##     반대: 틈이 닫히면 원래 최저속이다.
+##  6) 타구 가속이 쌓이지 않는다(사용자 2026-10-05 "혼란의틈 공이 플레이어나 보스가 때리면 급격히 빨라지는 문제"):
+##     실제 타구의 순간 가속(임팩트 부스트)이 남은 공을 틈 물리로 내려놓아도 기본 속도는 그대로이고 부스트는 본 공처럼
+##     잦아들며, 다시 본 공 자리를 넘겨받을 때 기본 속도·부스트가 그대로 돌아간다(가속이 기본 속도로 굳어 쌓이지 않음).
 
 const MainScene := preload("res://scenes/main.tscn")
 const WeatherRiftState := preload("res://scripts/stages/common/weather_rift_state.gd")
 const BallSpeedPolicy := preload("res://scripts/ball/ball_speed_policy.gd")
 const TICK := 1.0 / 60.0
-const EXPECTED_LEG_COUNT := 5
+const EXPECTED_LEG_COUNT := 6
 
 var _main: Node
 var _registry: Object
@@ -71,6 +74,7 @@ func _run() -> void:
 	await _verify_owned_main_keeps_slot(rift, bridge)
 	await _verify_main_miss_live_deduction(rift, bridge)
 	await _verify_drive_on_handed_ball(rift, bridge)
+	await _verify_hit_burst_does_not_ratchet(driver, weather)
 	_verify_rift_minimum_speed(weather)
 	Input.action_release("ui_accept")
 	Input.action_release("ui_right")
@@ -208,6 +212,60 @@ func _verify_drive_on_handed_ball(rift: Object, bridge: Object) -> void:
 	print("RIFT-HANDOFF drive pressed=%s gauge=%.0f" % [str(pressed), float(_main.get("special_gauge"))])
 	_expect(pressed and drive_seen, "벽력타 fires on the handed-over rift ball through the real paddle bounce")
 	_expect(int(rift.main_index) == 1 and int(bridge.promotion_count) >= 2, "벽력타 ball is the rift ball in the main slot")
+
+
+# --- 6) 타구 가속이 쌓이지 않는다 -------------------------------------------------------------------
+
+func _verify_hit_burst_does_not_ratchet(driver: Object, weather: Object) -> void:
+	_leg_count += 1
+	# 새 틈(초식 없이 평타만): 기력 0, 입력 없음.
+	driver.debug_force_weather_event("rift", _main, _registry)
+	_expect(bool(driver.try_begin_rift_serve(_main, _registry)), "a fresh rift barrage starts")
+	var rift: Object = weather.get_rift_state()
+	var bridge: Object = driver.get_rift_bridge()
+	rift.set("_launch_timer_frames", 1.0e9)
+	rift.launched_count = 1
+	_main.set("special_gauge", 0.0)
+	_place_flying(rift, 0, 601, _paddle_center() + Vector2(0.0, -150.0), Vector2(0.0, rift.base_speed))
+	var base_after_hit := 0.0
+	var boost_after_hit := 0.0
+	for _frame in 60:
+		await _step(1)
+		var vel: Vector2 = _main.get("ball_vel")
+		if int(rift.main_index) == 0 and vel.y < 0.0:
+			base_after_hit = vel.length()
+			boost_after_hit = float(_main.get("ball_impact_boost"))
+			break
+	print("RIFT-HANDOFF burst base=%.3f boost=%.3f" % [base_after_hit, boost_after_hit])
+	_expect(base_after_hit > 0.0 and boost_after_hit > 1.2, "the real paddle hit gives the handed-over ball its launch burst (boost %.2f)" % boost_after_hit)
+	var peak := base_after_hit * boost_after_hit
+	# 부스트가 높을 때 다음 공이 내려와 본 공 자리를 바꾼다.
+	_place_flying(rift, 1, 602, _paddle_center() + Vector2(0.0, -60.0), Vector2(0.0, rift.base_speed))
+	await _step(1)
+	_expect(int(rift.main_index) == 1, "the next ball takes the slot while the first one is still bursting")
+	var slot0: Dictionary = rift.balls[0]
+	var demoted_base := Vector2(slot0.vel).length()
+	print("RIFT-HANDOFF demoted base=%.3f boost=%.3f" % [demoted_base, float(slot0.get("boost", 1.0))])
+	_expect(absf(demoted_base - base_after_hit) <= base_after_hit * 0.02, "the demoted ball keeps its base speed (%.2f vs %.2f), not the burst peak" % [demoted_base, base_after_hit])
+	for _frame in 30:
+		_main.set("boss_pos", Vector2(-4000.0, 25.0))
+		await _step(1)
+	var effective := Vector2(slot0.vel).length() * float(slot0.get("boost", 1.0))
+	print("RIFT-HANDOFF after 30 frames effective=%.3f peak=%.3f" % [effective, peak])
+	_expect(int(slot0.state) == WeatherRiftState.SLOT_FLYING and effective < peak * 0.75, "the burst settles on rift physics like on the main ball (%.2f of peak %.2f)" % [effective, peak])
+	# 다시 넘겨받을 때 기본 속도·부스트가 그대로 돌아간다.
+	_main.set("ball_vel", Vector2(0.0, -float(Vector2(_main.get("ball_vel")).length())))
+	var base_before_return := Vector2(slot0.vel).length()
+	var boost_before_return := float(slot0.get("boost", 1.0))
+	slot0.pos = _paddle_center() + Vector2(0.0, -60.0)
+	slot0.vel = Vector2(0.0, base_before_return)
+	await _step(1)
+	var returned := int(rift.main_index) == 0
+	var main_base := Vector2(_main.get("ball_vel")).length()
+	print("RIFT-HANDOFF returned=%s main_base=%.3f slot_base=%.3f boost=%.3f/%.3f" % [str(returned), main_base, base_before_return, float(_main.get("ball_impact_boost")), boost_before_return])
+	_expect(returned and absf(main_base - base_before_return) <= base_before_return * 0.02, "a returning ball brings its base speed back, not a baked burst")
+	_expect(returned and absf(float(_main.get("ball_impact_boost")) - boost_before_return) <= 0.05, "a returning ball keeps its decayed boost")
+	_expect(bridge.promotion_count >= 3, "the leg went through real handoffs")
 
 
 # --- 5) 틈 동안 랠리 최저속 70% ----------------------------------------------------------------------
