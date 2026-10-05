@@ -8540,7 +8540,7 @@ This section is intentionally long; use search to find the nearest owner.
   carry-floor ramping, straight high-rally carry-floor clamping with a balanced late-rally floor, 15% raised
   overall boost scale tuning, reduced serve-only launch burst, stage boost caps,
   early-rally boost softening, junior boost scaling, the 혼란의 틈 burst trim
-  (`RIFT_IMPACT_BURST_SCALE`, 0.75 of the burst above 1 while the rift weather
+  (`RIFT_IMPACT_BURST_SCALE`, 0.875 of the burst above 1 while the rift weather
   is active), decay-rate calculation, and the public boost-policy facade.
 - `scripts/ball/ball_impact_angle_boost_policy.gd`
   Owns paddle-hit angle boost lookup. Current tuning intentionally returns

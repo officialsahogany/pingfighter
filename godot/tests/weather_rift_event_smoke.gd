@@ -37,7 +37,8 @@ extends SceneTree
 ## 16) 시간 정지(천뢰격 발동 정지·회중시계) 동안 틈 물리 공·발사 시계가 멈춘다. 반대: 풀리면 움직인다.
 ## 17) 공속 정책: 틈 날씨 동안 랠리 최저속이 70%라 틈의 공이 원래 공속도로 당겨지지 않는다. 반대: 다른 날씨는 원래 최저속.
 ## 18) 타구 가속(사용자 2026-10-05 "때리면 급격히 빨라지는 문제" · "지금보다 약간만 더 서서히 빨라지게"): 틈 날씨의 타구
-##     순간 가속은 1 초과분이 0.75배(감쇠 시간 그대로, 다른 날씨는 그대로), 틈 물리 타구도 같은 정책이고 프레임마다 잦아든다.
+##     순간 가속은 1 초과분이 RIFT_IMPACT_BURST_SCALE배(감쇠 시간 그대로, 다른 날씨는 그대로), 틈 물리 타구도 같은 정책이고
+##     프레임마다 잦아든다.
 ##     본 공 자리를 넘기고 받아도 기본 속도·부스트가 그대로 오가서 가속이 기본 속도로 굳어 쌓이지 않는다.
 
 const WeatherEventState := preload("res://scripts/stages/common/weather_event_state.gd")
@@ -1045,7 +1046,7 @@ func _verify_hit_burst_model() -> void:
 	var plain: Dictionary = policy.compute_dynamic_impact_boost(Vector2(0.0, 7.0), 7.0, 0.2, plain_context)
 	var softened: Dictionary = policy.compute_dynamic_impact_boost(Vector2(0.0, 7.0), 7.0, 0.2, rift_context)
 	var expected := 1.0 + (float(plain.boost) - 1.0) * BallImpactBoostPolicy.RIFT_IMPACT_BURST_SCALE
-	_expect(absf(float(softened.boost) - expected) < 0.0001 and float(softened.boost) < float(plain.boost), "rift weather trims the burst above 1 to 0.75x (%.3f -> %.3f)" % [float(plain.boost), float(softened.boost)])
+	_expect(absf(float(softened.boost) - expected) < 0.0001 and float(softened.boost) < float(plain.boost), "rift weather scales the burst above 1 by RIFT_IMPACT_BURST_SCALE (%.3f -> %.3f)" % [float(plain.boost), float(softened.boost)])
 	var plain_frames := log(float(plain.min_boost) / float(plain.boost)) / log(float(plain.decay_rate))
 	var softened_frames := log(float(softened.min_boost) / float(softened.boost)) / log(float(softened.decay_rate))
 	_expect(absf(plain_frames - softened_frames) < 0.01, "the trimmed burst settles over the same frames (%.2f vs %.2f)" % [plain_frames, softened_frames])

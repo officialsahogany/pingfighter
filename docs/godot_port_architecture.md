@@ -5374,9 +5374,11 @@ the normal ball.
   the launch burst from `ball_impact_boost_policy` with the main-ball inputs
   (pre-hit velocity, pre-hit speed, launch angle), and adds 0.5 rally bonus.
   While the rift weather is active the policy trims the burst above 1 by
-  `RIFT_IMPACT_BURST_SCALE` (0.75): a slow rift ball otherwise peaks at 3.19x
-  on stage 1, against about 2.69x for a normal ball under the speed cap; the
-  decay time is unchanged (user 2026-10-05 "약간만 더 서서히 빨라지게").
+  `RIFT_IMPACT_BURST_SCALE` (0.875): a slow rift ball otherwise peaks at 3.19x
+  on stage 1, against about 2.69x for a normal ball under the speed cap; 0.875
+  peaks at about 2.91x and the decay time is unchanged (user 2026-10-05
+  "약간만 더 서서히 빨라지게" set 0.75, 2026-10-06 "지금보다는 좀더 빠르게
+  공이튀게" raised it halfway back to 0.875).
 - `weather_rift_round_bridge.gd` owns the match seam. The serve callback asks
   the weather driver first; a rift round closes serve wait with
   `round_flow_state.begin_serve()` and parks the main ball (Odin's-Eye
