@@ -1159,6 +1159,7 @@ static func draw_lingpet_stat_rows(
 		var tooltip_body: String = str(row.get("tooltip_body", ""))
 		if tooltip_body != "" and row_rect.has_point(mouse_pos):
 			_fill_hover_data(hover_data, str(row.get("tooltip_title", label)), str(row.get("tooltip_subtitle", value_text)), tooltip_body, value_color, row_rect)
+	draw_lingpet_stat_gauges(canvas, font, rows, rect, start_y, line_gap, row_size, label_x, value_right_x, ui_text_scale)
 	if row_count <= 2:
 		var filler_top := start_y + float(row_count) * line_gap + 5.0
 		var filler_rect := Rect2(rect.position.x + 12.0, filler_top, rect.size.x - 24.0, maxf(0.0, rect.end.y - filler_top - 8.0))
@@ -1692,3 +1693,83 @@ static func effective_dash_distance(
 
 static func frames_to_seconds(frames: float) -> float:
 	return CharacterInfoOverlayFormatter.frames_to_seconds(frames)
+
+
+# 수호령 능력치 막대(2026-10-05, 사용자 "수호령능력치도 플레이어 능력치처럼 바 게이지형태면 좋겠음").
+# 플레이어 능력치와 같은 먹선 막대(_draw_stat_gauge_bar)를 이름과 값 판 사이에 그린다. 채움은 투영
+# (lingpet_stats_projection.attach_gauge_fills)이 줄마다 단 bar_fill_ratio 이고, 없는 줄(상태 등)은 막대가 없다.
+# 막대 칸은 가장 긴 이름 뒤에서 시작해 가장 넓은 값 판 앞에서 끝나 모든 줄이 같은 세로선에 맞는다.
+# 칸이 LINGPET_STAT_GAUGE_MIN_WIDTH 보다 좁으면 이름·값을 먼저 살리고 막대를 그리지 않는다(플레이어와 같은 규칙).
+const LINGPET_STAT_GAUGE_MIN_WIDTH := 70.0
+const LINGPET_STAT_GAUGE_GAP := 8.0
+
+# 막대 칸은 줄 목록(투영 캐시의 같은 배열)과 배치가 같으면 다시 재지 않는다.
+static var _lingpet_gauge_column_rows: Array = []
+static var _lingpet_gauge_column_key := Vector4(-1.0, -1.0, -1.0, -1.0)
+static var _lingpet_gauge_column := Vector2.ZERO
+static var _lingpet_gauge_draw_count := 0
+static var _lingpet_gauge_last_rect := Rect2()
+
+
+static func draw_lingpet_stat_gauges(
+	canvas: CanvasItem,
+	font: Font,
+	rows: Array,
+	rect: Rect2,
+	start_y: float,
+	line_gap: float,
+	row_size: int,
+	label_x: float,
+	value_right_x: float,
+	ui_text_scale: float
+) -> int:
+	_lingpet_gauge_draw_count = 0
+	var column := lingpet_stat_gauge_column(font, rows, label_x, value_right_x, row_size, ui_text_scale)
+	if column.y - column.x < LINGPET_STAT_GAUGE_MIN_WIDTH:
+		return 0
+	var text_pixels := float(_ui_font_size(row_size, ui_text_scale))
+	for i in range(rows.size()):
+		var baseline_y: float = start_y + float(i) * line_gap
+		if baseline_y > rect.end.y - 8.0 + 0.01:
+			break
+		var row_value: Variant = rows[i]
+		if not (row_value is Dictionary):
+			continue
+		var row: Dictionary = row_value
+		var fill := float(row.get("bar_fill_ratio", -1.0))
+		if fill < 0.0:
+			continue
+		# 값 판(위로 글자 + 3, 높이 글자 + 7)의 가운데에 막대 중심을 맞춘다.
+		var center_y := baseline_y - text_pixels * 0.5 + 0.5
+		var gauge_rect := Rect2(column.x, center_y - text_pixels * 0.5 - 2.0, column.y - column.x, text_pixels + 4.0)
+		var row_color := _get_color(row.get("color", Color.WHITE), Color.WHITE)
+		var fill_color := STAT_BAR_NEUTRAL_COLOR if row_color.is_equal_approx(Color.WHITE) else Color(row_color.r, row_color.g, row_color.b, 0.95)
+		_draw_stat_gauge_bar(canvas, gauge_rect, fill, fill_color)
+		_lingpet_gauge_draw_count += 1
+		_lingpet_gauge_last_rect = gauge_rect
+	return _lingpet_gauge_draw_count
+
+
+# x = 막대 칸 왼쪽, y = 오른쪽. 그리기·씰이 같은 값을 쓴다.
+static func lingpet_stat_gauge_column(font: Font, rows: Array, label_x: float, value_right_x: float, row_size: int, ui_text_scale: float) -> Vector2:
+	var key := Vector4(label_x, value_right_x, float(row_size), ui_text_scale)
+	if is_same(rows, _lingpet_gauge_column_rows) and key == _lingpet_gauge_column_key:
+		return _lingpet_gauge_column
+	var label_end := label_x
+	var widest_value := 0.0
+	for row_value in rows:
+		if not (row_value is Dictionary):
+			continue
+		var row: Dictionary = row_value
+		var label_draw_x := label_x + (19.0 if str(row.get("icon", "")) != "" else 15.0)
+		label_end = maxf(label_end, label_draw_x + _text_size(font, str(row.get("label", "")), row_size, ui_text_scale).x)
+		widest_value = maxf(widest_value, _text_size(font, str(row.get("value", "")), row_size, ui_text_scale).x)
+	_lingpet_gauge_column_rows = rows
+	_lingpet_gauge_column_key = key
+	# 값 판은 글자보다 왼쪽으로 8 넓다.
+	_lingpet_gauge_column = Vector2(label_end + LINGPET_STAT_GAUGE_GAP, value_right_x - widest_value - 8.0 - LINGPET_STAT_GAUGE_GAP)
+	return _lingpet_gauge_column
+
+
+static func get_lingpet_gauge_draw_receipt() -> Dictionary:
+	return {"count": _lingpet_gauge_draw_count, "last_rect": _lingpet_gauge_last_rect, "column": _lingpet_gauge_column}

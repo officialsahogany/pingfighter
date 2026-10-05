@@ -88,8 +88,49 @@ static func build_stats_cached(
 	return {
 		"ready": true,
 		"hash": cache_hash,
-		"rows": build_stats(snapshot, accent_gold, text_soft, empty_text_color, stat_buff_color, speed_display_px_per_point, hatch_required_hits, defense_rate_tooltip, row_budget_rect).duplicate(true),
+		"rows": attach_gauge_fills(build_stats(snapshot, accent_gold, text_soft, empty_text_color, stat_buff_color, speed_display_px_per_point, hatch_required_hits, defense_rate_tooltip, row_budget_rect), snapshot, hatch_required_hits).duplicate(true),
 	}
+
+
+# 수호령 능력치 막대(2026-10-05). 플레이어 능력치처럼 줄마다 bar_fill_ratio(0~1)를 단다. 그리기는
+# stats_presenter.draw_lingpet_stat_gauges 가 한다. 길수록 좋다(쿨타임은 짧을수록 길다).
+# 막대 가운데(0.5) = 기준 수호령: 기본 수호령 물보라의 값이자 lingpet_egg_runtime 의 COMPANION_* 기본값.
+# 방어율·출현율은 확률이라 0~100% 그대로, 부화 진행은 친 횟수 / 필요 횟수다.
+const GAUGE_STANDARD_PATROL_SPEED := 120.0
+const GAUGE_STANDARD_CATCH_AREA := 100.0 * 44.0
+const GAUGE_STANDARD_HIT_GAUGE_GAIN := 40.0
+const GAUGE_STANDARD_ACTIVE_COOLDOWN := 40.0
+
+
+static func attach_gauge_fills(rows: Array, snapshot: Dictionary, hatch_required_hits: int) -> Array:
+	var fills := {}
+	var state := str(snapshot.get("state", "none"))
+	if state == "egg":
+		var required_hits := maxi(1, int(snapshot.get("required_hits", hatch_required_hits)))
+		fills["부화 진행"] = clampf(float(snapshot.get("hatch_hits", 0)) / float(required_hits), 0.0, 1.0)
+	elif state == "companion":
+		var catch_area := float(snapshot.get("companion_catch_width", 100.0)) * float(snapshot.get("companion_catch_height", 44.0))
+		fills["이동 속도"] = CharacterInfoOverlayStatsPresenter.stat_bar_fill_ratio(GAUGE_STANDARD_PATROL_SPEED, float(snapshot.get("companion_patrol_speed_default", 120.0)), true)
+		fills["몸집크기"] = CharacterInfoOverlayStatsPresenter.stat_bar_fill_ratio(GAUGE_STANDARD_CATCH_AREA, catch_area, true)
+		fills["기력 획득량"] = CharacterInfoOverlayStatsPresenter.stat_bar_fill_ratio(GAUGE_STANDARD_HIT_GAUGE_GAIN, float(snapshot.get("companion_hit_gauge_gain", 40.0)), true)
+		fills["술법 쿨타임"] = CharacterInfoOverlayStatsPresenter.stat_bar_fill_ratio(GAUGE_STANDARD_ACTIVE_COOLDOWN, float(snapshot.get("companion_skill_cooldown_duration", 40.0)), false)
+		fills["2번째 술법 쿨타임"] = CharacterInfoOverlayStatsPresenter.stat_bar_fill_ratio(GAUGE_STANDARD_ACTIVE_COOLDOWN, float(snapshot.get("companion_skill_cooldown_duration_1", 0.0)), false)
+		fills["방어율"] = clampf(float(snapshot.get("companion_defense_rate", 0.0)), 0.0, 1.0)
+		fills["출현율"] = clampf(float(snapshot.get("companion_appearance_rate", 0.0)), 0.0, 1.0)
+	if fills.is_empty():
+		return rows
+	# 줄 이름은 build_stats 가 translate_text 로 단 값이다. 같은 함수로 바꿔 맞춘다.
+	var fill_by_label := {}
+	for key in fills:
+		fill_by_label[LanguageSettings.translate_text(str(key))] = fills[key]
+	for row_value in rows:
+		if not (row_value is Dictionary):
+			continue
+		var row: Dictionary = row_value
+		var label := str(row.get("label", ""))
+		if fill_by_label.has(label):
+			row["bar_fill_ratio"] = float(fill_by_label[label])
+	return rows
 
 
 static func get_stats_cache_hash(snapshot: Dictionary, hatch_required_hits: int) -> int:
