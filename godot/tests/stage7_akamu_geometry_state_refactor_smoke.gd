@@ -42,6 +42,9 @@ func _verify_owner_boundary() -> void:
 		"func set_snapshot(",
 		"func resolve_position(",
 		"func resolve_size(",
+		"static func body_center(",
+		"func get_body_center(",
+		"func resolve_body_center(",
 	]:
 		_expect(geometry_source.find(marker) >= 0, "focused geometry owner should implement %s" % marker)
 	for moved_marker in [
@@ -52,13 +55,10 @@ func _verify_owner_boundary() -> void:
 	]:
 		_expect(host_source.find(moved_marker) < 0, "Stage7AkamuState should not retain geometry marker %s" % moved_marker)
 	_expect(host_source.find("_geometry_state.sync(context)") >= 0, "update/freeze paths should sync the focused geometry owner")
+	# 2026-10-05: 방어막 충돌 원은 그림과 같은 몸 그림 중심을 기하 소유자에서 받는다.
 	_expect(
-		host_source.find("_geometry_state.resolve_position(context)") >= 0,
-		"Wind Aura collision should resolve boss position through the focused owner"
-	)
-	_expect(
-		host_source.find("_geometry_state.resolve_size(context)") >= 0,
-		"Wind Aura collision should resolve boss size through the focused owner"
+		host_source.find("_geometry_state.resolve_body_center(context)") >= 0,
+		"Wind Aura collision should resolve the boss body center through the focused owner"
 	)
 
 
@@ -70,6 +70,9 @@ func _verify_snapshot_and_fallback_contract() -> void:
 	_expect(geometry.boss_size == Vector2(100.0, 40.0), "geometry owner should start at the Stage 7 default boss size")
 	_expect_close(float(geometry.visual_scale), 1.0, "geometry owner should start at full visual scale")
 
+	_expect_close(float(geometry.hitbox_height), 40.0, "geometry owner should start at the Stage 7 default hitbox height")
+	_expect_close(float(geometry.field_width), 760.0, "geometry owner should start at the legacy field width")
+
 	geometry.sync({
 		"boss_pos": Vector2(120.0, 35.0),
 		"boss_paddle_size": Vector2(140.0, 52.0),
@@ -78,6 +81,19 @@ func _verify_snapshot_and_fallback_contract() -> void:
 	_expect(geometry.boss_pos == Vector2(120.0, 35.0), "typed boss position should replace the cached position")
 	_expect(geometry.boss_size == Vector2(140.0, 52.0), "typed boss size should replace the cached size")
 	_expect_close(float(geometry.visual_scale), 1.0, "visual scale should clamp to the shipped upper bound")
+	_expect_close(float(geometry.hitbox_height), 52.0, "hitbox height should fall back to the synced size like the boss renderer")
+	_expect_close(float(geometry.field_width), 760.0, "missing width should preserve the cached field width")
+	geometry.sync({"width": 1334.0, "boss_hitbox_height": 52.0})
+	_expect_close(float(geometry.field_width), 1334.0, "live width should replace the cached field width")
+	_expect(
+		geometry.get_body_center(Vector2(120.0, 35.0)) == Vector2(190.0, 89.0),
+		"wide body center should clamp the body rect below the boss lane"
+	)
+	_expect(
+		geometry.resolve_body_center({"boss_pos": Vector2(300.0, 200.0)}) == Vector2(370.0, 238.0),
+		"a sparse collision context should fill missing keys from the snapshot"
+	)
+	geometry.sync({"width": 760.0})
 
 	geometry.sync({
 		"boss_paddle_width": 160.0,
@@ -103,10 +119,13 @@ func _verify_snapshot_and_fallback_contract() -> void:
 	_expect(geometry.boss_pos == Vector2(210.0, 40.0), "debug snapshot should replace position")
 	_expect(geometry.boss_size == Vector2(88.0, 33.0), "debug snapshot should replace size")
 	_expect_close(float(geometry.visual_scale), 0.2, "debug snapshot should preserve the live visual scale")
+	_expect_close(float(geometry.hitbox_height), 33.0, "debug snapshot should replace the hitbox height with its size")
 	geometry.reset()
 	_expect(geometry.boss_pos == Vector2(330.0, 25.0), "full reset should restore the default position")
 	_expect(geometry.boss_size == Vector2(100.0, 40.0), "full reset should restore the default size")
 	_expect_close(float(geometry.visual_scale), 1.0, "full reset should restore full visual scale")
+	_expect_close(float(geometry.hitbox_height), 40.0, "full reset should restore the default hitbox height")
+	_expect_close(float(geometry.field_width), 760.0, "full reset should restore the legacy field width")
 
 
 func _verify_host_sync_and_reset_facades() -> void:

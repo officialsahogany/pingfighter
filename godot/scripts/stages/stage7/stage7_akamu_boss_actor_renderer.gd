@@ -51,8 +51,8 @@ const PREWARM_TEXTURE_KEYS := [
 const GRID_COLS := 4
 const GRID_ROWS := 2
 const FRAME_COUNT := GRID_COLS * GRID_ROWS
-const DRAW_SIZE := Vector2(128.0, 128.0)
-const VISUAL_CENTER_Y_OFFSET := 12.0
+const DRAW_SIZE := Geometry.BODY_DRAW_SIZE
+const VISUAL_CENTER_Y_OFFSET := Geometry.BODY_CENTER_Y_OFFSET
 const MOVING_THRESHOLD := 0.12
 const MOVE_RELEASE_SEC := 0.12
 const FRAME_INTERVAL_SEC := {
@@ -177,11 +177,11 @@ func get_visual_rect(context: Dictionary, shake_offset: Vector2 = Vector2.ZERO) 
 	boss_pos = _as_vector2(context.get("boss_pos", boss_pos), boss_pos)
 	var boss_size := _as_vector2(context.get("boss_paddle_size", Vector2(100, 40)), Vector2(100, 40))
 	var hitbox_h := float(context.get("boss_hitbox_height", boss_size.y))
-	var draw_size := DRAW_SIZE * clampf(float(context.get("boss_paddle_shrink_scale", 1.0)), 0.2, 1.0)
-	var center := boss_pos + Vector2(boss_size.x * 0.5, hitbox_h * 0.5 + VISUAL_CENTER_Y_OFFSET) + shake_offset
+	var visual_scale := clampf(float(context.get("boss_paddle_shrink_scale", 1.0)), 0.2, 1.0)
+	var draw_size := DRAW_SIZE * visual_scale
 	var width := float(context.get("width", Geometry.WidthPolicy.DEFAULT_PLAYFIELD_WIDTH))
-	if Geometry.WidthPolicy.is_full_bleed(width):
-		center.y = maxf(center.y, Geometry.WidthPolicy.get_boss_lane_y(width) + draw_size.y * 0.5)
+	# 몸 중심 공식은 기하 소유자 한 곳에 있다. 바람 방어막(그림·충돌)이 같은 점을 쓴다.
+	var center := Geometry.body_center(boss_pos, boss_size, hitbox_h, width, visual_scale, shake_offset)
 	return Rect2(center - draw_size * 0.5, draw_size)
 
 

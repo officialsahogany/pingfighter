@@ -388,7 +388,9 @@ func _verify_wind_aura_substep_guards_and_debounce() -> void:
 func _verify_awakened_clone_precedes_wind_aura() -> void:
 	var state: Object = Stage7AkamuState.new()
 	state.debug_force_complete_awakening()
-	state.debug_spawn_shadow_clones(Vector2(380.0, 45.0), true)
+	# 분신을 방어막 중심(몸 그림 중심)에 펼쳐야 안쪽 분신과 방어막 테두리가 같은 스윕 칸에 함께 걸린다.
+	var aura_center: Vector2 = (state.get_actor_draw_context().get("stage7_akamu_wind_aura", {}) as Dictionary).get("center", Vector2.ZERO)
+	state.debug_spawn_shadow_clones(aura_center, true)
 	var context: Dictionary = _base_context()
 	_advance_state(state, 0.6, context)
 	var bounce := FakeCloneBounceController.new()
@@ -584,6 +586,8 @@ func _verify_wind_aura_draw_cache_refreshes_across_frozen_boundaries() -> void:
 	var displaced_context: Dictionary = _base_context()
 	displaced_context["boss_pos"] = Vector2(600.0, 100.0)
 	var displaced_center := Vector2(650.0, 120.0)
+	# 방어막 중심은 몸 그림 중심이다(760: 히트박스 중심 +12).
+	var displaced_body_center := displaced_center + Vector2(0.0, 12.0)
 	_expect(
 		not state.resolve_wind_aura_collision(
 			displaced_center,
@@ -594,15 +598,15 @@ func _verify_wind_aura_draw_cache_refreshes_across_frozen_boundaries() -> void:
 	)
 	var aura_draw: Dictionary = state.get_actor_draw_context().get("stage7_akamu_wind_aura", {})
 	_expect(
-		aura_draw.get("center", Vector2.ZERO) == displaced_center,
-		"a resolved aura block should publish the contact-frame boss center"
+		aura_draw.get("center", Vector2.ZERO) == displaced_body_center,
+		"a resolved aura block should publish the contact-frame boss body center"
 	)
 
 	state.clear_round_transients()
 	aura_draw = state.get_actor_draw_context().get("stage7_akamu_wind_aura", {})
 	_expect(bool(aura_draw.get("active", false)), "round cleanup should keep the persistent aura draw payload active")
 	_expect(
-		aura_draw.get("center", Vector2.ZERO) == Vector2(380.0, 45.0),
+		aura_draw.get("center", Vector2.ZERO) == Vector2(380.0, 57.0),
 		"round cleanup should rebuild aura position after clearing transient position writers"
 	)
 	_expect(
@@ -623,7 +627,7 @@ func _verify_wind_aura_draw_cache_refreshes_across_frozen_boundaries() -> void:
 	aura_draw = state.get_actor_draw_context().get("stage7_akamu_wind_aura", {})
 	_expect(bool(aura_draw.get("active", false)), "timing freeze should preserve the persistent aura")
 	_expect(
-		aura_draw.get("center", Vector2.ZERO) == Vector2(170.0, 75.0),
+		aura_draw.get("center", Vector2.ZERO) == Vector2(170.0, 87.0),
 		"timing freeze should resync aura geometry to the live boss position"
 	)
 	_expect_close(

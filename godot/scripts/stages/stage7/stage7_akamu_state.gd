@@ -631,7 +631,7 @@ func _complete_awakening(context: Dictionary = {}, _deps: Dictionary = {}) -> vo
 		return
 	_geometry_state.sync(context)
 	_awakening_state.complete_awakening(
-		_geometry_state.boss_pos + _geometry_state.boss_size * 0.5,
+		_geometry_state.get_body_center(_geometry_state.boss_pos),
 		_rng,
 		_superspeed_active
 	)
@@ -701,7 +701,7 @@ func update(delta: float, context: Dictionary, deps: Dictionary = {}) -> Diction
 		_awakening_state.tick_recharge(
 			clamped_delta,
 			_rng,
-			_get_effect_boss_pos() + _geometry_state.boss_size * 0.5,
+			_get_wind_aura_center(),
 			_superspeed_active
 		)
 		if _try_start_superspeed(context):
@@ -736,7 +736,7 @@ func advance_gameplay_freeze(delta: float, context: Dictionary = {}, deps: Dicti
 	_awakening_state.advance_freeze_visuals(
 		frame_scale,
 		clamped_delta,
-		_get_effect_boss_pos() + _geometry_state.boss_size * 0.5,
+		_get_wind_aura_center(),
 		_superspeed_active
 	)
 	_superspeed_state.advance_freeze(clamped_delta)
@@ -769,9 +769,8 @@ func resolve_wind_aura_collision(
 	context: Dictionary,
 	deps: Dictionary = {}
 ) -> Dictionary:
-	var boss_pos: Vector2 = _geometry_state.resolve_position(context)
-	var boss_size: Vector2 = _geometry_state.resolve_size(context)
-	var boss_center: Vector2 = boss_pos + boss_size * 0.5
+	# 방어막은 보이는 자리에서 막는다: 충돌 원도 그림과 같은 몸 그림 중심이다.
+	var boss_center: Vector2 = _geometry_state.resolve_body_center(context)
 	var skill_cooldown_paused_now: bool = _timing_policy.is_context_boss_skill_cooldown_paused(context)
 	var collision_allowed: bool = (
 		not bool(context.get("waiting_for_serve", false))
@@ -1581,7 +1580,7 @@ func _update_wind_effects(
 	_awakening_state.advance_runtime(
 		frame_scale,
 		delta,
-		_get_effect_boss_pos() + _geometry_state.boss_size * 0.5,
+		_get_wind_aura_center(),
 		_superspeed_active
 	)
 
@@ -1599,10 +1598,15 @@ func _update_wind_aura_free_clone_queue(context: Dictionary) -> void:
 
 
 func _sync_awakening_draw_context(center_override: Variant = null) -> void:
-	var center: Vector2 = _get_effect_boss_pos() + _geometry_state.boss_size * 0.5
+	var center: Vector2 = _get_wind_aura_center()
 	if center_override is Vector2:
 		center = center_override as Vector2
 	_awakening_state.sync_draw_context(center, _superspeed_active)
+
+
+# 바람 방어막 중심 = 보스 몸 그림 중심(스프라이트·각성 고리와 같은 점). 그림·충돌·폭발 입자가 함께 쓴다.
+func _get_wind_aura_center() -> Vector2:
+	return _geometry_state.get_body_center(_get_effect_boss_pos())
 
 
 func _get_effect_boss_pos() -> Vector2:

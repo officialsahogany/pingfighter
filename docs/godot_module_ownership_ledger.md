@@ -7187,7 +7187,13 @@ This section is intentionally long; use search to find the nearest owner.
     and visual-scale snapshot shared by live updates, freeze visuals, Awakening,
     Wind Aura collision, and Superspeed. It preserves typed `boss_paddle_size`
     precedence, legacy width/height fallback, invalid-type cache retention, and
-    the shipped 0.2–1.0 visual-scale clamp.
+    the shipped 0.2–1.0 visual-scale clamp. Since 2026-10-05 it also owns the
+    boss body-center formula (`body_center()`: hitbox center +12, and on
+    full-bleed widths the 128px body rect clamped below the boss lane). The
+    boss actor renderer's sprite rect and the Wind Aura draw, collision, and
+    burst center all read it, so the aura sits on the drawn body instead of the
+    paddle hitbox (44px higher on 1334). Seal:
+    `tests/stage7_akamu_wind_aura_body_center_smoke.gd`.
   - `stage7_akamu_clone_state.gd` — owns shadow-clone cast/cooldown state,
     transactional gauge commit, normal/awakened entity spawn, deterministic
     motion, emerge/fade/natural-expiry and hit-death lifecycles, swept collision
