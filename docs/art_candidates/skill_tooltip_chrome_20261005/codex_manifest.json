@@ -1,0 +1,459 @@
+{
+  "schema_version": 1,
+  "generator": "built-in image_gen.imagegen",
+  "coordinates": {
+    "rect": "[x,y,width,height], right/bottom exclusive",
+    "size": "full native imagegen canvas, no asset resampling",
+    "source_rect": "crop this full-canvas rectangle before slicing",
+    "slice_margins": "native pixels measured from source_rect edges",
+    "inner_hole_rect_and_text_safe_rect": "absolute full-canvas coordinates"
+  },
+  "measurement": {
+    "alpha_support_threshold": 16,
+    "structural_alpha_threshold": 128,
+    "note": "Alpha measures silhouettes and exact transparent holes. Opaque brass/lacquer boundaries require the documented RGB mask inside alpha; they cannot be inferred from alpha alone."
+  },
+  "pieces": {
+    "frame_A": {
+      "file": "frame_A_alpha.png",
+      "size": [
+        1024,
+        1536
+      ],
+      "alpha_bbox": [
+        52,
+        31,
+        920,
+        1451
+      ],
+      "source_rect": [
+        50,
+        29,
+        924,
+        1455
+      ],
+      "selected_raw": "raw\\frame_A_try1.png",
+      "chroma_source": "raw\\frame_A_try1.png",
+      "slice_mode": "vertical_3",
+      "top_cap_px": 103,
+      "bottom_cap_px": 83,
+      "side_rim_px": {
+        "left": 17,
+        "right": 16
+      },
+      "content_inset_px": {
+        "left": 34,
+        "right": 33,
+        "top": 107,
+        "bottom": 87
+      },
+      "measurement_evidence": {
+        "left_rim": 17,
+        "right_rim": 16,
+        "top": 103,
+        "bottom": 83,
+        "left_corner": 231,
+        "right_corner": 231,
+        "rail_width_range_px": {
+          "left": [
+            17,
+            17
+          ],
+          "right": [
+            16,
+            16
+          ]
+        }
+      }
+    },
+    "frame_B": {
+      "file": "frame_B_alpha.png",
+      "size": [
+        1024,
+        1536
+      ],
+      "alpha_bbox": [
+        96,
+        23,
+        832,
+        1425
+      ],
+      "source_rect": [
+        94,
+        21,
+        836,
+        1429
+      ],
+      "selected_raw": "raw\\frame_B_try3.png",
+      "chroma_source": "raw\\frame_B_try3.png",
+      "slice_mode": "vertical_3",
+      "top_cap_px": 166,
+      "bottom_cap_px": 143,
+      "side_rim_px": {
+        "left": 23,
+        "right": 23
+      },
+      "content_inset_px": {
+        "left": 39,
+        "right": 39,
+        "top": 170,
+        "bottom": 147
+      },
+      "measurement_evidence": {
+        "left_rim": 23,
+        "right_rim": 23,
+        "top": 166,
+        "bottom": 143,
+        "left_corner": 209,
+        "right_corner": 209,
+        "rail_width_range_px": {
+          "left": [
+            22,
+            23
+          ],
+          "right": [
+            23,
+            23
+          ]
+        }
+      }
+    },
+    "header_plate_A": {
+      "file": "header_plate_A_alpha.png",
+      "size": [
+        2172,
+        724
+      ],
+      "alpha_bbox": [
+        61,
+        223,
+        2050,
+        277
+      ],
+      "source_rect": [
+        59,
+        221,
+        2054,
+        281
+      ],
+      "selected_raw": "raw\\header_plate_A_try3.png",
+      "chroma_source": "raw\\header_plate_A_try3_green.png",
+      "slice_mode": "vertical_3",
+      "top_cap_px": 69,
+      "bottom_cap_px": 70,
+      "end_cap_px": {
+        "left": 18,
+        "right": 18
+      },
+      "measurement_evidence": {
+        "left_rim": 16,
+        "right_rim": 16,
+        "top": 69,
+        "bottom": 70,
+        "left_corner": 513,
+        "right_corner": 513,
+        "rail_width_range_px": {
+          "left": [
+            16,
+            16
+          ],
+          "right": [
+            16,
+            16
+          ]
+        }
+      }
+    },
+    "header_plate_B": {
+      "file": "header_plate_B_alpha.png",
+      "size": [
+        1981,
+        793
+      ],
+      "alpha_bbox": [
+        61,
+        201,
+        1859,
+        345
+      ],
+      "source_rect": [
+        59,
+        199,
+        1863,
+        349
+      ],
+      "selected_raw": "raw\\header_plate_B_try3.png",
+      "chroma_source": "raw\\header_plate_B_try3_green.png",
+      "slice_mode": "vertical_3",
+      "top_cap_px": 126,
+      "bottom_cap_px": 89,
+      "end_cap_px": {
+        "left": 70,
+        "right": 69
+      },
+      "measurement_evidence": {
+        "left_rim": 25,
+        "right_rim": 24,
+        "top": 126,
+        "bottom": 89,
+        "left_corner": 465,
+        "right_corner": 465,
+        "rail_width_range_px": {
+          "left": [
+            25,
+            25
+          ],
+          "right": [
+            24,
+            24
+          ]
+        }
+      }
+    },
+    "section_plate": {
+      "file": "section_plate_alpha.png",
+      "size": [
+        2017,
+        780
+      ],
+      "alpha_bbox": [
+        91,
+        157,
+        1835,
+        452
+      ],
+      "source_rect": [
+        89,
+        155,
+        1839,
+        456
+      ],
+      "selected_raw": "raw\\section_plate_try1.png",
+      "chroma_source": "raw\\section_plate_try1_green.png",
+      "slice_mode": "nine",
+      "margins_px": {
+        "left": 72,
+        "top": 72,
+        "right": 72,
+        "bottom": 71
+      },
+      "measurement_evidence": {
+        "left_rim": 25,
+        "right_rim": 25,
+        "top": 72,
+        "bottom": 71,
+        "left_corner": 459,
+        "right_corner": 459,
+        "rail_width_range_px": {
+          "left": [
+            25,
+            25
+          ],
+          "right": [
+            24,
+            25
+          ]
+        }
+      }
+    },
+    "preview_window": {
+      "file": "preview_window_alpha.png",
+      "size": [
+        2079,
+        756
+      ],
+      "alpha_bbox": [
+        79,
+        117,
+        1921,
+        515
+      ],
+      "source_rect": [
+        77,
+        115,
+        1925,
+        519
+      ],
+      "selected_raw": "raw\\preview_window_try1.png",
+      "chroma_source": "raw\\preview_window_try1_green.png",
+      "slice_mode": "nine",
+      "margins_px": {
+        "left": 112,
+        "top": 93,
+        "right": 111,
+        "bottom": 93
+      },
+      "measurement_evidence": {
+        "left_rim": 45,
+        "right_rim": 44,
+        "top": 93,
+        "bottom": 93,
+        "left_corner": 481,
+        "right_corner": 481,
+        "rail_width_range_px": {
+          "left": [
+            44,
+            49
+          ],
+          "right": [
+            0,
+            48
+          ]
+        }
+      },
+      "inner_hole_rect": [
+        167,
+        167,
+        1745,
+        415
+      ],
+      "inner_hole_bbox": [
+        124,
+        162,
+        1832,
+        425
+      ],
+      "inner_hole_alpha_max": 0,
+      "inner_hole_area_px": 772302
+    },
+    "seal_plate": {
+      "file": "seal_plate_alpha.png",
+      "size": [
+        1536,
+        1024
+      ],
+      "alpha_bbox": [
+        57,
+        322,
+        1423,
+        378
+      ],
+      "source_rect": [
+        55,
+        320,
+        1427,
+        382
+      ],
+      "selected_raw": "raw\\seal_plate_try1.png",
+      "chroma_source": "raw\\seal_plate_try1_green.png",
+      "slice_mode": "horizontal_3",
+      "end_cap_px": {
+        "left": 48,
+        "right": 48
+      },
+      "text_safe_rect": [
+        103,
+        365,
+        1331,
+        292
+      ],
+      "alpha_safe_erode_px": 39
+    },
+    "keycap": {
+      "file": "keycap_alpha.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "alpha_bbox": [
+        198,
+        214,
+        857,
+        826
+      ],
+      "source_rect": [
+        196,
+        212,
+        861,
+        830
+      ],
+      "selected_raw": "raw\\keycap_try1.png",
+      "chroma_source": "raw\\keycap_try1_green.png",
+      "slice_mode": "nine",
+      "margins_px": {
+        "left": 106,
+        "top": 105,
+        "right": 105,
+        "bottom": 132
+      },
+      "measurement_evidence": {
+        "left_rim": 46,
+        "right_rim": 45,
+        "top": 98,
+        "bottom": 132,
+        "left_corner": 215,
+        "right_corner": 215,
+        "rail_width_range_px": {
+          "left": [
+            42,
+            50
+          ],
+          "right": [
+            41,
+            49
+          ]
+        }
+      }
+    },
+    "icon_qi": {
+      "file": "icon_qi_alpha.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "alpha_bbox": [
+        333,
+        115,
+        590,
+        1006
+      ],
+      "source_rect": [
+        331,
+        113,
+        594,
+        1010
+      ],
+      "selected_raw": "raw\\icon_qi_try1.png",
+      "chroma_source": "raw\\icon_qi_try1_green.png",
+      "slice_mode": "whole_contain"
+    },
+    "icon_cooldown": {
+      "file": "icon_cooldown_alpha.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "alpha_bbox": [
+        395,
+        238,
+        461,
+        773
+      ],
+      "source_rect": [
+        393,
+        236,
+        465,
+        777
+      ],
+      "selected_raw": "raw\\icon_cooldown_try1.png",
+      "chroma_source": "raw\\icon_cooldown_try1_green.png",
+      "slice_mode": "whole_contain"
+    },
+    "preview_backdrop": {
+      "file": "preview_backdrop.png",
+      "size": [
+        2079,
+        756
+      ],
+      "source_rect": [
+        0,
+        0,
+        2079,
+        756
+      ],
+      "slice_mode": "whole_uniform_scale",
+      "opaque": true,
+      "selected_raw": "raw\\preview_backdrop_try2.png"
+    }
+  }
+}

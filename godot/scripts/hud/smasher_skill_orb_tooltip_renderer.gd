@@ -6,6 +6,7 @@ const Stage1PillarUiLayout := preload("res://scripts/hud/stage1_pillar_ui_layout
 const SmasherSkillOrbRenderer := preload("res://scripts/hud/smasher_skill_orb_renderer.gd")
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
 const SkillOrbTooltipEffectPreviewRenderer := preload("res://scripts/hud/skill_orb_tooltip_effect_preview_renderer.gd")
+const SkillTooltipChrome := preload("res://scripts/hud/skill_tooltip_chrome.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const NimbusSkillRuntime := preload("res://scripts/characters/smasher_nimbus_skill_runtime.gd")
 const RuntimePerkProgression := preload("res://scripts/characters/runtime_perk_progression.gd")
@@ -36,6 +37,18 @@ const CHOSIK_ROW_COLOR := Color(236.0 / 255.0, 228.0 / 255.0, 210.0 / 255.0)
 const CHOSIK_COMPLETION_COLOR := Color(1.0, 222.0 / 255.0, 140.0 / 255.0)
 const CHOSIK_PENDING_COLOR := Color(1.0, 180.0 / 255.0, 80.0 / 255.0)
 const COMMANDO_FIREARM_SELECTOR_OFFSET := Vector2(28.0, -64.0)
+# 툴팁 크롬 재작업(2026-10-05): 옻칠·묵은 금·진사 낙관. 그림 아틀라스(SkillTooltipChrome)가 있으면 그림으로,
+# 없으면 아래 색으로 같은 자리에 절차식 판을 그린다.
+const TITLE_COLOR := Color(0.98, 0.94, 0.85)
+const DESCRIPTION_COLOR := Color(0.88, 0.86, 0.80)
+const SEAL_TEXT_COLOR := Color(1.0, 0.94, 0.84)
+# 진사 낙관 그림이 원색에 가까워 HUD 중저채도 기준(art_direction 4절)에 맞게 살짝 누른다.
+const SEAL_PLATE_MODULATE := Color(0.86, 0.78, 0.76)
+const SEAL_PAD_X := 6.0
+const SEAL_PAD_Y := 1.0
+const FALLBACK_LACQUER := Color(0.065, 0.08, 0.115, 0.95)
+const FALLBACK_BRASS := Color(0.70, 0.56, 0.32, 0.92)
+const FALLBACK_CINNABAR := Color(0.60, 0.16, 0.12, 0.95)
 const COMMON_CONTROL_ROWS := {
 	"soul_summon_art": [
 		[["key", "Ctrl"], ["slash", "/"], ["key", "R3"], ["text", "소환·수납 전환"], ["accent", "발동"]],
@@ -232,6 +245,7 @@ var tooltip_hover_active := false
 var tooltip_hover_skill_name := ""
 # 마지막으로 그린 툴팁의 초식 소켓 표시(소켓 표시가 없는 툴팁이면 빈 사전). 시험·실창 확인용.
 var _last_chosik_socket_receipt: Dictionary = {}
+var _panel_style: StyleBoxFlat = null
 
 
 func draw(canvas: CanvasItem, registry: Object, view_size: Vector2, layout: Dictionary, scene_context: Dictionary) -> void:
@@ -864,19 +878,24 @@ func _draw_tooltip(canvas: CanvasItem, hover_context: Dictionary, skill_data: Di
 	var chosik_box_height := float(metrics.get("chosik_box_height", 0.0))
 	var tooltip_pos: Vector2 = _get_tooltip_position(hover_context, tooltip_width, tooltip_height, scale_factor)
 	var tooltip_rect := Rect2(tooltip_pos, Vector2(tooltip_width, tooltip_height))
-	# 소켓을 강화한 초식은 테두리·머리띠·상자와 이펙트 미리보기 틀을 종파 색으로 칠한다(아이콘이 물든 색과 같은 계열).
+	# 그림 틀 테두리 안쪽이 예전 툴팁 자리다. 아래 배치 계산은 전부 이 안쪽 기준이라 그림 유무와 관계없이 같다.
+	var frame_inset: Vector4 = metrics.get("frame_inset", Vector4.ZERO)
+	var inner_pos := tooltip_pos + Vector2(frame_inset.x, frame_inset.y)
+	var inner_width: float = tooltip_width - frame_inset.x - frame_inset.z
+	var inner_height: float = tooltip_height - frame_inset.y - frame_inset.w
+	# 소켓을 강화한 초식은 머리띠 빛·상자와 이펙트 미리보기 빛을 종파 색으로 칠한다(아이콘이 물든 색과 같은 계열).
 	var skill_color: Color = _get_color(skill_data.get("color", Color.WHITE), Color.WHITE)
 	if not chosik_section.is_empty():
 		skill_color = _get_color(chosik_section.get("accent", skill_color), skill_color)
 
-	_draw_panel(canvas, tooltip_rect, Color(20.0 / 255.0, 25.0 / 255.0, 35.0 / 255.0, 0.92), skill_color, 2.0 * scale_factor, 8.0 * scale_factor)
+	_draw_tooltip_frame(canvas, tooltip_rect, skill_color, scale_factor)
 	var header_rect := Rect2(
-		tooltip_pos + Vector2(2.0 * scale_factor, 2.0 * scale_factor),
-		Vector2(tooltip_width - 4.0 * scale_factor, header_height)
+		inner_pos + Vector2(2.0 * scale_factor, 2.0 * scale_factor),
+		Vector2(inner_width - 4.0 * scale_factor, header_height)
 	)
-	_draw_panel(canvas, header_rect, Color(skill_color.r, skill_color.g, skill_color.b, 0.24), Color(0.0, 0.0, 0.0, 0.0), 0.0, 6.0 * scale_factor)
+	_draw_tooltip_header(canvas, header_rect, skill_color, scale_factor)
 
-	var cursor_y: float = tooltip_pos.y + padding
+	var cursor_y: float = inner_pos.y + padding
 	var active_text := str(title_layout.get("active_text", LanguageSettings.translate_text("초식")))
 	var active_width := float(title_layout.get("active_width", font.get_string_size(active_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, title_size).x))
 	# 긴 번역 제목(es "Contraataque del trueno celestial" 등)이 오른쪽 "초식" 표지와 겹치지 않게, 넘칠 때만 제목 글자를
@@ -884,50 +903,44 @@ func _draw_tooltip(canvas: CanvasItem, hover_context: Dictionary, skill_data: Di
 	var title_text := str(title_layout.get("text", skill_data.get("korean", "")))
 	var fitted_title_size := int(title_layout.get("size", title_size))
 	var title_baseline_shift: float = font.get_ascent(title_size) - font.get_ascent(fitted_title_size)
-	_draw_text(canvas, font, Vector2(tooltip_pos.x + padding, cursor_y + title_baseline_shift), title_text, fitted_title_size, Color.WHITE)
-	_draw_text(
-		canvas,
-		font,
-		Vector2(tooltip_pos.x + tooltip_width - padding - active_width, cursor_y),
-		active_text,
-		title_size,
-		Color(1.0, 120.0 / 255.0, 80.0 / 255.0)
-	)
+	_draw_text_with_shadow(canvas, font, Vector2(inner_pos.x + padding, cursor_y + title_baseline_shift), title_text, fitted_title_size, TITLE_COLOR, scale_factor)
+	var active_pos := Vector2(inner_pos.x + inner_width - padding - active_width, cursor_y)
+	_draw_active_label_seal(canvas, font, active_pos, active_text, active_width, title_size, scale_factor)
 	var subtitle := str(title_layout.get("subtitle", ""))
 	if not subtitle.is_empty():
 		_draw_text(
 			canvas,
 			font,
-			Vector2(tooltip_pos.x + padding, cursor_y + font.get_height(title_size) + scale_factor),
+			Vector2(inner_pos.x + padding, cursor_y + font.get_height(title_size) + scale_factor),
 			subtitle,
 			small_size,
 			skill_color.lerp(Color.WHITE, 0.35)
 		)
 
 	cursor_y += header_height + 6.0 * scale_factor
-	_draw_cost_and_cooldown_line(canvas, font, hover_context, skill_data, tooltip_pos, tooltip_width, padding, cursor_y, normal_size, small_size)
+	_draw_cost_and_cooldown_line(canvas, font, hover_context, skill_data, inner_pos, inner_width, padding, cursor_y, normal_size, small_size)
 	cursor_y += 22.0 * scale_factor
 
 	for line in desc_lines:
-		_draw_text(canvas, font, Vector2(tooltip_pos.x + padding, cursor_y), line, normal_size, Color(220.0 / 255.0, 220.0 / 255.0, 220.0 / 255.0))
+		_draw_text(canvas, font, Vector2(inner_pos.x + padding, cursor_y), line, normal_size, DESCRIPTION_COLOR)
 		cursor_y += 18.0 * scale_factor
 
 	cursor_y += 6.0 * scale_factor
 	var chosik_rect := Rect2()
 	if chosik_box_height > 0.0:
 		chosik_rect = Rect2(
-			Vector2(tooltip_pos.x + padding, cursor_y),
-			Vector2(tooltip_width - padding * 2.0, chosik_box_height)
+			Vector2(inner_pos.x + padding, cursor_y),
+			Vector2(inner_width - padding * 2.0, chosik_box_height)
 		)
 		_draw_chosik_socket_box(canvas, font, chosik_rect, chosik_lines, skill_color, normal_size, scale_factor)
 		cursor_y += chosik_box_height + 8.0 * scale_factor
 	_record_chosik_socket_receipt(chosik_section, title_text, fitted_title_size, subtitle, tooltip_rect, header_rect, chosik_rect, chosik_lines)
 	if control_box_height > 0.0:
 		var control_rect := Rect2(
-			Vector2(tooltip_pos.x + padding, cursor_y),
-			Vector2(tooltip_width - padding * 2.0, control_box_height)
+			Vector2(inner_pos.x + padding, cursor_y),
+			Vector2(inner_width - padding * 2.0, control_box_height)
 		)
-		_draw_panel(canvas, control_rect, Color(40.0 / 255.0, 45.0 / 255.0, 60.0 / 255.0, 0.78), Color(skill_color.r, skill_color.g, skill_color.b, 0.32), 1.0 * scale_factor, 4.0 * scale_factor)
+		_draw_section_plate(canvas, control_rect, skill_color, scale_factor, false)
 		if not control_rows.is_empty():
 			_draw_control_rows(canvas, font, control_rows, control_rect.position + Vector2(8.0 * scale_factor, 7.0 * scale_factor), normal_size, small_size, scale_factor)
 		else:
@@ -938,12 +951,123 @@ func _draw_tooltip(canvas: CanvasItem, hover_context: Dictionary, skill_data: Di
 		cursor_y += control_box_height + 8.0 * scale_factor
 
 	var effect_rect := Rect2(
-		Vector2(tooltip_pos.x + padding, tooltip_pos.y + tooltip_height - preview_height - padding),
-		Vector2(tooltip_width - padding * 2.0, preview_height)
+		Vector2(inner_pos.x + padding, inner_pos.y + inner_height - preview_height - padding),
+		Vector2(inner_width - padding * 2.0, preview_height)
 	)
-	_draw_panel(canvas, effect_rect, Color(10.0 / 255.0, 15.0 / 255.0, 25.0 / 255.0, 0.78), Color(skill_color.r, skill_color.g, skill_color.b, 0.40), 1.0 * scale_factor, 6.0 * scale_factor)
-	_draw_effect_preview(canvas, effect_rect, str(skill_data.get("effect_type", "")), skill_color, float(Time.get_ticks_msec() % 2000) / 2000.0)
-	_draw_text(canvas, font, effect_rect.position + Vector2(4.0 * scale_factor, 4.0 * scale_factor), LanguageSettings.translate_text("이펙트 미리보기"), small_size, Color(150.0 / 255.0, 150.0 / 255.0, 150.0 / 255.0))
+	_draw_effect_preview_window(
+		canvas,
+		effect_rect,
+		str(skill_data.get("effect_type", "")),
+		skill_color,
+		scale_factor,
+		str(hover_context.get("selected_character_type", ""))
+	)
+
+
+# 그림 틀 테두리 두께(왼·위·오른·아래, 화면 px). 아틀라스가 예열되지 않았으면 0 = 예전 배치 그대로.
+func _get_frame_inset(scale_factor: float) -> Vector4:
+	if not SkillTooltipChrome.is_ready():
+		return Vector4.ZERO
+	return SkillTooltipChrome.get_frame_inset_base() * scale_factor
+
+
+func _draw_tooltip_frame(canvas: CanvasItem, rect: Rect2, skill_color: Color, scale_factor: float) -> void:
+	if SkillTooltipChrome.draw_piece(canvas, "frame", rect, scale_factor):
+		return
+	# 그림 전 대체 판: 옻칠 바탕 + 묵은 금 이중 테(스킬 색 테두리 대신. 스킬 색은 머리띠 빛과 미리보기 빛이 맡는다).
+	_draw_panel(canvas, rect, FALLBACK_LACQUER, FALLBACK_BRASS, 2.0 * scale_factor, 8.0 * scale_factor)
+	_draw_panel(canvas, rect.grow(-4.0 * scale_factor), Color(0.0, 0.0, 0.0, 0.0), Color(FALLBACK_BRASS.r, FALLBACK_BRASS.g, FALLBACK_BRASS.b, 0.32), 1.0 * scale_factor, 6.0 * scale_factor)
+	canvas.draw_rect(Rect2(rect.position + Vector2(10.0, 3.0) * scale_factor, Vector2(rect.size.x - 20.0 * scale_factor, 1.0 * scale_factor)), Color(skill_color.r, skill_color.g, skill_color.b, 0.22), true)
+
+
+func _draw_tooltip_header(canvas: CanvasItem, header_rect: Rect2, skill_color: Color, scale_factor: float) -> void:
+	# 판의 끝 장식이 제목 첫 글자와 겹치지 않게, 판만 틀 여백 쪽으로 넓혀 그린다(글자 자리는 그대로).
+	var outset: float = SkillTooltipChrome.get_header_outset_base() * scale_factor
+	var plate_rect := header_rect.grow_individual(outset, 0.0, outset, 0.0)
+	if not SkillTooltipChrome.draw_piece(canvas, "header_plate", plate_rect, scale_factor):
+		_draw_panel(canvas, header_rect, Color(0.035, 0.045, 0.07, 0.78), Color(0.0, 0.0, 0.0, 0.0), 0.0, 6.0 * scale_factor)
+		canvas.draw_rect(
+			Rect2(Vector2(header_rect.position.x + 8.0 * scale_factor, header_rect.end.y - 1.0 * scale_factor), Vector2(header_rect.size.x - 16.0 * scale_factor, 1.0 * scale_factor)),
+			Color(FALLBACK_BRASS.r, FALLBACK_BRASS.g, FALLBACK_BRASS.b, 0.55),
+			true
+		)
+	# 스킬 색은 제목 뒤 옅은 빛으로만 남긴다(선 없이 가장자리로 갈수록 0 이 되는 채움 타원).
+	var glow_center := Vector2(header_rect.position.x + header_rect.size.x * 0.22, header_rect.get_center().y)
+	_draw_soft_glow(canvas, glow_center, Vector2(header_rect.size.x * 0.30, header_rect.size.y * 0.46), skill_color, 0.30)
+
+
+func _draw_text_with_shadow(canvas: CanvasItem, font: Font, pos: Vector2, text: String, font_size: int, color: Color, scale_factor: float) -> void:
+	_draw_text(canvas, font, pos + Vector2(0.0, 1.0) * maxf(1.0, scale_factor), text, font_size, Color(0.0, 0.0, 0.0, 0.55))
+	_draw_text(canvas, font, pos, text, font_size, color)
+
+
+# 오른쪽 "초식" 표지 = 진사 낙관 판 위 한지색 글자. 글자 자리는 예전과 같고 판만 그 둘레로 깔린다.
+func _draw_active_label_seal(canvas: CanvasItem, font: Font, pos: Vector2, text: String, text_width: float, font_size: int, scale_factor: float) -> void:
+	var text_height: float = font.get_height(font_size)
+	var seal_rect := Rect2(
+		pos - Vector2(SEAL_PAD_X, SEAL_PAD_Y) * scale_factor,
+		Vector2(text_width, text_height) + Vector2(SEAL_PAD_X, SEAL_PAD_Y) * 2.0 * scale_factor
+	)
+	if not SkillTooltipChrome.draw_piece(canvas, "seal_plate", seal_rect, scale_factor, SEAL_PLATE_MODULATE):
+		_draw_panel(canvas, seal_rect, FALLBACK_CINNABAR, Color(0.0, 0.0, 0.0, 0.0), 0.0, 3.0 * scale_factor)
+		_draw_panel(canvas, seal_rect.grow(-1.5 * scale_factor), Color(0.0, 0.0, 0.0, 0.0), Color(0.98, 0.84, 0.70, 0.28), 1.0 * scale_factor, 2.0 * scale_factor)
+	_draw_text(canvas, font, pos, text, font_size, SEAL_TEXT_COLOR)
+
+
+func _draw_section_plate(canvas: CanvasItem, rect: Rect2, accent: Color, scale_factor: float, tinted: bool) -> void:
+	var modulate := Color.WHITE
+	if tinted:
+		modulate = Color.WHITE.lerp(Color(accent.r, accent.g, accent.b, 1.0), 0.45)
+	if SkillTooltipChrome.draw_piece(canvas, "section_plate", rect, scale_factor, modulate):
+		if tinted:
+			_draw_soft_glow(canvas, rect.get_center(), rect.size * Vector2(0.50, 0.46), accent, 0.16)
+		return
+	if tinted:
+		_draw_panel(canvas, rect, Color(accent.r * 0.20, accent.g * 0.20, accent.b * 0.20, 0.82), Color(accent.r, accent.g, accent.b, 0.55), 1.0 * scale_factor, 4.0 * scale_factor)
+	else:
+		_draw_panel(canvas, rect, Color(0.09, 0.11, 0.15, 0.82), Color(FALLBACK_BRASS.r, FALLBACK_BRASS.g, FALLBACK_BRASS.b, 0.42), 1.0 * scale_factor, 4.0 * scale_factor)
+
+
+# 미리보기 창: 밤 먹물 산수 바탕 → 장면(툴팁 배율로 확대) → 금테 창틀. 그림이 없으면 어두운 판 + 같은 확대 장면.
+func _draw_effect_preview_window(canvas: CanvasItem, rect: Rect2, effect_type: String, color: Color, scale_factor: float, character: String) -> void:
+	var inner := rect
+	var has_chrome := SkillTooltipChrome.is_ready()
+	if has_chrome:
+		inner = SkillTooltipChrome.get_content_rect("preview_window", rect, scale_factor)
+		if not SkillTooltipChrome.draw_piece(canvas, "preview_backdrop", inner, scale_factor):
+			_draw_panel(canvas, inner, Color(0.03, 0.045, 0.07, 0.95), Color(0.0, 0.0, 0.0, 0.0), 0.0, 0.0)
+	else:
+		_draw_panel(canvas, rect, Color(0.03, 0.045, 0.07, 0.90), Color(FALLBACK_BRASS.r, FALLBACK_BRASS.g, FALLBACK_BRASS.b, 0.45), 1.0 * scale_factor, 6.0 * scale_factor)
+	# 장면 아래쪽에 스킬 색 빛을 아주 옅게 깔아 창마다 성격이 보이게 한다(선 없음, 가장자리로 갈수록 0).
+	_draw_soft_glow(canvas, Vector2(inner.get_center().x, inner.end.y - inner.size.y * 0.10), Vector2(inner.size.x * 0.40, inner.size.y * 0.26), color, 0.18)
+	if effect_preview_renderer.has_method("set_actor_character"):
+		effect_preview_renderer.set_actor_character(character_runtime.normalize(character) if not character.is_empty() else "")
+	if effect_preview_renderer.has_method("draw_in_window"):
+		effect_preview_renderer.draw_in_window(canvas, inner, effect_type, color, scale_factor)
+	else:
+		_draw_effect_preview(canvas, inner, effect_type, color, 0.0)
+	if has_chrome:
+		SkillTooltipChrome.draw_piece(canvas, "preview_window", rect, scale_factor)
+
+
+# 가운데 peak_alpha 에서 가장자리 0 으로 떨어지는 빛. 타원 8겹을 바깥부터 쌓아 겹마다 알파를 조금씩만 더하므로
+# 원판 가장자리가 보이지 않는다.
+func _draw_soft_glow(canvas: CanvasItem, center: Vector2, radius: Vector2, color: Color, peak_alpha: float) -> void:
+	var layers := 8
+	var per_layer: float = peak_alpha / float(layers)
+	for layer in range(layers):
+		var t: float = 1.0 - float(layer) / float(layers)
+		_draw_soft_ellipse(canvas, center, radius * t, Color(color.r, color.g, color.b, per_layer))
+
+
+func _draw_soft_ellipse(canvas: CanvasItem, center: Vector2, radius: Vector2, color: Color) -> void:
+	if radius.x <= 0.5 or radius.y <= 0.5 or color.a <= 0.0:
+		return
+	var points := PackedVector2Array()
+	for i in range(24):
+		var angle := TAU * float(i) / 24.0
+		points.append(center + Vector2(cos(angle) * radius.x, sin(angle) * radius.y))
+	canvas.draw_colored_polygon(points, color)
 
 
 func _build_tooltip_metrics(hover_context: Dictionary, skill_data: Dictionary) -> Dictionary:
@@ -1017,11 +1141,15 @@ func _build_tooltip_metrics(hover_context: Dictionary, skill_data: Dictionary) -
 	var skill_name := str(skill_data.get("name", ""))
 	if skill_name != "drive" and skill_name != "power_smashing":
 		min_height = 300.0 * scale_factor
+	# 그림 틀이 있으면 테두리 두께만큼 바깥 여백을 더한다. 안쪽 글자 폭·줄바꿈·상자 배치는 그대로라 그림이 없는
+	# 경우(예열 전·헤드리스 시험)와 같은 줄 수로 그린다.
+	var frame_inset := _get_frame_inset(scale_factor)
 	return {
 		"font": font,
 		"scale_factor": scale_factor,
-		"tooltip_width": tooltip_width,
-		"tooltip_height": max(min_height, content_bottom_y + preview_height + padding),
+		"frame_inset": frame_inset,
+		"tooltip_width": tooltip_width + frame_inset.x + frame_inset.z,
+		"tooltip_height": max(min_height, content_bottom_y + preview_height + padding) + frame_inset.y + frame_inset.w,
 		"padding": padding,
 		"title_size": title_size,
 		"normal_size": normal_size,
@@ -1116,14 +1244,7 @@ func _draw_chosik_socket_box(
 	font_size: int,
 	scale_factor: float
 ) -> void:
-	_draw_panel(
-		canvas,
-		rect,
-		Color(accent.r * 0.20, accent.g * 0.20, accent.b * 0.20, 0.82),
-		Color(accent.r, accent.g, accent.b, 0.55),
-		1.0 * scale_factor,
-		4.0 * scale_factor
-	)
+	_draw_section_plate(canvas, rect, accent, scale_factor, true)
 	var bullet_width := font.get_string_size(CHOSIK_BULLET, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x
 	var x := rect.position.x + 8.0 * scale_factor
 	var y := rect.position.y + CHOSIK_BOX_PADDING * scale_factor
@@ -1190,7 +1311,12 @@ func _draw_cost_and_cooldown_line(
 	var cost: float = _get_effective_skill_cost(skill_data, hover_context)
 	var can_use: bool = current_gauge >= cost
 	var cost_color := Color(100.0 / 255.0, 1.0, 150.0 / 255.0) if can_use else Color(1.0, 100.0 / 255.0, 100.0 / 255.0)
-	_draw_text(canvas, font, Vector2(tooltip_pos.x + padding, y), "%s: %s" % [LanguageSettings.translate_text("기력 비용"), _format_number(cost)], normal_size, cost_color)
+	# 그림 아이콘(기력 = 비취 기운, 쿨타임 = 향)이 있으면 글자 앞에 놓는다. 아이콘 자리만큼 글자가 오른쪽으로 간다.
+	var icon_side: float = float(normal_size) * 1.25
+	var cost_x: float = tooltip_pos.x + padding
+	if SkillTooltipChrome.draw_piece(canvas, "icon_qi", Rect2(Vector2(cost_x - icon_side * 0.12, y - icon_side * 0.06), Vector2(icon_side, icon_side))):
+		cost_x += icon_side * 0.98
+	_draw_text(canvas, font, Vector2(cost_x, y), "%s: %s" % [LanguageSettings.translate_text("기력 비용"), _format_number(cost)], normal_size, cost_color)
 	if not bool(skill_data.get("show_cooldown", true)):
 		return
 
@@ -1205,7 +1331,10 @@ func _draw_cost_and_cooldown_line(
 	var cooldown_text: String = _compose_cooldown_text(skill_data, hover_context, cooldown_seconds, cooldown_ratio)
 	var cooldown_color: Color = Color(1.0, 180.0 / 255.0, 80.0 / 255.0) if cooldown_ratio > 0.0 else Color(180.0 / 255.0, 180.0 / 255.0, 180.0 / 255.0)
 	var cd_size: Vector2 = font.get_string_size(cooldown_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, small_size)
-	_draw_text(canvas, font, Vector2(tooltip_pos.x + tooltip_width - padding - cd_size.x, y + 2.0), cooldown_text, small_size, cooldown_color)
+	var cd_x: float = tooltip_pos.x + tooltip_width - padding - cd_size.x
+	var cd_icon_side: float = float(small_size) * 1.3
+	SkillTooltipChrome.draw_piece(canvas, "icon_cooldown", Rect2(Vector2(cd_x - cd_icon_side * 1.02, y + 2.0 - cd_icon_side * 0.12), Vector2(cd_icon_side, cd_icon_side)))
+	_draw_text(canvas, font, Vector2(cd_x, y + 2.0), cooldown_text, small_size, cooldown_color)
 
 
 # 쿨타임 표기 조립. 가변 쿨타임 스킬(플라즈마: skill_data["cooldown_range"] 보유)은
@@ -1723,8 +1852,9 @@ func _draw_keycap(canvas: CanvasItem, font: Font, pos: Vector2, text: String, fo
 	var width: float = max(20.0 * scale_factor, text_size.x + 14.0 * scale_factor)
 	var height: float = 18.0 * scale_factor
 	var rect := Rect2(pos, Vector2(width, height))
-	_draw_panel(canvas, rect, Color(18.0 / 255.0, 22.0 / 255.0, 32.0 / 255.0, 0.92), Color(120.0 / 255.0, 130.0 / 255.0, 150.0 / 255.0, 0.85), 1.0 * scale_factor, 4.0 * scale_factor)
-	_draw_text(canvas, font, Vector2(pos.x + (width - text_size.x) * 0.5, pos.y + (height - text_size.y) * 0.48), text, font_size, Color.WHITE)
+	if not SkillTooltipChrome.draw_piece(canvas, "keycap", rect, scale_factor):
+		_draw_panel(canvas, rect, Color(18.0 / 255.0, 22.0 / 255.0, 32.0 / 255.0, 0.92), Color(FALLBACK_BRASS.r, FALLBACK_BRASS.g, FALLBACK_BRASS.b, 0.75), 1.0 * scale_factor, 4.0 * scale_factor)
+	_draw_text(canvas, font, Vector2(pos.x + (width - text_size.x) * 0.5, pos.y + (height - text_size.y) * 0.48), text, font_size, TITLE_COLOR)
 	return width
 
 
@@ -1787,8 +1917,11 @@ func _draw_text(canvas: CanvasItem, font: Font, pos: Vector2, text: String, font
 	return size
 
 
+# draw_style_box 는 부르는 순간 그리기 명령을 만들므로 한 상자를 고쳐 쓰며 그려도 안전하다(호버 중 매 프레임 할당 제거).
 func _draw_panel(canvas: CanvasItem, rect: Rect2, fill_color: Color, border_color: Color, border_width: float, corner_radius: float) -> void:
-	var style := StyleBoxFlat.new()
+	if _panel_style == null:
+		_panel_style = StyleBoxFlat.new()
+	var style := _panel_style
 	style.bg_color = fill_color
 	style.border_color = border_color
 	var width: int = max(0, int(round(border_width)))

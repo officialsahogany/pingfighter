@@ -1,6 +1,11 @@
 extends RefCounted
 
 const SkillOrbTooltipPreviewDrawPrimitives := preload("res://scripts/hud/skill_orb_tooltip_preview_draw_primitives.gd")
+const SkillOrbTooltipPreviewActorSprites := preload("res://scripts/hud/skill_orb_tooltip_preview_actor_sprites.gd")
+const SkillTooltipChrome := preload("res://scripts/hud/skill_tooltip_chrome.gd")
+const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
+const BattleCoreTexturePaths := preload("res://scripts/resources/battle_core_texture_paths.gd")
+const PREVIEW_BALL_FILL_RATIO := 0.68
 
 const SMASHER_EFFECT_PREVIEW_TYPES := {
 	"drive_curve": true,
@@ -69,6 +74,40 @@ const VIPER_INPUT_CYCLE_MS := 2400.0
 const VIPER_INPUT_VISIBLE_RATIO := 0.45
 
 var _draw_primitives: Object = SkillOrbTooltipPreviewDrawPrimitives.new()
+var _actor_sprites: Object = SkillOrbTooltipPreviewActorSprites.new()
+# 검수판·씰이 국면을 고정해 그릴 때만 0 이상(ms). 제품은 -1 = 벽시계.
+var preview_time_override_ms := -1
+# 환시 초식처럼 캐릭터를 가리지 않는 미리보기가 인물을 그릴 캐릭터. 툴팁이 그리기 직전에 넣는다.
+var actor_character := ""
+# draw_in_window 가 건 변환(창 중심·배율). 글자만 이 변환을 풀고 화면 크기로 그린다.
+var _xf_origin := Vector2.ZERO
+var _xf_scale := 1.0
+
+
+func set_actor_character(character: String) -> void:
+	actor_character = character
+
+
+# 툴팁 미리보기 창 안에 그린다. 장면들은 창 중심 기준 고정 px(±118 × ±42)로 짜여 있어서, 툴팁 배율(scale_factor)을
+# 변환으로 걸어 창과 같이 커지게 한다(전에는 창만 커지고 그림은 1배로 남아 큰 상자 한가운데 작게 떴다).
+# 툴팁 오버레이와 카드 툴팁 호출자는 그리기 변환을 쓰지 않으므로, 끝나면 항등으로 되돌린다(GRT-061: 노드 변환은 그대로).
+func draw_in_window(canvas: CanvasItem, window_rect: Rect2, effect_type: String, color: Color, scale_factor: float) -> void:
+	if canvas == null or window_rect.size.x <= 0.0 or window_rect.size.y <= 0.0:
+		return
+	var s: float = maxf(0.01, scale_factor)
+	var local_rect := Rect2(-window_rect.size / (2.0 * s), window_rect.size / s)
+	_xf_origin = window_rect.get_center()
+	_xf_scale = s
+	canvas.draw_set_transform(_xf_origin, 0.0, Vector2(s, s))
+	_draw_effect_preview(canvas, local_rect, effect_type, color, 0.0)
+	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_xf_origin = Vector2.ZERO
+	_xf_scale = 1.0
+
+
+func _now_ms() -> int:
+	return preview_time_override_ms if preview_time_override_ms >= 0 else Time.get_ticks_msec()
+
 
 func draw(canvas: CanvasItem, rect: Rect2, effect_type: String, color: Color, progress: float) -> void:
 	_draw_effect_preview(canvas, rect, effect_type, color, progress)
@@ -178,19 +217,19 @@ func _draw_viper_effect_preview(canvas: CanvasItem, rect: Rect2, effect_type: St
 			_draw_viper_ricochet_slash_preview(canvas, rect, color)
 		_:
 			_draw_viper_shadow_teleport_preview(canvas, rect, color)
-	_draw_viper_input_overlay(canvas, rect, effect_type, color, Time.get_ticks_msec())
+	_draw_viper_input_overlay(canvas, rect, effect_type, color, _now_ms())
 
 
 func _draw_viper_ricochet_slash_preview(canvas: CanvasItem, rect: Rect2, color: Color) -> void:
 	var area := rect.grow(-16.0)
 	var points := PackedVector2Array([area.position + area.size * Vector2(0.25, 0.80), area.position + area.size * Vector2(0.93, 0.48), area.position + area.size * Vector2(0.10, 0.16)])
 	canvas.draw_polyline(points, Color(color, 0.45), 2.0, true)
-	var progress := fposmod(float(Time.get_ticks_msec()) / 1300.0, 1.0) * 2.0
+	var progress := fposmod(float(_now_ms()) / 1300.0, 1.0) * 2.0
 	var segment := mini(1, int(progress))
 	var tip := points[segment].lerp(points[segment + 1], fmod(progress, 1.0))
 	var angle := (points[segment + 1] - points[segment]).angle()
 	canvas.draw_arc(tip, 9.0, angle - PI * 0.45, angle + PI * 0.45, 12, color, 3.0, true)
-	_draw_preview_paddle(canvas, points[0] + Vector2(-4.0, 7.0), color)
+	_draw_viper_mini_character(canvas, points[0].x - 4.0, points[0].y + 14.0, {"pose": "blade_fire"})
 
 
 func _draw_preview_paddle(canvas: CanvasItem, center: Vector2, color: Color) -> void:
@@ -228,7 +267,7 @@ func _draw_projectile_preview(canvas: CanvasItem, start: Vector2, end: Vector2, 
 		canvas.draw_circle(trail_pos, max(1.0, 6.0 - float(i)), Color(color.r, color.g, color.b, max(0.08, 0.34 - float(i) * 0.05)))
 	canvas.draw_circle(ball_pos, 8.0, Color(color.r, color.g, color.b, 0.75))
 	canvas.draw_circle(ball_pos, 4.0, Color.WHITE)
-	canvas.draw_arc(end, 18.0, 0.0, TAU, 36, Color(color.r, color.g, color.b, 0.36), 2.0)
+	_draw_light_ring(canvas, end, 18.0, Color(color.r, color.g, color.b, 0.36), 2.0)
 
 
 func _draw_recovery_preview(canvas: CanvasItem, center: Vector2, color: Color, progress: float) -> void:
@@ -243,7 +282,7 @@ func _draw_recovery_preview(canvas: CanvasItem, center: Vector2, color: Color, p
 func _draw_cleanse_preview(canvas: CanvasItem, center: Vector2, color: Color, progress: float) -> void:
 	for i in range(3):
 		var radius: float = 14.0 + float(i) * 10.0 + progress * 12.0
-		canvas.draw_arc(center, radius, 0.0, TAU, 40, Color(color.r, color.g, color.b, max(0.06, 0.34 - float(i) * 0.08)), 2.0)
+		_draw_light_ring(canvas, center, radius, Color(color.r, color.g, color.b, max(0.06, 0.34 - float(i) * 0.08)), 2.0)
 	for angle in [0.0, PI * 0.5, PI, PI * 1.5]:
 		var p0: Vector2 = center + Vector2(cos(angle), sin(angle)) * 8.0
 		var p1: Vector2 = center + Vector2(cos(angle), sin(angle)) * 30.0
@@ -283,8 +322,8 @@ func _draw_portal_preview(canvas: CanvasItem, inner: Rect2, color: Color, progre
 	var left := Vector2(inner.position.x + 28.0, inner.position.y + inner.size.y * 0.45)
 	var right := Vector2(inner.end.x - 28.0, inner.position.y + inner.size.y * 0.45)
 	for center in [left, right]:
-		canvas.draw_arc(center, 17.0 + sin(progress * TAU) * 3.0, 0.0, TAU, 36, Color(color.r, color.g, color.b, 0.76), 3.0)
-		canvas.draw_arc(center, 9.0, 0.0, TAU, 24, Color.WHITE, 1.5)
+		_draw_light_ring(canvas, center, 17.0 + sin(progress * TAU) * 3.0, Color(color.r, color.g, color.b, 0.76), 3.0)
+		_draw_light_ring(canvas, center, 9.0, Color.WHITE, 1.5)
 	var ball_pos: Vector2 = left.lerp(right, progress)
 	canvas.draw_circle(ball_pos, 5.0, Color.WHITE)
 
@@ -299,7 +338,7 @@ func _draw_wheel_preview(canvas: CanvasItem, start: Vector2, end: Vector2, color
 
 func _draw_projectile_cyan_preview(canvas: CanvasItem, rect: Rect2, color: Color) -> void:
 	var metrics: Dictionary = _preview_metrics(rect)
-	var time_ms: int = Time.get_ticks_msec()
+	var time_ms: int = _now_ms()
 	var local_progress: float = float(time_ms % 3000) / 3000.0
 	var center_x: float = float(metrics["center_x"])
 	var preview_top: float = float(metrics["top"])
@@ -318,7 +357,7 @@ func _draw_projectile_cyan_preview(canvas: CanvasItem, rect: Rect2, color: Color
 			for ring_idx in range(3):
 				var ring_r: float = core_r + float(3 - ring_idx) * 2.0
 				var ring_alpha: float = max(40.0 / 255.0, (90.0 - float(ring_idx) * 25.0) * phase / 255.0)
-				canvas.draw_arc(charge, ring_r, 0.0, TAU, 36, _draw_primitives.alpha(color, ring_alpha), 1.0)
+				_draw_light_ring(canvas, charge, ring_r, _draw_primitives.alpha(color, ring_alpha), 1.0)
 			canvas.draw_circle(charge, core_r, color)
 			canvas.draw_circle(charge + Vector2(-1.0, -1.0), max(1.0, core_r * 0.5), Color(220.0 / 255.0, 250.0 / 255.0, 1.0))
 			for spark_idx in range(6):
@@ -337,7 +376,7 @@ func _draw_projectile_cyan_preview(canvas: CanvasItem, rect: Rect2, color: Color
 			var pulse: float = 1.0 + 0.18 * sin(float(time_ms) * 0.025)
 			var core_r: float = max(2.0, 7.0 * pulse)
 			for ring_idx in range(4):
-				canvas.draw_arc(charge, core_r + float(ring_idx) * 3.0, 0.0, TAU, 36, _draw_primitives.alpha(color, max(30.0, 130.0 - float(ring_idx) * 26.0) / 255.0), 1.0)
+				_draw_light_ring(canvas, charge, core_r + float(ring_idx) * 3.0, _draw_primitives.alpha(color, max(30.0, 130.0 - float(ring_idx) * 26.0) / 255.0), 1.0)
 			canvas.draw_circle(charge, core_r, color)
 			canvas.draw_circle(charge + Vector2(-1.0, -1.0), 3.0, Color(235.0 / 255.0, 1.0, 1.0))
 		_draw_preview_keycap(canvas, Vector2(center_x - 55.0, char_y - 2.0 * block), "W")
@@ -362,14 +401,14 @@ func _draw_projectile_cyan_preview(canvas: CanvasItem, rect: Rect2, color: Color
 				continue
 			var trail_pos := Vector2(start.x + sin(t * TAU) * 5.0, start.y + (end_y - start.y) * t)
 			canvas.draw_circle(trail_pos, max(2.0, 6.0 - float(trail_idx) * 0.5), _draw_primitives.alpha(color, max(40.0, 200.0 - float(trail_idx) * 22.0) / 255.0))
-		canvas.draw_arc(ball_pos, 12.0, 0.0, TAU, 36, _draw_primitives.alpha(color, max(30.0, 120.0 * (1.0 - phase * 0.6)) / 255.0), 1.0)
-		canvas.draw_arc(ball_pos, 18.0, 0.0, TAU, 36, _draw_primitives.alpha(color, max(20.0, 90.0 * (1.0 - phase * 0.6)) / 255.0), 1.0)
+		_draw_light_ring(canvas, ball_pos, 12.0, _draw_primitives.alpha(color, max(30.0, 120.0 * (1.0 - phase * 0.6)) / 255.0), 1.0)
+		_draw_light_ring(canvas, ball_pos, 18.0, _draw_primitives.alpha(color, max(20.0, 90.0 * (1.0 - phase * 0.6)) / 255.0), 1.0)
 		_draw_preview_ball(canvas, ball_pos, 6.0, [Color(0.0, 200.0 / 255.0, 1.0), Color(140.0 / 255.0, 235.0 / 255.0, 1.0), Color(235.0 / 255.0, 1.0, 1.0)], color)
 
 
 func _draw_heal_green_preview(canvas: CanvasItem, rect: Rect2, color: Color) -> void:
 	var metrics: Dictionary = _preview_metrics(rect)
-	var time_ms: int = Time.get_ticks_msec()
+	var time_ms: int = _now_ms()
 	var local_progress: float = float(time_ms % 3000) / 3000.0
 	var center_x: float = float(metrics["center_x"])
 	var preview_left: float = float(metrics["left"])
@@ -377,7 +416,7 @@ func _draw_heal_green_preview(canvas: CanvasItem, rect: Rect2, color: Color) -> 
 	var preview_bottom: float = float(metrics["bottom"])
 	var char_y: float = preview_bottom - 2.0
 	var floor_y: float = preview_bottom - 2.0
-	canvas.draw_line(Vector2(preview_left + 8.0, floor_y), Vector2(preview_right - 8.0, floor_y), Color(60.0 / 255.0, 110.0 / 255.0, 80.0 / 255.0, 50.0 / 255.0), 2.0)
+	_draw_preview_floor(canvas, (preview_left + preview_right) * 0.5, (preview_right - preview_left) * 0.5 - 8.0, floor_y, Color(60.0 / 255.0, 110.0 / 255.0, 80.0 / 255.0, 50.0 / 255.0))
 	if local_progress < 0.30:
 		var phase: float = local_progress / 0.30
 		var char_x: float = center_x - 12.0
@@ -398,7 +437,7 @@ func _draw_heal_green_preview(canvas: CanvasItem, rect: Rect2, color: Color) -> 
 			var ring_r: float = 8.0 + phase * 18.0 + float(ring_idx) * 4.0
 			var ring_alpha: float = max(0.0, 180.0 * (1.0 - phase) - float(ring_idx) * 30.0) / 255.0
 			if ring_alpha > 0.0:
-				canvas.draw_arc(burst, ring_r, 0.0, TAU, 36, _draw_primitives.alpha(color, ring_alpha), 2.0)
+				_draw_light_ring(canvas, burst, ring_r, _draw_primitives.alpha(color, ring_alpha), 2.0)
 		for p_idx in range(8):
 			var p_angle: float = TAU * float(p_idx) / 8.0 + float(time_ms) * 0.003
 			var p_dist: float = 12.0 + phase * 18.0
@@ -435,7 +474,7 @@ func _draw_heal_green_preview(canvas: CanvasItem, rect: Rect2, color: Color) -> 
 
 func _draw_cleanse_light_preview(canvas: CanvasItem, rect: Rect2, color: Color) -> void:
 	var metrics: Dictionary = _preview_metrics(rect)
-	var time_ms: int = Time.get_ticks_msec()
+	var time_ms: int = _now_ms()
 	var local_progress: float = float(time_ms % 3000) / 3000.0
 	var center_x: float = float(metrics["center_x"])
 	var preview_bottom: float = float(metrics["bottom"])
@@ -449,7 +488,7 @@ func _draw_cleanse_light_preview(canvas: CanvasItem, rect: Rect2, color: Color) 
 			var star_pos := Vector2(center_x + cos(ang) * 14.0, star_cy + sin(ang) * 4.0)
 			_draw_mini_star_gd(canvas, star_pos, 3.0, Color(1.0, 240.0 / 255.0, 120.0 / 255.0) if star_idx % 2 == 0 else Color(200.0 / 255.0, 200.0 / 255.0, 1.0))
 		for arc_idx in range(2):
-			canvas.draw_arc(Vector2(center_x, star_cy), 14.0 + float(arc_idx) * 3.0, 0.0, TAU, 36, Color(200.0 / 255.0, 200.0 / 255.0, 1.0, max(40.0, 100.0 - float(arc_idx) * 30.0) / 255.0), 1.0)
+			_draw_light_ring(canvas, Vector2(center_x, star_cy), 14.0 + float(arc_idx) * 3.0, Color(200.0 / 255.0, 200.0 / 255.0, 1.0, max(40.0, 100.0 - float(arc_idx) * 30.0) / 255.0), 1.0)
 	elif local_progress < 0.55:
 		var phase: float = (local_progress - 0.35) / 0.20
 		_draw_smasher_mini_character(canvas, center_x, char_y, {"block": 4.0})
@@ -459,7 +498,7 @@ func _draw_cleanse_light_preview(canvas: CanvasItem, rect: Rect2, color: Color) 
 			var rr: float = burst_r - float(ring_idx) * 6.0
 			if rr <= 0.0:
 				continue
-			canvas.draw_arc(burst, rr, 0.0, TAU, 36, _draw_primitives.alpha(color, max(30.0, 220.0 * (1.0 - phase * 0.4) - float(ring_idx) * 30.0) / 255.0), 2.0)
+			_draw_light_ring(canvas, burst, rr, _draw_primitives.alpha(color, max(30.0, 220.0 * (1.0 - phase * 0.4) - float(ring_idx) * 30.0) / 255.0), 2.0)
 		for i in range(10):
 			var ang: float = TAU * float(i) / 10.0 + float(time_ms) * 0.004
 			canvas.draw_line(burst + Vector2(cos(ang), sin(ang)) * 8.0, burst + Vector2(cos(ang), sin(ang)) * (8.0 + phase * 32.0), Color(1.0, 1.0, 220.0 / 255.0, max(80.0, 255.0 * (1.0 - phase * 0.6)) / 255.0), 2.0)
@@ -473,7 +512,7 @@ func _draw_cleanse_light_preview(canvas: CanvasItem, rect: Rect2, color: Color) 
 		for ring_idx in range(3):
 			var rx: float = (22.0 + float(ring_idx) * 4.0) * aura_pulse
 			var ry: float = (28.0 + float(ring_idx) * 5.0) * aura_pulse
-			_draw_primitives.draw_ellipse(canvas, Rect2(Vector2(aura.x - rx, aura.y - ry), Vector2(rx * 2.0, ry * 2.0)), _draw_primitives.alpha(color, max(30.0, 140.0 - float(ring_idx) * 38.0) / 255.0), false, 2.0)
+			_draw_primitives.draw_ellipse(canvas, Rect2(Vector2(aura.x - rx, aura.y - ry), Vector2(rx * 2.0, ry * 2.0)), _draw_primitives.alpha(color, max(10.0, 46.0 - float(ring_idx) * 12.0) / 255.0), true)
 		for star_idx in range(5):
 			var ang: float = TAU * float(star_idx) / 5.0 + float(time_ms) * 0.002
 			_draw_mini_star_gd(canvas, aura + Vector2(cos(ang) * 24.0, sin(ang) * 28.0 - phase * 6.0), 2.0, Color(1.0, 245.0 / 255.0, 200.0 / 255.0))
@@ -481,7 +520,7 @@ func _draw_cleanse_light_preview(canvas: CanvasItem, rect: Rect2, color: Color) 
 
 func _draw_shield_kiting_preview(canvas: CanvasItem, rect: Rect2, color: Color) -> void:
 	var metrics: Dictionary = _preview_metrics(rect)
-	var time_ms: int = Time.get_ticks_msec()
+	var time_ms: int = _now_ms()
 	var local_progress: float = float(time_ms % 2600) / 2600.0
 	var preview_left: float = float(metrics["left"])
 	var preview_right: float = float(metrics["right"])
@@ -492,14 +531,13 @@ func _draw_shield_kiting_preview(canvas: CanvasItem, rect: Rect2, color: Color) 
 	var ball := Vector2(preview_right - 42.0, preview_top + 16.0)
 	var shield_r := 12.0
 	var floor_y: float = preview_bottom - 2.0
-	canvas.draw_line(Vector2(preview_left + 8.0, floor_y), Vector2(preview_right - 8.0, floor_y), Color(90.0 / 255.0, 110.0 / 255.0, 145.0 / 255.0, 45.0 / 255.0), 2.0)
-	_draw_primitives.draw_round_rect(canvas, Rect2(player + Vector2(-10.0, -18.0), Vector2(20.0, 22.0)), Color(78.0 / 255.0, 112.0 / 255.0, 168.0 / 255.0, 90.0 / 255.0), 5.0)
-	_draw_primitives.draw_round_rect(canvas, Rect2(player + Vector2(4.0, -18.0), Vector2(7.0, 22.0)), Color(190.0 / 255.0, 220.0 / 255.0, 1.0, 120.0 / 255.0), 4.0)
+	_draw_preview_floor(canvas, (preview_left + preview_right) * 0.5, (preview_right - preview_left) * 0.5 - 8.0, floor_y, Color(90.0 / 255.0, 110.0 / 255.0, 145.0 / 255.0, 45.0 / 255.0))
+	_draw_smasher_mini_character(canvas, player.x, player.y + 8.0, {"block": 4.0, "direction": 1, "swing_ratio": clampf(local_progress * 3.0, 0.0, 1.0) if local_progress < 0.34 else 0.0})
 	var shield_pos: Vector2
 	if local_progress < 0.2:
 		shield_pos = player + Vector2(16.0 - (1.0 - wind_up_ratio) * 8.0, -18.0 - sin(wind_up_ratio * PI) * 3.0)
 		for ring_idx in range(2):
-			canvas.draw_arc(shield_pos, shield_r + float(ring_idx) * 5.0 + wind_up_ratio * 6.0, 0.0, TAU, 36, _draw_primitives.alpha(color, max(30.0, 120.0 - float(ring_idx) * 28.0) / 255.0), 1.0)
+			_draw_light_ring(canvas, shield_pos, shield_r + float(ring_idx) * 5.0 + wind_up_ratio * 6.0, _draw_primitives.alpha(color, max(30.0, 120.0 - float(ring_idx) * 28.0) / 255.0), 1.0)
 	else:
 		var travel_t: float = clamp((local_progress - 0.2) / 0.8, 0.0, 1.0)
 		var eased: float = 1.0 - pow(1.0 - travel_t, 3.0)
@@ -518,13 +556,13 @@ func _draw_shield_kiting_preview(canvas: CanvasItem, rect: Rect2, color: Color) 
 	_draw_primitives.draw_preview_pentagon(canvas, shield_pos, shield_r * 0.45, -90.0, Color.WHITE, Color.WHITE, 0.0)
 	_draw_preview_ball(canvas, ball, 6.0, [Color(110.0 / 255.0, 150.0 / 255.0, 1.0), Color(175.0 / 255.0, 220.0 / 255.0, 1.0), Color(1.0, 250.0 / 255.0, 1.0)])
 	if local_progress > 0.45:
-		canvas.draw_arc(ball, 14.0, 0.0, TAU, 36, Color(1.0, 240.0 / 255.0, 220.0 / 255.0, max(50.0, 120.0 + 90.0 * sin(local_progress * TAU)) / 255.0), 2.0)
+		_draw_light_ring(canvas, ball, 14.0, Color(1.0, 240.0 / 255.0, 220.0 / 255.0, max(50.0, 120.0 + 90.0 * sin(local_progress * TAU)) / 255.0), 2.0)
 		canvas.draw_line(ball + Vector2(-16.0, 8.0), ball + Vector2(12.0, -10.0), Color.WHITE, 2.0)
 
 
 func _draw_drive_curve_preview(canvas: CanvasItem, rect: Rect2, _color: Color) -> void:
 	var metrics: Dictionary = _preview_metrics(rect)
-	var time_ms: int = Time.get_ticks_msec()
+	var time_ms: int = _now_ms()
 	var cycle_progress: float = float(time_ms % 3000) / 3000.0
 	var is_left_cycle: bool = cycle_progress < 0.5
 	var local_progress: float = fposmod(cycle_progress, 0.5) * 2.0
@@ -534,7 +572,7 @@ func _draw_drive_curve_preview(canvas: CanvasItem, rect: Rect2, _color: Color) -
 	var preview_top: float = float(metrics["top"])
 	var preview_bottom: float = float(metrics["bottom"])
 	var char_y: float = preview_bottom - 2.0
-	var char_top: float = char_y - 18.0
+	var char_top: float = _smasher_char_top(char_y)
 	var ball_radius := 6.0
 	if local_progress < 0.3:
 		var phase: float = local_progress / 0.3
@@ -542,11 +580,11 @@ func _draw_drive_curve_preview(canvas: CanvasItem, rect: Rect2, _color: Color) -
 		_draw_smasher_mini_character(canvas, center_x, char_y, {"block": 4.0, "direction": int(curve_direction)})
 		_draw_blue_energy_ball(canvas, Vector2(center_x, ball_y), ball_radius)
 		if phase > 0.4:
-			canvas.draw_arc(Vector2(center_x, ball_y), 14.0 * (1.0 + 0.1 * sin(float(time_ms) * 0.015)), 0.0, TAU, 36, Color(0.36, 0.66, 1.0), 1.6)
+			_draw_light_ring(canvas, Vector2(center_x, ball_y), 14.0 * (1.0 + 0.1 * sin(float(time_ms) * 0.015)), Color(0.36, 0.66, 1.0), 1.6)
 	elif local_progress < 0.5:
 		var ball_y: float = char_top - 8.0
 		_draw_smasher_mini_character(canvas, center_x, char_y, {"block": 4.0, "direction": int(curve_direction)})
-		canvas.draw_arc(Vector2(center_x, ball_y), 15.0 * (1.0 + 0.15 * sin(float(time_ms) * 0.02)), 0.0, TAU, 36, Color(0.48, 0.34, 1.0), 1.8)
+		_draw_light_ring(canvas, Vector2(center_x, ball_y), 15.0 * (1.0 + 0.15 * sin(float(time_ms) * 0.02)), Color(0.48, 0.34, 1.0), 1.8)
 		_draw_blue_energy_ball(canvas, Vector2(center_x, ball_y), ball_radius)
 		_draw_preview_keycap(canvas, Vector2(center_x - 55.0, char_y - 8.0), key_text)
 	else:
@@ -579,7 +617,7 @@ func _draw_drive_curve_preview(canvas: CanvasItem, rect: Rect2, _color: Color) -
 # 따라가게 하고, 급전 이후엔 따라가지 못하는 것을 보여준다.
 func _draw_overdrive_meteor_break_preview(canvas: CanvasItem, rect: Rect2, _color: Color) -> void:
 	var metrics: Dictionary = _preview_metrics(rect)
-	var time_ms: int = Time.get_ticks_msec()
+	var time_ms: int = _now_ms()
 	var cycle: float = float(time_ms % 3200) / 3200.0
 	var is_left_cycle: bool = cycle < 0.5
 	var local: float = fposmod(cycle, 0.5) * 2.0
@@ -592,7 +630,7 @@ func _draw_overdrive_meteor_break_preview(canvas: CanvasItem, rect: Rect2, _colo
 	var preview_top: float = float(metrics["top"])
 	var preview_bottom: float = float(metrics["bottom"])
 	var char_y: float = preview_bottom - 2.0
-	var char_top: float = char_y - 18.0
+	var char_top: float = _smasher_char_top(char_y)
 	var guard_y: float = preview_top + 6.0
 	var launch_y: float = char_top - 8.0
 	var ball_radius := 5.5
@@ -655,15 +693,7 @@ func _draw_overdrive_meteor_break_preview(canvas: CanvasItem, rect: Rect2, _colo
 		var burst_pos: Vector2 = _overdrive_preview_point(
 			break_t, break_t, center_x, bait_x, land_x, launch_y, guard_y
 		)
-		canvas.draw_arc(
-			burst_pos,
-			4.0 + burst * 22.0,
-			0.0,
-			TAU,
-			24,
-			Color(0.55, 0.92, 1.0, (1.0 - burst) * 0.8),
-			1.8
-		)
+		_draw_light_ring(canvas, burst_pos, 4.0 + burst * 22.0, Color(0.55, 0.92, 1.0, (1.0 - burst) * 0.8), 1.8)
 
 	canvas.draw_circle(ball_pos, ball_radius + 4.0, Color(0.18, 0.52, 1.0, 0.34))
 	canvas.draw_circle(ball_pos, ball_radius + 1.5, Color(0.45, 0.85, 1.0, 0.76))
@@ -693,12 +723,10 @@ func _overdrive_preview_point(
 
 
 func _draw_overdrive_preview_boss(canvas: CanvasItem, cx: float, guard_y: float, miss_ratio: float) -> void:
-	var half_w := 15.0
-	var body := Rect2(Vector2(cx - half_w, guard_y - 6.0), Vector2(half_w * 2.0, 5.0))
 	# 놓치는 중이면 붉게 물들여 "못 따라감"을 읽히게 한다.
 	var base := Color(0.72, 0.78, 0.88, 0.85)
 	var missed := Color(1.0, 0.45, 0.42, 0.9)
-	_draw_primitives.draw_round_rect(canvas, body, base.lerp(missed, clampf(miss_ratio, 0.0, 1.0)), 2.0)
+	_draw_preview_boss_plate(canvas, Vector2(cx, guard_y - 3.5), 15.0, base.lerp(missed, clampf(miss_ratio, 0.0, 1.0)))
 
 
 func _draw_preview_drive_lightning_lashes(canvas: CanvasItem, center: Vector2, direction: Vector2, time_ms: int) -> void:
@@ -718,7 +746,7 @@ func _draw_preview_drive_lightning_lashes(canvas: CanvasItem, center: Vector2, d
 
 func _draw_smasher_heavy_strike_preview(canvas: CanvasItem, rect: Rect2, _color: Color, thunder: bool) -> void:
 	var metrics: Dictionary = _preview_metrics(rect)
-	var time_ms: int = Time.get_ticks_msec()
+	var time_ms: int = _now_ms()
 	var cycle_progress: float = float(time_ms % 4500) / 4500.0
 	var center_x: float = float(metrics["center_x"])
 	var preview_top: float = float(metrics["top"])
@@ -740,7 +768,7 @@ func _draw_smasher_heavy_strike_preview(canvas: CanvasItem, rect: Rect2, _color:
 	else:
 		local_progress = (cycle_progress - 0.666) / 0.334
 	var char_y: float = preview_bottom - 2.0
-	var char_top: float = char_y - 18.0
+	var char_top: float = _smasher_char_top(char_y)
 	if local_progress < 0.3:
 		var phase: float = local_progress / 0.3
 		var ball_y: float = preview_top - 5.0 + (char_top - 8.0 - (preview_top - 5.0)) * phase
@@ -748,12 +776,12 @@ func _draw_smasher_heavy_strike_preview(canvas: CanvasItem, rect: Rect2, _color:
 		_draw_blue_energy_ball(canvas, Vector2(center_x, ball_y), 6.0)
 		if phase > 0.4:
 			var charge_color: Color = Color(0.32, 0.88, 1.0) if thunder else Color(1.0, 80.0 / 255.0, 80.0 / 255.0)
-			canvas.draw_arc(Vector2(center_x, ball_y), 14.0 * (1.0 + 0.1 * sin(float(time_ms) * 0.015)), 0.0, TAU, 36, charge_color, 2.0)
+			_draw_light_ring(canvas, Vector2(center_x, ball_y), 14.0 * (1.0 + 0.1 * sin(float(time_ms) * 0.015)), charge_color, 2.0)
 	elif local_progress < 0.5:
 		var ball_y: float = char_top - 8.0
 		_draw_smasher_mini_character(canvas, center_x, char_y, {"block": 4.0, "direction": smash_direction})
 		var charge_color: Color = Color(0.32, 0.88, 1.0) if thunder else Color(1.0, 80.0 / 255.0, 80.0 / 255.0)
-		canvas.draw_arc(Vector2(center_x, ball_y), 15.0 * (1.0 + 0.15 * sin(float(time_ms) * 0.02)), 0.0, TAU, 36, charge_color, 2.0)
+		_draw_light_ring(canvas, Vector2(center_x, ball_y), 15.0 * (1.0 + 0.15 * sin(float(time_ms) * 0.02)), charge_color, 2.0)
 		_draw_blue_energy_ball(canvas, Vector2(center_x, ball_y), 6.0)
 		var keycap_x: float = center_x - 55.0
 		var keycap_y: float = char_y - 8.0
@@ -812,7 +840,7 @@ func _draw_smasher_heavy_strike_preview(canvas: CanvasItem, rect: Rect2, _color:
 			_draw_preview_thunder_corona(canvas, ball_pos, time_ms, phase)
 		if phase < 0.25:
 			var impact_color: Color = Color(0.32, 0.88, 1.0) if thunder else Color(1.0, 140.0 / 255.0, 70.0 / 255.0)
-			canvas.draw_arc(start, 12.0 + phase * 35.0, 0.0, TAU, 36, impact_color, 2.0)
+			_draw_light_ring(canvas, start, 12.0 + phase * 35.0, impact_color, 2.0)
 
 
 func _draw_preview_thunder_corona(canvas: CanvasItem, center: Vector2, time_ms: int, phase: float) -> void:
@@ -831,7 +859,7 @@ func _draw_preview_thunder_corona(canvas: CanvasItem, center: Vector2, time_ms: 
 
 func _draw_magnetic_pull_preview(canvas: CanvasItem, rect: Rect2, color: Color) -> void:
 	var metrics: Dictionary = _preview_metrics(rect)
-	var time_ms: int = Time.get_ticks_msec()
+	var time_ms: int = _now_ms()
 	var local_progress: float = float(time_ms % 3000) / 3000.0
 	var center_x: float = float(metrics["center_x"])
 	var preview_top: float = float(metrics["top"])
@@ -845,7 +873,7 @@ func _draw_magnetic_pull_preview(canvas: CanvasItem, rect: Rect2, color: Color) 
 		var p_center: Vector2 = _draw_primitives.get_vector2(paddle, "center", Vector2(center_x, char_y - 18.0))
 		var p_radius: float = float(paddle.get("radius", 6.0))
 		for ring_idx in range(3):
-			canvas.draw_arc(p_center, p_radius * 1.6 + float(ring_idx) * 6.0 + phase * 14.0, 0.0, TAU, 36, _draw_primitives.alpha(color, max(40.0, 180.0 * (1.0 - phase * 0.4) - float(ring_idx) * 35.0) / 255.0), 1.0)
+			_draw_light_ring(canvas, p_center, p_radius * 1.6 + float(ring_idx) * 6.0 + phase * 14.0, _draw_primitives.alpha(color, max(40.0, 180.0 * (1.0 - phase * 0.4) - float(ring_idx) * 35.0) / 255.0), 1.0)
 		for spark_idx in range(8):
 			var ang: float = TAU * float(spark_idx) / 8.0 + float(time_ms) * 0.005
 			var sd: float = p_radius * 1.2 + sin(float(time_ms) * 0.01 + float(spark_idx)) * 3.0
@@ -887,7 +915,7 @@ func _draw_magnetic_pull_preview(canvas: CanvasItem, rect: Rect2, color: Color) 
 		var p_center: Vector2 = _draw_primitives.get_vector2(paddle, "center", Vector2(center_x, char_y - 18.0))
 		var p_radius: float = float(paddle.get("radius", 6.0))
 		var burst := p_center + Vector2(0.0, -p_radius - 4.0)
-		canvas.draw_arc(burst, p_radius * 1.4 + phase * 18.0, 0.0, TAU, 36, _draw_primitives.alpha(color, max(60.0, 220.0 * (1.0 - phase)) / 255.0), 2.0)
+		_draw_light_ring(canvas, burst, p_radius * 1.4 + phase * 18.0, _draw_primitives.alpha(color, max(60.0, 220.0 * (1.0 - phase)) / 255.0), 2.0)
 		for spark_idx in range(8):
 			var ang: float = TAU * float(spark_idx) / 8.0
 			canvas.draw_line(burst, burst + Vector2(cos(ang), sin(ang)) * ((p_radius * 1.4 + phase * 18.0) * 0.7), _draw_primitives.alpha(color, max(80.0, 220.0 * (1.0 - phase * 0.7)) / 255.0), 2.0)
@@ -895,7 +923,7 @@ func _draw_magnetic_pull_preview(canvas: CanvasItem, rect: Rect2, color: Color) 
 
 func _draw_ghost_purple_preview(canvas: CanvasItem, rect: Rect2, color: Color) -> void:
 	var metrics: Dictionary = _preview_metrics(rect)
-	var time_ms: int = Time.get_ticks_msec()
+	var time_ms: int = _now_ms()
 	var local_progress: float = float(time_ms % 3500) / 3500.0
 	@warning_ignore("integer_division")
 	var cycle_dir: float = -1.0 if int(time_ms / 3500) % 2 == 0 else 1.0
@@ -942,7 +970,7 @@ func _draw_ghost_purple_preview(canvas: CanvasItem, rect: Rect2, color: Color) -
 # 보스가 환영을 가드(빗나감). 입력 키캡은 스매셔 리듬대로 준비 구간에만 뜬다.
 func _draw_void_phantom_split_preview(canvas: CanvasItem, rect: Rect2, color: Color) -> void:
 	var metrics: Dictionary = _preview_metrics(rect)
-	var time_ms: int = Time.get_ticks_msec()
+	var time_ms: int = _now_ms()
 	var local_progress: float = float(time_ms % 3600) / 3600.0
 	var center_x: float = float(metrics["center_x"])
 	var preview_top: float = float(metrics["top"])
@@ -988,7 +1016,7 @@ func _draw_void_phantom_split_preview(canvas: CanvasItem, rect: Rect2, color: Co
 	_draw_overdrive_preview_boss(canvas, guard_x, guard_y, clampf((ease - 0.55) / 0.45, 0.0, 1.0))
 
 	for phantom_pos in phantom_positions:
-		canvas.draw_arc(phantom_pos, 8.0, 0.0, TAU, 24, _draw_primitives.alpha(color, 0.45), 1.5)
+		_draw_light_ring(canvas, phantom_pos, 8.0, _draw_primitives.alpha(color, 0.45), 1.5)
 		_draw_preview_ball(
 			canvas,
 			phantom_pos,
@@ -1014,7 +1042,7 @@ func _build_void_phantom_offsets() -> Array[float]:
 
 func _draw_portal_purple_preview(canvas: CanvasItem, rect: Rect2, color: Color) -> void:
 	var metrics: Dictionary = _preview_metrics(rect)
-	var time_ms: int = Time.get_ticks_msec()
+	var time_ms: int = _now_ms()
 	var local_progress: float = float(time_ms % 3500) / 3500.0
 	var center_x: float = float(metrics["center_x"])
 	var preview_left: float = float(metrics["left"])
@@ -1024,14 +1052,14 @@ func _draw_portal_purple_preview(canvas: CanvasItem, rect: Rect2, color: Color) 
 	var char_y: float = preview_bottom - 2.0
 	var portal_left := Vector2(preview_left + 14.0, char_y - 10.0)
 	var portal_right := Vector2(preview_right - 14.0, char_y - 10.0)
-	canvas.draw_line(Vector2(preview_left + 4.0, preview_top + 6.0), Vector2(preview_left + 4.0, preview_bottom - 4.0), Color(140.0 / 255.0, 110.0 / 255.0, 180.0 / 255.0, 60.0 / 255.0), 2.0)
-	canvas.draw_line(Vector2(preview_right - 4.0, preview_top + 6.0), Vector2(preview_right - 4.0, preview_bottom - 4.0), Color(140.0 / 255.0, 110.0 / 255.0, 180.0 / 255.0, 60.0 / 255.0), 2.0)
+	_draw_preview_wall(canvas, preview_left + 4.0, preview_top + 6.0, preview_bottom - 4.0, -1.0, Color(140.0 / 255.0, 110.0 / 255.0, 180.0 / 255.0))
+	_draw_preview_wall(canvas, preview_right - 4.0, preview_top + 6.0, preview_bottom - 4.0, 1.0, Color(140.0 / 255.0, 110.0 / 255.0, 180.0 / 255.0))
 	for side_idx in range(2):
 		var portal: Vector2 = portal_left if side_idx == 0 else portal_right
 		for ring_idx in range(3):
 			var rx: float = 12.0 - float(ring_idx) * 3.0
 			var ry: float = 18.0 - float(ring_idx) * 4.0
-			_draw_primitives.draw_ellipse(canvas, Rect2(portal - Vector2(rx, ry), Vector2(rx * 2.0, ry * 2.0)), _draw_primitives.alpha(color, max(80.0, 220.0 - float(ring_idx) * 50.0) / 255.0), false, 2.0)
+			_draw_primitives.draw_ellipse(canvas, Rect2(portal - Vector2(rx, ry), Vector2(rx * 2.0, ry * 2.0)), _draw_primitives.alpha(color, max(30.0, 70.0 - float(ring_idx) * 8.0) / 255.0), true)
 		for swirl_idx in range(5):
 			var spin_dir: float = 1.0 if side_idx == 0 else -1.0
 			var ang: float = TAU * float(swirl_idx) / 5.0 + float(time_ms) * 0.006 * spin_dir
@@ -1050,12 +1078,12 @@ func _draw_portal_purple_preview(canvas: CanvasItem, rect: Rect2, color: Color) 
 		ball_pos = portal_right + Vector2(0.0, -2.0)
 		ball_alpha = max(0.0, 1.0 - phase)
 		ball_visible = ball_alpha > 0.0
-		canvas.draw_arc(portal_right, 14.0 + phase * 8.0, 0.0, TAU, 36, _draw_primitives.alpha(color, 0.70 * (1.0 - phase)), 2.0)
+		_draw_light_ring(canvas, portal_right, 14.0 + phase * 8.0, _draw_primitives.alpha(color, 0.70 * (1.0 - phase)), 2.0)
 	elif local_progress < 0.60:
 		var phase: float = (local_progress - 0.50) / 0.10
 		ball_pos = portal_left + Vector2(0.0, -2.0)
 		ball_alpha = min(1.0, phase)
-		canvas.draw_arc(portal_left, 14.0 + phase * 8.0, 0.0, TAU, 36, _draw_primitives.alpha(color, 0.70 * (1.0 - phase)), 2.0)
+		_draw_light_ring(canvas, portal_left, 14.0 + phase * 8.0, _draw_primitives.alpha(color, 0.70 * (1.0 - phase)), 2.0)
 	else:
 		var phase: float = (local_progress - 0.60) / 0.40
 		ball_pos = Vector2(portal_left.x + phase * (center_x - portal_left.x), portal_left.y - 2.0)
@@ -1065,7 +1093,7 @@ func _draw_portal_purple_preview(canvas: CanvasItem, rect: Rect2, color: Color) 
 
 func _draw_dalji_vision_chain_top_preview(canvas: CanvasItem, rect: Rect2, color: Color) -> void:
 	var metrics: Dictionary = _preview_metrics(rect)
-	var time_ms: int = Time.get_ticks_msec()
+	var time_ms: int = _now_ms()
 	var progress: float = float(time_ms % 2600) / 2600.0
 	var center_x: float = float(metrics["center_x"])
 	var preview_left: float = float(metrics["left"])
@@ -1074,8 +1102,8 @@ func _draw_dalji_vision_chain_top_preview(canvas: CanvasItem, rect: Rect2, color
 	var preview_bottom: float = float(metrics["bottom"])
 	var player_center := Vector2(center_x, preview_bottom - 6.0)
 	var boss_center := Vector2(center_x, preview_top + 10.0)
-	canvas.draw_rect(Rect2(boss_center + Vector2(-22.0, -3.0), Vector2(44.0, 6.0)), Color(0.91, 0.72, 0.28, 0.82), true)
-	canvas.draw_rect(Rect2(player_center + Vector2(-24.0, -4.0), Vector2(48.0, 8.0)), Color(color.r, color.g, color.b, 0.72), true)
+	_draw_preview_boss_plate(canvas, boss_center, 22.0, Color(0.91, 0.72, 0.28, 0.82))
+	_draw_current_actor_idle(canvas, player_center + Vector2(0.0, 4.0), color)
 	var rise_ratio: float = clampf(progress / 0.55, 0.0, 1.0)
 	var top_positions: Array[Vector2] = []
 	for side: float in [-1.0, 1.0]:
@@ -1095,7 +1123,7 @@ func _draw_dalji_vision_chain_top_preview(canvas: CanvasItem, rect: Rect2, color
 	elif progress < 0.68:
 		var coil: float = (progress - 0.55) / 0.13
 		ball_pos = capture_center + Vector2(cos(coil * TAU), sin(coil * TAU)) * 11.0
-		canvas.draw_arc(capture_center, 15.0 + sin(coil * PI) * 3.0, 0.0, TAU, 24, Color(color.r, color.g, color.b, 0.75), 2.0, true)
+		_draw_light_ring(canvas, capture_center, 15.0 + sin(coil * PI) * 3.0, Color(color.r, color.g, color.b, 0.75), 2.0)
 	else:
 		var release: float = (progress - 0.68) / 0.32
 		ball_pos = capture_center.lerp(boss_center, release)
@@ -1108,7 +1136,7 @@ func _draw_dalji_vision_chain_top_preview(canvas: CanvasItem, rect: Rect2, color
 
 func _draw_gaksital_vision_fan_throw_preview(canvas: CanvasItem, rect: Rect2, color: Color) -> void:
 	var metrics: Dictionary = _preview_metrics(rect)
-	var cycle := float(Time.get_ticks_msec() % 1800) / 1800.0
+	var cycle := float(_now_ms() % 1800) / 1800.0
 	var center_x := float(metrics["center_x"])
 	var top := float(metrics["top"])
 	var bottom := float(metrics["bottom"])
@@ -1116,8 +1144,8 @@ func _draw_gaksital_vision_fan_throw_preview(canvas: CanvasItem, rect: Rect2, co
 	var right := float(metrics["right"])
 	var player_center := Vector2(center_x, bottom - 6.0)
 	var boss_center := Vector2(center_x, top + 10.0)
-	canvas.draw_rect(Rect2(boss_center + Vector2(-22.0, -3.0), Vector2(44.0, 6.0)), Color(0.82, 0.18, 0.13, 0.88), true)
-	canvas.draw_rect(Rect2(player_center + Vector2(-24.0, -4.0), Vector2(48.0, 8.0)), Color(color.r, color.g, color.b, 0.74), true)
+	_draw_preview_boss_plate(canvas, boss_center, 22.0, Color(0.82, 0.18, 0.13, 0.88))
+	_draw_current_actor_idle(canvas, player_center + Vector2(0.0, 4.0), color)
 	var flight := clampf(cycle / 0.78, 0.0, 1.0)
 	var fan_center := player_center.lerp(boss_center, flight)
 	for trail_index in range(4):
@@ -1134,18 +1162,18 @@ func _draw_gaksital_vision_fan_throw_preview(canvas: CanvasItem, rect: Rect2, co
 	canvas.draw_arc(hub, 12.0, spin - 0.82, spin + 0.82, 14, Color.WHITE, 1.4, true)
 	if cycle >= 0.72:
 		var impact := clampf((cycle - 0.72) / 0.28, 0.0, 1.0)
-		canvas.draw_arc(boss_center, 12.0 + impact * 16.0, 0.0, TAU, 24, Color(1.0, 0.78, 0.28, 0.75 * (1.0 - impact)), 2.0, true)
+		_draw_light_ring(canvas, boss_center, 12.0 + impact * 16.0, Color(1.0, 0.78, 0.28, 0.75 * (1.0 - impact)), 2.0)
 		for star_index in range(3):
 			var star_angle := -PI * 0.85 + float(star_index) * PI * 0.35
 			var star_pos := boss_center + Vector2.from_angle(star_angle) * 22.0
 			canvas.draw_circle(star_pos, 2.5, Color(1.0, 0.92, 0.38, 0.90))
 	_draw_preview_keycap_row(canvas, Vector2(right - 52.0, bottom - 12.0), ["RMB"], "plus", 0, color)
-	canvas.draw_line(Vector2(left + 10.0, bottom - 2.0), Vector2(right - 10.0, bottom - 2.0), Color(color.r, color.g, color.b, 0.14), 1.0)
+	_draw_preview_floor(canvas, (left + right) * 0.5, (right - left) * 0.5 - 10.0, bottom - 2.0, color)
 
 
 func _draw_cheongringwi_vision_dragon_torrent_preview(canvas: CanvasItem, rect: Rect2, color: Color) -> void:
 	var metrics: Dictionary = _preview_metrics(rect)
-	var time_ms: int = Time.get_ticks_msec()
+	var time_ms: int = _now_ms()
 	var cycle: float = float(time_ms % 2400) / 2400.0
 	var center_x: float = float(metrics["center_x"])
 	var preview_left: float = float(metrics["left"])
@@ -1155,8 +1183,8 @@ func _draw_cheongringwi_vision_dragon_torrent_preview(canvas: CanvasItem, rect: 
 	var quake_offset := Vector2(sin(cycle * TAU * 19.0), cos(cycle * TAU * 23.0)) * (2.4 * (1.0 - cycle))
 	var boss_center := Vector2(center_x, preview_top + 10.0) + quake_offset
 	var player_center := Vector2(center_x, preview_bottom - 6.0) + quake_offset
-	canvas.draw_rect(Rect2(boss_center + Vector2(-22.0, -3.0), Vector2(44.0, 6.0)), Color(0.32, 0.27, 0.12, 0.90), true)
-	canvas.draw_rect(Rect2(player_center + Vector2(-24.0, -4.0), Vector2(48.0, 8.0)), Color(color.r, color.g, color.b, 0.74), true)
+	_draw_preview_boss_plate(canvas, boss_center, 22.0, Color(0.32, 0.27, 0.12, 0.90))
+	_draw_current_actor_idle(canvas, player_center + Vector2(0.0, 4.0), color)
 	for wave_index in range(3):
 		var wave_y := lerpf(preview_top + 26.0, preview_bottom - 20.0, float(wave_index) / 2.0)
 		var wave_points := PackedVector2Array()
@@ -1185,7 +1213,7 @@ func _draw_cheongringwi_vision_dragon_torrent_preview(canvas: CanvasItem, rect: 
 
 func _draw_yeonmyo_vision_bonghongwe_preview(canvas: CanvasItem, rect: Rect2, color: Color) -> void:
 	var metrics: Dictionary = _preview_metrics(rect)
-	var time_ms: int = Time.get_ticks_msec()
+	var time_ms: int = _now_ms()
 	var cycle := float(time_ms % 3600) / 3600.0
 	var left := float(metrics["left"])
 	var right := float(metrics["right"])
@@ -1223,15 +1251,15 @@ func _draw_yeonmyo_vision_bonghongwe_preview(canvas: CanvasItem, rect: Rect2, co
 	var confused := opened and smoke_fade >= 1.0 and nearest.distance_to(smoke_center) <= smoke_radius
 	if confused:
 		boss_rect.position.x += sin(float(time_ms) * 0.03) * 2.5
-	canvas.draw_rect(boss_rect, Color(0.72, 0.58, 0.82, 0.86), true)
+	_draw_preview_boss_plate(canvas, boss_rect.get_center(), boss_rect.size.x * 0.5, Color(0.72, 0.58, 0.82, 0.86))
 	if confused:
 		for mark_index in range(3):
 			var mark_angle := float(time_ms) * 0.004 + float(mark_index) * TAU / 3.0
 			var mark_pos := Vector2(boss_x + cos(mark_angle) * 15.0 - 3.0, boss_y - 7.0 + sin(mark_angle) * 3.0)
-			canvas.draw_string(ThemeDB.fallback_font, mark_pos, "?", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 11, Color(1.0, 0.86, 0.46, 0.95))
+			_draw_crisp_string(canvas, ThemeDB.fallback_font, mark_pos, "?", 11, Color(1.0, 0.86, 0.46, 0.95))
 	var body := Rect2(chest_center + Vector2(-17.0, -8.0), Vector2(34.0, 22.0))
 	canvas.draw_rect(body, Color(0.18, 0.06, 0.24, 0.96), true)
-	canvas.draw_rect(body, color, false, 2.0)
+	canvas.draw_rect(Rect2(body.position + Vector2(2.0, 1.0), Vector2(body.size.x - 4.0, 2.0)), _draw_primitives.alpha(color, 0.65), true)
 	if opened:
 		canvas.draw_rect(Rect2(chest_center + Vector2(-15.0, -10.0), Vector2(30.0, 4.0)), Color(0.05, 0.01, 0.08, 1.0), true)
 	var lid_lift := 7.0 if opened else 0.0
@@ -1243,7 +1271,7 @@ func _draw_yeonmyo_vision_bonghongwe_preview(canvas: CanvasItem, rect: Rect2, co
 
 func _draw_wheel_spin_preview(canvas: CanvasItem, rect: Rect2, color: Color) -> void:
 	var metrics: Dictionary = _preview_metrics(rect)
-	var time_ms: int = Time.get_ticks_msec()
+	var time_ms: int = _now_ms()
 	var local_progress: float = float(time_ms % 2400) / 2400.0
 	var direction: float = -1.0 if local_progress < 0.5 else 1.0
 	var phase: float = fposmod(local_progress, 0.5) * 2.0
@@ -1257,7 +1285,7 @@ func _draw_wheel_spin_preview(canvas: CanvasItem, rect: Rect2, color: Color) -> 
 	var start_x: float = center_x - direction * 56.0
 	var end_x: float = center_x + direction * 56.0
 	var char_x: float = start_x + (end_x - start_x) * eased
-	canvas.draw_line(Vector2(preview_left + 12.0, floor_y), Vector2(preview_right - 12.0, floor_y), Color(0.30, 0.42, 0.58, 0.24), 2.0)
+	_draw_preview_floor(canvas, (preview_left + preview_right) * 0.5, (preview_right - preview_left) * 0.5 - 12.0, floor_y, Color(0.30, 0.42, 0.58, 0.24))
 	for stripe_idx in range(4):
 		var stripe_y: float = preview_top + 14.0 + float(stripe_idx) * 16.0
 		var stripe_offset: float = fposmod(phase * 40.0 + float(stripe_idx) * 9.0, 24.0)
@@ -1292,7 +1320,7 @@ func _draw_wheel_spin_preview(canvas: CanvasItem, rect: Rect2, color: Color) -> 
 
 func _draw_viper_shadow_teleport_preview(canvas: CanvasItem, rect: Rect2, _color: Color) -> void:
 	var metrics: Dictionary = _preview_metrics(rect)
-	var time_ms: int = Time.get_ticks_msec()
+	var time_ms: int = _now_ms()
 	var local_progress: float = float(time_ms % 2200) / 2200.0
 	var center_x: float = float(metrics["center_x"])
 	var preview_top: float = float(metrics["top"])
@@ -1309,7 +1337,7 @@ func _draw_viper_shadow_teleport_preview(canvas: CanvasItem, rect: Rect2, _color
 		var ring_phase: float = local_progress if portal_idx == 0 else fposmod(local_progress + 0.35, 1.0)
 		for ring_idx in range(3):
 			var ring_r: float = 10.0 + float(ring_idx) * 6.0 + sin((ring_phase + float(ring_idx) * 0.12) * TAU) * 2.0
-			canvas.draw_arc(Vector2(portal_x, char_y - 6.0), ring_r, 0.0, TAU, 36, _draw_primitives.color8(120, 60, 220, max(30.0, 120.0 - float(ring_idx) * 28.0)), 2.0)
+			_draw_light_ring(canvas, Vector2(portal_x, char_y - 6.0), ring_r, _draw_primitives.color8(120, 60, 220, max(30.0, 120.0 - float(ring_idx) * 28.0)), 2.0)
 	for block_idx in range(10):
 		var t: float = float(block_idx) / 9.0
 		var px: float = lerp(start_x, end_x, t)
@@ -1318,13 +1346,13 @@ func _draw_viper_shadow_teleport_preview(canvas: CanvasItem, rect: Rect2, _color
 		var py: float = char_y - 18.0 + noise
 		var block_w: float = 6.0 + float(block_idx % 3) * 3.0
 		var block_h: float = 2.0 + float(block_idx % 2)
-		var block_color: Color = _draw_primitives.color8(110, 255, 205, 62) if block_idx % 2 == 0 else _draw_primitives.color8(185, 90, 255, 62)
-		canvas.draw_rect(Rect2(Vector2(px - block_w * 0.5, py), Vector2(block_w, block_h)), block_color, true)
+		var block_color: Color = _draw_primitives.color8(150, 110, 220, 58) if block_idx % 2 == 0 else _draw_primitives.color8(90, 60, 140, 70)
+		canvas.draw_circle(Vector2(px, py + block_h * 0.5), block_w * 0.32, block_color)
 	for ghost_idx in range(4):
 		var ghost_t: float = max(0.0, teleport_ease - float(ghost_idx) * 0.14)
 		var ghost_x: float = lerp(start_x, end_x, ghost_t)
 		var ghost_y: float = char_y - sin(ghost_t * PI) * 6.0
-		var ghost_tint: Color = _draw_primitives.color8(120, 255, 205) if ghost_idx % 2 == 0 else _draw_primitives.color8(185, 90, 255)
+		var ghost_tint: Color = _draw_primitives.color8(150, 110, 230) if ghost_idx % 2 == 0 else _draw_primitives.color8(185, 90, 255)
 		_draw_viper_mini_character(canvas, ghost_x, ghost_y, {"pose": "kick_left", "direction": -1, "alpha": max(0.15, (150.0 - float(ghost_idx) * 28.0) / 255.0), "tint": ghost_tint})
 	_draw_viper_mini_character(canvas, current_x, current_y, {"pose": "kick_left", "direction": -1})
 	if local_progress > 0.62:
@@ -1333,14 +1361,14 @@ func _draw_viper_shadow_teleport_preview(canvas: CanvasItem, rect: Rect2, _color
 	_draw_preview_ball(canvas, ball_pos, 6.0)
 	if local_progress > 0.58:
 		var hit_ring: float = 8.0 + (local_progress - 0.58) / 0.42 * 18.0
-		canvas.draw_arc(ball_pos, hit_ring, 0.0, TAU, 36, _draw_primitives.color8(180, 90, 255, 170), 2.0)
+		_draw_light_ring(canvas, ball_pos, hit_ring, _draw_primitives.color8(180, 90, 255, 170), 2.0)
 		canvas.draw_line(ball_pos + Vector2(-16.0, 7.0), ball_pos + Vector2(18.0, -6.0), _draw_primitives.color8(210, 200, 255), 2.0)
-		canvas.draw_line(ball_pos + Vector2(-12.0, -9.0), ball_pos + Vector2(10.0, 9.0), _draw_primitives.color8(120, 255, 205), 1.0)
+		canvas.draw_line(ball_pos + Vector2(-12.0, -9.0), ball_pos + Vector2(10.0, 9.0), _draw_primitives.color8(200, 170, 255), 1.0)
 
 
 func _draw_viper_blade_preview(canvas: CanvasItem, rect: Rect2, _color: Color, dark_mode: bool) -> void:
 	var metrics: Dictionary = _preview_metrics(rect)
-	var time_ms: int = Time.get_ticks_msec()
+	var time_ms: int = _now_ms()
 	var cycle_ms: int = 2500 if dark_mode else 2400
 	var local_progress: float = float(time_ms % cycle_ms) / float(cycle_ms)
 	var center_x: float = float(metrics["center_x"])
@@ -1369,7 +1397,7 @@ func _draw_viper_blade_preview(canvas: CanvasItem, rect: Rect2, _color: Color, d
 			canvas.draw_colored_polygon(flame_points, _draw_primitives.color8(110 + flame_idx * 40, 50 + flame_idx * 25, 180 + flame_idx * 18, 92 - flame_idx * 18))
 		var charge_t: float = min(1.0, local_progress / 0.34)
 		for ring_idx in range(2):
-			canvas.draw_arc(halo_center - Vector2(0.0, 8.0), 9.0 + float(ring_idx) * 7.0 + charge_t * 10.0, 0.0, TAU, 36, _draw_primitives.color8(196, 110, 255, max(26.0, 110.0 - float(ring_idx) * 34.0)), 1.0)
+			_draw_light_ring(canvas, halo_center - Vector2(0.0, 8.0), 9.0 + float(ring_idx) * 7.0 + charge_t * 10.0, _draw_primitives.color8(196, 110, 255, max(26.0, 110.0 - float(ring_idx) * 34.0)), 1.0)
 	var wave_t: float = clamp((local_progress - (0.12 if dark_mode else 0.18)) / (0.88 if dark_mode else 0.82), 0.0, 1.0)
 	var wave_tip_y: float = caster_y - (16.0 if dark_mode else 18.0) - wave_t * (38.0 if dark_mode else 34.0)
 	var wave_tip_x: float = center_x + 10.0 if dark_mode else center_x + 8.0 + sin(local_progress * TAU) * 2.0
@@ -1380,7 +1408,7 @@ func _draw_viper_blade_preview(canvas: CanvasItem, rect: Rect2, _color: Color, d
 	if wave_t > 0.52:
 		var ring_radius: float = 12.0 + (wave_t - 0.52) / 0.48 * 12.0
 		var ring_color: Color = _draw_primitives.color8(235, 62, 60, 190) if dark_mode else _draw_primitives.color8(210, 170, 255, 180)
-		canvas.draw_arc(ball_pos, ring_radius, 0.0, TAU, 36, ring_color, 2.0)
+		_draw_light_ring(canvas, ball_pos, ring_radius, ring_color, 2.0)
 		for spark_idx in range(6 if not dark_mode else 0):
 			var spark_angle: float = float(spark_idx) / 6.0 * TAU + local_progress * PI
 			var spark_len: float = 10.0 + float(spark_idx)
@@ -1389,7 +1417,7 @@ func _draw_viper_blade_preview(canvas: CanvasItem, rect: Rect2, _color: Color, d
 
 func _draw_viper_stun_preview(canvas: CanvasItem, rect: Rect2, _color: Color) -> void:
 	var metrics: Dictionary = _preview_metrics(rect)
-	var time_ms: int = Time.get_ticks_msec()
+	var time_ms: int = _now_ms()
 	var local_progress: float = float(time_ms % 2500) / 2500.0
 	var center_x: float = float(metrics["center_x"])
 	var preview_bottom: float = float(metrics["bottom"])
@@ -1417,7 +1445,7 @@ func _draw_viper_stun_preview(canvas: CanvasItem, rect: Rect2, _color: Color) ->
 		char_y = preview_bottom - 12.0
 		for slash_idx in range(3):
 			var slash_offset: float = float(slash_idx) * 3.0
-			var slash_color: Color = [_draw_primitives.color8(255, 215, 250, 210), _draw_primitives.color8(186, 98, 255, 168), _draw_primitives.color8(120, 255, 205, 126)][slash_idx]
+			var slash_color: Color = [_draw_primitives.color8(255, 215, 250, 210), _draw_primitives.color8(186, 98, 255, 168), _draw_primitives.color8(150, 120, 230, 126)][slash_idx]
 			canvas.draw_line(Vector2(target_x - 18.0 - slash_offset, target_base_y - 44.0 + slash_offset), Vector2(target_x + 20.0 + slash_offset, target_base_y - 6.0 - slash_offset), slash_color, max(1.0, 3.0 - float(slash_idx)))
 			canvas.draw_line(Vector2(target_x + 18.0 + slash_offset, target_base_y - 44.0 + slash_offset), Vector2(target_x - 20.0 - slash_offset, target_base_y - 4.0 - slash_offset), _draw_primitives.alpha(slash_color, 0.85), max(1.0, 2.0 - float(slash_idx) * 0.4))
 	else:
@@ -1429,13 +1457,13 @@ func _draw_viper_stun_preview(canvas: CanvasItem, rect: Rect2, _color: Color) ->
 		char_y = preview_bottom - 8.0 - sin((1.0 - return_t) * PI) * 6.0
 		for ghost_idx in range(4):
 			var ghost_t: float = max(0.0, return_ease - float(ghost_idx) * 0.12)
-			_draw_viper_mini_character(canvas, lerp(strike_x, return_x, ghost_t), preview_bottom - 8.0 - sin((1.0 - ghost_t) * PI) * 6.0, {"pose": pose, "direction": direction, "alpha": max(0.11, (120.0 - float(ghost_idx) * 22.0) / 255.0), "tint": _draw_primitives.color8(120, 255, 205)})
+			_draw_viper_mini_character(canvas, lerp(strike_x, return_x, ghost_t), preview_bottom - 8.0 - sin((1.0 - ghost_t) * PI) * 6.0, {"pose": pose, "direction": direction, "alpha": max(0.11, (120.0 - float(ghost_idx) * 22.0) / 255.0), "tint": _draw_primitives.color8(150, 120, 230)})
 	_draw_viper_mini_character(canvas, char_x, char_y, {"pose": pose, "direction": direction})
 
 
 func _draw_viper_dive_impact_preview(canvas: CanvasItem, rect: Rect2, _color: Color) -> void:
 	var metrics: Dictionary = _preview_metrics(rect)
-	var time_ms: int = Time.get_ticks_msec()
+	var time_ms: int = _now_ms()
 	var local_progress: float = float(time_ms % 2300) / 2300.0
 	var center_x: float = float(metrics["center_x"])
 	var preview_top: float = float(metrics["top"])
@@ -1467,8 +1495,8 @@ func _draw_viper_dive_impact_preview(canvas: CanvasItem, rect: Rect2, _color: Co
 		var burst_t: float = (local_progress - 0.5) / 0.5
 		var ring_radius: float = 18.0 + burst_t * 34.0
 		var ring_alpha: float = max(24.0, 180.0 - burst_t * 120.0)
-		canvas.draw_arc(Vector2(impact_x, ground_y - 2.0), ring_radius, 0.0, TAU, 36, _draw_primitives.color8(255, 175, 88, ring_alpha), 3.0)
-		canvas.draw_arc(Vector2(impact_x, ground_y - 2.0), max(10.0, ring_radius - 9.0), 0.0, TAU, 36, _draw_primitives.color8(190, 130, 255, max(20.0, ring_alpha - 36.0)), 1.0)
+		_draw_light_ring(canvas, Vector2(impact_x, ground_y - 2.0), ring_radius, _draw_primitives.color8(255, 175, 88, ring_alpha), 3.0)
+		_draw_light_ring(canvas, Vector2(impact_x, ground_y - 2.0), max(10.0, ring_radius - 9.0), _draw_primitives.color8(190, 130, 255, max(20.0, ring_alpha - 36.0)), 1.0)
 		for shock_idx in range(5):
 			var offset: float = 8.0 + float(shock_idx) * 10.0
 			var y_line: float = ground_y + 4.0 + float(shock_idx) * 2.0
@@ -1477,12 +1505,12 @@ func _draw_viper_dive_impact_preview(canvas: CanvasItem, rect: Rect2, _color: Co
 			var puff_alpha: float = max(24.0, 95.0 - burst_t * 36.0)
 			canvas.draw_circle(Vector2(impact_x + float(smoke[0]), ground_y + float(smoke[1])), float(smoke[2]), _draw_primitives.color8(115, 126, 150, puff_alpha))
 			canvas.draw_circle(Vector2(impact_x + float(smoke[0]) - 2.0, ground_y + float(smoke[1]) - 2.0), max(2.0, float(smoke[2]) - 4.0), _draw_primitives.color8(215, 230, 255, max(10.0, puff_alpha - 30.0)))
-		canvas.draw_arc(ball_pos, 9.0 + burst_t * 10.0, 0.0, TAU, 36, _draw_primitives.color8(190, 150, 255, 140), 2.0)
+		_draw_light_ring(canvas, ball_pos, 9.0 + burst_t * 10.0, _draw_primitives.color8(190, 150, 255, 140), 2.0)
 
 
 func _draw_viper_core_flip_preview(canvas: CanvasItem, rect: Rect2, _color: Color) -> void:
 	var metrics: Dictionary = _preview_metrics(rect)
-	var time_ms: int = Time.get_ticks_msec()
+	var time_ms: int = _now_ms()
 	var cycle_progress: float = float(time_ms % 3200) / 3200.0
 	@warning_ignore("integer_division")
 	var start_from_left: bool = int(time_ms / 3200) % 2 == 0
@@ -1499,12 +1527,9 @@ func _draw_viper_core_flip_preview(canvas: CanvasItem, rect: Rect2, _color: Colo
 	var ball_pos := Vector2(center_x + dash_dir * 8.0, preview_top + 16.0)
 	_draw_preview_ball(canvas, ball_pos, 6.0, [_draw_primitives.color8(92, 110, 255), _draw_primitives.color8(188, 126, 255), _draw_primitives.color8(255, 240, 255)])
 	for wx in [wall_left_x, wall_right_x]:
-		canvas.draw_line(Vector2(wx, preview_top + 6.0), Vector2(wx, preview_bottom - 2.0), _draw_primitives.color8(255, 150, 220, 115), 2.0)
-		for mark_idx in range(3):
-			var my: float = preview_top + 20.0 + float(mark_idx) * 16.0
-			canvas.draw_line(Vector2(wx - 8.0, my), Vector2(wx + 8.0, my + 5.0), _draw_primitives.color8(255, 180, 235, 115), 1.0)
+		_draw_preview_wall(canvas, wx, preview_top + 6.0, preview_bottom - 2.0, -1.0 if wx < center_x else 1.0, _draw_primitives.color8(255, 150, 220))
 	var activation := Vector2(center_x, floor_y - 8.0)
-	canvas.draw_arc(activation, 14.0 + sin(cycle_progress * TAU * 2.0) * 2.0, 0.0, TAU, 36, _draw_primitives.color8(255, 138, 208, 95), 2.0)
+	_draw_light_ring(canvas, activation, 14.0 + sin(cycle_progress * TAU * 2.0) * 2.0, _draw_primitives.color8(255, 138, 208, 95), 2.0)
 	for arrow_sign in [-1.0, 1.0]:
 		var arrow_y: float = floor_y - 18.0
 		var tail_x: float = center_x + arrow_sign * 34.0
@@ -1556,13 +1581,13 @@ func _draw_viper_core_flip_preview(canvas: CanvasItem, rect: Rect2, _color: Colo
 			var ghost_pos: Vector2 = start.lerp(finish, ghost_t)
 			_draw_viper_mini_character(canvas, ghost_pos.x, ghost_pos.y, {"pose": "fly_right" if dash_dir > 0.0 else "fly_left", "direction": int(dash_dir), "alpha": max(0.11, (128.0 - float(ghost_idx) * 24.0) / 255.0), "tint": _draw_primitives.color8(255, 118, 210)})
 		_draw_viper_mini_character(canvas, char_pos.x, char_pos.y, {"pose": "fly_right" if dash_dir > 0.0 else "fly_left", "direction": int(dash_dir)})
-		canvas.draw_arc(ball_pos, 14.0 + kick_t * 12.0, 0.0, TAU, 36, _draw_primitives.color8(255, 190, 236, 180), 2.0)
+		_draw_light_ring(canvas, ball_pos, 14.0 + kick_t * 12.0, _draw_primitives.color8(255, 190, 236, 180), 2.0)
 		canvas.draw_line(ball_pos, Vector2(ball_pos.x - dash_dir * 48.0, preview_top + 8.0), _draw_primitives.color8(255, 240, 248), 2.0)
 
 
 func _draw_viper_wall_dive_preview(canvas: CanvasItem, rect: Rect2, _color: Color) -> void:
 	var metrics: Dictionary = _preview_metrics(rect)
-	var time_ms: int = Time.get_ticks_msec()
+	var time_ms: int = _now_ms()
 	var cycle_progress: float = float(time_ms % 2600) / 2600.0
 	var is_left_wall: bool = cycle_progress < 0.5
 	var local_progress: float = fposmod(cycle_progress, 0.5) * 2.0
@@ -1576,14 +1601,11 @@ func _draw_viper_wall_dive_preview(canvas: CanvasItem, rect: Rect2, _color: Colo
 	var wall_side: float = -1.0 if is_left_wall else 1.0
 	var ball_pos := Vector2(center_x, center_y + 4.0)
 	_draw_preview_ball(canvas, ball_pos, 6.0, [_draw_primitives.color8(80, 120, 255), _draw_primitives.color8(142, 180, 255), _draw_primitives.color8(255, 245, 255)])
-	canvas.draw_line(Vector2(wall_x, preview_top + 8.0), Vector2(wall_x, preview_bottom - 4.0), _draw_primitives.color8(95, 88, 136, 160), 3.0)
-	for mark_idx in range(3):
-		var my: float = preview_top + 20.0 + float(mark_idx) * 16.0
-		canvas.draw_line(Vector2(wall_x, my), Vector2(wall_x - wall_side * 12.0, my + 6.0), _draw_primitives.color8(185, 98, 255, 130), 1.0)
+	_draw_preview_wall(canvas, wall_x, preview_top + 8.0, preview_bottom - 4.0, wall_side, _draw_primitives.color8(160, 120, 230))
 	if local_progress < 0.36:
 		var char_y: float = preview_bottom - 7.0 - sin(local_progress * PI) * 5.0
 		_draw_viper_mini_character(canvas, wall_x - wall_side * 10.0, char_y, {"pose": "wall_left" if is_left_wall else "wall_right", "direction": int(wall_side)})
-		canvas.draw_arc(Vector2(wall_x - wall_side * 12.0, char_y - 18.0), 10.0 + local_progress * 15.0, 0.0, TAU, 36, _draw_primitives.color8(190, 98, 255, 110), 2.0)
+		_draw_light_ring(canvas, Vector2(wall_x - wall_side * 12.0, char_y - 18.0), 10.0 + local_progress * 15.0, _draw_primitives.color8(190, 98, 255, 110), 2.0)
 	elif local_progress < 0.86:
 		var move_t: float = (local_progress - 0.36) / 0.50
 		var move_ease: float = move_t * move_t * (3.0 - 2.0 * move_t)
@@ -1600,14 +1622,14 @@ func _draw_viper_wall_dive_preview(canvas: CanvasItem, rect: Rect2, _color: Colo
 		_draw_viper_mini_character(canvas, ball_pos.x + wall_side * 8.0, center_y + 18.0, {"pose": "fly_right" if is_left_wall else "fly_left", "direction": int(wall_side)})
 		_draw_viper_mini_character(canvas, ball_pos.x + exit_dir * 20.0, center_y + 10.0, {"pose": "fly_left" if is_left_wall else "fly_right", "direction": int(exit_dir), "alpha": 92.0 / 255.0, "tint": _draw_primitives.color8(185, 98, 255)})
 		var burst_r: float = 14.0 + (local_progress - 0.86) / 0.14 * 16.0
-		canvas.draw_arc(ball_pos, burst_r, 0.0, TAU, 36, _draw_primitives.color8(210, 176, 255, 175), 2.0)
+		_draw_light_ring(canvas, ball_pos, burst_r, _draw_primitives.color8(210, 176, 255, 175), 2.0)
 		canvas.draw_line(ball_pos, Vector2(ball_pos.x + exit_dir * 54.0, preview_top + 10.0), _draw_primitives.color8(255, 230, 255), 2.0)
 		canvas.draw_line(ball_pos + Vector2(4.0, 4.0), Vector2(ball_pos.x + exit_dir * 42.0, preview_top + 18.0), _draw_primitives.color8(185, 98, 255), 1.0)
 
 
 func _draw_viper_chaos_vortex_preview(canvas: CanvasItem, rect: Rect2, _color: Color) -> void:
 	var metrics: Dictionary = _preview_metrics(rect)
-	var time_ms: int = Time.get_ticks_msec()
+	var time_ms: int = _now_ms()
 	var local_progress: float = float(time_ms % 2800) / 2800.0
 	var center_x: float = float(metrics["center_x"])
 	var center_y: float = float(metrics["center_y"])
@@ -1636,7 +1658,7 @@ func _draw_viper_chaos_vortex_preview(canvas: CanvasItem, rect: Rect2, _color: C
 
 func _draw_viper_glitch_clone_preview(canvas: CanvasItem, rect: Rect2, _color: Color) -> void:
 	var metrics: Dictionary = _preview_metrics(rect)
-	var time_ms: int = Time.get_ticks_msec()
+	var time_ms: int = _now_ms()
 	var local_progress: float = float(time_ms % 2800) / 2800.0
 	var center_x: float = float(metrics["center_x"])
 	var preview_left: float = float(metrics["left"])
@@ -1665,13 +1687,13 @@ func _draw_viper_glitch_clone_preview(canvas: CanvasItem, rect: Rect2, _color: C
 	_draw_viper_mini_character(canvas, center_x + split_shift, base_y, {"alpha": 112.0 / 255.0, "tint": _draw_primitives.color8(72, 118, 98)})
 	_draw_viper_mini_character(canvas, center_x, base_y)
 	_draw_preview_ball(canvas, Vector2(center_x, preview_top + 16.0), 6.0, [_draw_primitives.color8(52, 95, 255), _draw_primitives.color8(130, 205, 255), _draw_primitives.color8(255, 250, 255)])
-	canvas.draw_arc(Vector2(center_x, base_y - 6.0), 12.0 + local_progress * 14.0, 0.0, TAU, 36, _draw_primitives.color8(152, 214, 186, 80), 2.0)
-	canvas.draw_arc(Vector2(center_x, base_y - 6.0), max(8.0, 6.0 + local_progress * 10.0), 0.0, TAU, 36, _draw_primitives.color8(200, 164, 228, 64), 1.0)
+	_draw_light_ring(canvas, Vector2(center_x, base_y - 6.0), 12.0 + local_progress * 14.0, _draw_primitives.color8(152, 214, 186, 80), 2.0)
+	_draw_light_ring(canvas, Vector2(center_x, base_y - 6.0), max(8.0, 6.0 + local_progress * 10.0), _draw_primitives.color8(200, 164, 228, 64), 1.0)
 
 
 func _draw_viper_ignition_preview(canvas: CanvasItem, rect: Rect2, _color: Color) -> void:
 	var metrics: Dictionary = _preview_metrics(rect)
-	var time_ms: int = Time.get_ticks_msec()
+	var time_ms: int = _now_ms()
 	var local_progress: float = float(time_ms % 2400) / 2400.0
 	var pulse: float = 0.5 + 0.5 * sin(local_progress * TAU * 2.0)
 	var center_x: float = float(metrics["center_x"])
@@ -1697,9 +1719,6 @@ func _draw_viper_ignition_preview(canvas: CanvasItem, rect: Rect2, _color: Color
 			base - Vector2(cos(perp), sin(perp)) * half_w,
 		])
 		canvas.draw_colored_polygon(flame_points, _draw_primitives.color8(255, 132, 48, 158))
-		var outline := PackedVector2Array(flame_points)
-		outline.append(tip)
-		canvas.draw_polyline(outline, _draw_primitives.color8(255, 226, 164, 115), 1.0)
 	for ember_idx in range(14):
 		@warning_ignore("integer_division")
 		var ember_x: float = caster_x + sin(float(time_ms / 42 + ember_idx * 19)) * 34.0
@@ -1717,7 +1736,7 @@ func _draw_viper_ignition_preview(canvas: CanvasItem, rect: Rect2, _color: Color
 
 func _draw_viper_wall_leap_raid_preview(canvas: CanvasItem, rect: Rect2, color: Color) -> void:
 	var metrics: Dictionary = _preview_metrics(rect)
-	var progress := float(Time.get_ticks_msec() % 2800) / 2800.0
+	var progress := float(_now_ms() % 2800) / 2800.0
 	var left := float(metrics["left"]) + 24.0
 	var right := float(metrics["right"]) - 24.0
 	var top := float(metrics["top"]) + 12.0
@@ -1731,12 +1750,13 @@ func _draw_viper_wall_leap_raid_preview(canvas: CanvasItem, rect: Rect2, color: 
 		var t := float(index) / 19.0
 		arc_points.append(entry.lerp(enemy, t) + Vector2(0.0, -sin(PI * t) * 24.0))
 	canvas.draw_polyline(arc_points, Color(color.r, color.g, color.b, 0.55), 2.0)
-	_draw_preview_paddle(canvas, entry, _draw_primitives.color8(90, 120, 155))
-	_draw_preview_paddle(canvas, enemy, _draw_primitives.color8(235, 90, 105))
-	_draw_viper_mini_character(canvas, infiltrator.x, infiltrator.y, {"alpha": 0.58, "tint": color, "direction": 1 if progress < 0.5 else -1})
+	_draw_viper_mini_character(canvas, entry.x, entry.y + 6.0, {"pose": "idle"})
+	_draw_preview_boss_plate(canvas, enemy, 16.0, _draw_primitives.color8(235, 90, 105))
+	# 잠입하는 세린은 발밑이 궤적에 오면 머리가 창 밖으로 나가므로 몸 가운데를 궤적에 맞춘다.
+	_draw_viper_mini_character(canvas, infiltrator.x, infiltrator.y + 20.0, {"pose": "hover_right" if progress < 0.5 else "hover_left", "alpha": 0.62, "tint": color})
 	var fuse_center := enemy + Vector2(-10.0, 20.0)
 	var fuse_ratio := fposmod(progress * 4.0, 1.0)
-	canvas.draw_arc(fuse_center, 8.0 + fuse_ratio * 18.0, 0.0, TAU, 28, Color(1.0, 0.55, 0.22, 0.75 * (1.0 - fuse_ratio)), 2.0)
+	_draw_light_ring(canvas, fuse_center, 8.0 + fuse_ratio * 18.0, Color(1.0, 0.55, 0.22, 0.75 * (1.0 - fuse_ratio)), 2.0)
 	canvas.draw_line(enemy + Vector2(-26.0, 8.0), enemy + Vector2(12.0, -8.0), Color(0.72, 0.95, 1.0, 0.78), 3.0)
 
 
@@ -1797,7 +1817,7 @@ func _draw_commando_effect_preview(canvas: CanvasItem, rect: Rect2, effect_type:
 
 func _draw_commando_supply_drop_preview(canvas: CanvasItem, rect: Rect2, color: Color) -> void:
 	var metrics: Dictionary = _preview_metrics(rect)
-	var time_ms: int = Time.get_ticks_msec()
+	var time_ms: int = _now_ms()
 	var local_progress: float = float(time_ms % 3200) / 3200.0
 	var center_x: float = float(metrics["center_x"])
 	var preview_left: float = float(metrics["left"])
@@ -1809,10 +1829,10 @@ func _draw_commando_supply_drop_preview(canvas: CanvasItem, rect: Rect2, color: 
 	var ship_x: float = preview_left + 12.0 + fposmod(local_progress * 240.0, preview_right - preview_left - 24.0)
 	var bundle_phase: float = clamp((local_progress - 0.18) / 0.70, 0.0, 1.0)
 	var bundle_pos := Vector2(center_x + 36.0 * sin(bundle_phase * PI), preview_top + 12.0 + (floor_y - preview_top - 20.0) * bundle_phase)
-	canvas.draw_line(Vector2(preview_left + 8.0, floor_y), Vector2(preview_right - 8.0, floor_y), _draw_primitives.color8(82, 130, 80, 54), 2.0)
+	_draw_preview_floor(canvas, (preview_left + preview_right) * 0.5, (preview_right - preview_left) * 0.5 - 8.0, floor_y, _draw_primitives.color8(82, 130, 80, 54))
 	# 해동청: 호란이 뿔피리를 불면 산채의 비행선이 지나가며 보자기 궤짝을 떨어뜨린다(옛 무전병·군용기·낙하산 도식 대체).
-	_draw_commando_mini_character(canvas, soldier_pos.x, soldier_pos.y, {"pose": "horn"})
-	_draw_commando_horn_blast(canvas, soldier_pos + COMMANDO_MINI_HORN_BELL_OFFSET, local_progress)
+	var horan_anchors: Dictionary = _draw_commando_mini_character(canvas, soldier_pos.x, soldier_pos.y, {"pose": "horn"})
+	_draw_commando_horn_blast(canvas, _draw_primitives.get_vector2(horan_anchors, "horn_bell", soldier_pos + COMMANDO_MINI_HORN_BELL_OFFSET), local_progress)
 	_draw_commando_skyship(canvas, Vector2(ship_x, preview_top + 12.0), color)
 	_draw_commando_supply_bundle(canvas, bundle_pos, color, bundle_phase)
 	for sparkle_idx in range(6):
@@ -1825,7 +1845,7 @@ func _draw_commando_supply_drop_preview(canvas: CanvasItem, rect: Rect2, color: 
 
 func _draw_commando_emergency_reload_preview(canvas: CanvasItem, rect: Rect2, color: Color) -> void:
 	var metrics: Dictionary = _preview_metrics(rect)
-	var time_ms: int = Time.get_ticks_msec()
+	var time_ms: int = _now_ms()
 	var local_progress: float = float(time_ms % 2600) / 2600.0
 	var center_x: float = float(metrics["center_x"])
 	var preview_left: float = float(metrics["left"])
@@ -1835,10 +1855,10 @@ func _draw_commando_emergency_reload_preview(canvas: CanvasItem, rect: Rect2, co
 	var floor_y: float = preview_bottom - 2.0
 	var soldier_pos := Vector2(center_x - 44.0, floor_y)
 	var pouch_pos := Vector2(center_x + 30.0, floor_y - 26.0)
-	canvas.draw_line(Vector2(preview_left + 8.0, floor_y), Vector2(preview_right - 8.0, floor_y), _draw_primitives.color8(130, 72, 64, 54), 2.0)
+	_draw_preview_floor(canvas, (preview_left + preview_right) * 0.5, (preview_right - preview_left) * 0.5 - 8.0, floor_y, _draw_primitives.color8(130, 72, 64, 54))
 	# 재장약: 총통을 든 호란의 약포(화약 주머니)에 납 탄환이 한 알씩 채워진다(옛 권총·탄창 도식 대체).
-	_draw_commando_mini_character(canvas, soldier_pos.x, soldier_pos.y, {"pose": "reload"})
-	_draw_commando_pistol(canvas, soldier_pos + Vector2(25.0, -31.0), color, local_progress)
+	var reload_anchors: Dictionary = _draw_commando_mini_character(canvas, soldier_pos.x, soldier_pos.y, {"pose": "reload"})
+	_draw_commando_pistol(canvas, _draw_primitives.get_vector2(reload_anchors, "hand", soldier_pos + Vector2(25.0, -31.0)), color, local_progress)
 	var filled_rounds: int = clampi(int(floor(local_progress * 6.0)), 0, 5)
 	var pulse: float = 0.5 + 0.5 * sin(local_progress * TAU)
 	canvas.draw_circle(pouch_pos, 24.0 + pulse * 4.0, _draw_primitives.alpha(color, 0.08))
@@ -1858,7 +1878,7 @@ func _draw_commando_emergency_reload_preview(canvas: CanvasItem, rect: Rect2, co
 
 func _draw_commando_firearm_preview(canvas: CanvasItem, rect: Rect2, effect_type: String, color: Color) -> void:
 	var metrics: Dictionary = _preview_metrics(rect)
-	var time_ms: int = Time.get_ticks_msec()
+	var time_ms: int = _now_ms()
 	var local_progress: float = float(time_ms % 2400) / 2400.0
 	var preview_left: float = float(metrics["left"])
 	var preview_right: float = float(metrics["right"])
@@ -1868,8 +1888,9 @@ func _draw_commando_firearm_preview(canvas: CanvasItem, rect: Rect2, effect_type
 	var soldier_pos := Vector2(preview_left + 56.0, floor_y)
 	var muzzle := soldier_pos + Vector2(31.0, -32.0)
 	var target := Vector2(preview_right - 36.0, preview_top + 26.0)
-	canvas.draw_line(Vector2(preview_left + 8.0, floor_y), Vector2(preview_right - 8.0, floor_y), _draw_primitives.color8(92, 104, 80, 50), 2.0)
-	_draw_commando_mini_character(canvas, soldier_pos.x, soldier_pos.y, {"pose": "fire"})
+	_draw_preview_floor(canvas, (preview_left + preview_right) * 0.5, (preview_right - preview_left) * 0.5 - 8.0, floor_y, _draw_primitives.color8(92, 104, 80, 50))
+	var fire_anchors: Dictionary = _draw_commando_mini_character(canvas, soldier_pos.x, soldier_pos.y, {"pose": "fire"})
+	muzzle = _draw_primitives.get_vector2(fire_anchors, "hand", muzzle - Vector2(8.0, 0.0)) + Vector2(8.0, 0.0)
 	_draw_commando_pistol(canvas, muzzle - Vector2(8.0, 0.0), color, local_progress)
 	match effect_type:
 		"firearm_support":
@@ -2065,10 +2086,29 @@ func _draw_commando_bullets(canvas: CanvasItem, start: Vector2, target: Vector2,
 # 호란 축소 도식: 금발 쪽머리 두 개 + 호피 두루마기(크림 바탕 먹 줄무늬) + 짙은 속옷(옛 녹색 군복·헬멧 도식 대체).
 # "horn" 자세의 뿔피리 나팔 끝 위치(발밑 기준) — 소리 빛무리가 여기서 번진다.
 const COMMANDO_MINI_HORN_BELL_OFFSET := Vector2(19.0, -63.0)
+# 옛 도식 자세 → 호란 실제 시트 자세(painted 후면). 총을 겨누는 "fire" 는 오른쪽 겨눔, 장전은 왼쪽 겨눔.
+const COMMANDO_SPRITE_POSES := {
+	"fire": "aim_right",
+	"reload": "aim_right",
+}
+# 겨눔 자세의 앞손(칸 px, 실측 2026-10-05). 총통·총구가 이 손에 붙는다.
+const COMMANDO_HAND_CELL := {
+	"aim_right": Vector2(105.0, 80.0),
+	"aim_left": Vector2(50.0, 87.0),
+}
 
 
-func _draw_commando_mini_character(canvas: CanvasItem, cx: float, cy: float, options: Dictionary = {}) -> void:
+func _draw_commando_mini_character(canvas: CanvasItem, cx: float, cy: float, options: Dictionary = {}) -> Dictionary:
 	var pose: String = str(options.get("pose", "idle"))
+	var sprite_pose: String = str(COMMANDO_SPRITE_POSES.get(pose, pose))
+	var drawn := _draw_actor_sprite(canvas, "commando", sprite_pose, Vector2(cx, cy), options)
+	if not drawn.is_empty():
+		var sprite_anchors := {"top": float(drawn.get("top", cy - 44.0)), "sprite": true}
+		if pose == "horn":
+			sprite_anchors["horn_bell"] = SkillOrbTooltipPreviewActorSprites.cell_point_to_screen(drawn, SkillOrbTooltipPreviewActorSprites.COMMANDO_HORN_BELL_CELL)
+		if COMMANDO_HAND_CELL.has(sprite_pose):
+			sprite_anchors["hand"] = SkillOrbTooltipPreviewActorSprites.cell_point_to_screen(drawn, COMMANDO_HAND_CELL[sprite_pose])
+		return sprite_anchors
 	var alpha: float = float(options.get("alpha", 1.0))
 	var tint: Color = _draw_primitives.get_color(options.get("tint", Color.WHITE), Color.WHITE)
 	var pelt: Color = _draw_primitives.tint(_draw_primitives.color8(232, 212, 172, 240.0 * alpha), tint)
@@ -2104,6 +2144,7 @@ func _draw_commando_mini_character(canvas: CanvasItem, cx: float, cy: float, opt
 	else:
 		canvas.draw_line(Vector2(cx + 8.0, cy - 33.0), Vector2(cx + 27.0, cy - 32.0), cloth, 3.0)
 		canvas.draw_line(Vector2(cx - 8.0, cy - 33.0), Vector2(cx - 20.0, cy - 25.0), cloth, 3.0)
+	return {"top": cy - 57.0, "horn_bell": Vector2(cx, cy) + COMMANDO_MINI_HORN_BELL_OFFSET}
 
 
 func _split_key_letters(value: String) -> Array:
@@ -2153,31 +2194,43 @@ func _draw_viper_blade_fan(canvas: CanvasItem, tip: Vector2, fan_w: float, fan_h
 	canvas.draw_line(tip, tip + Vector2(fan_w * 0.48, fan_h), _draw_primitives.alpha(edge_color, alpha_scale), 2.0)
 
 
+# 독영절맥 과녁 = 짚 허수아비(옛 파란 바이저 훈련 인형 대체). 선 없이 채움만: 나무 기둥, 짚단 몸, 자루 머리, 붉은 눈.
 func _draw_viper_target_dummy(canvas: CanvasItem, base: Vector2, accent_color: Color, stun_phase: float) -> void:
-	var body_rect := Rect2(Vector2(base.x - 14.0, base.y - 42.0), Vector2(28.0, 38.0))
-	var head_rect := Rect2(Vector2(base.x - 12.0, body_rect.position.y - 12.0), Vector2(24.0, 18.0))
-	_draw_primitives.draw_panel(canvas, body_rect, _draw_primitives.color8(18, 22, 34, 220), _draw_primitives.alpha(accent_color, 85.0 / 255.0), 2.0, 8.0)
-	_draw_primitives.draw_panel(canvas, body_rect.grow_individual(-6.0, -6.0, -6.0, -6.0), _draw_primitives.color8(70, 88, 118, 220), Color.TRANSPARENT, 0.0, 6.0)
-	_draw_primitives.draw_ellipse(canvas, head_rect, _draw_primitives.color8(28, 34, 48, 230), true)
-	_draw_primitives.draw_ellipse(canvas, head_rect.grow_individual(-4.0, -5.0, -4.0, -5.0), _draw_primitives.color8(120, 140, 185, 220), true)
-	canvas.draw_line(Vector2(head_rect.position.x + 6.0, head_rect.get_center().y), Vector2(head_rect.end.x - 6.0, head_rect.get_center().y), _draw_primitives.color8(255, 235, 245), 2.0)
-	canvas.draw_line(Vector2(base.x - 7.0, body_rect.position.y + 15.0), Vector2(base.x + 7.0, body_rect.position.y + 15.0), _draw_primitives.color8(138, 165, 215), 2.0)
-	canvas.draw_line(Vector2(base.x, body_rect.position.y + 9.0), Vector2(base.x, body_rect.position.y + 23.0), _draw_primitives.color8(138, 165, 215), 2.0)
-	for arm_dir in [-1.0, 1.0]:
-		canvas.draw_line(Vector2(base.x + arm_dir * 10.0, body_rect.position.y + 11.0), Vector2(base.x + arm_dir * 19.0, body_rect.position.y + 24.0), _draw_primitives.color8(65, 80, 110), 3.0)
-		canvas.draw_line(Vector2(base.x + arm_dir * 5.0, body_rect.end.y - 4.0), Vector2(base.x + arm_dir * 9.0, body_rect.end.y + 10.0), _draw_primitives.color8(55, 65, 98), 3.0)
+	var body_rect := Rect2(Vector2(base.x - 13.0, base.y - 40.0), Vector2(26.0, 30.0))
+	var head_rect := Rect2(Vector2(base.x - 11.0, body_rect.position.y - 16.0), Vector2(22.0, 19.0))
+	var straw: Color = _draw_primitives.color8(196, 160, 92, 235)
+	var straw_dark: Color = _draw_primitives.color8(138, 104, 56, 235)
+	var wood: Color = _draw_primitives.color8(92, 64, 40, 240)
+	canvas.draw_rect(Rect2(Vector2(base.x - 2.0, body_rect.position.y), Vector2(4.0, base.y - body_rect.position.y)), wood, true)
+	canvas.draw_rect(Rect2(Vector2(base.x - 22.0, body_rect.position.y + 6.0), Vector2(44.0, 4.0)), wood, true)
+	for tuft_dir in [-1.0, 1.0]:
+		canvas.draw_colored_polygon(PackedVector2Array([
+			Vector2(base.x + tuft_dir * 20.0, body_rect.position.y + 5.0),
+			Vector2(base.x + tuft_dir * 27.0, body_rect.position.y + 8.0),
+			Vector2(base.x + tuft_dir * 20.0, body_rect.position.y + 12.0),
+		]), straw)
+	_draw_primitives.draw_round_rect(canvas, body_rect, straw_dark, 9.0)
+	_draw_primitives.draw_round_rect(canvas, body_rect.grow_individual(-3.0, -2.0, -3.0, -5.0), straw, 8.0)
+	canvas.draw_rect(Rect2(Vector2(body_rect.position.x + 2.0, body_rect.position.y + 13.0), Vector2(body_rect.size.x - 4.0, 3.0)), _draw_primitives.color8(150, 46, 40, 220), true)
+	_draw_primitives.draw_ellipse(canvas, head_rect, _draw_primitives.color8(214, 196, 158, 240), true)
+	_draw_primitives.draw_ellipse(canvas, Rect2(head_rect.position + Vector2(2.0, 1.0), Vector2(head_rect.size.x - 4.0, 6.0)), _draw_primitives.color8(236, 222, 190, 200), true)
+	var eye_color: Color = accent_color.lerp(_draw_primitives.color8(255, 90, 80), 0.5) if stun_phase > 0.0 else _draw_primitives.color8(60, 40, 36, 240)
+	canvas.draw_circle(head_rect.get_center() + Vector2(-4.0, 1.0), 1.8, eye_color)
+	canvas.draw_circle(head_rect.get_center() + Vector2(4.0, 1.0), 1.8, eye_color)
 	if stun_phase > 0.0:
 		var orb_radius: float = 16.0 + stun_phase * 3.0
 		for orb_idx in range(3):
 			var orb_angle: float = stun_phase * TAU + float(orb_idx) * TAU / 3.0
 			var orb_pos := Vector2(base.x + cos(orb_angle) * orb_radius, head_rect.position.y - 2.0 + sin(orb_angle * 1.2) * 6.0)
 			canvas.draw_circle(orb_pos, 3.0, accent_color if orb_idx != 1 else _draw_primitives.color8(255, 220, 180))
-			canvas.draw_arc(orb_pos, 4.0, 0.0, TAU, 18, _draw_primitives.alpha(accent_color, 170.0 / 255.0), 1.0)
+			_draw_light_ring(canvas, orb_pos, 4.0, _draw_primitives.alpha(accent_color, 170.0 / 255.0), 1.0)
 
 
 func _draw_viper_mini_character(canvas: CanvasItem, cx: float, cy: float, options: Dictionary = {}) -> void:
 	var _b: float = float(options.get("block", 4.0))
 	var pose: String = str(options.get("pose", "idle"))
+	if not _draw_actor_sprite(canvas, "viper", pose, Vector2(cx, cy), options).is_empty():
+		return
 	var direction: int = int(options.get("direction", 1))
 	if direction == 0:
 		direction = 1
@@ -2227,7 +2280,7 @@ func _draw_viper_mini_character(canvas: CanvasItem, cx: float, cy: float, option
 		scarf_dir = -1.0 if pose == "wall_left" else 1.0
 	var scarf := PackedVector2Array([
 		head_center + Vector2(-scarf_dir * 5.0, 5.0),
-		head_center + Vector2(-scarf_dir * 19.0, 9.0 + sin(float(Time.get_ticks_msec()) * 0.01) * 2.0),
+		head_center + Vector2(-scarf_dir * 19.0, 9.0 + sin(float(_now_ms()) * 0.01) * 2.0),
 		head_center + Vector2(-scarf_dir * 7.0, 10.0),
 	])
 	canvas.draw_colored_polygon(scarf, palette["scarf"])
@@ -2252,14 +2305,14 @@ func _viper_palette(alpha: float, tint: Color) -> Dictionary:
 # control row가 소유). 좌표는 전부 _preview_metrics 패널 내부.
 func _draw_odins_dark_swamp_preview(canvas: CanvasItem, rect: Rect2, color: Color) -> void:
 	var metrics: Dictionary = _preview_metrics(rect)
-	var time_ms: int = Time.get_ticks_msec()
+	var time_ms: int = _now_ms()
 	var local_progress: float = float(time_ms % 2600) / 2600.0
 	var preview_left: float = float(metrics["left"])
 	var preview_right: float = float(metrics["right"])
 	var preview_top: float = float(metrics["top"])
 	var preview_bottom: float = float(metrics["bottom"])
 	var floor_y: float = preview_bottom - 2.0
-	canvas.draw_line(Vector2(preview_left + 8.0, floor_y), Vector2(preview_right - 8.0, floor_y), Color(90.0 / 255.0, 110.0 / 255.0, 145.0 / 255.0, 45.0 / 255.0), 2.0)
+	_draw_preview_floor(canvas, (preview_left + preview_right) * 0.5, (preview_right - preview_left) * 0.5 - 8.0, floor_y, Color(90.0 / 255.0, 110.0 / 255.0, 145.0 / 255.0, 45.0 / 255.0))
 	var player := Vector2(preview_left + 42.0, preview_bottom - 10.0)
 	var boss_base := Vector2(preview_right - 40.0, preview_top + 18.0)
 	_draw_primitives.draw_round_rect(canvas, Rect2(player + Vector2(-10.0, -20.0), Vector2(20.0, 24.0)), Color(64.0 / 255.0, 34.0 / 255.0, 108.0 / 255.0, 200.0 / 255.0), 5.0)
@@ -2271,7 +2324,7 @@ func _draw_odins_dark_swamp_preview(canvas: CanvasItem, rect: Rect2, color: Colo
 	_draw_primitives.draw_round_rect(canvas, Rect2(boss + Vector2(-13.0, -5.0), Vector2(26.0, 10.0)), boss_color, 4.0)
 	if local_progress < 0.16:
 		var cue_t: float = local_progress / 0.16
-		canvas.draw_arc(player + Vector2(0.0, -8.0), 10.0 + cue_t * 8.0, 0.0, TAU, 28, _draw_primitives.alpha(color, (1.0 - cue_t) * 0.55), 1.4)
+		_draw_light_ring(canvas, player + Vector2(0.0, -8.0), 10.0 + cue_t * 8.0, _draw_primitives.alpha(color, (1.0 - cue_t) * 0.55), 1.4)
 	for spike_index in range(12):
 		var spawn_t: float = float(spike_index) / 12.0
 		if wave_t <= spawn_t:
@@ -2310,6 +2363,9 @@ func _preview_metrics(rect: Rect2) -> Dictionary:
 
 
 func _draw_smasher_mini_character(canvas: CanvasItem, cx: float, cy: float, options: Dictionary = {}) -> Dictionary:
+	var sprite_anchors := _draw_smasher_actor_sprite(canvas, cx, cy, options)
+	if not sprite_anchors.is_empty():
+		return sprite_anchors
 	var b: float = float(options.get("block", 4.0))
 	var direction: int = int(options.get("direction", 0))
 	var swing_ratio: float = float(options.get("swing_ratio", 0.0))
@@ -2397,6 +2453,46 @@ func _draw_smasher_mini_character(canvas: CanvasItem, cx: float, cy: float, opti
 	}
 
 
+# 한미량 실제 시트. 옛 도식의 선택지를 자세로 옮긴다: 회전(풍운천선무) → 회전 시트, 휘두름 → 좌(방패치기)/우(법구 내려치기)
+# 공격 시트의 그 순간 칸, 나머지 → 구름 대기. 장면들이 쓰는 기준점(패들·머리 위)은 몸 알파 상자 윗변에서 잡는다.
+func _draw_smasher_actor_sprite(canvas: CanvasItem, cx: float, cy: float, options: Dictionary) -> Dictionary:
+	var pose := str(options.get("pose", ""))
+	var actor_options := options.duplicate()
+	if pose.is_empty():
+		var swing_ratio := float(options.get("swing_ratio", 0.0))
+		var direction := int(options.get("direction", 0))
+		if not is_zero_approx(float(options.get("rotation", 0.0))):
+			pose = "wheel"
+		elif swing_ratio > 0.0:
+			pose = "attack_left" if direction < 0 else "attack_right"
+			actor_options["progress"] = clampf(swing_ratio * 0.8, 0.0, 0.99)
+		else:
+			pose = "idle"
+	var drawn := _draw_actor_sprite(canvas, "smasher", pose, Vector2(cx, cy), actor_options)
+	if drawn.is_empty():
+		return {}
+	var top: float = float(drawn.get("top", cy - 40.0))
+	var shoulder_y: float = lerpf(top, cy, 0.42)
+	return {
+		"char_top": top,
+		"helmet_top": top,
+		"left_wrist": Vector2(cx - 12.0, shoulder_y),
+		"right_wrist": Vector2(cx + 12.0, shoulder_y),
+		"paddle_pos": {"center": Vector2(cx, top + 4.0), "radius": 6.0},
+		"sprite": true,
+	}
+
+
+# 공을 띄우는 높이(머리 위). 실제 시트를 그리면 몸 윗변, 아니면 옛 도식 높이(발밑 -18).
+func _smasher_char_top(char_y: float) -> float:
+	var spec: Dictionary = SkillOrbTooltipPreviewActorSprites.get_pose_spec("smasher", "idle")
+	if spec.is_empty() or ProjectResourceLoader.get_cached_texture(str(spec.get("path", ""))) == null:
+		return char_y - 18.0
+	var scale: float = SkillOrbTooltipPreviewActorSprites.get_character_scale("smasher")
+	var anchor: Vector2 = spec.get("anchor", Vector2(80.0, 130.0))
+	return char_y - (anchor.y - float(spec.get("top", 26.0))) * scale
+
+
 func _smasher_palette(alpha: float, tint: Color) -> Dictionary:
 	return {
 		"helmet": _draw_primitives.tint(Color(70.0 / 255.0, 102.0 / 255.0, 162.0 / 255.0, alpha), tint),
@@ -2424,21 +2520,49 @@ func _smasher_palette(alpha: float, tint: Color) -> Dictionary:
 
 
 func _draw_blue_energy_ball(canvas: CanvasItem, pos: Vector2, radius: float) -> void:
-	for i in range(3):
-		canvas.draw_circle(pos, radius + 3.0 - float(i), Color((30.0 + float(i) * 15.0) / 255.0, (80.0 + float(i) * 25.0) / 255.0, (180.0 + float(i) * 15.0) / 255.0))
-	canvas.draw_circle(pos, radius, Color(100.0 / 255.0, 180.0 / 255.0, 1.0))
-	canvas.draw_circle(pos + Vector2(-1.0, -1.0), 2.0, Color(200.0 / 255.0, 235.0 / 255.0, 1.0))
+	_draw_preview_ball(canvas, pos, radius, [Color(0.16, 0.36, 0.86), Color(0.40, 0.70, 1.0), Color(0.80, 0.92, 1.0)])
 
 
+# 공 = 실제 전투 공 그림(주황 탁구공) + 둘레의 기술 색 빛. 공 그림은 핵심 텍스처 예열분을 엿보기만 한다.
+# core_color 의 알파만 공 그림에 쓴다(환영 공처럼 흐린 공). 그림이 없으면 예전 채움 원으로 그린다.
 func _draw_preview_ball(canvas: CanvasItem, pos: Vector2, radius: float = 6.0, glow_colors: Array = [], core_color: Color = Color.WHITE) -> void:
 	var colors: Array = glow_colors
 	if colors.is_empty():
 		colors = [Color(36.0 / 255.0, 92.0 / 255.0, 210.0 / 255.0), Color(88.0 / 255.0, 164.0 / 255.0, 1.0), Color(220.0 / 255.0, 242.0 / 255.0, 1.0)]
 	for idx in range(colors.size()):
 		var c: Color = _draw_primitives.get_color(colors[idx], Color.WHITE)
-		canvas.draw_circle(pos, radius + float(colors.size() - idx) * 2.0, _draw_primitives.alpha(c, min(1.0, (48.0 + float(idx) * 36.0) / 255.0)))
+		canvas.draw_circle(pos, radius + float(colors.size() - idx) * 2.0, _draw_primitives.alpha(c, min(1.0, (40.0 + float(idx) * 30.0) / 255.0)))
+	var ball_texture: Texture2D = ProjectResourceLoader.get_cached_texture(BattleCoreTexturePaths.PINGPONG_BALL_TEXTURE_PATH)
+	if ball_texture != null:
+		# 원본 128px 안 공 지름은 약 0.68 이다(알파 상자 전체가 칸이라 실측 지름으로 맞춘다).
+		var side: float = radius * 2.0 / PREVIEW_BALL_FILL_RATIO
+		canvas.draw_texture_rect(ball_texture, Rect2(pos - Vector2(side, side) * 0.5, Vector2(side, side)), false, Color(1.0, 1.0, 1.0, core_color.a))
+		return
 	canvas.draw_circle(pos, radius, core_color)
 	canvas.draw_circle(pos + Vector2(-1.0, -1.0), max(1.0, radius / 3.0), Color.WHITE)
+
+
+# 닫힌 둘레를 선으로 긋지 않는다(이펙트=선 금지): 반경을 따라 넓고 옅은 빛띠 두 겹 + 안쪽의 아주 옅은 채움.
+func _draw_light_ring(canvas: CanvasItem, center: Vector2, radius: float, color: Color, width: float = 2.0) -> void:
+	if radius <= 0.5 or color.a <= 0.0:
+		return
+	var w: float = maxf(1.0, width)
+	canvas.draw_circle(center, radius, Color(color.r, color.g, color.b, color.a * 0.07))
+	canvas.draw_arc(center, radius, 0.0, TAU, 40, Color(color.r, color.g, color.b, color.a * 0.20), w * 3.6)
+	canvas.draw_arc(center, radius, 0.0, TAU, 40, Color(color.r, color.g, color.b, color.a * 0.42), w * 1.5)
+
+
+# 미리보기는 draw_in_window 가 건 배율 변환 아래에서 그려진다. 글자는 변환째 늘이면 흐려지므로 화면 좌표로 바꿔
+# 실제 글자 크기로 그린 뒤 변환을 되돌린다.
+func _draw_crisp_string(canvas: CanvasItem, font: Font, local_pos: Vector2, text: String, font_size: int, color: Color) -> void:
+	if font == null:
+		return
+	if is_equal_approx(_xf_scale, 1.0) and _xf_origin == Vector2.ZERO:
+		canvas.draw_string(font, local_pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, color)
+		return
+	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	canvas.draw_string(font, _xf_origin + local_pos * _xf_scale, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, maxi(1, int(round(float(font_size) * _xf_scale))), color)
+	canvas.draw_set_transform(_xf_origin, 0.0, Vector2(_xf_scale, _xf_scale))
 
 
 func _draw_preview_keycap_row(canvas: CanvasItem, center: Vector2, letters: Array, separator: String = "plus", active_idx: int = -1, accent_color: Color = Color.WHITE) -> void:
@@ -2450,9 +2574,8 @@ func _draw_preview_keycap_row(canvas: CanvasItem, center: Vector2, letters: Arra
 	var start_x: float = center.x - total_w * 0.5 + keycap_w * 0.5
 	for i in range(letters.size()):
 		var kx: float = start_x + float(i) * (keycap_w + sep_w)
-		_draw_preview_keycap(canvas, Vector2(kx, center.y), str(letters[i]))
-		if active_idx == i:
-			_draw_primitives.draw_round_rect_outline(canvas, Rect2(Vector2(kx - 9.0, center.y - 8.0), Vector2(18.0, 16.0)), _draw_primitives.alpha(accent_color, 220.0 / 255.0), 3.0, 1.0)
+		# 지금 누를 키는 테두리 상자가 아니라 키 아래 빛과 밝은 글자로 짚는다(UI-008).
+		_draw_preview_keycap(canvas, Vector2(kx, center.y), str(letters[i]), active_idx == i, accent_color)
 		if i < letters.size() - 1:
 			var sx: float = kx + keycap_w * 0.5 + sep_w * 0.5
 			if separator == "arrow":
@@ -2461,37 +2584,90 @@ func _draw_preview_keycap_row(canvas: CanvasItem, center: Vector2, letters: Arra
 				_draw_preview_plus(canvas, Vector2(sx, center.y))
 
 
-func _draw_preview_keycap(canvas: CanvasItem, center: Vector2, letter: String) -> void:
-	var rect := Rect2(center - Vector2(8.0, 7.0), Vector2(16.0, 14.0))
-	_draw_primitives.draw_round_rect(canvas, rect, Color(25.0 / 255.0, 30.0 / 255.0, 40.0 / 255.0), 3.0)
-	_draw_primitives.draw_round_rect_outline(canvas, rect, Color(70.0 / 255.0, 75.0 / 255.0, 85.0 / 255.0), 3.0, 1.0)
-	_draw_primitives.draw_round_rect(canvas, Rect2(rect.position + Vector2(2.0, 2.0), Vector2(12.0, 8.0)), Color(45.0 / 255.0, 50.0 / 255.0, 60.0 / 255.0), 2.0)
+func _draw_preview_keycap(canvas: CanvasItem, center: Vector2, letter: String, active: bool = false, accent_color: Color = Color.WHITE) -> void:
 	var font: Font = ThemeDB.fallback_font
+	var size := 9
+	var text_w: float = font.get_string_size(letter, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size).x if font != null else 6.0
+	var width: float = maxf(16.0, text_w + 8.0)
+	var rect := Rect2(center - Vector2(width * 0.5, 7.0), Vector2(width, 14.0))
+	if active:
+		for layer in range(3):
+			canvas.draw_circle(center, 13.0 - float(layer) * 3.0, _draw_primitives.alpha(accent_color, 0.10 + float(layer) * 0.08))
+	if not SkillTooltipChrome.draw_piece(canvas, "keycap", rect, 1.0, Color(1.25, 1.18, 1.05, 1.0) if active else Color.WHITE):
+		_draw_primitives.draw_round_rect(canvas, rect, Color(0.07, 0.08, 0.11), 3.0)
+		_draw_primitives.draw_round_rect(canvas, Rect2(rect.position + Vector2(1.0, 1.0), rect.size - Vector2(2.0, 3.0)), Color(0.15, 0.16, 0.20), 2.5)
+		_draw_primitives.draw_round_rect(canvas, Rect2(rect.position + Vector2(2.0, 2.0), Vector2(rect.size.x - 4.0, 5.0)), Color(0.24, 0.24, 0.28), 2.0)
+		canvas.draw_rect(Rect2(Vector2(rect.position.x + 2.0, rect.end.y - 1.5), Vector2(rect.size.x - 4.0, 1.0)), Color(0.72, 0.58, 0.32, 0.85), true)
 	if font != null:
-		var size := 9
 		var text_size: Vector2 = font.get_string_size(letter, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size)
-		canvas.draw_string(font, center - Vector2(text_size.x * 0.5, -text_size.y * 0.35), letter, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size, Color.WHITE)
+		var text_color := Color(1.0, 0.95, 0.80) if active else Color(0.93, 0.90, 0.84)
+		_draw_crisp_string(canvas, font, center - Vector2(text_size.x * 0.5, -text_size.y * 0.30), letter, size, text_color)
 
 
 func _draw_preview_mouse(canvas: CanvasItem, center: Vector2, button_left: bool = true) -> void:
 	var rect := Rect2(center + Vector2(-5.0, -6.0), Vector2(10.0, 14.0))
-	_draw_primitives.draw_round_rect(canvas, rect, Color(35.0 / 255.0, 40.0 / 255.0, 50.0 / 255.0), 3.0)
-	_draw_primitives.draw_round_rect_outline(canvas, rect, Color(75.0 / 255.0, 80.0 / 255.0, 90.0 / 255.0), 3.0, 1.0)
-	_draw_primitives.draw_round_rect(canvas, Rect2(center + Vector2(-4.0, -5.0), Vector2(4.0, 5.0)), Color(1.0, 200.0 / 255.0, 80.0 / 255.0) if button_left else Color(55.0 / 255.0, 60.0 / 255.0, 70.0 / 255.0), 1.0)
-	_draw_primitives.draw_round_rect(canvas, Rect2(center + Vector2(0.0, -5.0), Vector2(4.0, 5.0)), Color(55.0 / 255.0, 60.0 / 255.0, 70.0 / 255.0) if button_left else Color(1.0, 200.0 / 255.0, 80.0 / 255.0), 1.0)
-	canvas.draw_line(center + Vector2(-1.0, -5.0), center + Vector2(-1.0, 3.0), Color(45.0 / 255.0, 50.0 / 255.0, 60.0 / 255.0), 1.0)
+	var lit := Color(1.0, 0.80, 0.40)
+	var dim := Color(0.22, 0.22, 0.26)
+	_draw_primitives.draw_round_rect(canvas, rect, Color(0.07, 0.08, 0.11), 4.0)
+	_draw_primitives.draw_round_rect(canvas, rect.grow(-1.0), Color(0.16, 0.17, 0.21), 3.5)
+	_draw_primitives.draw_round_rect(canvas, Rect2(center + Vector2(-4.0, -5.0), Vector2(3.6, 5.0)), lit if button_left else dim, 1.5)
+	_draw_primitives.draw_round_rect(canvas, Rect2(center + Vector2(0.4, -5.0), Vector2(3.6, 5.0)), dim if button_left else lit, 1.5)
+	canvas.draw_circle(center + Vector2(-2.2 if button_left else 2.2, -2.5), 4.0, _draw_primitives.alpha(lit, 0.18))
 
 
 func _draw_preview_plus(canvas: CanvasItem, center: Vector2) -> void:
-	canvas.draw_line(center + Vector2(-3.0, 0.0), center + Vector2(3.0, 0.0), Color(150.0 / 255.0, 150.0 / 255.0, 150.0 / 255.0), 1.0)
-	canvas.draw_line(center + Vector2(0.0, -3.0), center + Vector2(0.0, 3.0), Color(150.0 / 255.0, 150.0 / 255.0, 150.0 / 255.0), 1.0)
+	var c := Color(0.80, 0.70, 0.50, 0.85)
+	canvas.draw_line(center + Vector2(-3.0, 0.0), center + Vector2(3.0, 0.0), c, 1.2)
+	canvas.draw_line(center + Vector2(0.0, -3.0), center + Vector2(0.0, 3.0), c, 1.2)
 
 
 func _draw_preview_arrow(canvas: CanvasItem, center: Vector2) -> void:
-	var c := Color(150.0 / 255.0, 150.0 / 255.0, 150.0 / 255.0)
-	canvas.draw_line(center + Vector2(-3.0, 0.0), center + Vector2(3.0, 0.0), c, 1.0)
-	canvas.draw_line(center + Vector2(1.0, -2.0), center + Vector2(3.0, 0.0), c, 1.0)
-	canvas.draw_line(center + Vector2(1.0, 2.0), center + Vector2(3.0, 0.0), c, 1.0)
+	var c := Color(0.80, 0.70, 0.50, 0.85)
+	canvas.draw_colored_polygon(PackedVector2Array([center + Vector2(-3.0, -2.5), center + Vector2(3.0, 0.0), center + Vector2(-3.0, 2.5)]), c)
+
+
+# 인물 = 실제 전투 시트 한 칸(SkillOrbTooltipPreviewActorSprites). 시트가 예열되지 않았으면 빈 사전.
+func _draw_actor_sprite(canvas: CanvasItem, character: String, pose: String, feet: Vector2, options: Dictionary) -> Dictionary:
+	var actor_options := {"time_ms": _now_ms()}
+	for key in ["alpha", "tint", "progress", "frame", "backlight", "shadow"]:
+		if options.has(key):
+			actor_options[key] = options[key]
+	return _actor_sprites.draw_actor(canvas, character, pose, feet, actor_options)
+
+
+# 캐릭터를 가리지 않는 미리보기(환시 초식)의 플레이어 자리. 지금 캐릭터 시트가 없으면 예전 색 막대.
+func _draw_current_actor_idle(canvas: CanvasItem, feet: Vector2, fallback_color: Color) -> void:
+	var character := actor_character if not actor_character.is_empty() else "smasher"
+	if not _draw_actor_sprite(canvas, character, "idle", feet, {}).is_empty():
+		return
+	canvas.draw_rect(Rect2(feet + Vector2(-24.0, -6.0), Vector2(48.0, 8.0)), Color(fallback_color.r, fallback_color.g, fallback_color.b, 0.74), true)
+
+
+# 보스 자리 표시: 칠한 옻칠 판 + 아래 빛(선 없음). 실제 보스 원화는 층마다 달라 미리보기에서 읽지 않는다.
+func _draw_preview_boss_plate(canvas: CanvasItem, center: Vector2, half_width: float, color: Color) -> void:
+	for layer in range(3):
+		var grow := float(3 - layer) * 2.0
+		_draw_primitives.draw_round_rect(canvas, Rect2(center + Vector2(-half_width - grow, -4.0 - grow * 0.5), Vector2((half_width + grow) * 2.0, 8.0 + grow)), _draw_primitives.alpha(color, 0.08 + float(layer) * 0.05), 4.0 + grow)
+	_draw_primitives.draw_round_rect(canvas, Rect2(center + Vector2(-half_width, -3.5), Vector2(half_width * 2.0, 7.0)), color.darkened(0.25), 3.0)
+	_draw_primitives.draw_round_rect(canvas, Rect2(center + Vector2(-half_width + 2.0, -3.0), Vector2(half_width * 2.0 - 4.0, 2.5)), color.lightened(0.20), 1.5)
+
+
+# 벽 = 세로로 선 부드러운 빛기둥 + 벽면 쪽 밝은 가장자리(열린 선). 예전 빗금 표식은 없앴다.
+func _draw_preview_wall(canvas: CanvasItem, x: float, top: float, bottom: float, side: float, color: Color) -> void:
+	# side < 0 = 왼쪽 벽(벽 몸이 x 왼쪽으로), side > 0 = 오른쪽 벽.
+	for layer in range(3):
+		var w: float = 9.0 - float(layer) * 3.0
+		var left: float = x - w if side < 0.0 else x
+		canvas.draw_rect(Rect2(Vector2(left, top), Vector2(w, bottom - top)), _draw_primitives.alpha(color, 0.06 + float(layer) * 0.05), true)
+	canvas.draw_line(Vector2(x, top + 2.0), Vector2(x, bottom - 2.0), _draw_primitives.alpha(color, 0.55), 1.6)
+
+
+# 바닥 = 납작한 빛 웅덩이(선 없음).
+func _draw_preview_floor(canvas: CanvasItem, center_x: float, half_width: float, y: float, color: Color) -> void:
+	for layer in range(3):
+		var rx: float = half_width * (1.0 - float(layer) * 0.22)
+		var ry: float = 3.2 - float(layer) * 0.8
+		_draw_primitives.draw_ellipse(canvas, Rect2(Vector2(center_x - rx, y - ry), Vector2(rx * 2.0, ry * 2.0)), Color(color.r, color.g, color.b, 0.05 + float(layer) * 0.04), true)
 
 
 func _draw_ghost_charge(canvas: CanvasItem, anchors: Dictionary, color: Color, phase: float, time_ms: int) -> void:
@@ -2504,7 +2680,7 @@ func _draw_ghost_charge(canvas: CanvasItem, anchors: Dictionary, color: Color, p
 	var pulse: float = 1.0 + 0.18 * sin(float(time_ms) * 0.025)
 	var core_r: float = max(2.0, (3.0 + phase * 5.0) * pulse)
 	for ring_idx in range(4):
-		canvas.draw_arc(charge, core_r + float(ring_idx) * 3.0, 0.0, TAU, 36, _draw_primitives.alpha(color, max(30.0, (150.0 - float(ring_idx) * 30.0) * phase) / 255.0), 1.0)
+		_draw_light_ring(canvas, charge, core_r + float(ring_idx) * 3.0, _draw_primitives.alpha(color, max(30.0, (150.0 - float(ring_idx) * 30.0) * phase) / 255.0), 1.0)
 	canvas.draw_circle(charge, core_r, color)
 	canvas.draw_circle(charge + Vector2(-1.0, -1.0), max(1.0, core_r * 0.5), Color(235.0 / 255.0, 200.0 / 255.0, 1.0))
 	for ghost_idx in range(3):

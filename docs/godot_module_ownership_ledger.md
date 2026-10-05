@@ -11815,6 +11815,21 @@ This section is intentionally long; use search to find the nearest owner.
   orb tooltips. `smasher_skill_orb_tooltip_renderer.gd` keeps hover,
   layout, and text ownership while delegating only this preview drawing
   family classification and canvas sketch rendering.
+  It also owns `draw_in_window()`: the tooltip passes its scale factor and the
+  preview sketches (authored in fixed px around the window centre) draw under
+  that scale, with text re-drawn at screen size so keycaps stay sharp.
+- `scripts/hud/skill_orb_tooltip_preview_actor_sprites.gd`
+  Owns which real battle-sheet cell stands in for Han Mi-ryang / Serin / Horan
+  inside effect previews (pose table, feet anchors, horn bell / hand anchors,
+  backlight). It only peeks `ProjectResourceLoader.get_cached_texture()` (the
+  battle_resources boot prewarm); a cold sheet returns an empty result and the
+  preview falls back to its procedural figure.
+- `scripts/hud/skill_tooltip_chrome.gd`
+  Owns the skill-orb tooltip bitmap chrome (accepted imagegen atlas variant A,
+  2026-10-05): frame, header plate, section plate, preview window/backdrop,
+  cinnabar seal, keycap and qi/cooldown icons, their slice table and frame
+  inset. `battle_resources` core texture specs prewarm the atlas; without it
+  the tooltip renderer draws a procedural fallback at the old geometry.
 - `scripts/hud/skill_orb_tooltip_hover_state.gd`
   Owns frame-time skill-orb and Commando current-firearm panel hover-state
   detection for the final tooltip overlay. It builds the required pillar

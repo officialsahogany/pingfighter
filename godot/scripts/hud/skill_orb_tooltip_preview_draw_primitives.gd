@@ -1,5 +1,7 @@
 extends RefCounted
 
+var _panel_style: StyleBoxFlat = null
+
 func draw_preview_pentagon(canvas: CanvasItem, center: Vector2, radius: float, rotation_deg: float, fill_color: Color, outline_color: Color = Color(0.0, 0.0, 0.0, 0.0), outline_width: float = 0.0) -> void:
 	draw_preview_pentagon_xf(canvas, center, radius, rotation_deg, fill_color, 0.0, center, outline_color, outline_width)
 
@@ -116,8 +118,11 @@ func alpha(color: Color, alpha_value: float) -> Color:
 func tint(color: Color, tint_color: Color) -> Color:
 	return Color(color.r * tint_color.r, color.g * tint_color.g, color.b * tint_color.b, color.a)
 
+# 미리보기 키캡·둥근 판이 프레임마다 여러 번 부른다. draw_style_box 는 부르는 순간 명령을 만들므로 한 상자를 고쳐 쓴다.
 func draw_panel(canvas: CanvasItem, rect: Rect2, fill_color: Color, border_color: Color, border_width: float, corner_radius: float) -> void:
-	var style := StyleBoxFlat.new()
+	if _panel_style == null:
+		_panel_style = StyleBoxFlat.new()
+	var style := _panel_style
 	style.bg_color = fill_color
 	style.border_color = border_color
 	var width: int = max(0, int(round(border_width)))

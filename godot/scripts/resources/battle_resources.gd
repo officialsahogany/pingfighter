@@ -900,6 +900,10 @@ func _store_texture_spec(spec: Dictionary, texture: Texture2D) -> void:
 		_resource_cache[str(key_value)] = texture
 
 
+# 초식 툴팁 크롬 아틀라스(2026-10-05). 툴팁은 _draw 에서 캐시만 엿보므로 전투 진입에서 미리 읽는다.
+const SkillTooltipChrome := preload("res://scripts/hud/skill_tooltip_chrome.gd")
+
+
 func _get_core_texture_specs() -> Array:
 	return [
 		_imported_texture_spec(["top_bar_chrome_texture"], BattleCoreTexturePaths.TOP_BAR_CHROME_TEXTURE_PATH),
@@ -920,6 +924,7 @@ func _get_core_texture_specs() -> Array:
 		_texture_spec(["stage1_center_background_texture"], STAGE1_CENTER_BACKGROUND_PATH),
 		_texture_spec(["stage1_center_border_texture"], STAGE1_CENTER_BORDER_PATH),
 		_imported_texture_spec(["lingpet_acquire_resonance_portal"], LINGPET_ACQUIRE_RESONANCE_PORTAL_PATH),
+		_imported_texture_spec(["skill_tooltip_chrome_atlas_texture"], SkillTooltipChrome.ATLAS_PATH),
 	]
 
 

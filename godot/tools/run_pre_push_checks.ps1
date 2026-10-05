@@ -321,6 +321,7 @@ $focusedSmoke = @(
     "res://tests/mugong_card_copy_style_smoke.gd",
     "res://tests/mugong_card_fine_print_smoke.gd",
     "res://tests/tower_card_mugong_tooltip_smoke.gd",
+    "res://tests/skill_tooltip_chrome_preview_rework_smoke.gd",
     "res://tests/mugong_card_terms_tuning_smoke.gd",
     "res://tests/tower_card_absorption_direction_smoke.gd",
     "res://tests/runtime_perk_description_emphasis_smoke.gd",

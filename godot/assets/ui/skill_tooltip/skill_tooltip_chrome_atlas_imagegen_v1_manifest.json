@@ -1,0 +1,128 @@
+{
+ "asset": "res://assets/ui/skill_tooltip/skill_tooltip_chrome_atlas_imagegen_v1.png",
+ "generator": "Codex built-in imagegen (image_gen.imagegen), variant A accepted by the user 2026-10-05",
+ "source": "docs/art_candidates/skill_tooltip_chrome_20261005/",
+ "packer": "tools/skill_tooltip/pack_skill_tooltip_chrome_atlas.py",
+ "runtime": "scripts/hud/skill_tooltip_chrome.gd (PIECES), prewarmed by battle_resources core texture specs",
+ "size": [
+  2048,
+  1460
+ ],
+ "pieces": {
+  "frame": {
+   "mode": "v3",
+   "top": 103,
+   "bottom": 83,
+   "rim": 17,
+   "rect": [
+    4,
+    4,
+    922,
+    1452
+   ]
+  },
+  "header_plate": {
+   "mode": "v3",
+   "top": 29,
+   "bottom": 29,
+   "rect": [
+    930,
+    4,
+    860,
+    118
+   ]
+  },
+  "section_plate": {
+   "mode": "nine",
+   "margins": [
+    17,
+    17,
+    17,
+    17
+   ],
+   "base_per_src": 0.35294117647058826,
+   "rect": [
+    1478,
+    406,
+    441,
+    109
+   ]
+  },
+  "preview_window": {
+   "mode": "nine",
+   "margins": [
+    32,
+    26,
+    31,
+    26
+   ],
+   "base_per_src": 0.34375,
+   "content_inset": [
+    25,
+    15,
+    25,
+    15
+   ],
+   "rect": [
+    930,
+    406,
+    544,
+    147
+   ]
+  },
+  "keycap": {
+   "mode": "nine",
+   "margins": [
+    15,
+    14,
+    14,
+    18
+   ],
+   "base_per_src": 0.3333333333333333,
+   "rect": [
+    1169,
+    557,
+    118,
+    114
+   ]
+  },
+  "seal_plate": {
+   "mode": "h3",
+   "left": 8,
+   "right": 8,
+   "rect": [
+    930,
+    557,
+    235,
+    63
+   ]
+  },
+  "preview_backdrop": {
+   "mode": "fit",
+   "rect": [
+    930,
+    126,
+    760,
+    276
+   ]
+  },
+  "icon_qi": {
+   "mode": "fit",
+   "rect": [
+    1291,
+    557,
+    33,
+    56
+   ]
+  },
+  "icon_cooldown": {
+   "mode": "fit",
+   "rect": [
+    1328,
+    557,
+    34,
+    56
+   ]
+  }
+ }
+}
