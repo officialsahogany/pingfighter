@@ -14,6 +14,36 @@
 - 스테이지2는 색면·질감·명암의 기준이다. 모든 스테이지와 캐릭터를 동일한 녹색으로 만들라는 뜻은 아니다. 고유색·속성색은 중저채도와 제한된 포인트 색 원칙 안에서 유지한다.
 - 생성 도구, 원본 정체성, 그리드, 알파, 리깅, 프리웜, 임포트, 런타임 소유권 및 검증 규칙은 해당 스킬/계약을 계속 따른다.
 - 기준 확정은 기존 에셋 전부를 일괄 덮어쓰거나 본 트리에 착지할 권한을 추가하지 않는다. 현재 작업 범위의 자산부터 적용한다.
+- 보스 캐릭터는 아래 "보스 캐릭터 기준"을 따른다(2026-10-05 사용자 확정). 사용자 원문 6절의 "지나치게 둥글고 유아틱한 느낌도 금지"는 보스의 치비 비율을 막는 줄이 아니다. 보스에게는 표정 없는 아기 얼굴, 젖살 과장, 장난감처럼 뭉갠 형태를 막는 뜻으로 읽는다.
+
+## 보스 캐릭터 기준 (2026-10-05 사용자 확정)
+
+사용자 결정(2026-10-05): 옥토선자·홍련·환묘 연묘의 지금 전투 시트를 보스 기준으로 삼는다. 새 보스와 보스 리디자인은 이 기준으로 만들고, 기준에서 벗어난 기존 보스도 이 기준으로 다시 만든다. 첫 대상은 7층 묵선이다(2026-09-25 수채 실사 비율 시트).
+
+| 기준 보스 | 런타임 시트 | 기록 |
+| --- | --- | --- |
+| 옥토선자 (3층 변형) | `godot/assets/sprites/stage3/oktoseonja/v4_painted/` | `docs/sprites/stage3_oktoseonja.md` |
+| 홍련 (5층) | `godot/assets/sprites/stage5/stage5_hongryun_boss_*_lively_v3_*.png` | `docs/art_candidates/hongryun_lively_20260926/README.md` |
+| 환묘 연묘 (3층) | `godot/assets/sprites/stage3/yeonmyo/stage3_yeonmyo_*_highframe_v1_*.png` | `docs/sprites/stage3_yeonmyo.md` |
+
+그림 기준
+- 비율: 머리가 큰 치비. 머리 장식(귀·관·틀어 올린 머리)을 빼고 약 2.5~4등신이다(실측 홍련·연묘 약 2.8, 옥토선자 약 4). 실제 사람 비율(5등신 이상)은 쓰지 않는다.
+- 얼굴: 게임 배율에서 큰 눈, 눈썹, 입이 읽힌다. 스턴(X자 눈과 벌린 입)과 결과 반응(웃음, 삐침·울음)이 기본 세트라서, 얼굴을 가리는 정체성 소품도 이 표정이 읽히게 설계한다.
+- 자세: 정면 한발 기준 자세(정면을 보고 한 발을 딛고 다른 무릎을 살짝 든 걸음)에서 모든 모션을 출발한다. 걷는 동안에도 얼굴과 몸은 플레이어 쪽을 본다.
+- 윤곽과 색: 이 문서의 회화 질감 안에서 몸 윤곽을 읽히는 먹선으로 닫는다. 정체성 색은 바닥보다 먼저 보인다. 검은 옷처럼 어두운 정체성은 포인트 색과 명암으로 어두운 바닥 위 실루엣을 지킨다.
+- 크기: 같은 배율로 잰 세 기준의 정지 칸 몸 키는 전장 86~96px 이다. 새 보스도 이 범위에 맞추고, 크기 예외는 보스 계약 문서에 이유와 함께 적는다.
+- 채색 질감: 보스마다 사용자 결정을 따른다(옥토선자 칠한 치비, 홍련·연묘 선명한 외곽선 치비, 달지 도트풍 유지). 한 보스의 시트끼리는 같은 질감이다. 새로 그리거나 다시 그리는 보스의 질감은 기준 자세 게이트에서 게임 배율 비교판을 보여 사용자가 고른다. 이 문서의 회화 질감에 가장 가까운 것은 칠한 치비다.
+- 모션과 런타임: 고프레임 기본 세트와 포장·렌더러 계약은 `docs/sprites/boss_sprite_runtime_contract.md` 의 "High-Frame Boss Standard" 를 따른다.
+
+보스 생성 문구 (아래 "제작 시 사용할 공통 스타일 문구" 뒤에 덧붙인다)
+
+```text
+Chibi boss proportions about 2.5 to 3 heads tall: a large head with an
+expressive face whose big eyes, brows and mouth read at small gameplay size,
+compact body and short legs, not babyish. Front-facing one-step stance with
+the face toward the player. A soft dark ink outline closes the silhouette, and
+identity colors read clearly over a dark stage floor.
+```
 
 ## 사용자 원문 — 전 카테고리 기준
 

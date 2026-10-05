@@ -662,8 +662,12 @@ Use the common style prompt and category criteria in
 `docs/art/art_direction.md`. New/redesigned bosses and characters need large
 readable forms, soft painted light/shadow, restrained Korean folklore accents
 and clear expressions/weapon silhouettes. Preserve each character's identity
-and accepted proportions; chibi proportions and thick black pixel outlines
-are no longer mandatory for all new designs.
+and accepted proportions. Bosses follow the boss standard in
+`docs/art/art_direction.md` (user decision 2026-10-05): chibi about 2.5-4
+heads tall with a face whose eyes, brows and mouth read at gameplay size, a
+frontal one-step anchor pose, and the high-frame motion set of the Oktoseonja
+v4, Hongryun v3 and Yeonmyo sheets. Thick black pixel outlines are not
+mandatory.
 
 Existing pixel sheets remain valid runtime assets during migration. For a
 scoped frame/alpha/seam repair, match their existing look and label the result
@@ -1995,6 +1999,12 @@ the handoff too.
 When creating a new boss or character, use this standard sheet set as the
 checklist. Established during the Stage 1 Dalji buildout (2026-04-28) and
 validated against Menhera (Stage 3) and other shipped bosses.
+
+Boss standard (user decision 2026-10-05): bosses ship the high-frame set in
+`docs/sprites/boss_sprite_runtime_contract.md` ("High-Frame Boss Standard"),
+produced as in §0 of `docs/boss_highframe_claude_directive_2026_09_27.md`.
+The 8-frame 4x2 layout below is the earlier baseline. Keep it only for legacy
+sheets and non-boss characters.
 
 All sheets share the same standard layout:
 - Canvas: **1536x1024 PNG**, 4 cols x 2 rows grid, cell **384x512** (the

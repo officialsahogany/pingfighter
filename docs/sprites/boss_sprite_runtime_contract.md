@@ -102,6 +102,61 @@ If a Godot port introduces a real stun renderer, it must read
 `boss_stun_sheet` or a clearly named equivalent, not
 `boss_hit_sprite_sheet`.
 
+## High-Frame Boss Standard
+
+User decision 2026-10-05: the current battle sheets of Oktoseonja v4
+(`d2787c02b`), Hongryun v3 (`932038896`, loader fix `7f99f3f10`) and Yeonmyo
+high-frame (`cb0ad4474`) are the boss standard. New bosses and boss redesigns
+ship this set, and older 8-frame or realistic-proportion boss sets are
+regenerated to it (first: floor 7 Mukseon). The art rules (chibi proportions,
+frontal one-step anchor pose, readable face, body size range) live in
+`docs/art/art_direction.md` ("보스 캐릭터 기준"). The production recipe is §0
+of `docs/boss_highframe_claude_directive_2026_09_27.md`.
+
+Motion set (boss-specific cast sheets are added per skill):
+
+| Motion | Playback | Notes |
+|---|---|---|
+| walk | renderer clock while moving, restarts when the boss stops | face and body keep facing the player; separate left/right sheets only when the art is directional |
+| idle | breathing loop | starts and ends on the anchor pose |
+| ball contact | `boss_hit_progress`, else the shared 8 steps plus an in-step clock | impact cell on the contact moment |
+| skill cast | cast progress | release cell on the projectile or effect spawn |
+| dash left / right | dash progress | one sheet per direction |
+| turn | 0.44 s twirl after a facing change holds 0.08 s | skipped while dashing, casting or striking |
+| stun | loop | X-shaped or swirl eyes, slack open mouth, wobble |
+| score won | once, then a laugh loop | |
+| score lost | once, ends standing | no sit-down per point |
+| match lost (loot phase) | sit down after `SCOREBOARD_TOTAL_DURATION + 0.05`, then a sulk or cry loop | |
+| continue portal | 8 cells of the laugh loop, 4x2 at 384 px | defeat-continue projection contract |
+
+Packing and runtime:
+
+- Frames come only from AutoSprite native RGBA (the turbo clip re-exported at
+  its full frame count). The default 32-frame export is a 256-colour palette;
+  `godot/tools/boss_sheet_color_gate.py` rejects it. Use every distinct frame
+  of the chosen native range.
+- One camera, one scale and one foot anchor for every cell of every motion
+  (reference: 320 px cell = 512 px camera x 5/8). No per-cell recentering.
+- Declare `(cols, rows, count)` per motion in the renderer `MOTION_GRIDS` and
+  in the manifest. Never infer a grid from the texture size.
+- Loops pick cells by cycle time, one-shots by progress. Do not change the
+  shared counters (`boss_sprite_frame`, `boss_hit_frame`, `boss_result_frame`).
+- Result clock: `boss_result_elapsed` when present, otherwise a renderer clock
+  that restarts with each new result.
+- Priority: defeat > victory > stun > dash > cast > ball contact > turn > walk
+  > idle.
+- Load with `ProjectResourceLoader.load_imported_texture`, never
+  `load_texture` (it decodes the source PNG uncompressed in dev runs). Import
+  as BPTC VRAM without mipmaps. Prewarm one texture per loading step on the
+  owning boot or stage-entry path.
+- Keep square sheets out of `boss_attack_sheet` / `boss_hit_sprite_sheet`:
+  `_is_4x4_boss_attack_sheet` switches the shared contact clock.
+- Check scoreboard clearance in a 1920x1080 capture. The head stays below the
+  top scoreboard band in every pose.
+- The victory highlight replay slices walk sheets with the shared 16-cell grid
+  unless `victory_highlight_actor_resolver` has a resolver for the boss. Add
+  one when the walk grid changes (`3dd960b15`).
+
 ## Verification Checklist
 
 For every boss sprite runtime integration or Godot port:
