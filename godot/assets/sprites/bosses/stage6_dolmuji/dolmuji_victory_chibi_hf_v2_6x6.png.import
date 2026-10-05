@@ -2,9 +2,9 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c3ag541th6go1"
-path.bptc="res://.godot/imported/dolmuji_stun_autosprite_v1.png-79e876aab572b846617fb8d411ac44dc.bptc.ctex"
-path.astc="res://.godot/imported/dolmuji_stun_autosprite_v1.png-79e876aab572b846617fb8d411ac44dc.astc.ctex"
+uid="uid://djh5lltk1ye71"
+path.bptc="res://.godot/imported/dolmuji_victory_chibi_hf_v2_6x6.png-b3966392217f527164f2dab53693cb8b.bptc.ctex"
+path.astc="res://.godot/imported/dolmuji_victory_chibi_hf_v2_6x6.png-b3966392217f527164f2dab53693cb8b.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,8 +12,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/sprites/bosses/stage6_dolmuji/dolmuji_stun_autosprite_v1.png"
-dest_files=["res://.godot/imported/dolmuji_stun_autosprite_v1.png-79e876aab572b846617fb8d411ac44dc.bptc.ctex", "res://.godot/imported/dolmuji_stun_autosprite_v1.png-79e876aab572b846617fb8d411ac44dc.astc.ctex"]
+source_file="res://assets/sprites/bosses/stage6_dolmuji/dolmuji_victory_chibi_hf_v2_6x6.png"
+dest_files=["res://.godot/imported/dolmuji_victory_chibi_hf_v2_6x6.png-b3966392217f527164f2dab53693cb8b.bptc.ctex", "res://.godot/imported/dolmuji_victory_chibi_hf_v2_6x6.png-b3966392217f527164f2dab53693cb8b.astc.ctex"]
 
 [params]
 

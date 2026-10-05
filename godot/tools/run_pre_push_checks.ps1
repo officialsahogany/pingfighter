@@ -455,6 +455,7 @@ $focusedSmoke = @(
     "res://tests/tower_route_magnet_orb_audio_smoke.gd",
     "res://tests/stage7_akamu_wind_aura_body_center_smoke.gd",
     "res://tests/stage7_akamu_superspeed_ink_trail_smoke.gd",
+    "res://tests/stage6_dolmuji_sprite_runtime_smoke.gd",
     "res://tests/tower_map_scroll_wiring_contract_smoke.gd",
     "res://tests/stage3_variant_boss_renderer_transform_smoke.gd",
     "res://tests/playfield_draw_transform_retention_pixel_smoke.gd",

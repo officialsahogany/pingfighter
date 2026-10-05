@@ -33,9 +33,9 @@
 | 한미량 활주 복귀 오른쪽 `hanmiryang_rear_cloud_dash_recover_right_p2p_v1` | 구름 꼬리 | 1~5 | 왼쪽 26 | taper |
 | 대장장이 슬라이딩 태클 오른쪽 `blacksmith_dash_slide_tackle_rear_right_hold_v4` | 먼지 구름 | 2, 3, 5, 6 | 왼쪽 4 | taper |
 | 대장장이 슬라이딩 태클 왼쪽(거울) | 먼지 구름 | 2, 3, 5, 6 | 오른쪽 155 | taper |
-| 돌무지 장군 대시 `dolmuji_dash_autosprite_v1` | 좌우 먼지 구름 | 3, 4, 5 | 10 / 372 | taper |
-| 돌무지 장군 공격 `dolmuji_attack_autosprite_v1` | 먼지 구름, 파편 | 4, 5 | 10 / 372 | taper |
-| 돌무지 장군 승리 `dolmuji_victory_autosprite_v1` | 빛줄기(좌우·셀 위쪽) | 2 | 10 / 372 / 셀 위 | wave |
+| 돌무지 장군 대시 `dolmuji_dash_autosprite_v1` (2026-10-05 칠한 치비 고프레임으로 바꾸며 지움) | 좌우 먼지 구름 | 3, 4, 5 | 10 / 372 | taper |
+| 돌무지 장군 공격 `dolmuji_attack_autosprite_v1` (2026-10-05 칠한 치비 고프레임으로 바꾸며 지움) | 먼지 구름, 파편 | 4, 5 | 10 / 372 | taper |
+| 돌무지 장군 승리 `dolmuji_victory_autosprite_v1` (2026-10-05 칠한 치비 고프레임으로 바꾸며 지움) | 빛줄기(좌우·셀 위쪽) | 2 | 10 / 372 / 셀 위 | wave |
 | 묵선 공격 `mukseon_attack_autosprite_v1` (2026-10-05 칠한 치비 고프레임으로 바꾸며 지움) | 날아가는 창 | 5 | 오른쪽 369 | wave |
 
 정확한 끝선·방향·칸·모양은 `repair_jobs.json`, 원본과 최종 sha256 은 각 매니페스트의 `edge_cut_repair_20260926`

@@ -7128,12 +7128,14 @@ This section is intentionally long; use search to find the nearest owner.
     eleven stone fragments (cells, slab, wall, cube face, crack light, glow,
     dust puff, ring), one per step of the playfield renderer prewarm chain;
     draw paths only peek.
-  - `stage6_tetriser_boss_actor_renderer.gd` — real AutoSprite boss sprite
-    (7 sheets idle/walk/attack/dash/victory/defeat/stun under
-    `assets/sprites/bosses/stage6_dolmuji/` (돌무지 장군, 2026-09-25), 4x2
-    8-frame 384px cells drawn 1.5x around the 256 body box),
-    priority state machine (defeat>victory>stun>dash>attack>walk>idle),
-    preserves `super_scale` growth + aura.
+  - `stage6_tetriser_boss_actor_renderer.gd` — 돌무지 장군 painted-chibi
+    high-frame sprite (2026-10-05 boss standard): fifteen sheets under
+    `assets/sprites/bosses/stage6_dolmuji/` with grids declared in
+    `MOTION_GRIDS`, one cell scale and one feet anchor
+    (`docs/sprites/stage6_dolmuji.md`); priority
+    defeat>victory>stun>dash>laser>roar>summon>hit>turn>walk>idle, skill
+    poses read the Stage 6 laser / super intro / Crystal Shield /
+    assembling-stone context; preserves `super_scale` growth.
   - `stage6_tetriser_actor_renderer.gd` — orchestrates playfield + shared Stage1
     player/commando renderers + boss renderer (main draw entry).
   - `stage6_tetriser_pillar_background.gd` — static imagegen mood backdrop

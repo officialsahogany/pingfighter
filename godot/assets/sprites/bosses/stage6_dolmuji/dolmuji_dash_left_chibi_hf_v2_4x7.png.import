@@ -2,9 +2,9 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://kiprf2bql4ry"
-path.bptc="res://.godot/imported/dolmuji_dash_autosprite_v1.png-5559c690d4abacfe538eb254017c53d8.bptc.ctex"
-path.astc="res://.godot/imported/dolmuji_dash_autosprite_v1.png-5559c690d4abacfe538eb254017c53d8.astc.ctex"
+uid="uid://bemh3b4d46yy6"
+path.bptc="res://.godot/imported/dolmuji_dash_left_chibi_hf_v2_4x7.png-decf68f169ecce66671418fccf6643e7.bptc.ctex"
+path.astc="res://.godot/imported/dolmuji_dash_left_chibi_hf_v2_4x7.png-decf68f169ecce66671418fccf6643e7.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,8 +12,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/sprites/bosses/stage6_dolmuji/dolmuji_dash_autosprite_v1.png"
-dest_files=["res://.godot/imported/dolmuji_dash_autosprite_v1.png-5559c690d4abacfe538eb254017c53d8.bptc.ctex", "res://.godot/imported/dolmuji_dash_autosprite_v1.png-5559c690d4abacfe538eb254017c53d8.astc.ctex"]
+source_file="res://assets/sprites/bosses/stage6_dolmuji/dolmuji_dash_left_chibi_hf_v2_4x7.png"
+dest_files=["res://.godot/imported/dolmuji_dash_left_chibi_hf_v2_4x7.png-decf68f169ecce66671418fccf6643e7.bptc.ctex", "res://.godot/imported/dolmuji_dash_left_chibi_hf_v2_4x7.png-decf68f169ecce66671418fccf6643e7.astc.ctex"]
 
 [params]
 

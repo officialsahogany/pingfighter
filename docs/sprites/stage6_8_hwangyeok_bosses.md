@@ -12,9 +12,10 @@ module keys and file names of the stage scripts stay as compatibility identifier
 
 ## Runtime contract
 
-Floor 7 Mukseon was redrawn on 2026-10-05 as a painted chibi high-frame set under the boss standard
-(`docs/art/art_direction.md` "보스 캐릭터 기준"). Its runtime contract is now `docs/sprites/stage7_mukseon.md`;
-the 4x2 / 384 px rules below describe the 2026-09-25 sets that floors 6 and 8 still use.
+Floors 7 (Mukseon) and 6 (Dolmuji) were redrawn on 2026-10-05 as painted chibi high-frame sets under the
+boss standard (`docs/art/art_direction.md` "보스 캐릭터 기준"). Their runtime contracts are now
+`docs/sprites/stage7_mukseon.md` and `docs/sprites/stage6_dolmuji.md`; the 4x2 / 384 px rules below describe
+the 2026-09-25 sets that floor 8 still uses.
 
 - Sheets live in `godot/assets/sprites/bosses/stage6_dolmuji/`, `stage7_mukseon/`, `stage8_udu_okjol/`.
   The per-folder `*_assets_manifest.json` records the AutoSprite character, front pose, spritesheet ids,

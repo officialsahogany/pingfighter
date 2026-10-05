@@ -9,7 +9,7 @@ const EXPECTED_BOSS_VICTORY_PATHS := {
 	3: "res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_victory_portal_highframe_v1_4x2.png",
 	4: "res://assets/sprites/stage4/stage4_ponk_boss_victory.png",
 	5: "res://assets/sprites/stage5/stage5_hongryun_boss_victory_portal_lively_v3_4x2.png",
-	6: "res://assets/sprites/bosses/stage6_tetriser/stage6_tetriser_boss_victory_4x2.png",
+	6: "res://assets/sprites/bosses/stage6_dolmuji/dolmuji_victory_portal_chibi_hf_v2_4x2.png",
 	7: "res://assets/sprites/bosses/stage7_mukseon/mukseon_victory_portal_chibi_hf_v2_4x2.png",
 }
 
