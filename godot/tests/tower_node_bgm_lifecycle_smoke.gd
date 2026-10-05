@@ -16,6 +16,11 @@ const TowerAscentMapGenerator := preload(
 const TowerNodeBgmAudio := preload(
 	"res://scripts/audio/tower_node_bgm_audio.gd"
 )
+const TowerNodeBgmController := preload(
+	"res://scripts/tower_ascent/tower_node_bgm_controller.gd"
+)
+const PREFETCH_SEED := 51007
+const PREFETCH_WAIT_MSEC := 10000
 const EXPECTED_BGM_GAINS := {
 	"tower_node_moonlit_mountains": 0.8,
 	"tower_node_moonlit_silk_road": 0.8,
@@ -29,6 +34,7 @@ var _real_audio: Object = null
 var _real_track_index := 0
 var _real_track_started := false
 var _cleanup_frames_remaining := -1
+var _prefetch_verified := false
 
 
 class FakeTrack:
@@ -81,6 +87,17 @@ class FakeGameAudio:
 
 	func get_player(bgm_id: String) -> FakeTrack:
 		return players.get(bgm_id, null) as FakeTrack
+
+
+class LivePrefetchAudio:
+	extends RefCounted
+
+	var owner_node: Node = null
+	var prewarm_ids: Array[String] = []
+
+	func prewarm_bgm(bgm_id: String) -> bool:
+		prewarm_ids.append(bgm_id)
+		return true
 
 
 class FakeRuntimePerkState:
@@ -153,6 +170,11 @@ func _process(_delta: float) -> bool:
 	if _real_audio == null:
 		_finish(1)
 		return true
+	if not _prefetch_verified:
+		# The live-host guard needs an in-tree node, so this leg runs on the first frame.
+		_prefetch_verified = true
+		_verify_next_track_prefetch()
+		return false
 	if _real_track_index >= TowerNodeBgmAudio.BGM_IDS.size():
 		_real_audio.stop_bgm()
 		_real_host.queue_free()
@@ -405,6 +427,58 @@ func _find_outgoing_combat_node(flow: Object) -> String:
 		):
 			return str(node.get("id", ""))
 	return ""
+
+
+func _verify_next_track_prefetch() -> void:
+	# 10/05 live: tower.prepare.bgm read a raw 4-6 MB OGG inside the victory
+	# physics frame (29-251 ms). Live GameAudio prefetches the next draw instead.
+	var reference := RandomNumberGenerator.new()
+	reference.seed = PREFETCH_SEED
+	var draws: Array[String] = []
+	for _index in range(3):
+		draws.append(TowerNodeBgmAudio.BGM_IDS[reference.randi_range(0, TowerNodeBgmAudio.BGM_IDS.size() - 1)])
+	var host := Node.new()
+	host.name = "TowerNodeBgmPrefetchHost"
+	get_root().add_child(host)
+	var live := LivePrefetchAudio.new()
+	live.owner_node = host
+	var controller := TowerNodeBgmController.new()
+	controller.set_presentation_rng_seed_for_tests(PREFETCH_SEED)
+	controller.prepare_after_combat(live)
+	var state: Dictionary = controller.get_debug_state()
+	_expect(live.prewarm_ids.size() == 1 and live.prewarm_ids[0] == draws[0], "first victory prepares the first draw")
+	_expect(str(state.get("next_bgm_id", "")) == draws[1] and int(state.get("prefetch_request_count", 0)) == 1, "a victory draws and requests the next track")
+	_expect(_wait_for_prefetched_stream(draws[1]), "the audio worker publishes the next track before its victory")
+	controller.prepare_after_combat(live)
+	state = controller.get_debug_state()
+	_expect(live.prewarm_ids.size() == 2 and live.prewarm_ids[1] == draws[1], "the next victory prepares the prefetched draw")
+	_expect(int(state.get("prefetch_hit_count", 0)) == 1, "the next victory collects the prefetched stream instead of reading it")
+	_expect(str(state.get("next_bgm_id", "")) == draws[2], "the next victory prefetches the following draw")
+	_expect(_wait_for_prefetched_stream(draws[2]), "the following draw also completes on the worker")
+	controller.reset(live)
+	state = controller.get_debug_state()
+	_expect(str(state.get("next_bgm_id", "x")).is_empty() and str(state.get("prefetch_path", "x")).is_empty(), "run reset drops the pending next track")
+	var detached := FakeGameAudio.new()
+	var plain := TowerNodeBgmController.new()
+	plain.set_presentation_rng_seed_for_tests(PREFETCH_SEED)
+	plain.prepare_after_combat(detached)
+	plain.prepare_after_combat(detached)
+	_expect(
+		detached.prewarm_ids.size() == 2 and detached.prewarm_ids[0] == draws[0] and detached.prewarm_ids[1] == draws[1]
+			and int(plain.get_debug_state().get("prefetch_request_count", -1)) == 0,
+		"reverse leg: detached audio keeps the same draw order without prefetch"
+	)
+	host.free()
+
+
+func _wait_for_prefetched_stream(bgm_id: String) -> bool:
+	var path := str((TowerNodeBgmAudio.BGM_SPECS.get(bgm_id, {}) as Dictionary).get("path", ""))
+	var deadline := Time.get_ticks_msec() + PREFETCH_WAIT_MSEC
+	while not bool(ProjectResourceLoader.poll_audio_stream_threaded_batch(path).get("done", false)):
+		if Time.get_ticks_msec() > deadline:
+			return false
+		OS.delay_msec(5)
+	return ProjectResourceLoader.get_cached_audio_stream(path) != null
 
 
 func _verify_real_track_start(bgm_id: String) -> void:
