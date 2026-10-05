@@ -185,6 +185,7 @@ func _init() -> void:
 	_test_blade_touch_ball_sound_route_removed()
 	_test_marshal_hit_dark_blade_window_and_handoff()
 	_test_air_blade_activation_hit_and_dark_combo()
+	_test_air_blade_hit_speed_multiplier_below_cap()
 	_test_shadow_curve_climb_floor_geometry()
 	_test_blade_prep_movement_fall_and_launch_jump()
 	_test_dark_blade_rising_body_contact_accepts_upward_ball()
@@ -326,7 +327,9 @@ func _test_air_blade_activation_hit_and_dark_combo() -> void:
 	_expect(bool(snap.get("blade_projectile_active", false)), "Moon Shadow Slash should fire the projectile after the decel")
 	_expect(audio.blade_spin_stops == 1, "Moon Shadow Slash should stop bladeafter.wav when the rolling prep ends")
 	_expect(audio.blade_fire == 1, "projectile launch should play blade.wav")
-	_expect(abs(float(snap.get("blade_projectile_width", 0.0)) - 350.0) < 0.01, "normal blade width should match the Python 350px base")
+	# 월영참 검기 크기 +20%(사용자 요청 2026-10-05): 가로폭 350 → 420, 사거리 250 → 300.
+	_expect(abs(float(snap.get("blade_projectile_width", 0.0)) - 420.0) < 0.01, "Moon Shadow Slash width should be the 350px base x1.2 (420)")
+	_expect(abs((runtime.blade_projectile_start_y - runtime.blade_projectile_target_y) - 300.0) < 0.01, "Moon Shadow Slash range should be the 250px base x1.2 (300)")
 
 	var projectile_pos: Vector2 = _get_vector2(snap, "blade_projectile_pos", Vector2.ZERO)
 	var scene := {
@@ -378,6 +381,8 @@ func _test_air_blade_activation_hit_and_dark_combo() -> void:
 		player_pos = _get_vector2(result, "player_pos", player_pos)
 	snap = runtime.get_snapshot()
 	_expect(bool(snap.get("blade_projectile_active", false)), "dark blade should fire its projectile after the dark prep")
+	_expect(abs(float(snap.get("blade_projectile_width", 0.0)) - 455.0) < 0.01, "Blood-Shadow Slash width stays 350 x1.3 (the Moon Shadow Slash +20% must not leak)")
+	_expect(abs((runtime.blade_projectile_start_y - runtime.blade_projectile_target_y) - 500.0) < 0.01, "Blood-Shadow Slash range stays 250 x2.0")
 	projectile_pos = _get_vector2(snap, "blade_projectile_pos", Vector2.ZERO)
 	scene = {
 		"ball_pos": projectile_pos + Vector2(0.0, -24.0),
@@ -394,6 +399,47 @@ func _test_air_blade_activation_hit_and_dark_combo() -> void:
 	_expect(not runtime.is_blade_wall_bank_shot_pending(), "a centre dark blade hit also stays straight")
 	_expect(not bool(runtime.get_snapshot().get("shadow_curve_active", true)), "dark blade never arms the shared outward curve")
 	_expect(audio.blade_fire == 2, "dark blade ball hit should not replay projectile-launch audio")
+
+
+func _test_air_blade_hit_speed_multiplier_below_cap() -> void:
+	# 월영참 타격 공속 +30%(사용자 요청 2026-10-05): 상한 40 아래로 들어오는 느린 공은 실제 발동·발사·타격
+	# 경로에서 2.1 이 아니라 2.73 배가 된다. 혈영참 배율 2.4 는 그대로다.
+	var runtime: Object = ViperSkillRuntime.new()
+	var input := FakeInput.new()
+	var skill_state := FakeSkillState.new()
+	var perk_state := FakePerkState.new()
+	var deps := _deps(input, FakeSkillConfig.new(), skill_state, FakeAudio.new(), FakeOrbHud.new(), FakeFeedback.new(), FakeJetpack.new(), perk_state)
+	deps["viper_skill_runtime"] = runtime
+	var config := _base_config()
+	var player_pos := Vector2(302.5, 560.0)
+	input.snapshot["up_pressed"] = true
+	var result: Dictionary = runtime.try_activate_before_movement(1.0 / 60.0, player_pos, 500.0, config, deps)
+	_expect(str(result.get("skill_name", "")) == "blade_rush", "speed leg: airborne W should start Moon Shadow Slash")
+	input.snapshot["up_pressed"] = false
+	player_pos = _get_vector2(result, "player_pos", player_pos)
+	for _i in range(36):
+		result = runtime.try_activate_before_movement(1.0 / 60.0, player_pos, float(result.get("special_gauge", 300.0)), config, deps)
+		player_pos = _get_vector2(result, "player_pos", player_pos)
+	var snap: Dictionary = runtime.get_snapshot()
+	_expect(bool(snap.get("blade_projectile_active", false)) and not bool(snap.get("blade_dark_mode", false)), "speed leg: the fired projectile should be a Moon Shadow Slash blade")
+	var incoming := Vector2(6.0, 9.0)
+	var scene := {
+		"ball_pos": _get_vector2(snap, "blade_projectile_pos", Vector2.ZERO) + Vector2(0.0, -24.0),
+		"ball_vel": incoming,
+		"player_collision_cooldown": 0.0,
+		"ball_impact_boost": 1.0,
+	}
+	var motion_context: Dictionary = config.duplicate(true)
+	motion_context.merge(scene, true)
+	result = runtime.apply_blade_rush_ball_motion(1.0, scene, motion_context, deps)
+	_expect(result.has("ball_vel"), "speed leg: the slow ball should be struck by the blade")
+	var hit_speed: float = _get_vector2(result, "ball_vel", Vector2.ZERO).length()
+	_expect(hit_speed < float(ViperSkillRuntime.AIR_BLADE_MAX_BALL_SPEED), "speed leg fixture: the result must stay under the 40 cap so the multiplier is visible")
+	_expect(absf(hit_speed - incoming.length() * 2.73) <= 0.01, "Moon Shadow Slash hit should speed the ball up x2.73 (2.1 x1.3), got %.3f" % hit_speed)
+	_expect(absf(hit_speed - incoming.length() * 2.1) > 1.0, "Moon Shadow Slash hit must no longer use the old x2.1 multiplier")
+	_expect(not runtime.is_blade_wall_bank_shot_pending(), "speed leg: a centre hit stays straight, so no lane rescales the speed")
+	var dark_speed: float = ViperSkillGeometry.blade_hit_velocity(incoming, 1.0, float(ViperSkillRuntime.DARK_BLADE_MAX_BALL_SPEED), 0, true, 1.0, float(ViperSkillRuntime.AIR_BLADE_HIT_SPEED_MULT), float(ViperSkillRuntime.DARK_BLADE_HIT_SPEED_MULT)).length()
+	_expect(absf(dark_speed - incoming.length() * 2.4) <= 0.01, "Blood-Shadow Slash hit multiplier stays x2.4")
 
 
 func _test_shadow_curve_climb_floor_geometry() -> void:
@@ -688,7 +734,7 @@ func _test_blade_amp_cost_homing_and_followup() -> void:
 		result = runtime.try_activate_before_movement(1.0 / 60.0, player_pos, float(result.get("special_gauge", 400.0)), config, deps)
 		player_pos = _get_vector2(result, "player_pos", player_pos)
 	var snap: Dictionary = runtime.get_snapshot()
-	_expect(abs(float(snap.get("blade_projectile_width", 0.0)) - 525.0) < 0.01, "blade_amp width/range scaling should cap at Lv5 for +50% width")
+	_expect(abs(float(snap.get("blade_projectile_width", 0.0)) - 630.0) < 0.01, "blade_amp width/range scaling should cap at Lv5 for +50% width on the 420px Moon Shadow Slash")
 	var start_pos: Vector2 = _get_vector2(snap, "blade_projectile_pos", Vector2.ZERO)
 	var scene := {
 		"ball_pos": start_pos + Vector2(220.0, -400.0),

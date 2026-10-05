@@ -159,7 +159,7 @@ func _test_edge_offset_drives_curve_strength() -> void:
 
 	# 중앙 타격: 무장 없음, 발사 = 검기 타격 속도·방향 그대로(직선), 캡 창도 열리지 않는다.
 	var incoming := Vector2(-14.0, -4.0)
-	var straight_vel: Vector2 = ViperSkillGeometry.blade_hit_velocity(incoming, 1.0, AIR_CAP, 0, false, 1.0, 2.1, 2.4)
+	var straight_vel: Vector2 = ViperSkillGeometry.blade_hit_velocity(incoming, 1.0, AIR_CAP, 0, false, 1.0, ViperSkillRuntime.AIR_BLADE_HIT_SPEED_MULT, ViperSkillRuntime.DARK_BLADE_HIT_SPEED_MULT)
 	var center: Dictionary = _fire_blade_and_hit(false, incoming, 0, 0.0)
 	var center_runtime: Object = center["runtime"]
 	_expect(_same_vector2(center["launch_vel"], straight_vel, 0.0001), "a centre hit should launch exactly like the plain blade hit (%s vs %s)" % [str(center["launch_vel"]), str(straight_vel)])
@@ -288,8 +288,8 @@ func _test_air_blade_bank_shot_full_production_path() -> void:
 	var launch_vel: Vector2 = leg["launch_vel"]
 	var ball_pos: Vector2 = leg["ball_pos"]
 	var pre_hit_speed: float = Vector2(-14.0, -4.0).length()
-	var blade_hit_speed: float = ViperSkillGeometry.blade_hit_velocity(Vector2(-14.0, -4.0), 1.0, AIR_CAP, 0, false, 1.0, 2.1, 2.4).length()
-	_expect(blade_hit_speed < AIR_CAP and absf(blade_hit_speed - pre_hit_speed * 2.1) <= 0.01, "fixture: a slow incoming ball takes the ×2.1 air blade multiplier below the 40 cap")
+	var blade_hit_speed: float = ViperSkillGeometry.blade_hit_velocity(Vector2(-14.0, -4.0), 1.0, AIR_CAP, 0, false, 1.0, ViperSkillRuntime.AIR_BLADE_HIT_SPEED_MULT, ViperSkillRuntime.DARK_BLADE_HIT_SPEED_MULT).length()
+	_expect(blade_hit_speed < AIR_CAP and absf(blade_hit_speed - pre_hit_speed * ViperSkillRuntime.AIR_BLADE_HIT_SPEED_MULT) <= 0.01, "fixture: a slow incoming ball takes the full air blade multiplier below the 40 cap")
 	var expected_launch_speed: float = blade_hit_speed / BallWallBankShotLane.WALL_REBOUND_SPEED_MULT
 	_expect_close(launch_vel.length(), expected_launch_speed, "air blade launch speed should be the blade hit speed divided by the wall rebound multiplier")
 	_expect(launch_vel.x < 0.0, "a left-travelling ball should bank toward the left wall")
@@ -385,7 +385,7 @@ func _test_dark_blade_bank_shot_and_boss_guard_before_wall() -> void:
 	var leg: Dictionary = _fire_blade_and_hit(true, Vector2(12.0, -6.0), 0, 1.0)
 	var runtime: Object = leg["runtime"]
 	var launch_vel: Vector2 = leg["launch_vel"]
-	var dark_hit_speed: float = ViperSkillGeometry.blade_hit_velocity(Vector2(12.0, -6.0), 1.0, DARK_CAP, 0, true, 1.0, 2.1, 2.4).length()
+	var dark_hit_speed: float = ViperSkillGeometry.blade_hit_velocity(Vector2(12.0, -6.0), 1.0, DARK_CAP, 0, true, 1.0, ViperSkillRuntime.AIR_BLADE_HIT_SPEED_MULT, ViperSkillRuntime.DARK_BLADE_HIT_SPEED_MULT).length()
 	_expect(absf(dark_hit_speed - Vector2(12.0, -6.0).length() * 2.4) <= 0.01, "fixture: dark blade takes the ×2.4 multiplier below the 50 cap")
 	_expect_close(launch_vel.length(), dark_hit_speed / BallWallBankShotLane.WALL_REBOUND_SPEED_MULT, "dark blade launch speed should be the dark hit speed divided by the wall rebound multiplier")
 	_expect(launch_vel.x > 0.0 and launch_vel.y < 0.0, "a right-travelling ball should bank toward the right wall, climbing first")
@@ -449,8 +449,10 @@ func _test_dalji_lane_parity_after_extraction() -> void:
 
 # 실제 BallUpdateController 관통: 검기 타격으로 무장한 런타임을 공 픽스처에 넣고 벽까지 굴려 +30% 가 실 벽 경로에서
 # 붙는지, 이어서 플레이어 패들 재타격이 실 paddle_bounce_post_hit_handler 경로에서 레인을 접는지 본다.
+# 들어오는 공은 (-8, -2) 다. 월영참 가장자리(폭 420, 2026-10-05)에서 벽까지 170px 라 (-14, -4) 공은 발사 30.6px/f 로
+# 호 길이가 레인 최소 10프레임에 잘려 내려꽂히기 전에 벽에 닿는다(예전 350·2.1배도 10.6프레임으로 경계였다). 지금은 약 12프레임.
 func _test_full_ball_controller_wall_boost_then_player_rehit() -> void:
-	var leg: Dictionary = _fire_blade_and_hit(false, Vector2(-14.0, -4.0), 0, -1.0)
+	var leg: Dictionary = _fire_blade_and_hit(false, Vector2(-8.0, -2.0), 0, -1.0)
 	var runtime: Object = leg["runtime"]
 	var launch_vel: Vector2 = leg["launch_vel"]
 	var ball := BallFixture.new(FIELD_WIDTH)

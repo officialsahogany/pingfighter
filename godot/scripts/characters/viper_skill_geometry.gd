@@ -8,6 +8,10 @@ const SHADOW_STEP_WINDUP_FRAMES := 9.0 # 210px / 25px per wave frame = 8.4.
 # band with the old 210px circle. Keep horizontal reach; raise ry to 378px.
 # Scaling the ratio with dash distance also preserves effective-level bonuses.
 const SHADOW_STEP_VERTICAL_REACH_RATIO := 1.8
+# 월영참 검기 크기(사용자 요청 2026-10-05 "월영참의 검기의 넓이와 길이를 20% 증가"): 일반 검기의 가로폭과
+# 사거리만 1.2배다. 혈영참 배율(가로폭 1.3·사거리 2.0)과 검기 두께(히트박스 높이 55)는 그대로 둔다.
+const AIR_BLADE_SIZE_MULT := 1.2
+const AIR_BLADE_RANGE_MULT := 1.2
 
 
 static func shadow_step_near_ball_target(ball_pos: Vector2, kick_dir: int, paddle_size: Vector2, floor_y: float, play_left: float, play_right: float) -> Vector2:
@@ -129,8 +133,8 @@ static func blade_projectile_launch_spec(
 	min_width: float = 0.0
 ) -> Dictionary:
 	var amp_mult: float = 1.0 + RuntimePerkProgression.get_value("blade_amp", "range_width_bonus", blade_amp_level)
-	var size_mult: float = (1.3 if dark_mode else 1.0) * amp_mult
-	var range_mult: float = (2.0 if dark_mode else 1.0) * amp_mult
+	var size_mult: float = (1.3 if dark_mode else AIR_BLADE_SIZE_MULT) * amp_mult
+	var range_mult: float = (2.0 if dark_mode else AIR_BLADE_RANGE_MULT) * amp_mult
 	var center: Vector2 = player_pos + paddle_size * 0.5
 	var start_pos := Vector2(center.x, center.y + start_y_offset)
 	return {

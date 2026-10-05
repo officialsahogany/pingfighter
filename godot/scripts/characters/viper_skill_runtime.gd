@@ -95,7 +95,9 @@ const BLADE_COMBO_DELAY_FRAMES := 30.0; const BLADE_DASH_RELEASE_DELAY_FRAMES :=
 # 그대로 두고 월담야습 잠입 감속과 같은 스텝 배율 채널(ball_motion_step_multiplier)만 쓰므로 발사 프레임에 곧바로 원상복구되고,
 # 보스 예측(battle_update_boss_ai_context_builder)도 같은 배율을 읽는다.
 const DARK_BLADE_WINDUP_BALL_MOTION_MULTIPLIER := 0.5
-const AIR_BLADE_MAX_BALL_SPEED := 40.0; const DARK_BLADE_MAX_BALL_SPEED := 50.0; const AIR_BLADE_HIT_SPEED_MULT := 2.1; const DARK_BLADE_HIT_SPEED_MULT := 2.4
+# 월영참 타격 공속 배율 2.1 → 2.73(사용자 요청 2026-10-05 "검기가 공에 닿았을때 공속증가도 30%증가", ×1.3).
+# 상한 40 은 그대로라, 들어온 공의 유효 속도가 40/2.73 ≈ 14.7 이상이면 결과는 예전처럼 40 에서 멈춘다.
+const AIR_BLADE_MAX_BALL_SPEED := 40.0; const DARK_BLADE_MAX_BALL_SPEED := 50.0; const AIR_BLADE_HIT_SPEED_MULT := 2.73; const DARK_BLADE_HIT_SPEED_MULT := 2.4
 const AIR_BLADE_CURVE_FRAMES := 24.0; const AIR_BLADE_CURVE_FORCE := 4.0
 # 월영참 휨 상승각 바닥(2026-09-21): 검기 타격은 입사각을 유지한 채 위로만 뒤집으므로 낮게 날아간 공을
 # 바깥쪽으로 더 눕히면 수평선을 넘어 플레이어 쪽으로 내려온다. 패들 최소 반사각 아래로는 휘지 않는다.
