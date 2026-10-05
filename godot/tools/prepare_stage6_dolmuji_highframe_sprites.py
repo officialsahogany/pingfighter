@@ -71,7 +71,7 @@ TAKES: dict[str, tuple[str, str]] = {
     "cast_beam": ("cmuv8odp7001gmq2cowdwstcj", "cmuv7xbis000n38ri0pqn5evd"),
     "dash_left": ("cmuv8odqu001imq2c1k0buk4h", "cmuv7xbax000j38rijic5sljj"),
     "dash_right": ("cmuv8odsg001kmq2c35n7ys9b", "cmuv7xb9q000f38rilqwrumgw"),
-    "twirl_turn": ("cmuv8odil0018mq2cf6jpci7w", "cmuv7xmj90018d83v6bk25uwk"),
+    "turn_millstone": ("cmuvhaxds0001ax98zwnehz9a", "cmuvh6sh900065o5rjd2eq75o"),
     "stun_loop": ("cmuv8odlw001cmq2c1ux466ot", "cmuv7xmhf0014d83v20u9h7kr"),
     "victory_once": ("cmuv8odgy0016mq2cs3qen5wm", "cmuv7xmkj001ed83vikk5thij"),
     "victory_laugh_loop": ("cmuv8odk9001amq2cx8fgmwzh", "cmuv7xmi20016d83vuu7dqsgs"),
@@ -132,8 +132,10 @@ ROLES: dict[str, tuple[list[tuple[str, str, tuple[int, ...]]], tuple | None]] = 
         ],
         None,
     ),
-    # A fast heavy spin (the take turns about twice), every other frame, landing on the anchor (32).
-    "turn": ([("turn", "twirl_turn", (0,) + span(3, 31, 2) + (32,))], None),
+    # Direction change, the millstone grind: the feet stay planted while the jagged cap stone and then
+    # each stone ring of the body turn one by one, the eye slit sweeping round and back to the front
+    # (user choice 2026-10-06 "A 맷돌 회전" over the whole-body spin, which suits the lighter bosses).
+    "turn": ([("turn", "turn_millstone", (0,) + span(6, 40))], None),
     # Dizzy: the slit sputters and the askew cap stone rocks; 43 returns to the key pose.
     "stun": ([("loop", "stun_loop", (0,) + span(5, 43))], None),
     # Point won: two heavy bounces, then the fists flex up with the slit and the crack mouth blazing

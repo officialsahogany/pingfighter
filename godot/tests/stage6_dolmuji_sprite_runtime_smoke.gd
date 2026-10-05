@@ -15,7 +15,7 @@ const EXPECTED_PATHS := {
 	"cast_beam": "res://assets/sprites/bosses/stage6_dolmuji/dolmuji_cast_beam_chibi_hf_v2_6x6.png",
 	"dash_left": "res://assets/sprites/bosses/stage6_dolmuji/dolmuji_dash_left_chibi_hf_v2_4x7.png",
 	"dash_right": "res://assets/sprites/bosses/stage6_dolmuji/dolmuji_dash_right_chibi_hf_v2_4x6.png",
-	"turn": "res://assets/sprites/bosses/stage6_dolmuji/dolmuji_turn_chibi_hf_v2_3x6.png",
+	"turn": "res://assets/sprites/bosses/stage6_dolmuji/dolmuji_turn_chibi_hf_v2_6x6.png",
 	"stun": "res://assets/sprites/bosses/stage6_dolmuji/dolmuji_stun_chibi_hf_v2_5x8.png",
 	"victory": "res://assets/sprites/bosses/stage6_dolmuji/dolmuji_victory_chibi_hf_v2_6x6.png",
 	"victory_loop": "res://assets/sprites/bosses/stage6_dolmuji/dolmuji_victory_loop_chibi_hf_v2_6x7.png",
@@ -33,7 +33,7 @@ const EXPECTED_GRIDS := {
 	"cast_beam": Vector3i(6, 6, 36),
 	"dash_left": Vector3i(4, 7, 28),
 	"dash_right": Vector3i(4, 6, 22),
-	"turn": Vector3i(3, 6, 17),
+	"turn": Vector3i(6, 6, 36),
 	"stun": Vector3i(5, 8, 40),
 	"victory": Vector3i(6, 6, 36),
 	"victory_loop": Vector3i(6, 7, 42),
@@ -280,19 +280,25 @@ func _verify_loop_clocks_and_turn() -> void:
 	_expect(not bool(renderer.get("_turn_active")), "a reversal shorter than the hold should not twirl")
 	renderer.call("_update_motion_state", 0.05, 99.0, {})
 	renderer.call("_update_motion_state", 0.05, 96.0, {})
-	_expect(bool(renderer.get("_turn_active")), "a held reversal should play the spin")
-	_expect(_pose_key(renderer, {"boss_is_walking": true}) == "turn", "the spin should outrank walk")
-	_expect(int(renderer.get("_facing")) == -1, "the spin should land facing the new direction")
-	for _i in range(12):
+	_expect(bool(renderer.get("_turn_active")), "a held reversal should play the turn")
+	_expect(_pose_key(renderer, {"boss_is_walking": true}) == "turn", "the turn should outrank walk")
+	_expect(int(renderer.get("_facing")) == -1, "the turn should land facing the new direction")
+	# 돌무지의 방향 전환은 맷돌처럼 돌이 하나씩 갈리는 0.7초 동작이다(다른 보스의 0.48초 회전보다 무겁다).
+	var turn_sec := float(Stage6TetriserBossActorRenderer.TURN_DURATION_SEC)
+	_expect(is_equal_approx(turn_sec, 0.7), "the millstone grind should take 0.7 s")
+	for _i in range(int(ceil(turn_sec / 0.05)) - 2):
 		renderer.call("_update_motion_state", 0.05, 96.0, {})
-	_expect(not bool(renderer.get("_turn_active")), "the spin should end after its duration")
+	_expect(bool(renderer.get("_turn_active")), "the turn should still play just before its duration")
+	for _i in range(3):
+		renderer.call("_update_motion_state", 0.05, 96.0, {})
+	_expect(not bool(renderer.get("_turn_active")), "the turn should end after its duration")
 	# 레이저처럼 몸을 가리는 포즈 중에 바뀐 방향은 회전 없이 조용히 바뀐다.
 	renderer.call("reset")
 	renderer.call("_update_motion_state", 0.016, 100.0, {})
 	var firing := {"stage6_tetriser_laser": {"state": "firing", "progress": 0.3}}
 	renderer.call("_update_motion_state", 0.05, 97.0, firing)
 	renderer.call("_update_motion_state", 0.05, 94.0, firing)
-	_expect(not bool(renderer.get("_turn_active")) and int(renderer.get("_facing")) == -1, "a reversal hidden by the laser should re-face without a late spin")
+	_expect(not bool(renderer.get("_turn_active")) and int(renderer.get("_facing")) == -1, "a reversal hidden by the laser should re-face without a late turn")
 
 
 func _verify_result_reactions() -> void:

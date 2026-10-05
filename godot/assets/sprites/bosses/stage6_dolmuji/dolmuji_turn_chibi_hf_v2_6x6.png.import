@@ -2,9 +2,9 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://gle5h6oarw3a"
-path.bptc="res://.godot/imported/dolmuji_turn_chibi_hf_v2_3x6.png-ac0391214fdc9eed7d12076bd1a215a8.bptc.ctex"
-path.astc="res://.godot/imported/dolmuji_turn_chibi_hf_v2_3x6.png-ac0391214fdc9eed7d12076bd1a215a8.astc.ctex"
+uid="uid://cnbrlqtboysi6"
+path.bptc="res://.godot/imported/dolmuji_turn_chibi_hf_v2_6x6.png-20db3800b0e3396511b28e99753c97c3.bptc.ctex"
+path.astc="res://.godot/imported/dolmuji_turn_chibi_hf_v2_6x6.png-20db3800b0e3396511b28e99753c97c3.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,8 +12,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/sprites/bosses/stage6_dolmuji/dolmuji_turn_chibi_hf_v2_3x6.png"
-dest_files=["res://.godot/imported/dolmuji_turn_chibi_hf_v2_3x6.png-ac0391214fdc9eed7d12076bd1a215a8.bptc.ctex", "res://.godot/imported/dolmuji_turn_chibi_hf_v2_3x6.png-ac0391214fdc9eed7d12076bd1a215a8.astc.ctex"]
+source_file="res://assets/sprites/bosses/stage6_dolmuji/dolmuji_turn_chibi_hf_v2_6x6.png"
+dest_files=["res://.godot/imported/dolmuji_turn_chibi_hf_v2_6x6.png-20db3800b0e3396511b28e99753c97c3.bptc.ctex", "res://.godot/imported/dolmuji_turn_chibi_hf_v2_6x6.png-20db3800b0e3396511b28e99753c97c3.astc.ctex"]
 
 [params]
 

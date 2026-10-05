@@ -22,7 +22,7 @@
 | `cast_beam` | `dolmuji_cast_beam_chibi_hf_v2_6x6.png` | 6, 6, 36 | 레이저 충전 0.8초(0~10칸, 눈 틈이 위로 치솟고 가슴 핵에 빛) + 발사 1.2초(11칸부터, 앞으로 웅크려 타오름 뒤 일어섬) |
 | `dash_left` | `dolmuji_dash_left_chibi_hf_v2_4x7.png` | 4, 7, 28 | 돌진 진행도 (기울기 4 / 어깨 돌진 20 / 일어서기 4) |
 | `dash_right` | `dolmuji_dash_right_chibi_hf_v2_4x6.png` | 4, 6, 22 | 돌진 진행도 (기울기 3 / 어깨 돌진 16 / 일어서기 3) |
-| `turn` | `dolmuji_turn_chibi_hf_v2_3x6.png` | 3, 6, 17 | 0.08초 유지 뒤 0.48초 한 바퀴(빠르고 무거운 회전) |
+| `turn` | `dolmuji_turn_chibi_hf_v2_6x6.png` | 6, 6, 36 | 0.08초 유지 뒤 0.7초 맷돌 회전(발은 박은 채 머릿돌부터 돌 고리가 하나씩 갈리며 돌고 눈 틈이 한 바퀴 쓸고 정면으로) |
 | `stun` | `dolmuji_stun_chibi_hf_v2_5x8.png` | 5, 8, 40 | 1.9초 반복 (머릿돌이 비뚤어지고 눈 틈이 지직거리며 휘청) |
 | `victory` | `dolmuji_victory_chibi_hf_v2_6x6.png` | 6, 6, 36 | 점수 땀: 1.44초 한 번 (두 번 들썩, 두 주먹 힘자랑에 눈 틈·금 입이 타오름) |
 | `victory_loop` | `dolmuji_victory_loop_chibi_hf_v2_6x7.png` | 6, 7, 42 | 이어서 1.9초 반복 (벌어진 금 입이 웃음처럼 빛남) |
@@ -31,7 +31,7 @@
 | `defeat_loop` | `dolmuji_defeat_loop_chibi_hf_v2_6x7.png` | 6, 7, 41 | 이어서 1.7초 반복 (무릎 안고 꺼져 가는 눈 틈을 문지름) |
 | 이어하기 포털 | `dolmuji_victory_portal_chibi_hf_v2_4x2.png` | 4, 2, 8 (384px 칸) | 이어하기 화면이 4x2 로 자른다 (`boss_victory_sheet`) |
 
-격자는 렌더러 `MOTION_GRIDS` 와 기록부에 선언하고 텍스처 크기에서 추론하지 않는다. 칸은 왼쪽에서 오른쪽, 위에서 아래 순서이고 마지막 줄 뒤쪽은 비어 있을 수 있다. 전투 시트 15장은 435칸, BPTC 약 43.7MiB 다(옛 7장 약 7.9MiB). 6층 진입 단계 프리웜에서 한 단계에 한 장씩 읽는다.
+격자는 렌더러 `MOTION_GRIDS` 와 기록부에 선언하고 텍스처 크기에서 추론하지 않는다. 칸은 왼쪽에서 오른쪽, 위에서 아래 순서이고 마지막 줄 뒤쪽은 비어 있을 수 있다. 전투 시트 15장은 454칸, BPTC 약 45.4MiB 다(옛 7장 약 7.9MiB). 6층 진입 단계 프리웜에서 한 단계에 한 장씩 읽는다.
 
 ## 원본
 
@@ -42,9 +42,10 @@
 - 모션은 turbo `first_frame` + `raw_prompt` 로 기준 자세(또는 핵심 자세)에서 출발하고, 반복 모션은 같은 자세를 첫·끝 프레임으로 준다. 모든 지시문에 "faceless stone head with the glowing amber eye slit and thin crack mouth ... No round eyes" 를 넣었다.
 - 프레임은 `regenerate_spritesheet`·`regenerate_single_spritesheet`(frameSize MAX, maxFrames MAX, compression none, **removeBg ultra**)로 받은 native 768px 56프레임 RGBA 에서만 고른다. 기본 내보내기(P 모드)는 쓰지 않는다.
   - 공 받아치기 첫 take 는 주먹 뒤 먼지 구름이 카메라 끝까지 번져 회복 칸이 없었다 → 먼지 없이 가운데서 치고 천천히 거두는 `fist_smash_v2`.
+  - 방향 전환은 처음에 몸 전체가 빠르게 도는 take(`twirl_turn`)였다. 착지 뒤 사용자가 "돌무지는 방향전환을 새로운 모션으로 바꾸자" 해서 두 안(A 맷돌 회전 `turn_millstone`, B 쿵 디딤 비틀기 `turn_stomp_twist`)을 움직이는 미리보기로 보이고 "A 맷돌 회전"을 골랐다. B 는 늘 같은 쪽으로 비틀려 좌우 전용 take 가 하나 더 필요했다.
   - 돌 부르기는 29번 뒤 먼지가 카메라 끝에 닿아 웅크림에서 기준 자세(50, 먼지가 걷힌 첫 칸)로 바로 일어선다.
 - take 별 재내보내기 시트 id, 원본 영상 id, native 프레임 번호는 기록부 `takes`·`sheets[*].segments` 에 있다. `raw_native/` 는 올리지 않으니 같은 설정으로 다시 받아 `--raw` 로 도구를 돌린다.
-- 모델이 같은 프레임을 두 번 낸 자리(직전에 남긴 프레임과 평균 RGBA 차 1.0 미만)는 뺀다. 고른 435개 원본 프레임은 저장소 잘림 게이트의 바깥 2px 알파 0 검사(`tools/sprite_sheet_edge_cuts.py` 의 `EDGE_BAND`)를 모두 통과한다. 카메라 끝에 닿는 원본 프레임(먼지·불티)은 고른 구간 밖이다.
+- 모델이 같은 프레임을 두 번 낸 자리(직전에 남긴 프레임과 평균 RGBA 차 1.0 미만)는 뺀다. 고른 454개 원본 프레임은 저장소 잘림 게이트의 바깥 2px 알파 0 검사(`tools/sprite_sheet_edge_cuts.py` 의 `EDGE_BAND`)를 모두 통과한다. 카메라 끝에 닿는 원본 프레임(먼지·불티)은 고른 구간 밖이다.
 
 ## 그리기 계약
 
@@ -66,7 +67,7 @@
 - 돌 부르기: `stage6_tetriser_guard_blocks`·`stage6_tetriser_tetrominoes` 중 하나라도 `state == "assembling"` 이면 렌더러 시계로 `GuardState.ASSEMBLY_TOTAL_SEC`(1.0초, 낙석도 같음) 동안 한 번 친다. 조립이 그보다 오래 이어지면(겹친 낙석) 마지막 칸에 멈추지 않고 다른 자세로 돌아가고, 조립이 끝나면 시계를 0 으로 되돌린다.
 - 공 받아치기: 공유 상태의 `boss_hit_progress` 가 있으면 그것, 없으면 공유 단계 번호 + 단계 안 렌더러 시계(8단계 x 0.075초).
 - 걷기·정지: 렌더러 자체 시계.
-- 회전: 이동 방향이 0.08초 넘게 바뀌면 0.48초 회전 뒤 얼굴 방향을 바꾼다. 스턴·결과·돌진·시전·공 받아치기 중에 바뀐 방향은 회전 없이 조용히 바꾼다.
+- 회전: 이동 방향이 0.08초 넘게 바뀌면 0.7초 맷돌 회전 뒤 얼굴 방향을 바꾼다. 다른 보스의 0.48초 몸 전체 회전 대신 돌무지만 무거운 돌탑에 맞는 동작을 쓴다(사용자 2026-10-06 "A 맷돌 회전"). 스턴·결과·돌진·시전·공 받아치기 중에 바뀐 방향은 회전 없이 조용히 바꾼다.
 
 ## 검증
 

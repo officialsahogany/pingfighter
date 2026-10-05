@@ -31,7 +31,7 @@ const SHEET_PATHS := {
 	"cast_beam": SHEET_DIR + "dolmuji_cast_beam_chibi_hf_v2_6x6.png",
 	"dash_left": SHEET_DIR + "dolmuji_dash_left_chibi_hf_v2_4x7.png",
 	"dash_right": SHEET_DIR + "dolmuji_dash_right_chibi_hf_v2_4x6.png",
-	"turn": SHEET_DIR + "dolmuji_turn_chibi_hf_v2_3x6.png",
+	"turn": SHEET_DIR + "dolmuji_turn_chibi_hf_v2_6x6.png",
 	"stun": SHEET_DIR + "dolmuji_stun_chibi_hf_v2_5x8.png",
 	"victory": SHEET_DIR + "dolmuji_victory_chibi_hf_v2_6x6.png",
 	"victory_loop": SHEET_DIR + "dolmuji_victory_loop_chibi_hf_v2_6x7.png",
@@ -69,7 +69,7 @@ const MOTION_GRIDS := {
 	"cast_beam": Vector3i(6, 6, 36),
 	"dash_left": Vector3i(4, 7, 28),
 	"dash_right": Vector3i(4, 6, 22),
-	"turn": Vector3i(3, 6, 17),
+	"turn": Vector3i(6, 6, 36),
 	"stun": Vector3i(5, 8, 40),
 	"victory": Vector3i(6, 6, 36),
 	"victory_loop": Vector3i(6, 7, 42),
@@ -117,7 +117,9 @@ const SUMMON_CAST_SEC := GuardState.ASSEMBLY_TOTAL_SEC
 const SUPER_INTRO_SEC := SuperState.INTRO_SEC
 # Used only when a dash publishes no progress (loops the held lunge).
 const DASH_FALLBACK_CYCLE_SEC := 0.48
-const TURN_DURATION_SEC := 0.48
+# The direction change is a millstone grind (the cap stone and the stone rings turn one by one with the
+# feet planted), heavier than the other bosses' 0.48 s twirl.
+const TURN_DURATION_SEC := 0.7
 const TURN_HOLD_SEC := 0.08
 # The shared result context runs 8 steps of 0.18 s and then holds; each one-shot reaction spans it.
 const RESULT_ONCE_SEC := 1.44
