@@ -1018,7 +1018,20 @@ Standing rules for chance-gated per-frame gameplay effects:
   BEFORE buffing — NOT a hard cap on raw speed. So do not read the older "subtle,
   slightly-above-patrol" wording as an invariant and revert this raise; the single
   lever is `COMPANION_DEFENSE_GUARD_SPEED_MIN_BONUS` and live felt-QA decides its
-  value. NOTE: the defense intercept
+  value. **2026-10-06 update (user decision "A안"): a 6,000-ball simulation of the real
+  patrol/defense modules (1334 field, wall reflections) showed the displayed rate was NOT
+  honest across the whole local zone.** At 100% (zone 350px, maribo 240px/s) the guard armed
+  for every in-zone ball but, deciding only inside the 320px lookahead, arrived late beyond
+  ~150px (distance measured when the boss returns the ball; 150-250px: 82/55/20%
+  slow/normal/fast, 250-350px: 34/8/0%). The fix keeps the speed and the zone and moves the
+  DECISION earlier: `COMPANION_DEFENSE_LOOKAHEAD_MAX_GAP` 320 -> 600 (the whole descent of a
+  boss return), with ONE roll per descent (`defense_descent_rolled`, cleared when the ball
+  rises or leaves play) so the longer window cannot re-roll after the 0.55-0.95s decision
+  interval and inflate the rate (slow steep balls could already roll twice). Measured after:
+  150-250px 100/93/59%, 250-350px 88/32/2% at 100%; 80% 150-250px 83/74/37%; 30% unchanged
+  near the guard. Seal: `lingpet_defense_descent_reach_smoke` (outcome: blocks 200-280px balls
+  at 100%; one roll per descent and a new roll after the ball rises; a 450px ball stays out of
+  scope). NOTE: the defense intercept
   (`lingpet_companion_defense_state`, orchestrated by the motion facade) and the Linkport passive
   (`lingpet_ring_dash_state`) are SEPARATE systems with their own gates -- do not
   assume a gate present in one (e.g. `_player_can_block`) exists in the other.

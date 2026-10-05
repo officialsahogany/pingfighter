@@ -1,10 +1,13 @@
 param(
     [string]$GodotExe = '',
-    [string]$ProjectPath = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path,
+    [string]$ProjectPath = '',
     [Parameter(Mandatory = $true)][string]$EvidenceRoot,
     [switch]$VerboseEngine
 )
 $ErrorActionPreference = 'Stop'
+if ([string]::IsNullOrWhiteSpace($ProjectPath)) {
+    $ProjectPath = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+}
 . (Join-Path $PSScriptRoot 'assert_no_interactive_godot_game.ps1')
 . (Join-Path $PSScriptRoot 'resolve_godot_exe.ps1')
 . (Join-Path $PSScriptRoot 'godot_output_classifier.ps1')

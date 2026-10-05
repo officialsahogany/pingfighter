@@ -9,7 +9,10 @@ const COMPANION_HIT_HALF_HEIGHT := 22.0
 # docs/godot_runtime_traps.md records the rejected field-wide sprint behavior.
 const COMPANION_DEFENSE_DECISION_INTERVAL_MIN := 0.55
 const COMPANION_DEFENSE_DECISION_INTERVAL_MAX := 0.95
-const COMPANION_DEFENSE_LOOKAHEAD_MAX_GAP := 320.0
+# 판단은 공이 보스 쪽에서 내려오기 시작할 때부터 한다(2026-10-06, 사용자 "A안"). 예전 320px 창은 빠른 공에
+# 0.4초밖에 남기지 않아, 방어율 100% 물보라도 150px 넘게 떨어지는 공에 늦게 도착했다(공 6,000개 모의
+# 실험: 150~250px 보통 공 56%, 250~350px 5%). 600px 이면 보스가 받아친 공의 내리막 전체가 들어온다.
+const COMPANION_DEFENSE_LOOKAHEAD_MAX_GAP := 600.0
 const COMPANION_DEFENSE_GUARD_SPEED_MIN_BONUS := 0.60
 const COMPANION_DEFENSE_GUARD_SPEED_RATE_GAIN := 1.0
 const COMPANION_DEFENSE_GUARD_SPEED_CAP := 320.0
@@ -28,11 +31,15 @@ var defense_intercept_speed := 0.0
 var defense_intercept_step_speed := 0.0
 var defense_last_roll := 1.0
 var defense_guard_aura_ratio := 0.0
+# 공 하나가 내려오는 동안 굴림은 한 번이다. 창이 길어지면 판단 간격(0.55~0.95초)이 지나 다시 굴릴 수 있어
+# 표시 방어율보다 자주 막게 된다. 공이 올라가거나 빠지면 풀린다.
+var defense_descent_rolled := false
 
 
 func reset() -> void:
 	defense_decision_timer = 0.0
 	defense_last_roll = 1.0
+	defense_descent_rolled = false
 	clear_intercept()
 
 
@@ -87,12 +94,14 @@ func try_update(
 	if not bool(_get_owner_value(battle_owner, "ball_active", false)):
 		clear_intercept()
 		defense_decision_timer = 0.0
+		defense_descent_rolled = false
 		return false
 
 	var ball_vel: Vector2 = _get_owner_vector2(battle_owner, "ball_vel", Vector2.ZERO)
 	if ball_vel.y <= 0.0:
 		clear_intercept()
 		defense_decision_timer = 0.0
+		defense_descent_rolled = false
 		return false
 
 	var ball_pos: Vector2 = _get_owner_vector2(battle_owner, "ball_pos", Vector2.ZERO)
@@ -122,7 +131,7 @@ func try_update(
 		return _advance_intercept(delta, motion_host, speed_default, speed_min, defense_rate)
 
 	defense_decision_timer = maxf(0.0, defense_decision_timer - delta)
-	if defense_decision_timer > 0.0 or vertical_gap > COMPANION_DEFENSE_LOOKAHEAD_MAX_GAP:
+	if defense_descent_rolled or defense_decision_timer > 0.0 or vertical_gap > COMPANION_DEFENSE_LOOKAHEAD_MAX_GAP:
 		return false
 	if _player_can_block(battle_owner, target_clamped, ball_radius):
 		return false
@@ -135,6 +144,7 @@ func try_update(
 		COMPANION_DEFENSE_DECISION_INTERVAL_MIN,
 		COMPANION_DEFENSE_DECISION_INTERVAL_MAX
 	)
+	defense_descent_rolled = true
 	defense_last_roll = _next_unit(motion_host)
 	if defense_last_roll >= defense_rate:
 		return false
