@@ -320,7 +320,7 @@ func debug_draw_route_pickups(canvas: Object, flow: Object) -> void:
 	_draw_route_pickups(canvas, flow)
 
 
-# 오색 영기 구슬에 끌려오는 무혼·불씨·금화: 붙잡혀 떠는 동안과 비행 중에 원래 아이콘을 비행 자리·배율로 그린다.
+# 오색 영기 구슬에 끌려오는 무혼·불씨·금화·꾸러미: 붙잡혀 떠는 동안과 비행 중에 원래 아이콘을 비행 자리·배율로 그린다.
 # 상태 소유 모델을 읽기만 한다(그리기 경로 할당 없음). 도착한 보너스는 그 틱에 지급되고 여기서 빠진다.
 func _draw_route_magnet_flights(canvas: Object, flow: Object) -> int:
 	var model := _route_magnet_model(flow)

@@ -1205,16 +1205,21 @@ Current implementation target: Godot **환격전**.
   경로 진입 `begin(..., magnet_orb_chance)` 이 불씨처럼 별도 스트림(`hash("seed:state:magnet_orb")`)으로 한 번 굴려 맨 뒤에
   놓는다(기존 픽업 자리·순서·돌려주는 게임플레이 RNG 불변). 끌림은 `start_magnet_pull`·`advance_magnet`·`flush_magnet`
   으로 위임하고, 끌림 중 픽업은 `get_pickups`·`get_pickup` 에서 빠지며 `clear_route` 가 도착 전까지 남긴다. 픽업 좌표는
-  원래 자리 그대로다(경로 저장 검증 = 배치 영역 안 좌표).
+  원래 자리 그대로다(경로 저장 검증 = 배치 영역 안 좌표). 끌림 종류 `MAGNET_PULL_KINDS` = 금화·무혼·불씨·아이템 꾸러미
+  (사용자 2026-10-05 "아이템 꾸러미도"). 슬롯이 차서 거절된 꾸러미는 공 접촉 때처럼 원래 자리에 다시 놓인다.
 - `tower_ascent/tower_ascent_route_magnet_state.gd`(신규, 픽업 상태가 소유): 끌림 시간표(가까운 것부터 1.70~4.70 s 도착,
   5.0 s 종료), 비행 위치·꼬리·표시 모델, 끌림 중 id 집합. 게임플레이 RNG 를 쓰지 않는다(휘어짐·떨림 = id 해시).
 - `tower_ascent/tower_ascent_flow_map_progress.gd`: 등장 확률 소유 `_route_magnet_orb_chance`(실제 전투 소유자 =
   `tower_ascent_tuning.gd::ROUTE_MAGNET_ORB_CHANCE` 0.10, 픽스처 흐름 0, `debug_set_route_magnet_orb_chance` 덮어쓰기).
-  구슬 접촉 → 끌림 시작·`play_lucky_coin_spawn`. 경로 틱마다 도착분을 공 접촉과 같은 소유자
-  `_collect_route_pickup_contacts` 로 지급한다(파열 자리만 플레이어로 덮어씀). 도착 섬광 완료 보류로 끌림이 끝나는 틱에
-  경로를 결정하고, 결정 경계에서 남은 비행을 flush 한다. 끌림 중에는 경로 인스턴스 스냅샷을 내지 않는다.
-- `tower_ascent/tower_ascent_route_arrival_flash_state.gd`: `set_completion_hold` — 보류 중엔 섬광을 다 그려도 완료
-  사건을 내지 않고, 풀리는 틱에 한 번 낸다.
+  구슬 접촉 → 끌림 시작·전용 효과음 `play_tower_route_magnet_orb`. 경로 틱마다 도착분을 공 접촉과 같은 소유자
+  `_collect_route_pickup_contacts` 로 지급한다(파열 자리와 꾸러미 획득 연출의 출발점만 플레이어로 덮어씀). 끌리는 도중
+  공이 노드에 닿아도 기다리지 않는다: 평소처럼 도착 섬광(1 s)이 끝나는 틱에 경로를 정하고, 그 결정 경계
+  (`_resolve_route_target`)에서 아직 날아오던 비행을 flush 해 한꺼번에 지급한다(사용자 2026-10-05 "다 빨아들이지 않고
+  노드에 닿고 약 1초 뒤 넘어감"). 도착 섬광 상태는 구슬 이전 그대로다(보류 없음). 끌림 중에는 경로 인스턴스 스냅샷을
+  내지 않는다.
+- 소리: `audio/game_ui_feedback_audio.gd` 의 `tower_route_magnet_orb` 큐(2.4 s, gain -2 dB, step 0 프리웜·부트 확정
+  오디오) + `audio/game_audio.gd::play_tower_route_magnet_orb`. 파일은 `tools/synth_tower_route_magnet_orb_sfx_20261005.py
+  --ship A`(A 영기, B 자력·C 무구 방울은 미리듣기 후보)와 바이트 동일하고, 시간 상수는 끌림 상태와 락스텝이다.
 - 표시: `tower_route_collision_fx_host.gd` 클립 자식 = 충돌 halo → magnet glow(셰이더 없는 가산 CanvasItemMaterial)
   → orb(`shaders/playfield/tower_route_magnet_orb.gdshader`, MIX, 정점색 r 터짐·g 시계·b 색상) → 충돌 piece →
   magnet spark. `tower_ascent_route_collision_fx_renderer.gd` 가 재질·텍스처 프리웜과 `draw_magnet_*` 를 소유하고 4점 사각은
@@ -1223,8 +1228,10 @@ Current implementation target: Godot **환격전**.
   재질 없는 대체 원을 그린다.
 - PSO: 구슬 셰이더는 `battle_pso.step33` 소유. `TowerRouteCollisionFxHost.build_pso_warm_node` 가 구슬·가산 빛 재질을 든
   레이어를 3프레임 그리고 비운다.
-- 씰: `tests/tower_route_magnet_orb_smoke.gd`(등장 스트림 격리, 시간표, 접촉 소유자 지급, 실제 흐름 결정 보류, 섬광 보류,
-  경로 정리·초기화, 호스트 다섯 레이어, 즉시 드로우, PSO 예열 노드, 저장 스냅샷 가드). 실화면
+- 씰: `tests/tower_route_magnet_orb_smoke.gd`(등장 스트림 격리, 시간표·꾸러미 포함 끌림 집합, 접촉 소유자 지급·꾸러미
+  플레이어 출발, 실제 흐름에서 노드 적중 1 s 뒤 넘어감과 flush 지급, 섬광 길이·거절 꾸러미 제자리, 경로 정리·초기화,
+  호스트 다섯 레이어, 즉시 드로우, PSO 예열 노드, 저장 스냅샷 가드), `tests/tower_route_magnet_orb_audio_smoke.gd`
+  (GRT-036 컨테이너, 합성기 시계 락스텝, 실제 흐름 1회·도착/넘어감 무재생, 실 GameAudio, 생산 호출 경로). 실화면
   `tools/run_tower_route_magnet_orb_vulkan_qa.ps1`(실제 main.tscn 승리 → 경로 → 구슬 → 시점별 캡처·지급 단언).
 
 ### 사운드작업3 수호령 소환·귀환 큐 (2026-09-12)

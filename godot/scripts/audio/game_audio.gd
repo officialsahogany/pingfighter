@@ -4149,6 +4149,11 @@ func stop_tower_campfire_sounds() -> void:
 		game_ui_feedback_audio.fade_out_cue(cue_id, GameUiFeedbackAudio.TOWER_CAMPFIRE_FADE_OUT_SEC)
 
 
+# 노드 선택 공이 오색 영기 구슬을 지나가는 틱에 한 번(남은 보너스가 끌려오기 시작하는 순간).
+func play_tower_route_magnet_orb() -> void:
+	game_ui_feedback_audio.play_cue(GameUiFeedbackAudio.TOWER_ROUTE_MAGNET_ORB_CUE)
+
+
 func play_ui_move() -> void:
 	_play_with_pitch(ui_move_sfx, randf_range(0.96, 1.05))
 

@@ -744,6 +744,8 @@ func _enter_route_aim(finish_on_empty: bool = false) -> bool:
 func _update_route_serve(delta: float) -> void:
 	_route_pickup_feedback_state.advance(delta)
 	# 오색 영기 구슬의 끌림은 공 비행·노드 도착 섬광과 무관하게 같은 틱 시계로 돌고, 도착한 보너스는 이 틱에 지급된다.
+	# 끌림이 남아 있어도 경로는 평소처럼 섬광이 끝나는 틱에 정해진다(사용자 2026-10-05: 다 빨아들일 때까지 기다리지
+	# 않고 노드에 닿고 약 1초 뒤 넘어간다). 그때 아직 날아오던 보너스는 _resolve_route_target 이 한꺼번에 지급한다.
 	_advance_route_magnet(delta)
 	if _route_arrival_flash_state.is_active():
 		# The ball owner has already finished selection. Keep only its route-local
@@ -752,8 +754,6 @@ func _update_route_serve(delta: float) -> void:
 		var arrival_target_id: String = str(
 			_route_arrival_flash_state.get_target_id()
 		)
-		# 끌려오는 보너스가 남아 있으면 섬광이 끝나도 경로 결정을 미룬다(전부 지급된 틱에 결정).
-		_route_arrival_flash_state.set_completion_hold(_route_pickup_state.is_magnet_active())
 		if _route_arrival_flash_state.advance(delta):
 			_resolve_route_target(arrival_target_id)
 		return
@@ -927,15 +927,16 @@ func _collect_route_pickup_contacts(pickup_ids: Variant) -> void:
 					active_item_runtime != null
 					and active_item_runtime.has_method("collect_item_by_name")
 				):
+					# 획득 연출(슬롯으로 날아가는 아이콘)의 출발점: 공 접촉은 꾸러미 자리, 구슬에 끌려온 꾸러미는 플레이어 자리.
 					accepted = bool(active_item_runtime.call(
 						"collect_item_by_name",
 						str(pickup.get("item_name", "")),
-						_vector2(pickup.get("position", Vector2.ZERO)),
+						_route_contact_feedback_position(pickup),
 						_active_owner,
 						_active_registry
 					))
 			TowerAscentRoutePickupState.KIND_MAGNET_ORB:
-				# 구슬 자체는 재화를 주지 않는다. 남은 무혼·불씨·금화를 플레이어에게 끌어오는 것이 보상이다.
+				# 구슬 자체는 재화를 주지 않는다. 남은 무혼·불씨·금화·꾸러미를 플레이어에게 끌어오는 것이 보상이다.
 				accepted = true
 		if accepted and _route_pickup_state.consume(pickup_id):
 			if pickup_kind in [
@@ -956,8 +957,8 @@ func _collect_route_pickup_contacts(pickup_ids: Variant) -> void:
 				_begin_route_magnet_pull(_vector2(pickup.get("position", Vector2.ZERO)))
 
 
-# 오색 영기 구슬(무지개 자석 구체, 사용자 2026-10-05): 공이 구슬을 지나간 접촉에서 한 번. 경로에 남은 무혼·불씨·금화가
-# 플레이어에게 천천히 끌려오기 시작한다(지급은 도착 틱마다 접촉 소유자가 한다).
+# 오색 영기 구슬(무지개 자석 구체, 사용자 2026-10-05): 공이 구슬을 지나간 접촉에서 한 번. 경로에 남은 무혼·불씨·금화·
+# 아이템 꾸러미가 플레이어에게 천천히 끌려오기 시작한다(지급은 도착 틱마다 접촉 소유자가 한다).
 func _begin_route_magnet_pull(orb_position: Vector2) -> void:
 	if int(_route_pickup_state.start_magnet_pull(orb_position, _route_magnet_anchor())) < 0:
 		return
@@ -1018,10 +1019,11 @@ func _route_magnet_orb_chance() -> float:
 	return TowerAscentTuning.ROUTE_MAGNET_ORB_CHANCE
 
 
+# 구슬 전용 효과음(사용자 2026-10-05 "전용 효과음만들어"): 오색 방울로 터지고 남은 보너스가 빨려 들기 시작하는 2.4 s 단발.
 func _play_route_magnet_orb_sound() -> void:
 	var game_audio := _get_registry_instance(_active_registry, "game_audio")
-	if game_audio != null and game_audio.has_method("play_lucky_coin_spawn"):
-		game_audio.call("play_lucky_coin_spawn")
+	if game_audio != null and game_audio.has_method("play_tower_route_magnet_orb"):
+		game_audio.call("play_tower_route_magnet_orb")
 
 
 # 취금결(gold)·낙성결(muhon) 종류별 개수 배율 {"gold": 1+pct/100, "muhon": 1+pct/100}. 미보유·미등록이면 항목을 넣지 않는다.
@@ -1099,7 +1101,7 @@ func _resolve_route_target(target_id: String) -> void:
 		# A combat selection restores the stage-owned background before the first
 		# transition frame. The departed noncombat arena must never bleed into battle.
 		_clear_retained_noncombat_node_background()
-	# 도착 섬광이 끌림 종료까지 결정을 미루므로 보통은 남은 비행이 없다. 다른 경로로 바로 결정되면 지금 지급한다.
+	# 끌리는 도중 노드에 닿아 섬광(1초) 뒤 경로가 정해지면, 아직 날아오던 보너스는 기다리지 않고 지금 한꺼번에 지급한다.
 	_collect_route_magnet_arrivals(_route_pickup_state.flush_magnet())
 	_route_serve_runtime.finish_selection()
 	_route_pickup_state.clear_route()

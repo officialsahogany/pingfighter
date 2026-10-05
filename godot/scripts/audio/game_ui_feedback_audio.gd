@@ -37,10 +37,15 @@ const TOWER_CAMPFIRE_WISP_MERGE_CUE := "tower_campfire_wisp_merge"
 const TOWER_CAMPFIRE_IGNITE_CUE := "tower_campfire_ignite"
 # Leaving the campfire mid-sequence fades its cues; cutting the 4 s crackle tail dead would click.
 const TOWER_CAMPFIRE_FADE_OUT_SEC := 0.2
-const CUE_IDS := ["ui_move", "ui_confirm", "ui_back", "ui_perk_select", "character_info_toggle", "ui_overtime_notice", "tower_spring_palm_touch", "tower_spring_chosik_learn", "ui_card_select", "ui_button_hover", "ui_button_click", "tower_floor_reveal", "ember_panel_burn_out", "tower_route_node_hit", "tower_route_ember_pickup", "tower_reward_upgrade_press", "tower_reward_upgrade_reveal", "tower_reward_upgrade_delta_ping_1", "tower_reward_upgrade_delta_ping_2", "tower_reward_upgrade_delta_ping_3", "tower_reward_upgrade_delta_ping_4", "tower_campfire_wisp_merge", "tower_campfire_ignite"]
+# 오색 영기 구슬(노드 선택 공 경로의 무지개 자석 구체)을 공이 지나가는 틱의 단발(사용자 2026-10-05 "전용 효과음"):
+# 구슬이 오색 방울로 터지고, 남은 보너스가 붙잡혀 떨다가 빨려 들기 시작해 첫 도착(1.70 s) 무렵 잦아든다(2.4 s).
+# 합성 후보 A(영기), tools/synth_tower_route_magnet_orb_sfx_20261005.py --ship A 와 바이트 동일.
+const TOWER_ROUTE_MAGNET_ORB_CUE := "tower_route_magnet_orb"
+const CUE_IDS := ["ui_move", "ui_confirm", "ui_back", "ui_perk_select", "character_info_toggle", "ui_overtime_notice", "tower_spring_palm_touch", "tower_spring_chosik_learn", "ui_card_select", "ui_button_hover", "ui_button_click", "tower_floor_reveal", "ember_panel_burn_out", "tower_route_node_hit", "tower_route_ember_pickup", "tower_reward_upgrade_press", "tower_reward_upgrade_reveal", "tower_reward_upgrade_delta_ping_1", "tower_reward_upgrade_delta_ping_2", "tower_reward_upgrade_delta_ping_3", "tower_reward_upgrade_delta_ping_4", "tower_campfire_wisp_merge", "tower_campfire_ignite", "tower_route_magnet_orb"]
 const CUE_SPECS := {
 	"tower_campfire_wisp_merge": {"player_name": "TowerCampfireWispMergeSfx", "path": "res://assets/sounds/tower_campfire_wisp_merge.wav", "gain_db": -2.0},
 	"tower_campfire_ignite": {"player_name": "TowerCampfireIgniteSfx", "path": "res://assets/sounds/tower_campfire_ignite.wav", "gain_db": -2.0},
+	"tower_route_magnet_orb": {"player_name": "TowerRouteMagnetOrbSfx", "path": "res://assets/sounds/tower_route_magnet_orb.wav", "gain_db": -2.0},
 	# 강화 구매음(사용자 제공 FireballPassByHeavy_SFXB._4.wav, 96k/24bit 원본을 48k/16bit fmt+data 로 정리해 편입).
 	"tower_reward_upgrade_press": {"player_name": "TowerRewardUpgradePressSfx", "path": "res://assets/sounds/tower_reward_upgrade_press.wav", "gain_db": -5.0},
 	# 강화 카드 등장음(사용자 제공 ESM_FX_alert_game_win_quick_match_chime_ring_postive_02.wav,

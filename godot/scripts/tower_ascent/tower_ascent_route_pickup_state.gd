@@ -15,10 +15,11 @@ const KIND_GOLD := "gold"
 const KIND_MUHON := "muhon"
 const KIND_EMBER := "ember"
 const KIND_ACTIVE_ITEM := "active_item"
-# 오색 영기 구슬(무지개 자석 구체, 사용자 2026-10-05): 맞으면 남은 무혼·불씨·금화를 플레이어에게 끌어온다.
+# 오색 영기 구슬(무지개 자석 구체, 사용자 2026-10-05): 맞으면 남은 무혼·불씨·금화·아이템 꾸러미를 플레이어에게 끌어온다.
 const KIND_MAGNET_ORB := "magnet_orb"
-# 자석이 끌어오는 종류. 액티브 아이템 주머니는 슬롯이 차면 획득이 거절되는 경로라 공으로만 줍는다.
-const MAGNET_PULL_KINDS: Array[String] = [KIND_GOLD, KIND_MUHON, KIND_EMBER]
+# 자석이 끌어오는 종류(사용자 2026-10-05 "아이템 꾸러미도 끌어오게"). 꾸러미는 슬롯이 차서 획득이 거절되면 공으로 닿았을
+# 때처럼 경로에 남는다: 도착 뒤 끌림 집합에서 빠져 원래 자리에 다시 놓인다(좌표는 저장 검증 때문에 바꾸지 않는다).
+const MAGNET_PULL_KINDS: Array[String] = [KIND_GOLD, KIND_MUHON, KIND_EMBER, KIND_ACTIVE_ITEM]
 const FIXTURE_FALLBACK_ACTIVE_ITEM_NAME := "gauge_charge"
 
 var _spawn_pool: Object = ActiveItemFieldSpawnPool.new()
@@ -211,7 +212,7 @@ static func is_magnet_pull_kind(kind: String) -> bool:
 	return MAGNET_PULL_KINDS.has(kind)
 
 
-# 오색 영기 구슬이 맞은 직후(흐름이 구슬을 consume 한 뒤): 경로에 남은 무혼·불씨·금화를 전부 자석 비행에 넘긴다.
+# 오색 영기 구슬이 맞은 직후(흐름이 구슬을 consume 한 뒤): 경로에 남은 무혼·불씨·금화·꾸러미를 전부 자석 비행에 넘긴다.
 # 넘긴 픽업은 consumed 가 아니라 "끌림 중"이 되어 공 접촉·정적 그리기에서만 빠지고, 도착 틱에 플레이어 자리로 옮겨져
 # 흐름의 접촉 소유자가 한 번만 지급한다. 반환 = 끌려오는 보너스 수(이미 끌림이 진행 중이면 -1).
 func start_magnet_pull(orb_position: Vector2, anchor: Vector2) -> int:
