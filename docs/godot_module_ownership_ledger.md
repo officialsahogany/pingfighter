@@ -1168,7 +1168,7 @@ Current implementation target: Godot **환격전**.
   `stop_tower_reward_upgrade_sounds`(두 큐 0.12 s 페이드), `play_tower_reward_upgrade_delta_ping(ordinal)`.
 - 발화는 `tower_ascent/tower_reward_pick_state.gd`: `_start_upgrade_success_presentation` 이 구매음을 낸다(구매
   소리를 겸하므로 `_grant_upgrade_choice` 의 카드 선택음은 뺐고, 연출이 못 뜬 커밋만 카드 선택음). 연출 시계가
-  카드 교체(`UPGRADE_SUCCESS_WREATH_END_SEC` 1.45 s)를 처음 넘는 틱에 등장음 1회, 증가분 줄마다 2.12 + 0.12i 초에
+  카드 교체(`UPGRADE_SUCCESS_WREATH_END_SEC` 0.88 s)를 처음 넘는 틱에 등장음 1회, 증가분 줄마다 1.29 + 0.07i 초에
   띵(최대 4, 성급이 그대로면 0). 키 건너뛰기·리셋은 페이드로 정지하고 자연 종료는 등장음을 두고 끝난다.
 - `hud/runtime_perk_reward_upgrade_renderer.gd`: 카드 행 원천 `_tower_reward_upgrade_card_source_rows`
   하나를 그리기와 `count_tower_reward_upgrade_card_deltas` 가 함께 읽는다(띵 수 = 그려지는 증가분 수).

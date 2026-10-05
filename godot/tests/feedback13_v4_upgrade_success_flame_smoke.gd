@@ -135,11 +135,11 @@ func _test_three_cut_production_seal(fixture: Object) -> void:
 		"ignition rendering must not mutate the production upgrade judgment"
 	)
 	_expect_forge_state(fixture, 0.0, "ignition start")
-	fixture.reward_state.update(0.25)
+	fixture.reward_state.update(0.15)
 	fixture.owner.queue_redraw()
 	await process_frame
 	await process_frame
-	_expect_forge_state(fixture, 0.25, "fuse climbing the border")
+	_expect_forge_state(fixture, 0.15, "fuse climbing the border")
 	var fuse_status := _forge_status(fixture)
 	var fuse_layers: Dictionary = fuse_status.get("envelopes", {}) as Dictionary
 	_expect(
@@ -147,9 +147,9 @@ func _test_three_cut_production_seal(fixture: Object) -> void:
 		and float(fuse_layers.get("fuse", 1.0)) < 0.8
 		and float(fuse_layers.get("flash", 1.0)) == 0.0
 		and (fuse_status.get("visible_piece_roles", []) as Array).has("fuse"),
-		"at 0.25 s the fuse must be climbing the border with no whiteout yet"
+		"at 0.15 s the fuse must be climbing the border with no whiteout yet"
 	)
-	fixture.reward_state.update(0.26)
+	fixture.reward_state.update(0.16)
 	var wreath_success := _success_model(fixture)
 	_expect(
 		str(wreath_success.get("cut", "")) == "wreath"
@@ -167,17 +167,17 @@ func _test_three_cut_production_seal(fixture: Object) -> void:
 		_judgment_snapshot(fixture) == judgment_before,
 		"wreath rendering must not mutate the production upgrade judgment"
 	)
-	_expect_forge_state(fixture, 0.51, "blaze starting at 0.51 s")
+	_expect_forge_state(fixture, 0.31, "blaze starting at 0.31 s")
 	# Reduced LOD is the default path for most players: the forge keeps its whole
 	# timeline there and only drops the fine flicker octave.
 	Engine.max_fps = 48
-	fixture.reward_state.update(0.47)
+	fixture.reward_state.update(0.28)
 	await _draw_and_expect_lod(fixture, "wreath", "fps_cap")
-	_expect_forge_state(fixture, 0.98, "blaze under static LOD")
-	fixture.reward_state.update(0.04)
+	_expect_forge_state(fixture, 0.59, "blaze under static LOD")
+	fixture.reward_state.update(0.03)
 	await _draw_and_expect_lod(fixture, "wreath", "fps_cap")
-	_expect_forge_state(fixture, 1.02, "blaze and radiance under static LOD")
-	fixture.reward_state.update(0.43)
+	_expect_forge_state(fixture, 0.62, "blaze and radiance under static LOD")
+	fixture.reward_state.update(0.26)
 	var burst_success := _success_model(fixture)
 	_expect(
 		str(burst_success.get("cut", "")) == "burst"
@@ -209,7 +209,7 @@ func _test_three_cut_production_seal(fixture: Object) -> void:
 		and (status.get("visible_piece_roles", []) as Array).has("flash"),
 		"the tick that swaps in the upgraded card must be fully whited out, with the old card's fire gone"
 	)
-	_expect_forge_state(fixture, 1.45, "swap tick")
+	_expect_forge_state(fixture, 0.88, "swap tick")
 	var route_status: Dictionary = fixture.get_production_route_status()
 	_expect(
 		int(route_status.get("battle_scene_draw_count", 0)) >= 3
@@ -296,7 +296,7 @@ func _test_skip_through_production_input(fixture: Object) -> void:
 # climb, the stat deltas rise in and a gold aura breathes round it. A click
 # there still does not cut it short.
 func _test_upgraded_card_hold(fixture: Object, card_center: Vector2, serial: int) -> void:
-	var hold_elapsed := 2.4
+	var hold_elapsed := 1.45
 	fixture.reward_state.update(hold_elapsed)
 	fixture.owner.queue_redraw()
 	await process_frame
@@ -509,8 +509,13 @@ func _test_forge_timeline_contract() -> void:
 		float(last_tick["flash"]) == 0.0 and float(last_tick["reveal"]) >= 0.99,
 		"the whiteout must clear and the reveal sheen finish before the presentation ends"
 	)
-	# Upgraded-card hold: on the pick state's clock, at least 1.5 s of the new card
+	# Upgraded-card hold: on the pick state's clock, at least 1.1 s of the new card
 	# after the swap, clean of the burn, with the aura and motes out by the end.
+	# User 2026-10-05: the whole presentation runs 2 s.
+	_expect(
+		is_equal_approx(TowerRewardPickState.UPGRADE_SUCCESS_DURATION_SEC, 2.0),
+		"the upgrade success presentation must run 2.0 s end to end"
+	)
 	_expect(
 		is_equal_approx(
 			UpgradeFlameHost.PRESENTATION_SEC,
@@ -519,11 +524,11 @@ func _test_forge_timeline_contract() -> void:
 		and (
 			TowerRewardPickState.UPGRADE_SUCCESS_DURATION_SEC
 			- TowerRewardPickState.UPGRADE_SUCCESS_WREATH_END_SEC
-		) >= 1.5,
-		"the upgraded card must hold at least 1.5 s after the swap on the pick state's clock"
+		) >= 1.1,
+		"the upgraded card must hold at least 1.1 s after the swap on the pick state's clock"
 	)
 	var hold_clean := true
-	for hold_time in [1.9, 2.3, 2.7]:
+	for hold_time in [1.15, 1.39, 1.64]:
 		var hold := UpgradeFlameHost.envelopes_for_elapsed(float(hold_time))
 		hold_clean = (
 			hold_clean
@@ -683,7 +688,7 @@ func _test_map_preview_hides_without_reset(viewport: SubViewport) -> void:
 	fixture.route_mouse_motion(confirm_center)
 	fixture.route_mouse_button(confirm_center, true)
 	fixture.route_mouse_button(confirm_center, false)
-	fixture.reward_state.update(0.51)
+	fixture.reward_state.update(0.31)
 	fixture.owner.queue_redraw()
 	await process_frame
 	await process_frame
@@ -736,7 +741,7 @@ func _test_map_preview_hides_without_reset(viewport: SubViewport) -> void:
 		and int(resumed.get("burst_restart_count", -1)) == int(before.get("burst_restart_count", -2)),
 		"closing the preview must resume the same frame without replaying the activation pop"
 	)
-	fixture.reward_state.update(0.94)
+	fixture.reward_state.update(0.58)
 	fixture.owner.queue_redraw()
 	await process_frame
 	await process_frame

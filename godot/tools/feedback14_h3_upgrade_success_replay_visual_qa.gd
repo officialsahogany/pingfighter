@@ -144,7 +144,7 @@ func _consume_first_activation(fixture: Object) -> Dictionary:
 		and int(ignition_status.get("activation_tween_start_count", -1)) == 1,
 		"first activation must start the retained host before reentry"
 	)
-	fixture.reward_state.update(1.45)
+	fixture.reward_state.update(0.88)
 	await _draw_production_frames(fixture)
 	var burst_status := _fx_status(fixture)
 	_expect(
@@ -185,7 +185,7 @@ func _capture_second_activation(
 		int(success.get("serial", -1)) == 1,
 		"second activation must reuse state-local serial 1 after modal close"
 	)
-	fixture.reward_state.update(0.25)
+	fixture.reward_state.update(0.15)
 	var ignition_status := await _capture(
 		fixture,
 		viewport,
@@ -196,7 +196,7 @@ func _capture_second_activation(
 		1
 	)
 	Engine.max_fps = 144
-	fixture.reward_state.update(1.30)
+	fixture.reward_state.update(0.79)
 	var burst_status := await _capture(
 		fixture,
 		viewport,

@@ -331,10 +331,10 @@ func _verify_upgrade_modal_production_route(
 		1
 	)
 
-	fixture.reward_state.update(0.51)
+	fixture.reward_state.update(0.31)
 	success = _success_model(fixture)
 	_verify_success_stage(success, "wreath", "current", 2)
-	fixture.reward_state.update(0.93)
+	fixture.reward_state.update(0.56)
 	success = _success_model(fixture)
 	_verify_success_stage(success, "wreath", "current", 2)
 	fixture.reward_state.update(0.02)

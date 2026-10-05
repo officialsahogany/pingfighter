@@ -111,7 +111,7 @@ func _verify_three_modal_reentry_replays(fixture: Object) -> void:
 			% replay_number
 		)
 
-		fixture.reward_state.update(1.45)
+		fixture.reward_state.update(0.88)
 		await _draw_production_host(fixture)
 		var burst_status := _fx_status(fixture)
 		_expect(

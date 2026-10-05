@@ -4,12 +4,12 @@ extends SceneTree
 ## 사용자 지정: 강화를 누르는 순간 구매음(FireballPassByHeavy), 강화된 카드가 나타나는 순간 등장음(ESM quick
 ## match chime). 그 뒤 수치 증가분 띵(합성, G6·Bb6·C7·D7)은 그대로 둔다.
 ## 1) 생산 입력으로 강화를 사면 연출이 시작되는 그 호출에서 구매음이 정확히 1회, 카드 선택음은 0회.
-## 2) 등장음은 연출 시계가 카드 교체(1.45 s, 성공 모델이 display_stage 를 "upgraded" 로 바꾸는 틱)를 처음 넘는
+## 2) 등장음은 연출 시계가 카드 교체(0.88 s, 성공 모델이 display_stage 를 "upgraded" 로 바꾸는 틱)를 처음 넘는
 ##    틱에서 정확히 1회. 그 전엔 무음.
 ## 3) 강화된 카드가 그리는 수치 증가분 수(렌더러 delta_emphasis_count)만큼 띵이 울리고, i 번째 띵은
-##    2.12 + 0.12(i-1) 초를 처음 넘는 틱에서 한 번. 여러 줄은 한 음씩 오르고 최대 4, 성급이 그대로면 0.
+##    1.29 + 0.07(i-1) 초를 처음 넘는 틱에서 한 번. 여러 줄은 한 음씩 오르고 최대 4, 성급이 그대로면 0.
 ## 4) 키로 건너뛰거나 화면이 리셋되면 구매음·등장음이 페이드로 멈추고 남은 등장음·띵은 울리지 않는다. 클릭은
-##    연출을 못 끊고, 자연 종료(3.3 s)는 소리를 건드리지 않는다.
+##    연출을 못 끊고, 자연 종료(2.0 s)는 소리를 건드리지 않는다.
 ## 5) 실 GameAudio: 플레이어·경로·게인·SFX 버스·48k 스테레오·길이, 페이드 뒤 볼륨 복원, 페이드 중 재생,
 ##    step 0 프리웜과 부트 확정 오디오 경로. 생산 호출 경로로 실 플레이어가 울린다(GRT-048 인자 수).
 ## 6) GRT-036: fmt+data 만 가진 48k/16bit 스테레오 정본 컨테이너. 7) 등장음·띵 시각 상수 락스텝.
@@ -46,9 +46,9 @@ const PING_GAIN_DB := -6.0
 const PRESS_SECONDS := 2.672
 const REVEAL_SECONDS := 4.581
 const PING_SECONDS := 1.10
-const REVEAL_SEC := 1.45
-const DELTA_START_SEC := 2.12
-const DELTA_STEP_SEC := 0.12
+const REVEAL_SEC := 0.88
+const DELTA_START_SEC := 1.29
+const DELTA_STEP_SEC := 0.07
 const EXPECTED_LEG_COUNT := 7
 
 var _failures: Array[String] = []
@@ -163,7 +163,7 @@ func _verify_presentation_timing_lockstep() -> void:
 	_expect(
 		is_equal_approx(TowerRewardPickState.UPGRADE_SUCCESS_WREATH_END_SEC, REVEAL_SEC)
 		and is_equal_approx(UpgradeFxHost.SWAP_SEC, REVEAL_SEC),
-		"the reveal chime rings on the 1.45 s card swap the flash host and the pick state share"
+		"the reveal chime rings on the 0.88 s card swap the flash host and the pick state share"
 	)
 	var delta_landing := (
 		UpgradeRenderer.TOWER_REWARD_UPGRADE_DELTA_REVEAL_START_SEC
@@ -310,7 +310,7 @@ func _verify_production_purchase_press_reveal_and_pings() -> void:
 			early = true
 		if elapsed < DELTA_START_SEC and not audio.ping_ordinals.is_empty():
 			early = true
-		if drawn_deltas < 0 and elapsed >= 2.8:
+		if drawn_deltas < 0 and elapsed >= 1.7:
 			await _draw_production_host(fixture)
 			var receipt: Dictionary = fixture.renderer_proxy.renderer.get_last_tower_reward_upgrade_draw_receipt()
 			drawn_deltas = int(receipt.get("delta_emphasis_count", -1))
@@ -318,7 +318,7 @@ func _verify_production_purchase_press_reveal_and_pings() -> void:
 	_expect(audio.count("reveal") == 1, "the upgraded card's reveal plays exactly once (calls=%s)" % [audio.calls])
 	_expect(
 		reveal_at >= REVEAL_SEC and reveal_at - TICK < REVEAL_SEC + 0.0001,
-		"the reveal rings on the first tick past the 1.45 s swap (rang at %.3f)" % reveal_at
+		"the reveal rings on the first tick past the 0.88 s swap (rang at %.3f)" % reveal_at
 	)
 	_expect(drawn_deltas >= 1, "the held card must draw at least one rising delta (drawn=%d)" % drawn_deltas)
 	_expect(
@@ -413,7 +413,7 @@ func _verify_skip_click_and_reset() -> void:
 	fixture.route_mouse_button(confirm_center, true)
 	fixture.route_mouse_button(confirm_center, false)
 	_expect(audio.count("press") == 1, "first purchase plays the press cue")
-	for _tick in range(60):
+	for _tick in range(36):
 		fixture.reward_state.update(TICK)
 	fixture.route_mouse_button(confirm_center, true)
 	fixture.route_mouse_button(confirm_center, false)
@@ -431,7 +431,7 @@ func _verify_skip_click_and_reset() -> void:
 	fixture.route_mouse_button(confirm_center, true)
 	fixture.route_mouse_button(confirm_center, false)
 	_expect(fixture.flow.upgrade_calls == 2 and audio.count("press") == 2, "the next purchase plays the press cue again")
-	for _tick in range(100):
+	for _tick in range(60):
 		fixture.reward_state.update(TICK)
 	_expect(audio.count("reveal") == 1, "the second presentation reveals at its swap")
 	fixture.reward_state.reset()

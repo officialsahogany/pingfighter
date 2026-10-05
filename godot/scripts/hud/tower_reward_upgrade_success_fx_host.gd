@@ -15,12 +15,12 @@ const FLAME_BLEND := "card_forge_screen_read"
 const FORGE_SOURCE := "procedural_card_forge_v1"
 # The card swaps to the upgraded one at UPGRADE_SUCCESS_WREATH_END_SEC in
 # tower_reward_pick_state.gd; the whiteout must be full on that tick.
-const SWAP_SEC := 1.45
+const SWAP_SEC := 0.88
 # The whole presentation (UPGRADE_SUCCESS_DURATION_SEC there). After the swap the
 # upgraded card holds on screen so the player can read that it climbed a stage:
 # a slow gold aura breathes round it and a few motes rise, all gone just before
 # the modal comes back.
-const PRESENTATION_SEC := 3.3
+const PRESENTATION_SEC := 2.0
 const FULL_PARTICLE_AMOUNT := 36
 const REDUCED_PARTICLE_AMOUNT := 14
 const FULL_EMBER_AMOUNT := 44
@@ -111,24 +111,26 @@ static func glow_texture() -> Texture2D:
 static func envelopes_for_elapsed(elapsed: float) -> Dictionary:
 	var e := maxf(elapsed, 0.0)
 	var before_swap := 1.0 if e < SWAP_SEC else 0.0
-	var fuse := smoothstep(0.02, 0.45, e) * before_swap
-	var blaze_in := smoothstep(0.25, 1.40, e)
+	var fuse := smoothstep(0.01, 0.27, e) * before_swap
+	var blaze_in := smoothstep(0.15, 0.85, e)
 	var blaze := blaze_in * blaze_in * (3.0 - 2.0 * blaze_in) * before_swap
-	var radiance := pow(smoothstep(0.55, 1.42, e), 1.6) * before_swap
-	var charge_in := smoothstep(1.10, 1.44, e)
+	var radiance := pow(smoothstep(0.33, 0.86, e), 1.6) * before_swap
+	var charge_in := smoothstep(0.67, 0.87, e)
 	var charge := charge_in * charge_in * before_swap
-	var flash := minf(smoothstep(1.38, 1.45, e), 1.0 - smoothstep(1.48, 1.76, e))
-	var wave := clampf((e - SWAP_SEC) / 0.55, 0.0, 1.0) if e >= SWAP_SEC else 0.0
-	var reveal := smoothstep(1.62, 1.98, e)
-	var afterglow := (1.0 - smoothstep(1.60, 2.00, e)) * (1.0 - before_swap)
+	# The whiteout keeps its 0.07 s rise, so one 72 Hz tick before the swap is
+	# already near white.
+	var flash := minf(smoothstep(0.81, 0.88, e), 1.0 - smoothstep(0.90, 1.07, e))
+	var wave := clampf((e - SWAP_SEC) / 0.33, 0.0, 1.0) if e >= SWAP_SEC else 0.0
+	var reveal := smoothstep(0.98, 1.20, e)
+	var afterglow := (1.0 - smoothstep(0.97, 1.21, e)) * (1.0 - before_swap)
 	# Hold: the upgraded card rests in a breathing gold aura while motes rise; both
 	# are out before the presentation hands the modal back.
-	var hold_out := 1.0 - smoothstep(PRESENTATION_SEC - 0.45, PRESENTATION_SEC - 0.05, e)
-	var aura := smoothstep(1.55, 2.05, e) * hold_out
-	var motes := smoothstep(1.62, 1.90, e) * (
-		1.0 - smoothstep(PRESENTATION_SEC - 0.95, PRESENTATION_SEC - 0.55, e)
+	var hold_out := 1.0 - smoothstep(PRESENTATION_SEC - 0.27, PRESENTATION_SEC - 0.03, e)
+	var aura := smoothstep(0.94, 1.24, e) * hold_out
+	var motes := smoothstep(0.98, 1.15, e) * (
+		1.0 - smoothstep(PRESENTATION_SEC - 0.58, PRESENTATION_SEC - 0.33, e)
 	)
-	var pop := exp(-pow((e - 1.48) / 0.08, 2.0))
+	var pop := exp(-pow((e - 0.90) / 0.05, 2.0))
 	var lift := 1.0 + 0.016 * blaze + 0.026 * charge + 0.05 * pop
 	var tremble_amp := 0.6 * blaze + 2.4 * charge
 	return {
@@ -414,7 +416,7 @@ func _build_children() -> void:
 	ember_material.turbulence_enabled = true
 	ember_material.turbulence_noise_strength = 2.2
 	ember_material.turbulence_noise_scale = 3.0
-	_embers.lifetime = 0.95
+	_embers.lifetime = 0.6
 	_embers.explosiveness = 0.0
 	_burst_particles = _new_particles(BURST_PARTICLE_NODE_NAME, FULL_PARTICLE_AMOUNT, true)
 	var burst_material := _burst_particles.process_material as ParticleProcessMaterial
@@ -452,7 +454,7 @@ func _build_children() -> void:
 	var mote_ramp_texture := GradientTexture1D.new()
 	mote_ramp_texture.gradient = mote_ramp
 	mote_material.color_ramp = mote_ramp_texture
-	_motes.lifetime = 1.3
+	_motes.lifetime = 0.8
 	_motes.explosiveness = 0.0
 	visible = false
 	set_process(false)
@@ -523,6 +525,6 @@ func _begin_activation_tween() -> void:
 		return
 	_activation_tween = create_tween()
 	_activation_tween_start_count += 1
-	_activation_tween.tween_property(self, "envelope", 1.0, 0.16).set_trans(
+	_activation_tween.tween_property(self, "envelope", 1.0, 0.10).set_trans(
 		Tween.TRANS_QUAD
 	).set_ease(Tween.EASE_OUT)

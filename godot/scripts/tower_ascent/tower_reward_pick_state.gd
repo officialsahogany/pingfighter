@@ -50,14 +50,14 @@ const UPGRADE_BASE_COST := 3
 const UPGRADE_COST_STEP := 1
 # The burn runs to the card swap at WREATH_END; the rest holds the upgraded card
 # on screen long enough to read that it climbed a stage.
-const UPGRADE_SUCCESS_DURATION_SEC := 3.3
-const UPGRADE_SUCCESS_IGNITION_END_SEC := 0.50
-const UPGRADE_SUCCESS_WREATH_END_SEC := 1.45
+const UPGRADE_SUCCESS_DURATION_SEC := 2.0
+const UPGRADE_SUCCESS_IGNITION_END_SEC := 0.30
+const UPGRADE_SUCCESS_WREATH_END_SEC := 0.88
 # The held card's first rising stat lands (rises in and flares) at the upgrade
 # renderer's DELTA_REVEAL_START + DELTA_REVEAL; each next line lands one stagger
 # later. A delta ping rings on each landing, a step higher per line.
-const UPGRADE_SUCCESS_DELTA_PING_START_SEC := 2.12
-const UPGRADE_SUCCESS_DELTA_PING_STEP_SEC := 0.12
+const UPGRADE_SUCCESS_DELTA_PING_START_SEC := 1.29
+const UPGRADE_SUCCESS_DELTA_PING_STEP_SEC := 0.07
 const UPGRADE_SUCCESS_DELTA_PING_MAX := 4
 const MODE_BOARD := "board"
 const MODE_UPGRADE := "upgrade"

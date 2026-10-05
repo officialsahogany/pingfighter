@@ -94,7 +94,7 @@ func _run() -> void:
 		return
 	_pixels["rest"] = _count_changed(rest, rest_hidden, band)
 	# --- fuse: the border catches fire, the face does not change yet ---
-	fixture.reward_state.update(0.25)
+	fixture.reward_state.update(0.15)
 	var fuse := await _capture(fixture, viewport, output_dir, "02_fuse_static_lod", "ignition", "fps_cap", "fuse")
 	var fuse_hidden := await _capture_host_hidden(host, viewport, output_dir, "02_fuse_host_hidden")
 	if fuse == null or fuse_hidden == null:
@@ -103,7 +103,7 @@ func _run() -> void:
 	_pixels["fuse_border"] = _count_changed(fuse, fuse_hidden, band) - _count_changed(fuse, fuse_hidden, inner)
 	_pixels["fuse_face"] = _count_changed(fuse, fuse_hidden, face)
 	# --- blaze: the card face itself burns and glows, never whitewashed ---
-	fixture.reward_state.update(0.95)
+	fixture.reward_state.update(0.58)
 	var blaze := await _capture(fixture, viewport, output_dir, "03_blaze_static_lod", "wreath", "fps_cap", "blaze")
 	var blaze_hidden := await _capture_host_hidden(host, viewport, output_dir, "03_blaze_host_hidden")
 	var blaze_again := await _grab(viewport, output_dir, "03_blaze_same_frame", true)
@@ -139,7 +139,7 @@ func _run() -> void:
 		return
 	Engine.max_fps = 48
 	# --- swap: the tick that swaps in the upgraded card is white ---
-	fixture.reward_state.update(1.4501 - _elapsed(fixture))
+	fixture.reward_state.update(0.8801 - _elapsed(fixture))
 	var success := _success(fixture)
 	if str(success.get("display_stage", "")) != "upgraded":
 		_fail("the swap leg did not reach the upgraded card (elapsed %.4f)" % _elapsed(fixture), old_max_fps)
@@ -151,7 +151,7 @@ func _run() -> void:
 	_pixels["swap_white_permille"] = _white_permille(swap, card, 0.85)
 	# --- hold: the upgraded card rests with a clean face in its gold aura, the
 	# rank climb painted on its rank line ---
-	fixture.reward_state.update(2.4 - _elapsed(fixture))
+	fixture.reward_state.update(1.45 - _elapsed(fixture))
 	var hold := await _capture(fixture, viewport, output_dir, "07h_hold_static_lod", "burst", "fps_cap", "aura")
 	var hold_hidden := await _capture_host_hidden(host, viewport, output_dir, "07h_hold_host_hidden")
 	if hold == null or hold_hidden == null:
@@ -194,19 +194,19 @@ func _run() -> void:
 		_fail("2020x1246 art-acceptance fixture could not start", old_max_fps)
 		return
 	await _settle_activation_tween(art_fixture)
-	art_fixture.reward_state.update(1.2)
+	art_fixture.reward_state.update(0.73)
 	if await _capture(art_fixture, art_viewport, output_dir, "09_art_2020x1246_blaze", "wreath", "fps_cap", "blaze", ART_VIEW_SIZE) == null:
 		_fail("2020x1246 blaze capture failed", old_max_fps)
 		return
-	art_fixture.reward_state.update(0.26)
+	art_fixture.reward_state.update(0.16)
 	if await _capture(art_fixture, art_viewport, output_dir, "10_art_2020x1246_flash", "burst", "fps_cap", "flash", ART_VIEW_SIZE) == null:
 		_fail("2020x1246 flash capture failed", old_max_fps)
 		return
-	art_fixture.reward_state.update(0.24)
+	art_fixture.reward_state.update(0.14)
 	if await _capture(art_fixture, art_viewport, output_dir, "11_art_2020x1246_reveal", "burst", "fps_cap", "reveal", ART_VIEW_SIZE) == null:
 		_fail("2020x1246 reveal capture failed", old_max_fps)
 		return
-	art_fixture.reward_state.update(0.70)
+	art_fixture.reward_state.update(0.42)
 	if await _capture(art_fixture, art_viewport, output_dir, "12_art_2020x1246_hold", "burst", "fps_cap", "aura", ART_VIEW_SIZE) == null:
 		_fail("2020x1246 hold capture failed", old_max_fps)
 		return

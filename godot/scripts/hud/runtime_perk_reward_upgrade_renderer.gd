@@ -71,11 +71,11 @@ const TOWER_REWARD_CURRENT_OWNED_STAMP_SIZE := Vector2i(64, 64)
 # Upgraded-card hold (tower_reward_pick_state UPGRADE_SUCCESS_* timeline). Once the
 # swap flash clears, the rank line reads "from > to" with the new rank larger in
 # seal vermilion on a warm wash, and each stat delta rises in after it.
-const TOWER_REWARD_UPGRADE_RANK_REVEAL_START_SEC := 1.62
-const TOWER_REWARD_UPGRADE_RANK_REVEAL_SEC := 0.34
-const TOWER_REWARD_UPGRADE_DELTA_REVEAL_START_SEC := 1.86
-const TOWER_REWARD_UPGRADE_DELTA_STAGGER_SEC := 0.12
-const TOWER_REWARD_UPGRADE_DELTA_REVEAL_SEC := 0.26
+const TOWER_REWARD_UPGRADE_RANK_REVEAL_START_SEC := 0.98
+const TOWER_REWARD_UPGRADE_RANK_REVEAL_SEC := 0.21
+const TOWER_REWARD_UPGRADE_DELTA_REVEAL_START_SEC := 1.13
+const TOWER_REWARD_UPGRADE_DELTA_STAGGER_SEC := 0.07
+const TOWER_REWARD_UPGRADE_DELTA_REVEAL_SEC := 0.16
 const TOWER_REWARD_UPGRADE_RANK_FROM_COLOR := Color(76.0 / 255.0, 50.0 / 255.0, 28.0 / 255.0, 0.62)
 const TOWER_REWARD_UPGRADE_RANK_ARROW_COLOR := Color(150.0 / 255.0, 104.0 / 255.0, 38.0 / 255.0, 0.92)
 const TOWER_REWARD_UPGRADE_RANK_TO_COLOR := Color(170.0 / 255.0, 38.0 / 255.0, 24.0 / 255.0)
@@ -1578,7 +1578,7 @@ func _draw_tower_reward_upgrade_rank_transition(
 	)
 	var flare := exp(-pow(
 		(elapsed - TOWER_REWARD_UPGRADE_RANK_REVEAL_START_SEC - TOWER_REWARD_UPGRADE_RANK_REVEAL_SEC * 0.8)
-		/ 0.14,
+		/ 0.085,
 		2.0
 	))
 	_draw_tower_reward_upgrade_hold_wash(
@@ -1642,7 +1642,7 @@ func _draw_tower_reward_upgrade_hold_delta(
 	if t <= 0.0 or font == null:
 		return
 	var reveal := smoothstep(0.0, 1.0, t)
-	var flare := exp(-pow((delay_elapsed - TOWER_REWARD_UPGRADE_DELTA_REVEAL_SEC) / 0.22, 2.0))
+	var flare := exp(-pow((delay_elapsed - TOWER_REWARD_UPGRADE_DELTA_REVEAL_SEC) / 0.13, 2.0))
 	var line_center := position + Vector2(width * 0.5, -float(font_size) * 0.35)
 	_draw_tower_reward_upgrade_hold_wash(
 		canvas,

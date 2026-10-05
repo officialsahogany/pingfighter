@@ -185,7 +185,7 @@ func _run() -> void:
 		return
 	_fixture.route_mouse_button(confirm_center, false)
 	Engine.max_fps = STATIC_FPS
-	_fixture.reward_state.update(0.25)
+	_fixture.reward_state.update(0.15)
 	if not await _capture_upgrade(
 		"05_success_current_ignition_static",
 		"transition_current",
@@ -197,7 +197,7 @@ func _run() -> void:
 	):
 		_fail("centered current-card ignition capture failed")
 		return
-	_fixture.reward_state.update(0.70)
+	_fixture.reward_state.update(0.43)
 	Engine.max_fps = HIGH_REFRESH_FPS
 	if not await _capture_upgrade(
 		"06_success_current_wreath_high_refresh",
@@ -210,7 +210,7 @@ func _run() -> void:
 	):
 		_fail("centered current-card wreath capture failed")
 		return
-	_fixture.reward_state.update(0.70)
+	_fixture.reward_state.update(0.42)
 	Engine.max_fps = STATIC_FPS
 	if not await _capture_upgrade(
 		"07_success_upgraded_burst_static",
