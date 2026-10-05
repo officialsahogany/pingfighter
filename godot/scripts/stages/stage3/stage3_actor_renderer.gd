@@ -21,6 +21,7 @@ var alice_mirror_presentation: Object = Stage3AliceMirrorPresentation.new()
 var commando_firearm_renderer: Object = Stage1CommandoFirearmRenderer.new()
 var _prewarm_assets_done: bool = false
 var _prewarm_step_index: int = 0
+var _prewarm_detail := "begin"
 var _method_argument_count_cache: Dictionary = {}
 
 
@@ -32,6 +33,8 @@ func prewarm_assets() -> void:
 func prewarm_assets_step() -> bool:
 	if _prewarm_assets_done:
 		return true
+	var names := ["playfield_renderer", "player_renderer", "boss_renderer", "variant_boss_renderer", "alice_mirror_presentation", "skill_effect_renderer", "commando_firearm_renderer"]
+	_prewarm_detail = str(names[_prewarm_step_index]) if _prewarm_step_index < names.size() else "done"
 	match _prewarm_step_index:
 		0:
 			if not _prewarm_renderer_step(playfield_renderer):
@@ -75,6 +78,10 @@ func reset() -> void:
 		variant_boss_renderer.reset()
 	if alice_mirror_presentation != null and alice_mirror_presentation.has_method("reset"):
 		alice_mirror_presentation.reset()
+
+
+func get_prewarm_debug_label() -> String:
+	return _prewarm_detail
 
 
 func draw(canvas: CanvasItem, context: Dictionary, perf_logger: Object = null) -> void:
@@ -198,12 +205,18 @@ func _prewarm_renderer_step(renderer: Object) -> bool:
 	if renderer == null:
 		return true
 	if renderer.has_method("prewarm_assets_step"):
-		return bool(renderer.prewarm_assets_step())
+		var done := bool(renderer.prewarm_assets_step())
+		if renderer.has_method("get_prewarm_debug_label"):
+			_prewarm_detail += "." + str(renderer.get_prewarm_debug_label())
+		return done
 	if renderer.has_method("prewarm_assets"):
 		renderer.prewarm_assets()
 		return true
 	if renderer.has_method("prewarm_runtime_assets_step"):
-		return bool(renderer.prewarm_runtime_assets_step())
+		var done := bool(renderer.prewarm_runtime_assets_step())
+		if renderer.has_method("get_prewarm_debug_label"):
+			_prewarm_detail += "." + str(renderer.get_prewarm_debug_label())
+		return done
 	if renderer.has_method("prewarm_runtime_assets"):
 		renderer.prewarm_runtime_assets()
 	return true

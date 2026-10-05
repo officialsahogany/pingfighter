@@ -63,8 +63,12 @@ func prewarm_assets_step(module_getter: Callable, selected_character_type: Strin
 		2:
 			_prewarm_detail = "monkey_projectiles"
 			var combat: Object = module_getter.call("tower_monkey_combat_state")
-			if combat != null and not combat.prewarm_assets_step():
-				return false
+			if combat != null:
+				var done := bool(combat.prewarm_assets_step())
+				if combat.has_method("get_prewarm_debug_label"):
+					_prewarm_detail += "." + str(combat.get_prewarm_debug_label())
+				if not done:
+					return false
 		_:
 			_prewarm_finished_for = character_type
 			_prewarm_step_index = 0

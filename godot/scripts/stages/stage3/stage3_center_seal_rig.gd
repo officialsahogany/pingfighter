@@ -9,6 +9,7 @@ extends RefCounted
 ## canvas 인자는 스모크 Recorder 도 받도록 Object 로 둔다(저장소 즉시 렌더러 관례).
 ## 좌표는 소스 1254px 캔버스 기준 비율 상수(docs/art_candidates/stage3_center_seal_statue_20260920/user_reference/README.md).
 const Loader := preload("res://scripts/resources/project_resource_loader.gd")
+const LoadingCursor := preload("res://scripts/resources/loading_prewarm_cursor.gd")
 
 const SEALED_PLATE_PATH := "res://assets/sprites/stage3/center_seal/stage3_center_seal_sealed_plate_v1.png"
 const AWAKENED_BODY_PATH := "res://assets/sprites/stage3/center_seal/stage3_center_seal_awakened_body_v1.png"
@@ -44,6 +45,9 @@ var awakened_body: Texture2D
 var awakened_aura: Texture2D
 var tail_bell: Texture2D
 var _load_attempted := false
+var _loading_cursor := LoadingCursor.new()
+var _prewarm_index := 0
+var _prewarm_detail := "begin"
 
 var _quad_points := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 var _quad_colors := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE])
@@ -53,12 +57,32 @@ var _quad_uvs := PackedVector2Array([Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vecto
 func prewarm_step() -> bool:
 	if _load_attempted:
 		return true
-	_load_attempted = true
-	sealed_plate = Loader.load_imported_texture(SEALED_PLATE_PATH)
-	awakened_body = Loader.load_imported_texture(AWAKENED_BODY_PATH)
-	awakened_aura = Loader.load_imported_texture(AWAKENED_AURA_PATH)
-	tail_bell = Loader.load_imported_texture(TAIL_BELL_PATH)
-	return true
+	if not LoadingCursor.slicing_enabled():
+		_prewarm_detail = "sync_reverse"
+		sealed_plate = Loader.load_imported_texture(SEALED_PLATE_PATH)
+		awakened_body = Loader.load_imported_texture(AWAKENED_BODY_PATH)
+		awakened_aura = Loader.load_imported_texture(AWAKENED_AURA_PATH)
+		tail_bell = Loader.load_imported_texture(TAIL_BELL_PATH)
+		_load_attempted = true
+		return true
+	var paths := [SEALED_PLATE_PATH, AWAKENED_BODY_PATH, AWAKENED_AURA_PATH, TAIL_BELL_PATH]
+	var path: String = paths[_prewarm_index]
+	var done := _loading_cursor.texture_step(path, true)
+	_prewarm_detail = _loading_cursor.detail
+	if not done:
+		return false
+	match _prewarm_index:
+		0: sealed_plate = _loading_cursor.texture(path)
+		1: awakened_body = _loading_cursor.texture(path)
+		2: awakened_aura = _loading_cursor.texture(path)
+		3: tail_bell = _loading_cursor.texture(path)
+	_prewarm_index += 1
+	_load_attempted = _prewarm_index == paths.size()
+	return _load_attempted
+
+
+func get_prewarm_debug_label() -> String:
+	return _prewarm_detail
 
 
 func is_ready() -> bool:

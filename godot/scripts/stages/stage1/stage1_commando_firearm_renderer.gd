@@ -1,4 +1,5 @@
 extends RefCounted
+const LoadingCursor := preload("res://scripts/resources/loading_prewarm_cursor.gd")
 
 const ImpactFlareTextureCache := preload("res://scripts/effects/impact_flare_texture_cache.gd")
 const ImpactShockwaveTextureCache := preload("res://scripts/effects/impact_shockwave_texture_cache.gd")
@@ -80,6 +81,8 @@ var _quad_points := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO
 var _quad_uvs := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 var _quad_colors := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE])
 static var _prewarm_step_index: int = 0
+static var _loading_cursor := LoadingCursor.new()
+static var _prewarm_detail := "begin"
 
 
 # Idempotent. All underlying caches (ImpactFlareTextureCache, ImpactShockwaveTextureCache,
@@ -106,6 +109,13 @@ func clear_transient_canvas_items() -> void:
 static func prewarm_assets_step() -> bool:
 	if _prewarmed:
 		return true
+	_prewarm_detail = "step_%d" % _prewarm_step_index
+	if _prewarm_step_index >= 8 and _prewarm_step_index <= 14 and LoadingCursor.slicing_enabled():
+		if not _prewarm_texture_cursor_step(_prewarm_step_index - 8):
+			return false
+		_prewarm_step_index += 1
+		_prewarmed = _prewarm_step_index > 14
+		return _prewarmed
 	match _prewarm_step_index:
 		0:
 			ImpactFlareTextureCache.get_glow_texture()
@@ -152,8 +162,40 @@ static func prewarm_assets_step() -> bool:
 	return false
 
 
+static func get_prewarm_debug_label() -> String:
+	return _prewarm_detail
+
+
+static func _prewarm_texture_cursor_step(index: int) -> bool:
+	var paths := [
+		Stage1CommandoFirearmAssets.SLINGSHOT_STONE_SHEET_PATH,
+		Stage1CommandoFirearmAssets.BOWLING_TRAP_INSTALLED_TEXTURE_PATH,
+		Stage1CommandoFirearmAssets.BOWLING_TRAP_CAPTURE_SHEET_PATH,
+		Stage1CommandoFirearmAssets.BOWLING_TRAP_LAUNCH_SHEET_PATH,
+		Stage1CommandoFirearmAssets.SUPPORT_AIRCRAFT_TEXTURE_PATH,
+		Stage1CommandoFirearmAssets.SUPPORT_BOMB_TEXTURE_PATH,
+		Stage1CommandoFirearmAssets.SUICIDE_DRONE_FIELD_SHEET_PATH,
+	]
+	var path: String = paths[index]
+	var done := _loading_cursor.texture_step(path, true)
+	_prewarm_detail = _loading_cursor.detail
+	if not done:
+		return false
+	var texture := _loading_cursor.texture(path)
+	match index:
+		0: slingshot_stone_texture = texture
+		1: bowling_trap_installed_texture = texture
+		2: bowling_trap_capture_sheet_texture = texture
+		3: bowling_trap_launch_sheet_texture = texture
+		4: support_aircraft_texture = texture
+		5: support_bomb_texture = texture
+		6: suicide_drone_field_sheet_texture = texture
+	return true
+
+
 static func reset_prewarm_cache_for_test() -> void:
 	_prewarmed = false
+	_loading_cursor = LoadingCursor.new()
 	_prewarm_step_index = 0
 
 

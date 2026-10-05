@@ -27,10 +27,12 @@ func _verify_prewarm_idempotence() -> void:
 	_expect(not Stage1CommandoFirearmFxHost._prewarmed, "fx_host prewarm flag should start false after reset")
 	_expect(not Stage1CommandoFirearmRenderer.prewarm_assets_step(), "renderer staged prewarm should expose its first chunk")
 	_expect(not Stage1CommandoFirearmRenderer._prewarmed, "renderer staged prewarm should not latch after one chunk")
-	var staged_guard := 0
-	while not Stage1CommandoFirearmRenderer.prewarm_assets_step() and staged_guard < 40:
-		staged_guard += 1
-	_expect(staged_guard < 40, "renderer staged prewarm should finish within its declared chunks")
+	# Bitmap chunks wait on worker reads (one step per loading frame in production),
+	# so the guard is wall time, not a call count.
+	var staged_deadline := Time.get_ticks_msec() + 20000
+	while not Stage1CommandoFirearmRenderer.prewarm_assets_step() and Time.get_ticks_msec() < staged_deadline:
+		pass
+	_expect(Time.get_ticks_msec() < staged_deadline, "renderer staged prewarm should finish within its declared chunks")
 	_expect(Stage1CommandoFirearmRenderer._prewarmed, "renderer staged prewarm should latch true when chunks finish")
 	Stage1CommandoFirearmRenderer.reset_prewarm_cache_for_test()
 	Stage1CommandoFirearmFxHost.reset_prewarm_cache_for_test()

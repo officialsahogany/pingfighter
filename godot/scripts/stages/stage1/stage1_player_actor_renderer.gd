@@ -24,6 +24,7 @@ const PillarOrbStaticLayerCache := preload("res://scripts/hud/pillar_orb_static_
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const WarpPresentation := preload("res://scripts/characters/smasher_warp_gate_presentation.gd")
 const SmasherWheelCloudFxHost := preload("res://scripts/characters/smasher_wheel_cloud_fx_host.gd")
+const LoadingCursor := preload("res://scripts/resources/loading_prewarm_cursor.gd")
 const NimbusLaunchFxPresentation := preload("res://scripts/characters/smasher_nimbus_launch_fx_presentation.gd")
 var _nimbus_smoke_presentation := WarpPresentation.new()
 var _nimbus_regular_puffs: Array[Dictionary] = []
@@ -157,6 +158,8 @@ var _possession_plan: Dictionary = {}
 var _possession_lead_prev_x := 0.0
 var _possession_lead_valid := false
 var _prewarm_step_index := 0
+var _nimbus_loading_cursor := LoadingCursor.new()
+var _prewarm_detail := "begin"
 
 
 func prewarm_runtime_assets() -> void:
@@ -165,6 +168,8 @@ func prewarm_runtime_assets() -> void:
 
 
 func prewarm_runtime_assets_step() -> bool:
+	var labels := ["flare.glow", "flare.burst", "flare.sparkle", "shockwave.full_ring", "shockwave.left_ring", "shockwave.right_ring", "player_sprite", "state_glow", "possession.soft_glow", "possession.talisman", "possession.seal", "nimbus_cloud"]
+	_prewarm_detail = str(labels[_prewarm_step_index]) if _prewarm_step_index < labels.size() else "done"
 	match _prewarm_step_index:
 		0:
 			ImpactFlareTextureCache.get_glow_texture()
@@ -205,12 +210,28 @@ func prewarm_runtime_assets_step() -> bool:
 		11:
 			# NR-FX-1: 근두운 구름 궤적 텍스처. 비행 첫 프레임에 콜드 로드가 얹히지
 			# 않게 부트에서 한 번 캐시한다(GRT-003/004).
+			if LoadingCursor.slicing_enabled() and _nimbus_cloud_texture == null:
+				var cloud_done := _nimbus_loading_cursor.texture_step(SmasherWheelCloudFxHost.CLOUD_TEXTURE_PATH, true)
+				_prewarm_detail = "nimbus_cloud." + _nimbus_loading_cursor.detail
+				if not cloud_done:
+					return false
+				# Share the existing host cache; never retry a failed import synchronously.
+				_nimbus_cloud_texture = _nimbus_loading_cursor.texture(SmasherWheelCloudFxHost.CLOUD_TEXTURE_PATH)
+				if _nimbus_cloud_texture == null:
+					_prewarm_step_index += 1
+					return false
+				SmasherWheelCloudFxHost._cloud_texture = _nimbus_cloud_texture
+				SmasherWheelCloudFxHost.prewarm_assets()
 			prewarm_nimbus_cloud_texture()
 		_:
 			_prewarm_step_index = 0
 			return true
 	_prewarm_step_index += 1
 	return false
+
+
+func get_prewarm_debug_label() -> String:
+	return _prewarm_detail
 
 
 func clear_transient_canvas_items() -> void:

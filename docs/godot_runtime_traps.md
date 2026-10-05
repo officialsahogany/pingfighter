@@ -319,7 +319,7 @@ arrive behind a large 0/0 "never expire" stream after more than the default
 1800ms and immediately declare itself expired on its first poll.
 
 The dangerous follow-up is draining the owner's in-flight load on the waiter's
-timeout. `_drain_threaded_texture_prewarm()` calls
+timeout. Before the 2026-10-05 cleanup fix, `_drain_threaded_texture_prewarm()` called
 `ResourceLoader.load_threaded_get()` for non-terminal statuses, so a waiter
 behind another path can block the main thread on somebody else's 80-100MB
 sheet. The reference discovery was the lingpet panel / click prewarm work:
@@ -346,6 +346,21 @@ Standing rules:
 - Default bounds stay short for loading-screen callers; live gameplay callers
   that prefer deferral over hitching must opt into longer or unbounded waits.
   Do not solve a live hitch by widening the global defaults.
+
+Stage-transition seal (2026-10-05): required stage art uses
+`LoadingPrewarmCursor.texture_step(path, true)` to wait without a synchronous
+fallback past the optional 1800ms null deadline, but only up to
+`REQUIRED_TEXTURE_DEADLINE_MSEC` (30s, the loader's long tier). Past it the
+null contract applies: an unbounded required wait would let one stuck worker
+hold the stage-transition bar forever, because that screen has no maximum
+duration. `l1_loading_texture_cursor_smoke.gd` seals both deadlines. Missing
+imports and terminal failures retain the null contract. `clear_caches()` and `clear_caches_except()`
+detach unfinished shared texture requests; the detached registry retains the
+terminal-get owner. `stage_transition_prewarm_smoke.gd` executes both public
+cleanup methods with the native status/get boundary instrumented, and exercises
+Controller -> Stage3 actor -> playfield -> center rig with zero synchronous
+loads and four ready plates. Separate reverse fixtures restore the four-load
+rig and pending cleanup get; both must be RED without `SCRIPT ERROR`.
 
 Smoke seal: `project_resource_loader_import_preference_smoke.gd` forces an
 aged foreign in-flight owner, then asserts a default-bounds waiter does not

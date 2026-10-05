@@ -1,6 +1,7 @@
 extends RefCounted
 
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
+const LoadingCursor := preload("res://scripts/resources/loading_prewarm_cursor.gd")
 const StatusEffectOverlayRenderer := preload("res://scripts/status/status_effect_overlay_renderer.gd")
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 const ElectricStunVisual := preload("res://scripts/status/boss_electric_stun_visual.gd")
@@ -123,6 +124,7 @@ const MAX_RENDERED_OVERDRIVE_TRAILS_LOD := 2
 const MAX_RENDERED_OVERDRIVE_TRAILS_SEVERE_LOD := 1
 
 var _textures := {}
+var _loading_cursor := LoadingCursor.new()
 var _assets_prewarmed := false
 var _prewarm_step_index := 0
 var _last_center_x := INF
@@ -156,13 +158,24 @@ func prewarm_assets_step() -> bool:
 	if _assets_prewarmed:
 		return true
 	if _prewarm_step_index < PREWARM_TEXTURE_KEYS.size():
-		_get_texture(str(PREWARM_TEXTURE_KEYS[_prewarm_step_index]))
+		var key := str(PREWARM_TEXTURE_KEYS[_prewarm_step_index])
+		var path := _get_texture_path(key)
+		if LoadingCursor.slicing_enabled():
+			if not _loading_cursor.texture_step(path, true):
+				return false
+			_textures[key] = _loading_cursor.texture(path)
+		else:
+			_get_texture(key)
 		_prewarm_step_index += 1
 		if _prewarm_step_index < PREWARM_TEXTURE_KEYS.size():
 			return false
 	_assets_prewarmed = true
 	_prewarm_step_index = 0
 	return true
+
+
+func get_prewarm_debug_label() -> String:
+	return _loading_cursor.detail
 
 
 func reset() -> void:

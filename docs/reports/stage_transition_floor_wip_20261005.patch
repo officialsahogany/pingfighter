@@ -1,0 +1,28 @@
+diff --git a/godot/scripts/stages/stage3/stage3_playfield_renderer.gd b/godot/scripts/stages/stage3/stage3_playfield_renderer.gd
+--- a/godot/scripts/stages/stage3/stage3_playfield_renderer.gd
++++ b/godot/scripts/stages/stage3/stage3_playfield_renderer.gd
+@@ -163,2 +163,3 @@
+ var floor_art_texture: Texture2D
+ var _floor_art_load_attempted := false
++var _floor_loading_cursor := Stage3CenterSealRig.LoadingCursor.new()
+@@ -176,6 +177,15 @@
+ func prewarm_assets_step() -> bool:
+-	if _prewarm_assets_done:
+-		return true
+-	if not _floor_art_load_attempted:
+-		_floor_art_load_attempted = true
+-		floor_art_texture = ResourceLoaderOwner.load_imported_texture(FLOOR_ART_PATH)
++	if _prewarm_assets_done:
++		return true
++	if not _floor_art_load_attempted:
++		if Stage3CenterSealRig.LoadingCursor.slicing_enabled():
++			var floor_done := _floor_loading_cursor.texture_step(FLOOR_ART_PATH, true)
++			_prewarm_detail = "floor_art." + _floor_loading_cursor.detail
++			if not floor_done:
++				return false
++			floor_art_texture = _floor_loading_cursor.texture(FLOOR_ART_PATH)
++			_floor_art_load_attempted = true
++			return false
++		_prewarm_detail = "floor_art.sync_reverse"
++		_floor_art_load_attempted = true
++		floor_art_texture = ResourceLoaderOwner.load_imported_texture(FLOOR_ART_PATH)

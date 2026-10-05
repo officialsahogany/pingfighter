@@ -158,6 +158,8 @@ var _prewarm_assets_done: bool = false
 var _prewarm_step_index: int = 0
 var _active_quality_scale: float = 1.0
 var _center_seal_rig := Stage3CenterSealRig.new()
+var _prewarm_detail := "begin"
+var _center_seal_prewarmed := false
 
 
 func _init() -> void:
@@ -172,16 +174,24 @@ func prewarm_assets() -> void:
 func prewarm_assets_step() -> bool:
 	if _prewarm_assets_done:
 		return true
-	_center_seal_rig.prewarm_step()
+	if not _center_seal_prewarmed:
+		_center_seal_prewarmed = _center_seal_rig.prewarm_step()
+		_prewarm_detail = "center_seal." + _center_seal_rig.get_prewarm_debug_label()
+		# Even the terminal plate gets its own frame; checker baking is separate.
+		if not _center_seal_prewarmed or Stage3CenterSealRig.LoadingCursor.slicing_enabled():
+			return false
 	if _prewarm_step_index < 6:
 		@warning_ignore("integer_division")
 		var phase: int = int(_prewarm_step_index / 2)
 		if _prewarm_step_index % 2 == 0:
+			_prewarm_detail = "checker.%d" % phase
 			# 풀블리드는 운영 폭(타일 배수로 올림)으로 굽고 1:1 로 그린다(GRT-003: 첫 전투 프레임 베이크 금지).
 			_get_checker_texture(_floor_cache_width(), DEFAULT_CACHE_HEIGHT, phase)
 		else:
+			_prewarm_detail = "border.%d" % phase
 			_get_border_texture(DEFAULT_CACHE_WIDTH, DEFAULT_CACHE_HEIGHT, phase)
 	else:
+		_prewarm_detail = "stadium_geometry"
 		_prewarm_stadium_geometry(DEFAULT_CACHE_WIDTH, DEFAULT_CACHE_HEIGHT)
 		_prewarm_stadium_geometry(WidthPolicy.WIDE_PLAYFIELD_WIDTH, DEFAULT_CACHE_HEIGHT)
 	_prewarm_step_index += 1
@@ -190,6 +200,10 @@ func prewarm_assets_step() -> bool:
 		_prewarm_step_index = 0
 		return true
 	return false
+
+
+func get_prewarm_debug_label() -> String:
+	return _prewarm_detail
 
 
 func reset() -> void:

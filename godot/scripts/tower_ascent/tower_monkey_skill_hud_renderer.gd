@@ -9,14 +9,20 @@ const CARD_PATHS := {
 	"monkey_wild_roar": "res://assets/sprites/lingpet/monkeyring_wild_roar_skillcard_imagegen_v1.png",
 }
 var _monkey_cards: Dictionary = {}
+var _prewarm_detail := "begin"
+var _tray_prewarmed := false
 
 
 func prewarm_assets_step() -> bool:
-	if not Tray.prewarm_step():
+	if not _tray_prewarmed:
+		_prewarm_detail = "tray"
+		_tray_prewarmed = Tray.prewarm_step()
 		return false
 	for id: String in CARD_PATHS:
 		if not _monkey_cards.has(id):
-			if not _loading_cursor.texture_step(CARD_PATHS[id]):
+			var done := _loading_cursor.texture_step(CARD_PATHS[id])
+			_prewarm_detail = "card." + _loading_cursor.detail
+			if not done:
 				return false
 			_monkey_cards[id] = _loading_cursor.texture(CARD_PATHS[id])
 			return false
@@ -31,7 +37,7 @@ func build_card_layout(context: Dictionary) -> Dictionary:
 
 
 func get_prewarm_debug_label() -> String:
-	return _loading_cursor.detail
+	return _prewarm_detail
 
 
 func draw(canvas: CanvasItem, context: Dictionary) -> void:

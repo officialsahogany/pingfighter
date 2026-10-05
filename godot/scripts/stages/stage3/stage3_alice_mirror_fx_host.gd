@@ -1,4 +1,6 @@
 extends Node2D
+const LoadingCursor := preload("res://scripts/resources/loading_prewarm_cursor.gd")
+static var _identity_loading_cursor := LoadingCursor.new()
 const Geometry := preload("res://scripts/stages/stage3/stage3_playfield_geometry.gd")
 
 var _perf_content_host: RefCounted = preload("res://scripts/core/battle_perf_particle_host_counter.gd").new(self)
@@ -189,7 +191,10 @@ static func prewarm_assets_step() -> bool:
 		"shaders":
 			_load_shaders()
 		"identity_atlas":
-			_load_identity_atlas()
+			if LoadingCursor.slicing_enabled() and OS.get_environment("FEEDBACK13_V2_BITMAP_ROUTE_REVERSE") != "1":
+				if not _identity_loading_cursor.texture_step(IDENTITY_ATLAS_PATH, true):
+					return false
+			_load_identity_atlas(LoadingCursor.slicing_enabled())
 		"field_base":
 			_bake_field_base()
 		"petal":
@@ -450,6 +455,7 @@ static func total_baked_pixels() -> int:
 
 
 static func reset_prewarm_for_tests() -> void:
+	_identity_loading_cursor = LoadingCursor.new()
 	_white_texture = null
 	_diamond_texture = null
 	_petal_texture = null
@@ -499,14 +505,17 @@ static func _load_shaders() -> void:
 	ScreenClipCanvasMaterial.prewarm()
 
 
-static func _load_identity_atlas() -> void:
+static func _load_identity_atlas(from_cursor: bool = false) -> void:
 	_identity_atlas_texture = null
 	if OS.get_environment("FEEDBACK13_V2_BITMAP_ROUTE_REVERSE") != "1":
-		_identity_atlas_texture = ProjectResourceLoader.load_imported_texture(
-			IDENTITY_ATLAS_PATH,
-			"Missing approved Alice mirror identity atlas: %s",
-			"Failed to load approved Alice mirror identity atlas: %s"
-		)
+		if from_cursor:
+			_identity_atlas_texture = _identity_loading_cursor.texture(IDENTITY_ATLAS_PATH)
+		else:
+			_identity_atlas_texture = ProjectResourceLoader.load_imported_texture(
+				IDENTITY_ATLAS_PATH,
+				"Missing approved Alice mirror identity atlas: %s",
+				"Failed to load approved Alice mirror identity atlas: %s"
+			)
 	_identity_piece_textures.clear()
 	if (
 		_identity_atlas_texture != null

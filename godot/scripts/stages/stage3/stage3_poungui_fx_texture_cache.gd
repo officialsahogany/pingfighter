@@ -57,6 +57,7 @@ const PETAL_HIGHLIGHT := Color(1.0, 0.92, 0.95, 1.0)
 
 static var _textures: Dictionary = {}
 static var _prewarmed := false
+static var _prewarm_detail := "begin"
 
 
 static func prewarm() -> void:
@@ -71,10 +72,15 @@ static func prewarm_step() -> bool:
 	for role in PIECE_ROLES:
 		if _textures.get(role, null) is Texture2D:
 			continue
+		_prewarm_detail = str(role)
 		_bake(role)
 		return false
 	_prewarmed = true
 	return true
+
+
+static func get_prewarm_debug_label() -> String:
+	return _prewarm_detail
 
 
 static func is_prewarmed() -> bool:

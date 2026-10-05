@@ -59,10 +59,11 @@ func _verify_prewarm_loads_firebird_and_shell() -> void:
 	Renderer.suicide_drone_field_sheet_texture = null
 	Renderer.support_bomb_texture = null
 	Renderer.reset_prewarm_cache_for_test()
-	var guard := 0
-	while not Renderer.prewarm_assets_step() and guard < 64:
-		guard += 1
-	_expect(guard < 64, "renderer prewarm should finish")
+	# Bitmap chunks wait on worker reads, so the guard is wall time, not a call count.
+	var deadline := Time.get_ticks_msec() + 20000
+	while not Renderer.prewarm_assets_step() and Time.get_ticks_msec() < deadline:
+		pass
+	_expect(Time.get_ticks_msec() < deadline, "renderer prewarm should finish")
 	_expect(Renderer.suicide_drone_field_sheet_texture != null, "renderer prewarm should load the firebird sheet")
 	_expect(Renderer.support_bomb_texture != null and Renderer.support_bomb_texture.resource_path == SHELL_PATH, "renderer prewarm should load the shared 비격진천뢰 shell")
 

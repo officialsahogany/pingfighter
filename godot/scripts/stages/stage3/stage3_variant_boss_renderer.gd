@@ -22,6 +22,8 @@ var _oktoseonja_sprites_prewarmed := false
 var _teddy_skill_fx_host: Node2D = Stage3TeddySkillFxHost.new()
 var _teddy_skill_fx_host_attachment_pending := false
 var _teddy_skill_fx_prewarmed := false
+var _teddy_textures_prewarmed := false
+var _prewarm_detail := "begin"
 var _teddy_skill_fx_render_route := "prewarm_pending"
 var _force_teddy_legacy_overlap_for_tests := false
 var _legacy_skill_layer_invocations := {
@@ -45,17 +47,26 @@ func _notification(what: int) -> void:
 
 
 func prewarm_assets_step() -> bool:
+	if not _teddy_textures_prewarmed:
+		_teddy_textures_prewarmed = PounguiTextureCache.prewarm_step()
+		_prewarm_detail = "teddy.texture_piece." + PounguiTextureCache.get_prewarm_debug_label()
+		return false
 	if not _teddy_skill_fx_prewarmed:
 		# 절차 텍스처 조각은 로딩 스텝 사다리로 한 조각씩 굽는다(GRT-003/042: 한 스텝에
-		# 통째로 얹지 않는다). 사다리가 끝난 스텝에 노드 파이프라인을 만든다.
-		if not PounguiTextureCache.prewarm_step():
-			return false
+		# 통째로 얹지 않는다). 조각 굽기가 끝난 다음 스텝에 노드 파이프라인을 만든다.
+		_prewarm_detail = "teddy.node_pipeline"
 		_teddy_skill_fx_host.prewarm_node_pipeline()
 		_teddy_skill_fx_prewarmed = true
+		return false
 	if not _oktoseonja_sprites_prewarmed:
 		_oktoseonja_sprites_prewarmed = oktoseonja_sprite_renderer.prewarm_assets_step()
+		_prewarm_detail = "oktoseonja." + str(oktoseonja_sprite_renderer.get_prewarm_debug_label())
 		return false
 	return true
+
+
+func get_prewarm_debug_label() -> String:
+	return _prewarm_detail
 
 
 func reset() -> void:

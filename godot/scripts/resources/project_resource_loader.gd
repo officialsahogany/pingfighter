@@ -1470,7 +1470,9 @@ static func _drain_threaded_texture_prewarm() -> void:
 	if status == ResourceLoader.THREAD_LOAD_LOADED:
 		resource = ResourceLoader.load_threaded_get(path)
 	elif status != ResourceLoader.THREAD_LOAD_FAILED and status != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-		resource = ResourceLoader.load_threaded_get(path)
+		# Cache reset must not turn a pending stage import into a blocking get.
+		# Retain its terminal-get owner outside the shared slot (GRT-005).
+		_detached_threaded_texture_paths[path] = true
 	var texture := resource as Texture2D
 	if texture != null:
 		store_texture(path, texture)

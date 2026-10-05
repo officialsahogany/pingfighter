@@ -322,8 +322,10 @@ func prewarm_projectile_assets_step() -> bool:
 		if _projectile_prewarm_step_index == 0:
 			if not _texture_cursor_step(2):
 				return false
-		elif not ImpactFlareTextureCache.prewarm_step():
-			return false
+		else:
+			_prewarm_detail = "flare." + ImpactFlareTextureCache.get_prewarm_debug_label()
+			if not ImpactFlareTextureCache.prewarm_step():
+				return false
 		_projectile_prewarm_step_index += 1
 		return _projectile_prewarm_step_index >= 2
 	_prewarm_texture_step(2 + _projectile_prewarm_step_index)

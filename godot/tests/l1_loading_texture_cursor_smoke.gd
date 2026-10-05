@@ -33,6 +33,29 @@ func _run() -> void:
 	_check(cursor.texture(PATH) == null, "expired waiter must publish the procedural/null fallback")
 	_check(Loader.get_threaded_texture_prewarm_path_for_tests() == FOREIGN, "expiry must preserve foreign ownership")
 	_check(cursor.texture_step(PATH) and cursor.texture(PATH) == null, "completed fallback must not retry on a visible frame")
+	var required := Cursor.new()
+	_check(not required.texture_step(PATH, true), "required art also starts with metadata only")
+	var required_job: Object = required._metadata[PATH]
+	deadline = Time.get_ticks_msec() + 5000
+	while not bool(required_job.ready) and Time.get_ticks_msec() < deadline:
+		await process_frame
+	_check(bool(required_job.ready), "required metadata completes")
+	required._started_by_path[PATH] = Time.get_ticks_msec() - Cursor.TEXTURE_DEADLINE_MSEC - 1
+	start = Time.get_ticks_usec()
+	_check(not required.texture_step(PATH, true), "required stage art waits past optional deadline")
+	_check(not required.has_result(PATH), "slow valid stage art must not publish null fallback")
+	_check(Time.get_ticks_usec() - start < Cursor.FRAME_BUDGET_USEC, "required waiter remains nonblocking")
+	_check(Loader.get_threaded_texture_prewarm_path_for_tests() == FOREIGN, "required waiter preserves foreign ownership")
+	# A wedged worker must not hold the loading bar forever (81/86/92% plateaus).
+	_check(Cursor.REQUIRED_TEXTURE_DEADLINE_MSEC > Cursor.TEXTURE_DEADLINE_MSEC, "required tier must outlast the optional deadline")
+	required._started_by_path[PATH] = Time.get_ticks_msec() - Cursor.REQUIRED_TEXTURE_DEADLINE_MSEC - 1
+	start = Time.get_ticks_usec()
+	_check(required.texture_step(PATH, true), "a stuck required load must end at the long deadline")
+	_check(Time.get_ticks_usec() - start < Cursor.FRAME_BUDGET_USEC, "required expiry must not decode or drain")
+	_check(required.has_result(PATH) and required.texture(PATH) == null, "required expiry must publish the null fallback")
+	_check(Loader.get_threaded_texture_prewarm_path_for_tests() == FOREIGN, "required expiry preserves foreign ownership")
+	required_job = null
+	required = null
 	Loader.clear_caches()
 	Loader.force_threaded_texture_prewarm_in_progress_for_tests(FOREIGN, 0, 9000)
 	_check(not Loader._is_threaded_texture_prewarm_stale(), "fast facade polls must not imply 15 seconds of loading")

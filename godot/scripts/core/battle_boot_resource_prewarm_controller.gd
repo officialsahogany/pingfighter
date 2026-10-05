@@ -1537,7 +1537,10 @@ func prewarm_stage3_playfield_resources_step(module_getter: Callable) -> bool:
 	var actor_renderer: Object = _get_module(module_getter, "stage3_actor_renderer")
 	if actor_renderer != null:
 		if actor_renderer.has_method("prewarm_assets_step"):
-			if not bool(actor_renderer.prewarm_assets_step()):
+			var done := bool(actor_renderer.prewarm_assets_step())
+			if actor_renderer.has_method("get_prewarm_debug_label"):
+				stage_runtime_prewarm_detail_label = str(actor_renderer.get_prewarm_debug_label())
+			if not done:
 				return false
 		elif actor_renderer.has_method("prewarm_assets"):
 			actor_renderer.prewarm_assets()

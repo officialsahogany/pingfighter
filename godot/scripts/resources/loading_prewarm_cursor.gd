@@ -4,6 +4,10 @@ const Loader := preload("res://scripts/resources/project_resource_loader.gd")
 const FRAME_BUDGET_USEC := 8000
 const SLICE_BUDGET_USEC := 2000
 const TEXTURE_DEADLINE_MSEC := 1800
+# Required stage art outlives disk contention, but a wedged worker must never
+# hold the loading bar forever (the 81/86/92% plateaus). Same 30s long tier
+# the loader documents for opt-in callers.
+const REQUIRED_TEXTURE_DEADLINE_MSEC := 30000
 const REVERSE_ENV := "L1_DISABLE_PREWARM_SLICING"
 const CLEANUP_REVERSE_ENV := "L1_DISABLE_LOADING_TASK_CLEANUP"
 
@@ -116,7 +120,7 @@ static func has_time(deadline: int) -> bool:
 	return deadline == 0 or Time.get_ticks_usec() < deadline
 
 
-func texture_step(path: String) -> bool:
+func texture_step(path: String, wait_for_completion: bool = false) -> bool:
 	detail = "texture." + path.get_file().get_basename()
 	if _shutting_down:
 		_results[path] = null
@@ -149,22 +153,26 @@ func texture_step(path: String) -> bool:
 	var metadata: TextureMetadata = _metadata[path]
 	if not metadata.ready and WorkerThreadPool.is_task_completed(metadata.task_id):
 		_collect_metadata(metadata)
+	var deadline_msec := REQUIRED_TEXTURE_DEADLINE_MSEC if wait_for_completion else TEXTURE_DEADLINE_MSEC
 	if not metadata.ready:
 		detail += ".metadata_wait"
-		return _expired(path)
+		return _expired(path, deadline_msec)
 	if not metadata.loadable:
 		_results[path] = null
 		return true
 	# GRT-005: this caller never drains an in-flight owner (including its own).
 	# A finite failure uses the consumer's existing null/procedural fallback.
 	var result := Loader.prewarm_texture_threaded_step(
-		path, "", "", TEXTURE_DEADLINE_MSEC, 0, false, true, false, true, true
+		path, "", "", deadline_msec, 0, false, true, false, true, true
 	)
 	detail += "." + str(result.get("phase", "poll"))
 	if bool(result.get("done", false)):
 		_results[path] = result.get("texture", null)
 		return true
-	return _expired(path)
+	# Required stage art waits without blocking; a slow valid import must not
+	# become the missing-art fallback merely because the disk is contended.
+	# Missing metadata / terminal failures still use the existing null contract.
+	return _expired(path, deadline_msec)
 
 
 func _collect_metadata(job: TextureMetadata) -> void:
@@ -183,11 +191,11 @@ func _collect_metadata(job: TextureMetadata) -> void:
 	_join_task(job)
 
 
-func _expired(path: String) -> bool:
-	if Time.get_ticks_msec() - int(_started_by_path[path]) >= TEXTURE_DEADLINE_MSEC:
+func _expired(path: String, deadline_msec: int) -> bool:
+	if Time.get_ticks_msec() - int(_started_by_path[path]) >= deadline_msec:
 		_results[path] = null
 		Loader.discard_threaded_texture_result(path)
-		print("[LoadingPrewarmFallback] path=%s deadline_msec=%d" % [path, TEXTURE_DEADLINE_MSEC])
+		print("[LoadingPrewarmFallback] path=%s deadline_msec=%d" % [path, deadline_msec])
 		return true
 	return false
 

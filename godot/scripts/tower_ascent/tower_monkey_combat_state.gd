@@ -81,6 +81,10 @@ func prewarm_assets_step() -> bool:
 	return banana_field.prewarm_projectile_assets_step()
 
 
+func get_prewarm_debug_label() -> String:
+	return banana_field.get_prewarm_debug_label()
+
+
 func update(fps_scale: float, context: Dictionary, deps: Dictionary = {}) -> Dictionary:
 	if int(context.get("current_stage", 1)) != 2:
 		reset()

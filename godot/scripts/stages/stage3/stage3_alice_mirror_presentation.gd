@@ -87,6 +87,8 @@ var _banner_font_sizes: Dictionary = {}
 var _speech_font_sizes: Dictionary = {}
 var _prewarm_step_index := 0
 var _prewarm_done := false
+var _prewarm_locale_index := 0
+var _prewarm_detail := "begin"
 var _modular_fx_host: Node2D = Stage3AliceMirrorFxHost.new()
 var _host_attachment_pending := false
 var _background_render_route := "prewarm_pending"
@@ -126,17 +128,24 @@ func prewarm_assets_step() -> bool:
 		return true
 	match _prewarm_step_index:
 		0:
-			_prewarm_font_and_copy()
+			_prewarm_detail = "font.locale_%d" % _prewarm_locale_index
+			if not _prewarm_font_and_copy_step():
+				return false
 		1:
+			_prewarm_detail = "dynamic_geometry"
 			_prewarm_dynamic_geometry()
 		2:
+			_prewarm_detail = "overlay_geometry"
 			_prewarm_overlay_geometry()
 		3:
+			var fx_step := Stage3AliceMirrorFxHost._prewarm_step_index
+			_prewarm_detail = "fx_pipeline." + (Stage3AliceMirrorFxHost.PREWARM_STEPS[fx_step] if fx_step < Stage3AliceMirrorFxHost.PREWARM_STEPS.size() else "nodes")
 			# 피드백22 CC: 절차 조각 베이크가 6종으로 늘어 한 스텝에 몰면 로딩
 			# 프레임을 잡아먹는다. 호스트 사다리를 그대로 로딩 스텝으로 편다.
 			if not _modular_fx_host.prewarm_node_pipeline_step():
 				return false
 		4:
+			_prewarm_detail = "speech_tail"
 			_speech_tail_points = PackedVector2Array([
 				Vector2.ZERO, Vector2.ZERO, Vector2.ZERO,
 			])
@@ -150,6 +159,10 @@ func prewarm_assets_step() -> bool:
 
 func is_prewarmed() -> bool:
 	return _prewarm_done
+
+
+func get_prewarm_debug_label() -> String:
+	return _prewarm_detail
 
 
 func reset() -> void:
@@ -585,13 +598,19 @@ func _draw_speech(canvas: CanvasItem, context: Dictionary) -> bool:
 
 
 func _prewarm_font_and_copy() -> void:
+	while not _prewarm_font_and_copy_step():
+		pass
+
+
+func _prewarm_font_and_copy_step() -> bool:
 	_font = ThemeDB.fallback_font
-	_banner_font_sizes.clear()
-	_speech_font_sizes.clear()
+	if _prewarm_locale_index == 0:
+		_banner_font_sizes.clear()
+		_speech_font_sizes.clear()
 	if _font == null:
-		return
-	var locale_index := 0
-	while locale_index < LanguageSettingsLocalePolicy.SUPPORTED_LANGUAGES.size():
+		return true
+	var locale_index := _prewarm_locale_index
+	if locale_index < LanguageSettingsLocalePolicy.SUPPORTED_LANGUAGES.size():
 		var locale: String = LanguageSettingsLocalePolicy.SUPPORTED_LANGUAGES[locale_index]
 		var table: Dictionary = LanguageSettingsData.TEXT.get(locale, {})
 		var banner_text := str(table.get(BANNER_KEY, BANNER_KEY))
@@ -615,7 +634,8 @@ func _prewarm_font_and_copy() -> void:
 			_speech_font_sizes[speech_text] = speech_size
 			_font.get_string_size(speech_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, speech_size)
 			speech_index += 1
-		locale_index += 1
+		_prewarm_locale_index += 1
+	return _prewarm_locale_index >= LanguageSettingsLocalePolicy.SUPPORTED_LANGUAGES.size()
 
 
 func _fit_font_size(text: String, max_width: float, preferred_size: int, minimum_size: int) -> int:

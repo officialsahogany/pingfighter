@@ -174,8 +174,9 @@ func _run() -> void:
 
 	var facade := VariantRenderer.new()
 	var steps := 0
-	while not facade.prewarm_assets_step() and steps < 256:
+	while not facade.prewarm_assets_step() and steps < 5000:
 		steps += 1
+		await process_frame
 	var sprite: Object = facade.oktoseonja_sprite_renderer
 	_check(sprite.is_ready() and sprite.textures.size() == SpriteRenderer.MOTIONS.size(), "production facade prewarms every declared grid")
 	for motion in SpriteRenderer.MOTIONS:

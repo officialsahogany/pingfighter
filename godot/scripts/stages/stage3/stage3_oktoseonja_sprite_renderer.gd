@@ -6,6 +6,7 @@ extends RefCounted
 ## `boss_result_elapsed` (the Stage 5 Hongryun v3 result contract).
 
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
+const LoadingCursor := preload("res://scripts/resources/loading_prewarm_cursor.gd")
 const ElectricStunVisual := preload("res://scripts/status/boss_electric_stun_visual.gd")
 const BossEnragedVisual := preload("res://scripts/status/boss_enraged_visual.gd")
 const ScoreboardState := preload("res://scripts/hud/scoreboard_state.gd")
@@ -78,6 +79,7 @@ var textures: Dictionary = {}
 var regions: Dictionary = {}
 var prewarm_usec := 0
 var _prewarm_index := 0
+var _loading_cursor := LoadingCursor.new()
 var _result_key := ""
 var _result_time := 0.0
 var _last_draw_usec := 0
@@ -91,7 +93,14 @@ func prewarm_assets_step() -> bool:
 	var grid: Vector3i = MOTION_GRIDS[motion]
 	# load_texture decodes the source PNG into an uncompressed ImageTexture in
 	# editor runs (about 4x the BPTC VRAM); read the imported resource first.
-	var texture := ProjectResourceLoader.load_imported_texture(ASSET_ROOT + "oktoseonja_boss_" + motion + ".png")
+	var path := ASSET_ROOT + "oktoseonja_boss_" + motion + ".png"
+	var texture: Texture2D
+	if LoadingCursor.slicing_enabled():
+		if not _loading_cursor.texture_step(path, true):
+			return false
+		texture = _loading_cursor.texture(path)
+	else:
+		texture = ProjectResourceLoader.load_imported_texture(path)
 	if texture != null and texture.get_size() == CELL_SIZE * Vector2(grid.x, grid.y):
 		textures[motion] = texture
 		var cells: Array[Rect2] = []
@@ -107,6 +116,10 @@ func prewarm_assets_step() -> bool:
 
 func is_ready() -> bool:
 	return textures.size() == MOTIONS.size() and regions.size() == MOTIONS.size()
+
+
+func get_prewarm_debug_label() -> String:
+	return _loading_cursor.detail
 
 
 func frame_count(motion: String) -> int:

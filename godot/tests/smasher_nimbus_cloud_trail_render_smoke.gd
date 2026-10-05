@@ -160,11 +160,18 @@ func _run() -> void:
 	var sprite_spy := FakeSpriteRenderer.new()
 	sprite_spy.texture = character_texture
 	renderer.sprite_renderer = sprite_spy
-	renderer.prewarm_runtime_assets()
+	var prewarm_done := false
+	for _step in range(5000):
+		prewarm_done = renderer.prewarm_runtime_assets_step()
+		if prewarm_done:
+			break
+		await process_frame
+	_expect(prewarm_done, "NR-FX1-00 sliced boot prewarm completes")
 	var cloud_texture: Texture2D = Stage1PlayerActorRenderer._nimbus_cloud_texture
 	_expect(cloud_texture != null, "NR-FX1-00 boot prewarm must cache the nimbus cloud trail texture")
 	_expect(cloud_texture == SmasherWheelCloudFxHost._get_cloud_texture(), "NR-FX1-00 renderer cache must be the shared approved cloud texture instance")
-	_expect(SmasherWheelCloudFxHost.get_cloud_texture_load_count_for_tests() == load_count_start + 1, "NR-FX1-00 prewarm should load the cloud texture exactly once")
+	var expected_sync_loads := 0 if Stage1PlayerActorRenderer.LoadingCursor.slicing_enabled() else 1
+	_expect(SmasherWheelCloudFxHost.get_cloud_texture_load_count_for_tests() == load_count_start + expected_sync_loads, "NR-FX1-00 sliced prewarm uses zero synchronous loads; reverse retains one")
 	_expect(cloud_texture != null and cloud_texture.get_size().x > 0.0 and cloud_texture.get_size().y > 0.0, "NR-FX1-00 approved cloud texture must have a real surface")
 	if cloud_texture == null:
 		_finish()
