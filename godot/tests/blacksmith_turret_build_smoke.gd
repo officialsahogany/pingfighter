@@ -114,15 +114,30 @@ class FakeRegistry:
 
 class CanvasRecorder:
 	var meshes: Array[ArrayMesh] = []
+	var mesh_textures: Array[Texture2D] = []
 	var transforms: Array[Transform2D] = []
+	var modulates: Array[Color] = []
 	var rects := 0
 	var textures := 0
+	var regions: Array[Rect2] = []
 	var styles := 0
 	var strings: Array[String] = []
 
-	func draw_mesh(mesh: Mesh, _texture: Texture2D, transform: Transform2D = Transform2D(), _modulate: Color = Color.WHITE) -> void:
+	func draw_mesh(mesh: Mesh, texture: Texture2D, transform: Transform2D = Transform2D(), modulate: Color = Color.WHITE) -> void:
 		meshes.append(mesh as ArrayMesh)
+		mesh_textures.append(texture)
 		transforms.append(transform)
+		modulates.append(modulate)
+
+	func draw_texture_rect_region(_texture: Texture2D, _rect: Rect2, src_rect: Rect2, _modulate: Color = Color.WHITE, _transpose: bool = false, _clip_uv: bool = true) -> void:
+		regions.append(src_rect)
+
+	func count_texture(texture: Texture2D) -> int:
+		var count := 0
+		for drawn: Texture2D in mesh_textures:
+			if drawn == texture:
+				count += 1
+		return count
 
 	func draw_rect(_rect: Rect2, _color: Color, _filled: bool = true, _width: float = -1.0) -> void:
 		rects += 1
@@ -652,32 +667,86 @@ func _verify_open_menu_masks_shield_input() -> void:
 func _verify_renderer_bakes_and_draws_meshes() -> void:
 	var rig := _complete_turret_rig(300.0)
 	var turret: Object = rig["turret"]
-	_expect(BlacksmithTurretRenderer.is_prewarmed(), "Creating the state should bake the 화차 meshes (boot prewarm)")
+	_expect(BlacksmithTurretRenderer.is_prewarmed(), "Creating the state should load the celadon 화차 textures and bake the quads (boot prewarm)")
+	for path: String in BlacksmithTurretRenderer.TEXTURE_PATHS:
+		_expect(FileAccess.file_exists(path), "The celadon 화차 texture must ship: %s" % path)
+	var cart_texture: Texture2D = BlacksmithTurretRenderer._cart_texture
+	var launcher_texture: Texture2D = BlacksmithTurretRenderer._launcher_texture
+	var assembled_texture: Texture2D = BlacksmithTurretRenderer._assembled_texture
+	_expect(cart_texture != null and Vector2(cart_texture.get_size()) == BlacksmithTurretRenderer.CART_TEXTURE_PX, "The cart texture must match the baked layout size")
+	_expect(launcher_texture != null and Vector2(launcher_texture.get_size()) == BlacksmithTurretRenderer.LAUNCHER_TEXTURE_PX, "The launcher texture must match the baked layout size")
+	_expect(assembled_texture != null and Vector2(assembled_texture.get_size()) == BlacksmithTurretRenderer.ASSEMBLED_TEXTURE_PX, "The assembled texture must match the baked layout size")
+	var clock_before := float(turret.get("_glow_clock"))
+	_tick(rig, _input(false), PLAYER_POS, _config())
+	_expect(float(turret.get("_glow_clock")) > clock_before, "The glaze/aura clock should advance on the player-control tick")
+	# Outside the glaze sweep: launcher behind the cart, two textured quads.
+	turret.set("_glow_clock", 100.0)
 	var canvas := CanvasRecorder.new()
 	turret.draw_ground(canvas, Vector2.ZERO)
-	_expect(canvas.meshes.size() == 2, "The 화차 should draw its baked body and head meshes, got %d" % canvas.meshes.size())
+	_expect(canvas.meshes.size() == 2 and canvas.mesh_textures[0] == launcher_texture and canvas.mesh_textures[1] == cart_texture, "Outside the glaze sweep the 화차 should draw the launcher then the cart, got %d quads" % canvas.meshes.size())
 	for mesh: ArrayMesh in canvas.meshes:
-		_expect(mesh != null and mesh.get_surface_count() == 1, "Each baked 화차 mesh should hold one triangle surface")
-	if canvas.transforms.size() == 2:
-		# Original rotozoom(-deg + 90): aiming straight up turns the head by -180 degrees (Godot), pivot 22px*sy below the top.
-		var head: Transform2D = canvas.transforms[1]
-		_expect(is_equal_approx(absf(head.get_rotation()), PI) or absf(absf(head.get_rotation()) - PI) < 0.35, "Aiming up should draw the head turned like the original rotozoom, got %.3f" % head.get_rotation())
+		_expect(mesh != null and mesh.get_surface_count() == 1, "Each baked 화차 quad should hold one triangle surface")
+	if canvas.transforms.size() >= 1:
+		var angle := float(turret.get("display_angle"))
+		var launcher_xform: Transform2D = canvas.transforms[0]
+		var tip_axis := launcher_xform.basis_xform(Vector2(0.0, -1.0)).normalized()
+		_expect(tip_axis.dot(Vector2(cos(angle), sin(angle))) > 0.999, "The launcher's arrow tips must point along the aim (toward the boss), dot %.3f" % tip_axis.dot(Vector2(cos(angle), sin(angle))))
+		var turret_rect: Rect2 = turret.get("turret_rect")
+		var pivot := BlacksmithTurretRenderer.get_head_pivot(turret_rect, angle, float(turret.get("recoil_offset")))
+		_expect(launcher_xform.origin.distance_to(pivot) < 0.01, "The launcher should turn about the shared pivot that also spawns the missile")
+		var cart_rect := BlacksmithTurretRenderer.get_cart_rect()
+		_expect(pivot.y > turret_rect.end.y + cart_rect.position.y + 2.0, "The pivot must sit below the cart's rear-panel top so the bundle's foot stays hidden")
+	# Glaze sweep: the cart sheen first, the launcher sheen 12 frames later, nothing between sweeps.
+	turret.set("_glow_clock", 6.0)
+	var sheen_cart := CanvasRecorder.new()
+	turret.draw_ground(sheen_cart, Vector2.ZERO)
+	_expect(sheen_cart.count_texture(BlacksmithTurretRenderer._cart_sheen_texture) == 1 and sheen_cart.count_texture(BlacksmithTurretRenderer._launcher_sheen_texture) == 0, "At the start of the sweep only the cart should glint")
+	turret.set("_glow_clock", 20.0)
+	var sheen_both := CanvasRecorder.new()
+	turret.draw_ground(sheen_both, Vector2.ZERO)
+	_expect(sheen_both.count_texture(BlacksmithTurretRenderer._cart_sheen_texture) == 1 and sheen_both.count_texture(BlacksmithTurretRenderer._launcher_sheen_texture) == 1, "12 frames into the sweep the launcher should glint too")
+	# Hit flash re-draws both parts brightened; the muzzle flash adds three discs while the recoil runs.
+	turret.set("_glow_clock", 100.0)
+	turret.set("_hit_flash", 10.0)
+	var flash_canvas := CanvasRecorder.new()
+	turret.draw_ground(flash_canvas, Vector2.ZERO)
+	_expect(flash_canvas.count_texture(cart_texture) == 2 and flash_canvas.count_texture(launcher_texture) == 2, "A hit should flash both 화차 parts")
+	_expect(flash_canvas.modulates.size() == 4 and flash_canvas.modulates[3].r > 1.5, "The hit flash should brighten past white (modulate > 1)")
+	turret.set("_hit_flash", 0.0)
+	turret.set("recoil_timer", 6.0)
+	var fire_canvas := CanvasRecorder.new()
+	turret.draw_ground(fire_canvas, Vector2.ZERO)
+	_expect(fire_canvas.textures == canvas.textures + 3, "A fresh shot should add the three muzzle-flash discs (%d -> %d)" % [canvas.textures, fire_canvas.textures])
+	turret.set("recoil_timer", 0.0)
+	# A flying missile draws the celadon 신기전 along its velocity.
+	turret.call("_fire_missile")
+	var missile_canvas := CanvasRecorder.new()
+	turret.draw_overlay(missile_canvas, Vector2.ZERO)
+	var missiles: Array = turret.get("missiles")
+	_expect(missiles.size() >= 1 and missile_canvas.count_texture(BlacksmithTurretRenderer._arrow_texture) == missiles.size(), "Each missile should draw the celadon 신기전 arrow")
 	var bp_rig := _rig()
 	var bp_turret: Object = bp_rig["turret"]
 	_tick(bp_rig, _input(false), PLAYER_POS, _config())
 	bp_turret.place_blueprint()
 	var bp_ground := CanvasRecorder.new()
 	bp_turret.draw_ground(bp_ground, Vector2.ZERO)
-	_expect(bp_ground.meshes.is_empty(), "The blueprint must not draw behind 벼리 (she stands on it while hammering)")
+	_expect(bp_ground.meshes.is_empty(), "The construction must not draw behind 벼리 (she stands on it while hammering)")
 	var bp_canvas := CanvasRecorder.new()
 	bp_turret.draw_overlay(bp_canvas, Vector2.ZERO)
-	_expect(bp_canvas.meshes.size() == 1 and bp_canvas.rects >= 2, "The blueprint should draw its baked step mesh and the progress gauge (meshes %d rects %d)" % [bp_canvas.meshes.size(), bp_canvas.rects])
+	_expect(bp_canvas.meshes.size() == 1 and bp_canvas.mesh_textures[0] == assembled_texture and bp_canvas.rects >= 2, "The construction should draw the celadon ghost and the progress gauge (meshes %d rects %d)" % [bp_canvas.meshes.size(), bp_canvas.rects])
+	_expect(bp_canvas.modulates.size() == 1 and bp_canvas.modulates[0].a < 0.5, "The construction ghost must stay see-through so 벼리 shows behind it")
+	_expect(bp_canvas.regions.is_empty(), "Nothing is filled before the first hammer blow")
+	bp_turret.set("build_progress", 110.0)
+	var half_canvas := CanvasRecorder.new()
+	bp_turret.draw_overlay(half_canvas, Vector2.ZERO)
+	var art_height := BlacksmithTurretRenderer.ASSEMBLED_TEXTURE_PX.y
+	_expect(half_canvas.regions.size() == 1 and absf(half_canvas.regions[0].size.y - art_height * 0.5) < 0.5 and absf(half_canvas.regions[0].end.y - art_height) < 0.5, "Half the build should fill the lower half of the 화차 art from the bottom")
 	bp_turret.reset()
 	_tick(bp_rig, _input(false), PLAYER_POS, _config())
 	bp_turret.open_build_menu()
 	var menu_canvas := CanvasRecorder.new()
 	bp_turret.draw_overlay(menu_canvas, Vector2.ZERO)
-	_expect(menu_canvas.styles >= 2 and menu_canvas.meshes.size() == 1, "The open HUD should draw its panel, border and 화차 icon")
+	_expect(menu_canvas.styles >= 2 and menu_canvas.meshes.size() == 1 and menu_canvas.mesh_textures[0] == assembled_texture, "The open HUD should draw its panel, border and the celadon 화차 icon")
 	_expect(menu_canvas.strings.has("화차"), "The HUD should label the icon 화차 (the original drew only the last label)")
 	var icon: Rect2 = bp_turret.get_menu_icon_rect()
 	_expect(icon.end.y < PLAYER_POS.y - 40.0, "The HUD should float above 벼리's head, icon bottom %.1f" % icon.end.y)

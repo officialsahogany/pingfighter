@@ -11,6 +11,8 @@ extends RefCounted
 ## - 득점(라운드)이 바뀌어도 화차와 청사진은 남는다. 미사일·HUD·망치질만 접는다.
 ## 시간은 원본 60fps 프레임 단위를 delta x 60 으로 옮긴다(물리 72Hz). 강화·오버드라이브·과열·
 ## 수동 발사·금화 드랍은 다음 조각이다.
+## 그림은 고려청자 화차(2026-10-06 리디자인, blacksmith_turret_renderer.gd): 총통 다발이 보스를 겨누고 신기전을
+## 쏜다. 광택·옥빛 기운은 이 상태의 연출 시계(_glow_clock)로 돈다.
 
 const BlacksmithTurretRenderer := preload("res://scripts/characters/blacksmith_turret_renderer.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
@@ -58,6 +60,10 @@ const SMOKE_INTERVAL_FRAMES := 4.0
 const MAX_SMOKE_PUFFS := 40
 const WELD_SPARK_BLINK_MSEC := 120
 const HIT_FLASH_FRAMES := 10.0
+# 연출 시계 되감기 길이: 광택(180)·기운(150)·반짝임(96) 주기의 공배수라 되감을 때 튀지 않는다.
+const GLOW_CLOCK_WRAP := 7200.0
+const CELADON_SHARD_COLOR := Color8(176, 232, 212)
+const GILT_SPARK_COLOR := Color8(255, 214, 120)
 # 건설 HUD 는 벼리 머리 위(패들 위쪽 끝에서 이만큼 위)에 뜬다.
 const MENU_ICON_RAISE := 100.0
 const MENU_ICON_MIN_CENTER_Y := 60.0
@@ -94,6 +100,7 @@ var _last_right := false
 var _partial_drain := 0.0
 var _smoke_timer := 0.0
 var _hit_flash := 0.0
+var _glow_clock := 0.0
 var _smoke_puffs: Array[Dictionary] = []
 var _audio_ref: Object = null
 var _impact_effects_ref: Object = null
@@ -112,7 +119,7 @@ var _view: Dictionary = {}
 
 
 func _init() -> void:
-	# 그림 부품(ArrayMesh) 은 모듈이 만들어지는 부트 예열에서 한 번 굽는다(GRT-003).
+	# 청자 화차 텍스처와 사각 메시는 모듈이 만들어지는 부트 예열에서 한 번 읽고 굽는다(GRT-003).
 	BlacksmithTurretRenderer.prewarm()
 	# 연출 난수는 게임플레이 난수와 따로 돈다(AGENTS: presentation randomness).
 	_fx_rng.seed = 0x7A11E5
@@ -181,6 +188,7 @@ func update_control(
 	if deps.get("impact_effects", null) != null:
 		_impact_effects_ref = deps.get("impact_effects", null)
 	var step := maxf(0.0, delta * ORIGINAL_FPS)
+	_glow_clock = fmod(_glow_clock + step, GLOW_CLOCK_WRAP)
 	_loop_audio_ok = bool(config.get("ball_active", true))
 	var gauge := special_gauge
 	var input_locked := bool(config.get("player_skill_input_locked", false))
@@ -265,7 +273,9 @@ func _update_build(build_down: bool, step: float, special_gauge: float) -> float
 						_smoke_timer -= step
 						if _smoke_timer <= 0.0:
 							_smoke_timer += SMOKE_INTERVAL_FRAMES
-							_spawn_smoke(Vector2(blueprint_rect.get_center().x + _fx_rng.randf_range(-8.0, 8.0), blueprint_rect.position.y + _fx_rng.randf_range(-6.0, 4.0)), 2, 8.0)
+							# 먼지는 청자 형상이 채워지는 가장자리에서 오른다.
+							var fill_y := blueprint_rect.end.y - BlacksmithTurretRenderer.get_construction_height() * build_progress / BUILD_TIME
+							_spawn_smoke(Vector2(blueprint_rect.get_center().x + _fx_rng.randf_range(-8.0, 8.0), fill_y + _fx_rng.randf_range(-4.0, 4.0)), 2, 8.0)
 						if build_progress >= BUILD_TIME:
 							_complete_turret()
 							return gauge
@@ -296,6 +306,10 @@ func _complete_turret() -> void:
 	_set_hammer(false)
 	_sync_construction_audio(0)
 	_spawn_smoke(Vector2(midbottom.x, midbottom.y - TURRET_SIZE.y * 0.4), 6, 22.0)
+	# 가마에서 막 꺼낸 청자처럼 옥빛·금빛 불티가 솟는다.
+	if _impact_effects_ref != null and _impact_effects_ref.has_method("spawn_hit_particles"):
+		_impact_effects_ref.spawn_hit_particles(Vector2(midbottom.x, midbottom.y - TURRET_SIZE.y * 0.6), CELADON_SHARD_COLOR, Vector2.UP, 0.8, 12.0)
+		_impact_effects_ref.spawn_hit_particles(Vector2(midbottom.x, midbottom.y - TURRET_SIZE.y * 0.6), GILT_SPARK_COLOR, Vector2.UP, 0.6, 10.0)
 	_play_audio("play_blacksmith_turret_complete")
 
 
@@ -323,7 +337,7 @@ func _fire_missile() -> void:
 	recoil_timer = RECOIL_FRAMES
 	recoil_offset = RECOIL_DISTANCE * BlacksmithTurretRenderer.SX
 	var pivot := BlacksmithTurretRenderer.get_head_pivot(turret_rect, display_angle, recoil_offset)
-	var spawn := pivot + direction * (BlacksmithTurretRenderer.MUZZLE_LENGTH * BlacksmithTurretRenderer.SX + PROJECTILE_RADIUS + MISSILE_SPAWN_GAP)
+	var spawn := pivot + direction * (BlacksmithTurretRenderer.MUZZLE_DISTANCE + PROJECTILE_RADIUS + MISSILE_SPAWN_GAP)
 	missiles.append({
 		"pos": spawn,
 		"vel": direction * MISSILE_SPEED,
@@ -433,8 +447,9 @@ func _destroy_turret() -> void:
 	var center := turret_rect.get_center()
 	if _impact_effects_ref != null:
 		if _impact_effects_ref.has_method("spawn_hit_particles"):
-			_impact_effects_ref.spawn_hit_particles(Vector2(center.x, turret_rect.position.y), Color8(255, 236, 150), Vector2.UP, 1.0, 16.0)
-			_impact_effects_ref.spawn_hit_particles(center, Color8(255, 120, 50), Vector2.UP, 1.0, 14.0)
+			# 청자 조각과 금테 불티가 튄다.
+			_impact_effects_ref.spawn_hit_particles(Vector2(center.x, turret_rect.position.y), CELADON_SHARD_COLOR, Vector2.UP, 1.0, 16.0)
+			_impact_effects_ref.spawn_hit_particles(center, GILT_SPARK_COLOR, Vector2.UP, 1.0, 14.0)
 		if _impact_effects_ref.has_method("create_energy_explosion"):
 			_impact_effects_ref.create_energy_explosion(center, 1.1, 1.0)
 	_spawn_smoke(Vector2(center.x, turret_rect.position.y + turret_rect.size.y * 0.3), 7, 20.0)
@@ -598,6 +613,8 @@ func _refresh_view() -> Dictionary:
 	_view["turret_rect"] = turret_rect
 	_view["display_angle"] = display_angle
 	_view["recoil_offset"] = recoil_offset
+	_view["recoil_ratio"] = clampf(recoil_timer / RECOIL_FRAMES, 0.0, 1.0)
+	_view["glow_frames"] = _glow_clock
 	_view["hit_flash"] = clampf(_hit_flash / HIT_FLASH_FRAMES, 0.0, 1.0)
 	_view["missiles"] = missiles
 	_view["smoke_puffs"] = _smoke_puffs
@@ -637,7 +654,8 @@ func _spawn_smoke(origin: Vector2, count: int, spread: float) -> void:
 			"life": life,
 			"max_life": life,
 			"size": _fx_rng.randf_range(6.0, 10.0),
-			"color": Color(shade, shade * 0.96, shade * 0.92, 1.0),
+			# 옥빛이 도는 잿빛 먼지(청자 화차).
+			"color": Color(shade * 0.92, shade, shade * 0.96, 1.0),
 		})
 
 

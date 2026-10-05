@@ -1678,8 +1678,15 @@ This section is intentionally long; use search to find the nearest owner.
   state ticks once per physics frame on the player-control path
   (`blacksmith_player_controller.gd`); the ball path only reads its collision
   context and reports blocks (`ball_motion_event_processor.gd`). The renderer
-  bakes the body, head, missile, HUD icon, and eleven blueprint steps into
-  ArrayMeshes once when the state is created by 벼리's boot warmup.
+  draws the 2026-10-06 Goryeo-celadon redesign from textures under
+  `assets/sprites/characters/blacksmith/hwacha/` (3 px per unit): the cart,
+  the tube-bundle launcher that aims at the boss about a pivot hidden behind
+  the cart, the 신기전 missile, and the assembled art for the see-through
+  construction fill and the HUD icon, plus baked glaze-sheen frames, a
+  celadon aura, glints, a muzzle flash, and a missile trail. Textures load
+  and the textured quads bake once when the state is created by 벼리's boot
+  warmup; the state's `_glow_clock` drives the glow. Art record:
+  `docs/art_candidates/hwacha_celadon_20261006/README.md`.
   `scripts/core/battle_blacksmith_build_menu_input_router.gd` owns the open
   HUD's key, mouse, and pad events. `blacksmith_skill_config.gd` keeps
   `blacksmith_turret` as the fixed first orb of the five slots. Reinforcement,
