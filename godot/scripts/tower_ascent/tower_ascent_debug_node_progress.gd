@@ -10,7 +10,10 @@ var _debug_npc_saved_snapshot: Dictionary = {}
 
 func debug_open_npc_node(kind: String, event_id: String, owner: Object, registry: Object) -> bool:
 	if not _debug_npc_node.is_empty():
-		if not _try_enter_route_aim_from_node_modal():
+		if not _active:
+			# A preview event fight is still running; it ends without a route.
+			_restore_debug_npc_preview()
+		elif not _try_enter_route_aim_from_node_modal():
 			return false
 	var graph_kind := kind
 	if not event_id.is_empty():
@@ -86,6 +89,10 @@ func debug_close_npc_node() -> bool:
 		return false
 	# A direct F5 combat selection owns its next battle; do not dispatch a route.
 	_finish_callback = Callable()
+	if not _active:
+		# A preview event fight already left the modal; only the run returns.
+		_restore_debug_npc_preview()
+		return true
 	_finish_vertical_slice()
 	return true
 
@@ -153,14 +160,28 @@ func export_persistable_snapshot() -> Dictionary:
 
 func _finish_vertical_slice(encounter: Dictionary = {}) -> void:
 	# Another debug picker can end the modal without its end_work action.
-	if not _debug_npc_node.is_empty():
-		_run_state = _debug_npc_saved_run
-		_debug_npc_saved_run = null
-		_debug_npc_node.clear()
-		_restore_reentry_progress(_debug_npc_return_progress)
-		_debug_npc_return_progress.clear()
-		_debug_npc_saved_snapshot.clear()
+	# An event fight keeps the preview: its combat state lives on the synthetic
+	# node, and the victory/defeat result returns to that node's modal. Leaving
+	# that modal restores the run (_try_enter_route_aim_from_node_modal).
+	if not _debug_npc_node.is_empty() and not _is_debug_npc_event_combat(encounter):
+		_restore_debug_npc_preview()
 	super._finish_vertical_slice(encounter)
+
+
+func _is_debug_npc_event_combat(encounter: Dictionary) -> bool:
+	return (
+		encounter.has("encounter_id")
+		and str(encounter.get("source_node_id", "")) == str(_debug_npc_node["id"])
+	)
+
+
+func _restore_debug_npc_preview() -> void:
+	_run_state = _debug_npc_saved_run
+	_debug_npc_saved_run = null
+	_debug_npc_node.clear()
+	_restore_reentry_progress(_debug_npc_return_progress)
+	_debug_npc_return_progress.clear()
+	_debug_npc_saved_snapshot.clear()
 
 
 func _reset_runtime_state(preserve_static_assets: bool = false) -> void:

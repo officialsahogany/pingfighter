@@ -7,6 +7,8 @@ const Flags := preload("res://scripts/tower_ascent/tower_ascent_feature_flags.gd
 const Pool := preload("res://scripts/tower_ascent/tower_ascent_question_node_pool.gd")
 const Map := preload("res://scripts/tower_ascent/tower_ascent_map_generator.gd")
 const ResetSmoke := preload("res://tests/stage_debug_picker_runtime_reset_smoke.gd")
+const Driver := preload("res://scripts/core/battle_scene_match_flow_driver.gd")
+const EventFixture := preload("res://tests/support/tower_monkey_combat_test_fixture.gd")
 
 class Registry:
 	extends RefCounted
@@ -14,7 +16,21 @@ class Registry:
 	func get_instance(key: String) -> Object:
 		return flow if key == "tower_ascent_flow_owner" else null
 
+class CombatRegistry:
+	extends RefCounted
+	var entries: Dictionary = {}
+	func get_instance(key: String) -> Object: return entries.get(key, null)
+	func get_cached_instance(key: String) -> Object: return entries.get(key, null)
+
+class TransitionSink:
+	extends RefCounted
+	var encounters: Array[Dictionary] = []
+	func begin_tower_boss_transition(_owner: Object, _registry: Object, encounter: Dictionary) -> bool:
+		encounters.append(encounter.duplicate(true))
+		return true
+
 var _failures: Array[String] = []
+var _event_fights := 0
 
 
 func _initialize() -> void:
@@ -119,13 +135,87 @@ func _initialize() -> void:
 	_expect(not switch_flow.is_active() and switch_flow._debug_npc_node.is_empty(), "combat tab entry closes synthetic NPC modal")
 	_expect(not switch_flow.get_current_node_id().begins_with("debug:"), "combat tab entry restores real node")
 	switch_registry.flow = null
+	_verify_event_fight("sanjeok", "fight", "stage_switch")
+	_verify_event_fight("sanjeok", "fight", "victory")
+	_verify_event_fight("monkey_forest", "pet", "victory")
+	_verify_event_fight("monkey_forest", "pet", "reopen_npc")
 	Flags.debug_clear_vertical_slice_override()
 	for failure in _failures:
 		push_error(failure)
 	if _failures.is_empty():
 		print("FB23-B2: tabs=3 remembered=1 pool_addition=1 entered=%d end_work=%d rng_unchanged=1 route_unchanged=1 pool_unconsumed=1" % [entry_count, entry_count])
+		print("F5_EVENT_FIGHT: fights=%d transition=driver held_through_combat=1 victory_returns_modal=1 exit_restores_run=1" % _event_fights)
 		print("stage_debug_picker_npc_tab_smoke: ok")
 	quit(0 if _failures.is_empty() else 1)
+
+
+# User 2026-10-06: an F5 bandit/monkey fight was skipped. The fight leaves the
+# modal through the production finish callback; the real match driver must
+# still find the encounter on the synthetic node, and the run returns intact.
+func _verify_event_fight(event_id: String, action_suffix: String, ending: String) -> void:
+	var label := "%s/%s: " % [event_id, ending]
+	var flow := Flow.new()
+	var sink := TransitionSink.new()
+	var registry := CombatRegistry.new()
+	registry.entries = {
+		"tower_ascent_flow_owner": flow,
+		"battle_scene_match_flow_driver": Driver.new(),
+		"battle_scene_match_event_driver": sink,
+	}
+	_expect(flow.debug_open_npc_node("scripted_event", event_id, null, registry), label + "F5 opens the event")
+	for _frame in range(8):
+		flow.update_selective(0.25)
+	_expect(flow.get_phase() == Flow.PHASE_NODE_MODAL, label + "event modal arrives")
+	var preview_id: String = flow.get_current_node_id()
+	var real_node := str(flow.get("_debug_npc_return_progress").get("current_node_id", ""))
+	var real_economy: Dictionary = flow.get("_debug_npc_saved_run").export_economy()
+	var stored := flow.export_persistable_snapshot()
+	EventFixture.drain(flow)
+	var choice: Dictionary = flow.execute_node_action(
+		"scripted_event:%s:%s" % [event_id, action_suffix], "f5-%s-%s" % [event_id, ending]
+	)
+	_expect(bool(choice.get("accepted", false)), label + "fight choice accepted")
+	EventFixture.drain(flow)
+	flow.update_selective(0.01)
+	_expect(
+		sink.encounters.size() == 1 and str(sink.encounters[0].get("encounter_id", "")) == event_id,
+		label + "fight reaches the battle transition (got %d)" % sink.encounters.size()
+	)
+	_expect(not flow.is_active() and flow.get_current_node_id() == preview_id, label + "preview node holds through the battle")
+	_expect(str(flow.get_event_combat_encounter().get("encounter_id", "")) == event_id, label + "combat state survives on the preview node")
+	_expect(flow.export_persistable_snapshot() == stored, label + "fight keeps the canonical save snapshot")
+	match ending:
+		"stage_switch":
+			_expect(flow.debug_close_npc_node(), label + "F5 combat tab ends the held fight")
+			_expect(not flow.is_active() and flow.get("_debug_npc_node").is_empty(), label + "held preview released")
+		"victory":
+			_expect(flow.prepare_vertical_slice_combat(null, {"node_reward_bundle": {"gold": 5}}), label + "victory prepares on the preview node")
+			_expect(flow.begin_vertical_slice(null, Callable(self, "_ignore_route")), label + "victory returns to the event")
+			_expect(flow.get_phase() == Flow.PHASE_NODE_MODAL and flow.get_current_node_id() == preview_id, label + "victory result reopens the event modal")
+			_expect(str(flow.get_event_combat_state().get("status", "")) == "resolved", label + "victory resolves the fight")
+			EventFixture.drain(flow)
+			flow.update_selective(0.01)
+			_expect(flow.get_phase() == Flow.PHASE_ROUTE_AIM, label + "leaving the result returns to the map route")
+		"reopen_npc":
+			_expect(flow.debug_open_npc_node("shop", "", null, registry), label + "F5 NPC tab opens during the fight")
+			for _frame in range(8):
+				flow.update_selective(0.25)
+			_expect(flow.get_node_modal_kind() == "shop", label + "second preview opens")
+			_expect(str(flow.get("_debug_npc_return_progress").get("current_node_id", "")) == real_node, label + "second preview returns to the real node")
+			_expect(flow.export_persistable_snapshot() == stored, label + "second preview keeps the canonical save")
+			flow._confirm_node_modal_action({"id": "end_work", "enabled": true})
+			_expect(flow.get_phase() == Flow.PHASE_ROUTE_AIM, label + "second preview exits through the map route")
+	_expect(flow.get("_debug_npc_node").is_empty() and flow.get_current_node_id() == real_node, label + "real node restored")
+	_expect(flow.get("_run_state").export_economy() == real_economy, label + "preview rewards stay out of the run")
+	_expect(flow.export_persistable_snapshot() == stored, label + "exit keeps the canonical save snapshot")
+	flow._finish_vertical_slice()
+	flow.call("_reset_runtime_state")
+	registry.entries.clear()
+	_event_fights += 1
+
+
+func _ignore_route(_encounter: Dictionary = {}) -> void:
+	pass
 
 
 func _key(code: int) -> InputEventKey:
