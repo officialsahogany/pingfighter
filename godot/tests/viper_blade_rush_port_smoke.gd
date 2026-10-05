@@ -185,7 +185,7 @@ func _init() -> void:
 	_test_blade_touch_ball_sound_route_removed()
 	_test_marshal_hit_dark_blade_window_and_handoff()
 	_test_air_blade_activation_hit_and_dark_combo()
-	_test_air_blade_hit_speed_multiplier_below_cap()
+	_test_blade_hit_speed_multipliers_below_cap()
 	_test_shadow_curve_climb_floor_geometry()
 	_test_blade_prep_movement_fall_and_launch_jump()
 	_test_dark_blade_rising_body_contact_accepts_upward_ball()
@@ -381,8 +381,9 @@ func _test_air_blade_activation_hit_and_dark_combo() -> void:
 		player_pos = _get_vector2(result, "player_pos", player_pos)
 	snap = runtime.get_snapshot()
 	_expect(bool(snap.get("blade_projectile_active", false)), "dark blade should fire its projectile after the dark prep")
-	_expect(abs(float(snap.get("blade_projectile_width", 0.0)) - 455.0) < 0.01, "Blood-Shadow Slash width stays 350 x1.3 (the Moon Shadow Slash +20% must not leak)")
-	_expect(abs((runtime.blade_projectile_start_y - runtime.blade_projectile_target_y) - 500.0) < 0.01, "Blood-Shadow Slash range stays 250 x2.0")
+	# 혈영참 검기 크기 +20%(사용자 요청 2026-10-05 "혈영참도 같은비율로"): 가로폭 455 → 546, 사거리 500 → 600.
+	_expect(abs(float(snap.get("blade_projectile_width", 0.0)) - 546.0) < 0.01, "Blood-Shadow Slash width should be 350 x1.3 x1.2 (546)")
+	_expect(abs((runtime.blade_projectile_start_y - runtime.blade_projectile_target_y) - 600.0) < 0.01, "Blood-Shadow Slash range should be 250 x2.0 x1.2 (600)")
 	projectile_pos = _get_vector2(snap, "blade_projectile_pos", Vector2.ZERO)
 	scene = {
 		"ball_pos": projectile_pos + Vector2(0.0, -24.0),
@@ -401,9 +402,9 @@ func _test_air_blade_activation_hit_and_dark_combo() -> void:
 	_expect(audio.blade_fire == 2, "dark blade ball hit should not replay projectile-launch audio")
 
 
-func _test_air_blade_hit_speed_multiplier_below_cap() -> void:
-	# 월영참 타격 공속 +30%(사용자 요청 2026-10-05): 상한 40 아래로 들어오는 느린 공은 실제 발동·발사·타격
-	# 경로에서 2.1 이 아니라 2.73 배가 된다. 혈영참 배율 2.4 는 그대로다.
+func _test_blade_hit_speed_multipliers_below_cap() -> void:
+	# 검기 타격 공속 +30%(사용자 요청 2026-10-05, 혈영참도 같은 비율): 상한(40/50) 아래로 들어오는 느린 공은 실제
+	# 발동·발사·타격 경로에서 월영참 2.1 이 아니라 2.73 배, 이어 쓴 혈영참 2.4 가 아니라 3.12 배가 된다.
 	var runtime: Object = ViperSkillRuntime.new()
 	var input := FakeInput.new()
 	var skill_state := FakeSkillState.new()
@@ -438,8 +439,34 @@ func _test_air_blade_hit_speed_multiplier_below_cap() -> void:
 	_expect(absf(hit_speed - incoming.length() * 2.73) <= 0.01, "Moon Shadow Slash hit should speed the ball up x2.73 (2.1 x1.3), got %.3f" % hit_speed)
 	_expect(absf(hit_speed - incoming.length() * 2.1) > 1.0, "Moon Shadow Slash hit must no longer use the old x2.1 multiplier")
 	_expect(not runtime.is_blade_wall_bank_shot_pending(), "speed leg: a centre hit stays straight, so no lane rescales the speed")
-	var dark_speed: float = ViperSkillGeometry.blade_hit_velocity(incoming, 1.0, float(ViperSkillRuntime.DARK_BLADE_MAX_BALL_SPEED), 0, true, 1.0, float(ViperSkillRuntime.AIR_BLADE_HIT_SPEED_MULT), float(ViperSkillRuntime.DARK_BLADE_HIT_SPEED_MULT)).length()
-	_expect(absf(dark_speed - incoming.length() * 2.4) <= 0.01, "Blood-Shadow Slash hit multiplier stays x2.4")
+
+	# 월영참 발사 뒤 후속 창에서 W 로 혈영참을 이어 쓰고, 같은 느린 공을 혈영참 검기 가운데로 맞힌다.
+	for _i in range(30):
+		runtime.update_effects(1.0, Time.get_ticks_msec(), motion_context, deps)
+	input.snapshot["up_pressed"] = true
+	result = runtime.try_activate_before_movement(1.0 / 60.0, player_pos, 300.0, config, deps)
+	_expect(str(result.get("skill_name", "")) == "dark_blade", "speed leg: the follow-up W should chain into Blood-Shadow Slash")
+	input.snapshot["up_pressed"] = false
+	player_pos = _get_vector2(result, "player_pos", player_pos)
+	for _i in range(90):
+		result = runtime.try_activate_before_movement(1.0 / 60.0, player_pos, float(result.get("special_gauge", 150.0)), config, deps)
+		player_pos = _get_vector2(result, "player_pos", player_pos)
+	snap = runtime.get_snapshot()
+	_expect(bool(snap.get("blade_projectile_active", false)) and bool(snap.get("blade_dark_mode", false)), "speed leg: the fired projectile should be a Blood-Shadow Slash blade")
+	scene = {
+		"ball_pos": _get_vector2(snap, "blade_projectile_pos", Vector2.ZERO) + Vector2(0.0, -24.0),
+		"ball_vel": incoming,
+		"player_collision_cooldown": 0.0,
+		"ball_impact_boost": 1.0,
+	}
+	motion_context = config.duplicate(true)
+	motion_context.merge(scene, true)
+	result = runtime.apply_blade_rush_ball_motion(1.0, scene, motion_context, deps)
+	_expect(result.has("ball_vel"), "speed leg: the slow ball should be struck by the Blood-Shadow Slash blade")
+	var dark_speed: float = _get_vector2(result, "ball_vel", Vector2.ZERO).length()
+	_expect(dark_speed < float(ViperSkillRuntime.DARK_BLADE_MAX_BALL_SPEED), "speed leg fixture: the dark result must stay under the 50 cap so the multiplier is visible")
+	_expect(absf(dark_speed - incoming.length() * 3.12) <= 0.01, "Blood-Shadow Slash hit should speed the ball up x3.12 (2.4 x1.3), got %.3f" % dark_speed)
+	_expect(absf(dark_speed - incoming.length() * 2.4) > 1.0, "Blood-Shadow Slash hit must no longer use the old x2.4 multiplier")
 
 
 func _test_shadow_curve_climb_floor_geometry() -> void:

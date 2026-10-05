@@ -386,7 +386,7 @@ func _test_dark_blade_bank_shot_and_boss_guard_before_wall() -> void:
 	var runtime: Object = leg["runtime"]
 	var launch_vel: Vector2 = leg["launch_vel"]
 	var dark_hit_speed: float = ViperSkillGeometry.blade_hit_velocity(Vector2(12.0, -6.0), 1.0, DARK_CAP, 0, true, 1.0, ViperSkillRuntime.AIR_BLADE_HIT_SPEED_MULT, ViperSkillRuntime.DARK_BLADE_HIT_SPEED_MULT).length()
-	_expect(absf(dark_hit_speed - Vector2(12.0, -6.0).length() * 2.4) <= 0.01, "fixture: dark blade takes the ×2.4 multiplier below the 50 cap")
+	_expect(dark_hit_speed < DARK_CAP and absf(dark_hit_speed - Vector2(12.0, -6.0).length() * ViperSkillRuntime.DARK_BLADE_HIT_SPEED_MULT) <= 0.01, "fixture: dark blade takes the full dark multiplier below the 50 cap")
 	_expect_close(launch_vel.length(), dark_hit_speed / BallWallBankShotLane.WALL_REBOUND_SPEED_MULT, "dark blade launch speed should be the dark hit speed divided by the wall rebound multiplier")
 	_expect(launch_vel.x > 0.0 and launch_vel.y < 0.0, "a right-travelling ball should bank toward the right wall, climbing first")
 	_expect_eq(str(runtime.get_blade_wall_bank_shot_snapshot().get("pending_wall_boost_side", "")), "right", "dark blade arms the right wall")
