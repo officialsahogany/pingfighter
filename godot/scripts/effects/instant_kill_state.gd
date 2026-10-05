@@ -2,11 +2,15 @@ extends RefCounted
 
 # 즉살 연출 상태(2026-10-05). 레지스트리 모듈 "instant_kill_state".
 # 사용자 "보스가 공을 바로앞에 두고있을 때 회천비륜으로 공을 맞추거나, 세린의 선풍각으로 공을 맞췄을 때 공이 보스 뒤로
-# 넘어가면서 보스가 패배하잖아. 그런 경우에는 '즉살!' 이라는 연출이 뜨게" → "이런 득점이 나올때마다 띄우는걸로".
+# 넘어가면서 보스가 패배하잖아. 그런 경우에는 '즉살!' 이라는 연출이 뜨게" → "이런 득점이 나올때마다 띄우는걸로" →
+# "지맥진동의 바위가 보스앞에있을때 보스가 공을 바위에 때렸을때 … 즉살은 여러경우에서 발동이되는데 … 무공이름이 나타나게하지않고
+# 그냥 즉살자체를 고유기 느낌으로". 그래서 즉살은 친 기술이 아니라 "공이 보스를 뚫고 지나간 득점" 그 자체를 판정하고, 연출은
+# 기술 이름 없이 즉살이라는 고유기의 이름판(먹 띠 + 큰 붓글씨 + 주홍 낙관)을 건다.
 #
 # 흐름:
-#   1. 공 타격: 회천비륜 방패·선풍각이 공을 친 순간 instant_kill_shot_rules.record_skill_hit 가 "보스 코앞에서 보스를 관통하는
-#      길로 쳤는가"를 보고 ball_intensity 에 후보를 남긴다.
+#   1. 공 움직임: 보스 재충돌 잠금 중 위로 가는 공이 보스 히트박스와 겹치면 스텝(ball_motion_stepper)이 그 자리를 남기고
+#      움직임 처리기가 instant_kill_shot_rules.record_boss_pierce 로 ball_intensity 에 후보를 남긴다(무엇이 되돌렸든:
+#      회천비륜·선풍각·지맥진동 바위·공중 패들 …).
 #   2. 득점 초크 포인트(battle_scene_match_event_driver.handle_score_event):
 #      capture_score(점수 흐름 앞) — 플레이어 득점이고 후보 뒤로 다른 접촉이 없으면(보스가 막았다면 보스 접촉이 등록된다)
 #      후보를 잡는다. 어느 쪽 득점이든 후보는 여기서 소비한다.
@@ -18,8 +22,8 @@ extends RefCounted
 # 표시 전용: 판정·점수·공·게임플레이 RNG 를 건드리지 않는다(셰이크는 결정적 채널, 흩어짐은 회차 시드 해시).
 # 생명주기(GRT-062): 리셋·취소·스테이지 전환(match_reset_controller)에서 clear(). 득점 직후 서브 리셋에서는 지우지 않는다
 # (연출은 그보다 먼저, 두루마리를 세워 둔 동안 끝난다).
-# 프리웜(GRT-003/063): 회천비륜·선풍각을 쓰는 캐릭터(한미량·세린)의 부트 선택 캐릭터 모듈이 텍스처·셰이더 재질·호스트
-# 노드 그래프를 만들고 전투 캔버스에 붙인다. 그리기 경로는 붙이기만 한다.
+# 프리웜(GRT-003/063): 모든 캐릭터의 부트 선택 캐릭터 모듈이 텍스처·셰이더 재질·호스트 노드 그래프를 만들고 전투 캔버스에
+# 붙인다(지맥진동은 공용 비전초식이라 누구나 즉살을 낼 수 있다). 그리기 경로는 붙이기만 한다.
 
 const FxHost := preload("res://scripts/effects/instant_kill_fx_host.gd")
 const Renderer := preload("res://scripts/effects/instant_kill_renderer.gd")
@@ -27,8 +31,6 @@ const Rules := preload("res://scripts/ball/instant_kill_shot_rules.gd")
 const BattleFxRegistry := preload("res://scripts/core/battle_detached_fx_host_registry.gd")
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
-const SmasherSkillConfig := preload("res://scripts/characters/smasher_skill_config.gd")
-const ViperSkillConfig := preload("res://scripts/characters/viper_skill_config.gd")
 
 const FX_HOST_NAME := FxHost.HOST_NAME
 # 득점판 두루마리를 세워 두는 시간 = 연출 길이(박자표 끝에서 두루마리가 이어 받는다).
@@ -37,19 +39,15 @@ const SCOREBOARD_HOLD_SEC: float = Renderer.FRAME_TOTAL / 60.0
 const STAGE_BOSS_VISUAL_CENTER_Y_OFFSET := {1: 25.0, 2: 31.0, 3: 31.0, 4: 34.0}
 const DEFAULT_BOSS_VISUAL_CENTER_Y_OFFSET := 25.0
 const DEFAULT_BOSS_SIZE := Vector2(100.0, 40.0)
-const SKILL_NAME_KO := {
-	Rules.SOURCE_SHIELD_KITING: "회천비륜",
-	Rules.SOURCE_SHADOW_STEP: "선풍각",
-}
 
-# 결정적 셰이크: 가른 선에 수직으로 한 번 크게, 낙관이 내려앉을 때 아래로 한 번 작게.
+# 결정적 셰이크: 가른 선에 수직으로 한 번 크게, 이름판 글자가 내리꽂힐 때 아래로 한 번 작게.
 const SHAKE_PEAK_PX := 9.0
 const SHAKE_FREQ_HZ := 12.0
 const SHAKE_DECAY := 9.5
 const SHAKE_SEC := 0.34
-const STAMP_SHAKE_PEAK_PX := 3.6
-const STAMP_SHAKE_DECAY := 16.0
-const STAMP_SHAKE_SEC := 0.16
+const TITLE_SHAKE_PEAK_PX := 4.2
+const TITLE_SHAKE_DECAY := 15.0
+const TITLE_SHAKE_SEC := 0.18
 
 # 호스트가 state.get 으로 읽는 공개 필드.
 var active := false
@@ -57,7 +55,6 @@ var frame := 0.0
 var serial := 0
 var last_update_msec := 0
 var source := ""
-var caption := ""
 var match_finished := false
 var field_width := 760.0
 var hit_pos := Vector2.ZERO
@@ -67,7 +64,7 @@ var dir := Vector2.UP
 var stroke_start := Vector2.ZERO
 var stroke_end := Vector2.ZERO
 var boss_center := Vector2.ZERO
-var stamp_center := Vector2.ZERO
+var title_center := Vector2.ZERO
 
 var _trigger_count := 0
 # 득점판 두루마리 대기는 process 시간으로, 이 시계는 물리 틱으로 흐른다. 둘이 어긋나도(물리 따라잡기 상한 등) 연출이
@@ -75,7 +72,6 @@ var _trigger_count := 0
 var _scoreboard_ref: WeakRef = null
 var _fx_host: Node = null
 var _fx_host_add_pending := false
-var _skill_configs: Dictionary = {}
 
 
 # ---------------------------------------------------------------- 부트 프리웜
@@ -165,7 +161,6 @@ func _build_trigger_data(capture: Dictionary, owner: Object, finished: bool) -> 
 		"boss_center": boss_rect.get_center() + Vector2(0.0, offset_y),
 		"field_width": PlayfieldWidthPolicy.get_width(owner),
 		"match_finished": finished,
-		"caption": resolve_skill_caption(str(capture.get("source", ""))),
 	}
 
 
@@ -173,7 +168,6 @@ func _build_trigger_data(capture: Dictionary, owner: Object, finished: bool) -> 
 
 func trigger(data: Dictionary) -> void:
 	source = str(data.get("source", ""))
-	caption = str(data.get("caption", ""))
 	match_finished = bool(data.get("match_finished", false))
 	field_width = maxf(1.0, float(data.get("field_width", 760.0)))
 	hit_pos = _as_vector2(data.get("hit_pos", Vector2.ZERO))
@@ -187,7 +181,7 @@ func trigger(data: Dictionary) -> void:
 	stroke_start = _as_vector2(geometry.get("start"))
 	stroke_end = _as_vector2(geometry.get("end"))
 	boss_center = _as_vector2(geometry.get("boss_center"))
-	stamp_center = _as_vector2(geometry.get("stamp_center"))
+	title_center = _as_vector2(geometry.get("title_center"))
 	frame = 0.0
 	serial += 1
 	_trigger_count += 1
@@ -230,14 +224,13 @@ func get_debug_state() -> Dictionary:
 		"frame": frame,
 		"serial": serial,
 		"source": source,
-		"caption": caption,
 		"match_finished": match_finished,
 		"pierce": pierce,
 		"dir": dir,
 		"stroke_start": stroke_start,
 		"stroke_end": stroke_end,
 		"boss_center": boss_center,
-		"stamp_center": stamp_center,
+		"title_center": title_center,
 		"trigger_count": _trigger_count,
 	}
 
@@ -263,9 +256,9 @@ func _push_shake(feedback: Object) -> void:
 	if t < SHAKE_SEC:
 		var across := Vector2(-dir.y, dir.x)
 		offset += across * SHAKE_PEAK_PX * exp(-SHAKE_DECAY * t) * sin(TAU * SHAKE_FREQ_HZ * t)
-	var land_t: float = t - Renderer.STAMP_LAND / 60.0
-	if land_t >= 0.0 and land_t < STAMP_SHAKE_SEC:
-		offset += Vector2(0.0, STAMP_SHAKE_PEAK_PX * exp(-STAMP_SHAKE_DECAY * land_t) * cos(TAU * SHAKE_FREQ_HZ * land_t))
+	var land_t: float = t - Renderer.TITLE_SLAM / 60.0
+	if land_t >= 0.0 and land_t < TITLE_SHAKE_SEC:
+		offset += Vector2(0.0, TITLE_SHAKE_PEAK_PX * exp(-TITLE_SHAKE_DECAY * land_t) * cos(TAU * SHAKE_FREQ_HZ * land_t))
 	if offset.length_squared() > 0.0001:
 		feedback.push_fixed_shake_offset(offset)
 
@@ -293,27 +286,6 @@ func sync_fx_host(canvas: Object, layout: Dictionary, shake_offset: Vector2, qua
 func hide_fx_host() -> void:
 	if _is_valid_fx_host() and _fx_host.has_method("set_active"):
 		_fx_host.call("set_active", false)
-
-
-# ---------------------------------------------------------------- 무공 이름
-
-# 득점 때 한 번: 친 무공의 이름을 지금 언어로(스킬 설정의 현지화 경로 그대로).
-func resolve_skill_caption(skill_source: String) -> String:
-	var fallback: String = str(SKILL_NAME_KO.get(skill_source, ""))
-	if fallback == "":
-		return ""
-	var config: Object = _skill_configs.get(skill_source, null)
-	if config == null:
-		config = SmasherSkillConfig.new() if skill_source == Rules.SOURCE_SHIELD_KITING else ViperSkillConfig.new()
-		_skill_configs[skill_source] = config
-	if config == null or not config.has_method("get_skill_data"):
-		return fallback
-	var data: Variant = config.call("get_skill_data", skill_source)
-	if data is Dictionary:
-		var name_text := str((data as Dictionary).get("korean", ""))
-		if name_text != "":
-			return name_text
-	return fallback
 
 
 # ---------------------------------------------------------------- 내부

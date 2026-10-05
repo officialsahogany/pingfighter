@@ -36,6 +36,8 @@ func _build_common_deps(registry: Object) -> Dictionary:
 		"cheongringwi_vision_chosik_state": _get_instance(registry, "cheongringwi_vision_chosik_state"),
 		"monkey_blessing_delivery_state": _get_instance(registry, "monkey_blessing_delivery_state"),
 		"commando_reload_delivery_state": _get_instance(registry, "commando_reload_delivery_state"),
+		# 즉살 연출 시계(2026-10-05): 공이 보스를 뚫고 지나간 득점이면 누구든 효과 갱신이 시계를 돌린다.
+		"instant_kill_state": _get_instance(registry, "instant_kill_state"),
 	}
 
 
@@ -53,8 +55,6 @@ func _append_smasher_deps(deps: Dictionary, registry: Object) -> void:
 	# 피드백26-2 코덱스 리뷰(f00dd0674): 근두운 초식 런타임은 이 이펙트 deps 로 발사·갱신된다(누락 시 pending 만 쌓임).
 	deps["smasher_nimbus_skill_runtime"] = _get_instance(registry, "smasher_nimbus_skill_runtime")
 	deps["combo_state"] = _get_instance(registry, "smasher_combo_state")
-	# 즉살 연출 시계(2026-10-05): 회천비륜이 보스 코앞의 공을 관통시켜 득점하면 효과 갱신이 시계를 돌린다.
-	deps["instant_kill_state"] = _get_instance(registry, "instant_kill_state")
 
 
 func _append_viper_deps(deps: Dictionary, registry: Object) -> void:
@@ -62,8 +62,6 @@ func _append_viper_deps(deps: Dictionary, registry: Object) -> void:
 	deps["viper_jetpack_state"] = _get_instance(registry, "viper_jetpack_state")
 	deps["viper_skill_config"] = _get_instance(registry, "viper_skill_config")
 	deps["viper_skill_state"] = _get_instance(registry, "viper_skill_state")
-	# 즉살 연출 시계(2026-10-05): 선풍각이 보스 코앞의 공을 관통시켜 득점하면 효과 갱신이 시계를 돌린다.
-	deps["instant_kill_state"] = _get_instance(registry, "instant_kill_state")
 
 
 func _append_commando_deps(deps: Dictionary, registry: Object) -> void:

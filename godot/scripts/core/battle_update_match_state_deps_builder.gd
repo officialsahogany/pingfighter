@@ -11,7 +11,7 @@ func build_deps(registry: Object) -> Dictionary:
 		"ball_intensity": _get_instance(registry, "ball_intensity"),
 		# 리셋·취소·스테이지 전환 경계에서 실점 파단을 내리기 위해 필요하다.
 		"score_concede_breach_state": _get_instance(registry, "score_concede_breach_state"),
-		# 즉살 연출도 같은 경계에서 내린다. peek 전용: 회천비륜·선풍각을 쓰지 않는 캐릭터에서는 만들지 않는다.
+		# 즉살 연출도 같은 경계에서 내린다. peek 전용: 부트 선택 캐릭터 모듈이 만든다(리셋 경로는 만들지 않는다).
 		"instant_kill_state": _get_cached_instance(registry, "instant_kill_state"),
 		# 득점의 손맛 실험(B): 흔들림 게이지·연출도 같은 경계에서 내린다. 꺼져 있으면(기본값) 만들지 않는다.
 		"scoring_feel_runtime": _get_instance(registry, "scoring_feel_runtime") if ScoringFeelExperiment.is_any_enabled() else null,

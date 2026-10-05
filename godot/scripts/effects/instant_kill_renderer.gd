@@ -1,8 +1,10 @@
 extends RefCounted
 
 # 즉살 연출 그림(2026-10-05). 상태는 instant_kill_state.gd, 겹·좌표·생명주기는 instant_kill_fx_host.gd.
-# 사용자 "보스가 공을 바로앞에 두고있을 때 회천비륜으로 공을 맞추거나, 세린의 선풍각으로 공을 맞췄을 때 공이 보스 뒤로
-# 넘어가면서 보스가 패배하잖아. 그런 경우에는 '즉살!' 이라는 연출이 뜨게" → "이런 득점이 나올때마다 띄우는걸로".
+# 사용자 "보스가 공을 바로앞에 두고있을 때 … 공이 보스 뒤로 넘어가면서 보스가 패배 … '즉살!' 이라는 연출" → "이런 득점이
+# 나올때마다" → "즉살은 여러경우에서 발동이되는데 … 무공이름이 나타나게하지않고 그냥 즉살자체를 고유기 느낌으로".
+# 즉살은 무엇이 공을 되돌렸든(회천비륜·선풍각·지맥진동 바위 …) 공이 보스를 뚫고 지나간 득점이다. 그래서 친 기술 이름 대신
+# 즉살이라는 고유기의 이름판을 건다: 화면을 가로지르는 먹 띠, 그 위에 내리꽂히는 큰 붓글씨 "즉살", 끝에 찍히는 주홍 낙관.
 #
 # 박자(state.frame, 60fps 프레임 단위. 시계는 이 하나다: GRT-007). 득점판 두루마리는 FRAME_TOTAL 동안 서서 기다린다
 # (scoreboard_state.set_impact_hold). 그래서 이 연출은 두루마리가 덮기 전, 멈춘 전장 위에서 처음부터 끝까지 보인다.
@@ -10,15 +12,17 @@ extends RefCounted
 #                 그 선을 따라 두 쪽으로 어긋나고(화면 읽기 셰이더, 대상 자체를 변형) 하얗게 질린다. 꿰뚫린 자리에
 #                 금빛 섬광, 가른 틈에 주홍 빛, 공이 날아간 쪽으로 불티.
 #   2~26   먹방울 가른 선 양쪽으로 먹방울이 튄다.
-#   5~16   낙관   보스 아래에 주홍 낙관 "즉살!"(백문인, 붓 글꼴 + CJK 폴백, 화면 픽셀 크기 래스터)이 내려찍히고(11) 먹방울이
-#                 튀며, 아래에 친 무공 이름(회천비륜 / 선풍각, 7개 언어)이 선다.
+#   3~9    먹 띠  보스 아래 전장 가운데를 굵은 붓이 왼쪽에서 오른쪽으로 쓸고 지나간다(머리는 먹이 고이고 꼬리는 마른 붓).
+#   6~14   이름   먹 띠 위에 종이빛 큰 붓글씨 "즉살"(7개 언어, 붓 글꼴 + CJK 폴백, 화면 픽셀 크기 래스터)이 크게 떠서
+#                 내리꽂히고(9) 금빛이 터지며 먹방울이 띠 가장자리로 튄다.
+#   12~19  낙관   띠 오른쪽 끝에 세로 주홍 낙관(즉살, 백문인)이 찍힌다(15).
 #   20~32  아묾   어긋난 몸이 제자리로 돌아온다. 획은 마르며 조금 옅어진다.
-#   40~54  여운   획·낙관·글자가 사라진다(FRAME_TOTAL).
+#   40~54  여운   획·이름판이 사라진다(FRAME_TOTAL).
 #
 # 아트 방향(docs/art/art_direction.md §11): 붓·먹·주홍 인주·금빛 영기. 선으로 두른 닫힌 둘레 금지(열린 붓 획과 빛의 겹만),
-# 네온 금지, 일본식 칼 섬광 대신 붓 일획. 붓 획·먹방울·낙관 텍스처와 붓 글꼴은 반전결 연출(foul_whistle_reversal_renderer)이
+# 네온 금지, 일본식 칼 섬광 대신 붓 일획·붓글씨. 붓 획·먹방울·낙관 텍스처와 붓 글꼴은 반전결 연출(foul_whistle_reversal_renderer)이
 # 부트에서 구운 것을 같이 쓴다(같은 수묵 어휘, 굽기 한 번). 빛은 공용 섬광 캐시.
-# 그리기는 게임 좌표(전장 클립 안, 호스트가 game_offset·render_scale 을 건다)와 화면 좌표(낙관·글자)로 나뉜다.
+# 그리기는 게임 좌표(전장 클립 안, 호스트가 game_offset·render_scale 을 건다)와 화면 좌표(이름판)로 나뉜다.
 # draw 는 굽기·로드·할당 없이 미리 만든 배열만 채워 제출한다(GRT-003/066). 흩어짐은 회차 시드의 결정적 해시라
 # 전역 RNG 를 소비하지 않는다.
 
@@ -35,13 +39,19 @@ const FLASH_FRAMES := 10.0
 const SEAM_FRAMES := 16.0
 const DRY_START := 22.0
 const DRY_END := 38.0
-const STAMP_START := 5.0
-const STAMP_LAND := 11.0
-const STAMP_SETTLE := 16.0
-const CAPTION_START := 13.0
+const BAND_START := 3.0
+const BAND_END := 9.0
+const TITLE_START := 6.0
+const TITLE_SLAM := 9.0
+const TITLE_SETTLE := 14.0
+const SEAL_START := 12.0
+const SEAL_STAMP := 15.0
+const SEAL_SETTLE := 19.0
 const FADE_START := 40.0
 
-const KILL_TEXT_KEY := "즉살!"
+const KILL_TEXT_KEY := "즉살"
+# 낙관 글자(세로 두 자). 장식이라 번역하지 않는다: 이름판 글자는 언어를 따르고 낙관은 기술의 도장이다.
+const SEAL_GLYPHS := ["즉", "살"]
 
 const COLOR_INK := Color(0.075, 0.068, 0.092)
 const COLOR_VERMILION := Color(0.74, 0.13, 0.09)
@@ -71,25 +81,32 @@ const CUT_RADIUS := 120.0
 const CUT_SHIFT := 9.0
 const CUT_GAP := 3.0
 const CUT_SEAM_WIDTH := 5.0
-# 낙관 자리: 보스 시각 중심 아래(획 머리보다 아래). 전장 가장자리에서는 안으로 들인다.
-const STAMP_BELOW_CENTER := 190.0
-const STAMP_MARGIN_X := 140.0
+# 이름판 자리(게임 좌표): 전장 가로 가운데, 보스 아래(획 머리보다 아래, 가운데 선보다 위).
+const TITLE_Y := 292.0
 
 const SPLASH_COUNT := 10
 const SPLASH_COUNT_LOD := 6
 const SPARK_COUNT := 14
 const SPARK_COUNT_LOD := 8
-const SEAL_DROP_COUNT := 10
-const SEAL_DROP_COUNT_LOD := 6
+const TITLE_DROP_COUNT := 12
+const TITLE_DROP_COUNT_LOD := 6
+const SEAL_DROP_COUNT := 6
+const SEAL_DROP_COUNT_LOD := 3
 
-const SEAL_HEIGHT := 112.0
-const SEAL_MIN_WIDTH := 206.0
-const SEAL_PADDING_X := 22.0
-const SEAL_TEXT_SIZE := 74.0
-const SEAL_TILT := -0.09
-const CAPTION_TEXT_SIZE := 34.0
-const CAPTION_GAP := 30.0
-const TEXT_MAX_WIDTH := 440.0
+# 이름판(게임 좌표 단위, 그릴 때 render_scale 을 곱한다).
+const BAND_HEIGHT := 150.0
+const BAND_MIN_WIDTH := 520.0
+const BAND_PADDING_X := 120.0
+const BAND_FIELD_MARGIN := 24.0
+const BAND_TILT := -0.045
+const BAND_UNDERWASH_RATIO := 1.55
+const BAND_BRISTLE_OFFSET := 0.43
+const BAND_BRISTLE_HEIGHT := 0.16
+const TITLE_TEXT_SIZE := 112.0
+const TITLE_TEXT_MAX_WIDTH := 600.0
+const SEAL_SIZE := Vector2(60.0, 112.0)
+const SEAL_GLYPH_SIZE := 42.0
+const SEAL_TILT_EXTRA := 0.07
 
 var last_draw_count := 0
 var _quad_points := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
@@ -124,18 +141,17 @@ static func is_prewarmed() -> bool:
 	)
 
 
-# 발동마다 한 번(호스트 활성화 때): 현재 언어의 글자. caption 은 상태가 득점 때 정해 둔 무공 이름.
-static func resolve_texts(caption: String) -> Dictionary:
+# 발동마다 한 번(호스트 활성화 때): 현재 언어의 이름판 글자. 친 기술 이름은 싣지 않는다(즉살 자체가 고유기다).
+static func resolve_texts() -> Dictionary:
 	return {
 		"kill": LanguageSettings.translate_text(KILL_TEXT_KEY),
-		"caption": caption,
 	}
 
 
 # ---------------------------------------------------------------- 기하(득점 때 한 번, 순수 함수)
 
 # hit_pos / hit_vel: 스킬이 공을 친 자리와 친 뒤 속도. boss_rect: 보스 히트박스. boss_center: 보스 그림 시각 중심.
-# 반환 키: pierce, dir, start, end, stamp_center, boss_center.
+# 반환 키: pierce, dir, start, end, title_center, boss_center.
 static func build_geometry(
 	hit_pos: Vector2,
 	hit_vel: Vector2,
@@ -156,13 +172,12 @@ static func build_geometry(
 		var crossing_x: float = hit_pos.x + hit_vel.x * (hit_pos.y - boss_rect.get_center().y) / -hit_vel.y
 		pierce.x = lerpf(boss_center.x, clampf(crossing_x, boss_rect.position.x, boss_rect.end.x), 0.25)
 	var width: float = maxf(1.0, field_width)
-	var margin: float = minf(STAMP_MARGIN_X, width * 0.5)
 	return {
 		"pierce": pierce,
 		"dir": dir,
 		"start": pierce - dir * STROKE_BELOW,
 		"end": pierce + dir * STROKE_ABOVE,
-		"stamp_center": Vector2(clampf(boss_center.x, margin, width - margin), boss_center.y + STAMP_BELOW_CENTER),
+		"title_center": Vector2(width * 0.5, maxf(TITLE_Y, boss_center.y + 150.0)),
 		"boss_center": boss_center,
 	}
 
@@ -220,29 +235,56 @@ static func seam_strength(frame: float) -> float:
 	return pow(1.0 - window(frame, 0.0, SEAM_FRAMES), 1.4)
 
 
-static func seal_alpha(frame: float) -> float:
-	return window(frame, STAMP_START, STAMP_START + 3.0) * fade(frame)
+# 먹 띠가 쓸고 지나간 정도(0..1).
+static func band_reveal(frame: float) -> float:
+	return ease_out_cubic(window(frame, BAND_START, BAND_END))
 
 
-# 낙관이 위에서 내려찍힌다: 크게 시작해 가속하며 내려앉고(착지 프레임에 살짝 눌렸다가) 튕기듯 자리 잡는다.
-static func seal_scale(frame: float) -> float:
-	if frame < STAMP_LAND:
-		return lerpf(1.75, 0.94, ease_in_cubic(window(frame, STAMP_START, STAMP_LAND)))
-	return lerpf(0.94, 1.0, ease_out_back(window(frame, STAMP_LAND, STAMP_SETTLE)))
+static func title_alpha(frame: float) -> float:
+	return window(frame, TITLE_START, TITLE_START + 2.0) * fade(frame)
 
 
-static func seal_rotation(frame: float) -> float:
-	return SEAL_TILT + 0.14 * (1.0 - window(frame, STAMP_START, STAMP_LAND))
+# 이름 글자: 크게 떠서 가속하며 내리꽂히고(TITLE_SLAM 에 살짝 눌렸다가) 튕기듯 자리 잡는다.
+static func title_scale(frame: float) -> float:
+	if frame < TITLE_SLAM:
+		return lerpf(1.55, 0.93, ease_in_cubic(window(frame, TITLE_START, TITLE_SLAM)))
+	return lerpf(0.93, 1.0, ease_out_back(window(frame, TITLE_SLAM, TITLE_SETTLE)))
 
 
-static func stamp_impact(frame: float) -> float:
-	if frame < STAMP_LAND - 0.5:
+static func title_impact(frame: float) -> float:
+	if frame < TITLE_SLAM - 0.5:
 		return 0.0
-	return pow(1.0 - window(frame, STAMP_LAND - 0.5, STAMP_LAND + 10.0), 1.6)
+	return pow(1.0 - window(frame, TITLE_SLAM - 0.5, TITLE_SLAM + 12.0), 1.6)
 
 
-static func caption_alpha(frame: float) -> float:
-	return window(frame, CAPTION_START, CAPTION_START + 5.0) * fade(frame)
+static func seal_alpha(frame: float) -> float:
+	return window(frame, SEAL_START, SEAL_START + 2.0) * fade(frame)
+
+
+static func seal_scale(frame: float) -> float:
+	if frame < SEAL_STAMP:
+		return lerpf(1.7, 0.92, ease_in_cubic(window(frame, SEAL_START, SEAL_STAMP)))
+	return lerpf(0.92, 1.0, ease_out_back(window(frame, SEAL_STAMP, SEAL_SETTLE)))
+
+
+static func seal_impact(frame: float) -> float:
+	if frame < SEAL_STAMP - 0.5:
+		return 0.0
+	return pow(1.0 - window(frame, SEAL_STAMP - 0.5, SEAL_STAMP + 8.0), 1.6)
+
+
+# 이름판 크기(화면 픽셀): 글자 폭에 맞추되 전장 폭을 넘지 않는다. 반환 [띠 폭, 글자 크기, 글자 폭].
+static func title_metrics(font: Font, text: String, render_scale: float, field_width: float) -> Array:
+	var scale_px: float = maxf(0.01, render_scale)
+	var text_size: int = font_size_px(TITLE_TEXT_SIZE, scale_px)
+	var text_width: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, text_size).x if font != null else 0.0
+	var band_cap: float = maxf(BAND_MIN_WIDTH * 0.6, maxf(1.0, field_width) - BAND_FIELD_MARGIN * 2.0) * scale_px
+	var max_text: float = minf(TITLE_TEXT_MAX_WIDTH * scale_px, band_cap - BAND_PADDING_X * 2.0 * scale_px)
+	if text_width > max_text and text_width > 0.0:
+		text_size = maxi(8, int(floor(float(text_size) * max_text / text_width)))
+		text_width = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, text_size).x
+	var band_width: float = minf(band_cap, maxf(BAND_MIN_WIDTH * scale_px, text_width + BAND_PADDING_X * 2.0 * scale_px))
+	return [band_width, text_size, text_width]
 
 
 static func font_size_px(game_size: float, render_scale: float) -> int:
@@ -345,69 +387,115 @@ func draw_spark_layer(canvas: CanvasItem, frame: float, pierce: Vector2, dir: Ve
 	return last_draw_count
 
 
-# ---------------------------------------------------------------- 그리기: 화면 좌표 레이어 (낙관·글자)
+# ---------------------------------------------------------------- 그리기: 화면 좌표 레이어 (이름판)
 
-# stamp_screen: 낙관 자리의 화면 좌표(셰이크 포함). texts/글꼴은 호스트가 활성화 때 캐시한다.
-func draw_seal_layer(
-	canvas: CanvasItem, frame: float, stamp_screen: Vector2, render_scale: float, texts: Dictionary, seed_value: int, quality: float
+# title_screen: 이름판 가운데의 화면 좌표(셰이크 포함). field_width: 전장 폭(게임 좌표). texts/글꼴은 호스트가 활성화 때 캐시한다.
+func draw_title_layer(
+	canvas: CanvasItem, frame: float, title_screen: Vector2, render_scale: float, field_width: float, texts: Dictionary,
+	seed_value: int, quality: float
 ) -> int:
 	last_draw_count = 0
+	var brush := InkTextures.get_texture("brush")
+	var band := InkTextures.get_texture("band")
 	var seal := InkTextures.get_texture("seal")
 	var drop := InkTextures.get_texture("drop")
 	var font := InkTextures.peek_brush_font()
-	if canvas == null or seal == null or font == null:
+	if canvas == null or brush == null or font == null:
 		return 0
 	var scale_px: float = maxf(0.01, render_scale)
+	var overall := fade(frame)
+	var kill_text := str(texts.get("kill", ""))
+	var metrics: Array = title_metrics(font, kill_text, scale_px, field_width)
+	var band_width: float = float(metrics[0])
+	var text_size: int = int(metrics[1])
+	var text_width: float = float(metrics[2])
+	var band_height: float = BAND_HEIGHT * scale_px
+	var along := Vector2(cos(BAND_TILT), sin(BAND_TILT))
+	var across := Vector2(-along.y, along.x)
+	var left := title_screen - along * band_width * 0.5
+	var right := title_screen + along * band_width * 0.5
+	# 1) 먹 띠: 주홍 번짐 → 굵은 붓(머리 왼쪽, 마른 꼬리 오른쪽) → 위아래 비백 털 획. 왼쪽에서 오른쪽으로 쓸고 지나간다.
+	var reveal := band_reveal(frame)
+	if reveal > 0.001 and overall > 0.003:
+		var tip := left.lerp(right, reveal)
+		if band != null:
+			_line_quad(canvas, band, left, tip, band_height * BAND_UNDERWASH_RATIO, 0.0, 1.0, Color(COLOR_VERMILION, 0.55 * overall))
+		# 쓸고 지나가는 동안에도 보이는 부분 전체가 붓 텍스처 한 벌이라 끝은 늘 마른 붓 꼬리다(잘린 단면이 없다).
+		_line_quad(canvas, brush, left, tip, band_height, 1.0, 0.0, Color(COLOR_INK, 0.95 * overall))
+		# 비백: 띠 위아래를 비껴 지나는 가는 붓 획 둘(머리는 굵고 꼬리는 마른 붓, 길이·시작이 어긋난다).
+		var bristle_reveal := ease_out_cubic(window(frame, BAND_START + 1.0, BAND_END + 1.5))
+		var segments := STROKE_SEGMENTS if quality >= 0.75 else STROKE_SEGMENTS_LOD
+		for index in 2:
+			var side := -1.0 if index == 0 else 1.0
+			var offset := across * band_height * BAND_BRISTLE_OFFSET * side
+			var from_ratio := 0.06 if index == 0 else 0.20
+			var to_ratio := 0.94 if index == 0 else 0.99
+			_draw_brush_strip(canvas, brush, left.lerp(right, from_ratio) + offset, left.lerp(right, to_ratio) + offset, 0.0, 0.0,
+				bristle_reveal, band_height * BAND_BRISTLE_HEIGHT, Color(COLOR_INK, (0.58 - 0.10 * float(index)) * overall), segments,
+				seed_value + 71 * (index + 1))
+	# 2) 띠 가장자리로 튀는 먹방울(글자가 내리꽂힐 때), 낙관 둘레 주홍·먹방울(낙관이 찍힐 때).
 	if drop != null:
-		_draw_seal_drops(canvas, drop, frame, stamp_screen, scale_px, seed_value, quality)
-	var seal_a := seal_alpha(frame)
-	if seal_a > 0.01:
-		var kill_text := str(texts.get("kill", ""))
-		var text_size := font_size_px(SEAL_TEXT_SIZE, scale_px)
-		var text_width := font.get_string_size(kill_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, text_size).x
-		var max_text := (TEXT_MAX_WIDTH - 2.0 * SEAL_PADDING_X) * scale_px
-		if text_width > max_text and text_width > 0.0:
-			text_size = maxi(8, int(floor(float(text_size) * max_text / text_width)))
-			text_width = font.get_string_size(kill_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, text_size).x
-		var seal_size := Vector2(maxf(SEAL_MIN_WIDTH * scale_px, text_width + 2.0 * SEAL_PADDING_X * scale_px), SEAL_HEIGHT * scale_px)
-		canvas.draw_set_transform(stamp_screen, seal_rotation(frame), Vector2.ONE * seal_scale(frame))
-		# 찍힌 인주 아래로 번진 먹빛 그림자(바닥이 밝아도 낙관 가장자리가 선다).
-		canvas.draw_texture_rect(seal, Rect2(-seal_size * 0.5 + Vector2(3.0, 5.0) * scale_px, seal_size), false,
-			Color(COLOR_INK, 0.30 * seal_a))
-		canvas.draw_texture_rect(seal, Rect2(-seal_size * 0.5, seal_size), false, Color(COLOR_VERMILION, 0.97 * seal_a))
-		last_draw_count += 2
-		var ascent := font.get_ascent(text_size)
-		var descent := font.get_descent(text_size)
-		var baseline := Vector2(-text_width * 0.5, (ascent - descent) * 0.5)
-		# 백문인: 인주 바탕에 종이빛 글자. 붓 글꼴이 가늘어 같은 색 외곽선으로 획을 굵힌다.
+		_draw_title_drops(canvas, drop, frame, title_screen, along, across, band_width, band_height, seed_value, quality)
+	# 3) 이름 글자: 종이빛 붓글씨, 먹 외곽으로 띠 밖에서도 선다.
+	var title_a := title_alpha(frame)
+	if title_a > 0.01 and kill_text != "":
+		canvas.draw_set_transform(title_screen, BAND_TILT, Vector2.ONE * title_scale(frame))
+		var baseline := Vector2(-text_width * 0.5, (font.get_ascent(text_size) - font.get_descent(text_size)) * 0.5)
 		var weight := maxi(2, int(round(float(text_size) * 0.05)))
-		canvas.draw_string_outline(font, baseline + Vector2(1.5, 2.0) * scale_px, kill_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0,
-			text_size, weight, Color(0.32, 0.03, 0.02, 0.50 * seal_a))
-		canvas.draw_string_outline(font, baseline, kill_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, text_size, weight, Color(COLOR_PAPER, seal_a))
-		canvas.draw_string(font, baseline, kill_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, text_size, Color(COLOR_PAPER, seal_a))
+		var outline := maxi(4, int(round(9.0 * scale_px)))
+		canvas.draw_string_outline(font, baseline, kill_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, text_size, outline + weight * 2, Color(COLOR_INK, 0.85 * title_a))
+		canvas.draw_string_outline(font, baseline, kill_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, text_size, weight, Color(COLOR_PAPER, title_a))
+		canvas.draw_string(font, baseline, kill_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, text_size, Color(COLOR_PAPER, title_a))
 		last_draw_count += 3
 		canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	var caption_a := caption_alpha(frame)
-	var caption := str(texts.get("caption", ""))
-	if caption_a > 0.01 and caption != "":
-		var y := stamp_screen.y + (SEAL_HEIGHT * 0.5 + CAPTION_GAP) * scale_px
-		last_draw_count += _draw_outlined_text(canvas, font, caption, Vector2(stamp_screen.x, y),
-			font_size_px(CAPTION_TEXT_SIZE, scale_px), Color(COLOR_GOLD.lerp(COLOR_PAPER, 0.45), caption_a), caption_a, scale_px)
+	# 4) 세로 주홍 낙관(백문인): 띠 오른쪽 끝, 아래로 조금 걸쳐 찍는다.
+	var seal_a := seal_alpha(frame)
+	if seal_a > 0.01 and seal != null:
+		var seal_center := seal_anchor(title_screen, band_width, band_height)
+		var seal_size := SEAL_SIZE * scale_px
+		canvas.draw_set_transform(seal_center, BAND_TILT + SEAL_TILT_EXTRA, Vector2.ONE * seal_scale(frame))
+		canvas.draw_texture_rect(seal, Rect2(-seal_size * 0.5 + Vector2(2.0, 4.0) * scale_px, seal_size), false, Color(COLOR_INK, 0.30 * seal_a))
+		canvas.draw_texture_rect(seal, Rect2(-seal_size * 0.5, seal_size), false, Color(COLOR_VERMILION, 0.97 * seal_a))
+		var glyph_size := font_size_px(SEAL_GLYPH_SIZE, scale_px)
+		var glyph_weight := maxi(1, int(round(float(glyph_size) * 0.06)))
+		for index in SEAL_GLYPHS.size():
+			var glyph := str(SEAL_GLYPHS[index])
+			var glyph_width := font.get_string_size(glyph, HORIZONTAL_ALIGNMENT_LEFT, -1.0, glyph_size).x
+			var row_y := (float(index) - 0.5) * seal_size.y * 0.44
+			var glyph_base := Vector2(-glyph_width * 0.5, row_y + (font.get_ascent(glyph_size) - font.get_descent(glyph_size)) * 0.5)
+			canvas.draw_string_outline(font, glyph_base, glyph, HORIZONTAL_ALIGNMENT_LEFT, -1.0, glyph_size, glyph_weight, Color(COLOR_PAPER, seal_a))
+			canvas.draw_string(font, glyph_base, glyph, HORIZONTAL_ALIGNMENT_LEFT, -1.0, glyph_size, Color(COLOR_PAPER, seal_a))
+		last_draw_count += 2 + SEAL_GLYPHS.size() * 2
+		canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	return last_draw_count
 
 
-# 낙관 위 가산 빛: 내려찍히는 순간 한 번 달아오른다.
-func draw_seal_glow_layer(canvas: CanvasItem, frame: float, stamp_screen: Vector2, render_scale: float) -> int:
+# 이름판 위 가산 빛: 글자가 내리꽂힐 때 금빛이 크게 한 번, 낙관이 찍힐 때 작게 한 번.
+func draw_title_glow_layer(
+	canvas: CanvasItem, frame: float, title_screen: Vector2, render_scale: float, field_width: float, texts: Dictionary
+) -> int:
 	last_draw_count = 0
 	var glow := ImpactFlareTextureCache.peek_glow_texture()
+	var font := InkTextures.peek_brush_font()
 	if canvas == null or glow == null:
 		return 0
-	var impact := stamp_impact(frame)
-	if impact <= 0.01:
-		return 0
 	var scale_px: float = maxf(0.01, render_scale)
-	_quad(canvas, glow, stamp_screen, Vector2(440.0, 300.0) * scale_px, 0.0, Color(1.0, 0.86, 0.62, 0.70 * impact))
+	var title_flash := title_impact(frame)
+	if title_flash > 0.01:
+		_quad(canvas, glow, title_screen, Vector2(620.0, 260.0) * scale_px, BAND_TILT, Color(1.0, 0.86, 0.60, 0.80 * title_flash))
+	var seal_flash := seal_impact(frame)
+	if seal_flash > 0.01 and font != null:
+		var metrics: Array = title_metrics(font, str(texts.get("kill", "")), scale_px, field_width)
+		var seal_center := seal_anchor(title_screen, float(metrics[0]), BAND_HEIGHT * scale_px)
+		_quad(canvas, glow, seal_center, Vector2(220.0, 260.0) * scale_px, 0.0, Color(1.0, 0.55, 0.32, 0.70 * seal_flash))
 	return last_draw_count
+
+
+# 낙관 자리(화면 좌표): 띠 오른쪽 끝에서 조금 안, 띠 아래쪽으로 걸친다.
+static func seal_anchor(title_screen: Vector2, band_width: float, band_height: float) -> Vector2:
+	var along := Vector2(cos(BAND_TILT), sin(BAND_TILT))
+	var across := Vector2(-along.y, along.x)
+	return title_screen + along * (band_width * 0.5 - band_height * 0.16) + across * band_height * 0.30
 
 
 # ---------------------------------------------------------------- 그리기 세부
@@ -436,44 +524,40 @@ func _draw_splash(
 		_quad(canvas, drop, pos, Vector2(size, size), 6.2832 * rand01(index, 17, seed_value), Color(COLOR_INK, 0.88 * pow(remain, 1.3) * overall))
 
 
-func _draw_seal_drops(
-	canvas: CanvasItem, drop: Texture2D, frame: float, center: Vector2, scale_px: float, seed_value: int, quality: float
+func _draw_title_drops(
+	canvas: CanvasItem, drop: Texture2D, frame: float, title_screen: Vector2, along: Vector2, across: Vector2,
+	band_width: float, band_height: float, seed_value: int, quality: float
 ) -> void:
-	var age := frame - STAMP_LAND
-	if age < 0.0:
-		return
-	var count := SEAL_DROP_COUNT if quality >= 0.75 else SEAL_DROP_COUNT_LOD
 	var overall := fade(frame)
-	for index in count:
-		var life := 12.0 + 8.0 * rand01(index, 21, seed_value)
-		if age > life:
-			continue
-		var angle := 6.2832 * (float(index) + rand01(index, 22, seed_value) * 0.7) / float(count)
-		var out := Vector2(cos(angle), sin(angle) * 0.62)
-		var reach := (SEAL_MIN_WIDTH * 0.42 + (30.0 + 46.0 * rand01(index, 23, seed_value)) * ease_out_cubic(age / life)) * scale_px
-		var remain := 1.0 - age / life
-		var size := (9.0 + 12.0 * rand01(index, 24, seed_value)) * (0.6 + 0.4 * remain) * scale_px
-		var color := COLOR_VERMILION if index % 3 == 0 else COLOR_INK
-		_quad(canvas, drop, center + out * reach, Vector2(size, size), 6.2832 * rand01(index, 25, seed_value), Color(color, 0.85 * pow(remain, 1.2) * overall))
-
-
-func _draw_outlined_text(
-	canvas: CanvasItem, font: Font, text: String, center: Vector2, size: int, color: Color, alpha: float, scale_px: float
-) -> int:
-	if text == "":
-		return 0
-	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size).x
-	var max_width := TEXT_MAX_WIDTH * scale_px
-	if width > max_width and width > 0.0:
-		size = maxi(8, int(floor(float(size) * max_width / width)))
-		width = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size).x
-	var baseline := Vector2(center.x - width * 0.5, center.y + (font.get_ascent(size) - font.get_descent(size)) * 0.5)
-	var outline := maxi(3, int(round(7.0 * scale_px)))
-	var weight := maxi(1, int(round(float(size) * 0.04)))
-	canvas.draw_string_outline(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size, outline + weight * 2, Color(COLOR_INK, 0.80 * alpha))
-	canvas.draw_string_outline(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size, weight, color)
-	canvas.draw_string(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size, color)
-	return 3
+	var title_age := frame - TITLE_SLAM
+	if title_age >= 0.0:
+		var count := TITLE_DROP_COUNT if quality >= 0.75 else TITLE_DROP_COUNT_LOD
+		for index in count:
+			var life := 12.0 + 8.0 * rand01(index, 31, seed_value)
+			if title_age > life:
+				continue
+			var side := 1.0 if index % 2 == 0 else -1.0
+			var origin := title_screen + along * band_width * lerpf(-0.42, 0.42, rand01(index, 32, seed_value)) + across * band_height * 0.42 * side
+			var out := (across * side).rotated((rand01(index, 33, seed_value) - 0.5) * 0.9)
+			var reach := (14.0 + 48.0 * rand01(index, 34, seed_value)) * ease_out_cubic(title_age / life) * (band_height / BAND_HEIGHT)
+			var remain := 1.0 - title_age / life
+			var size := (10.0 + 14.0 * rand01(index, 35, seed_value)) * (0.6 + 0.4 * remain) * (band_height / BAND_HEIGHT)
+			_quad(canvas, drop, origin + out * reach, Vector2(size, size), 6.2832 * rand01(index, 36, seed_value), Color(COLOR_INK, 0.85 * pow(remain, 1.2) * overall))
+	var seal_age := frame - SEAL_STAMP
+	if seal_age >= 0.0:
+		var seal_center := seal_anchor(title_screen, band_width, band_height)
+		var count := SEAL_DROP_COUNT if quality >= 0.75 else SEAL_DROP_COUNT_LOD
+		for index in count:
+			var life := 10.0 + 6.0 * rand01(index, 41, seed_value)
+			if seal_age > life:
+				continue
+			var angle := 6.2832 * (float(index) + rand01(index, 42, seed_value) * 0.7) / float(count)
+			var out := Vector2(cos(angle), sin(angle))
+			var reach := (SEAL_SIZE.y * 0.45 + 30.0 * rand01(index, 43, seed_value) * ease_out_cubic(seal_age / life)) * (band_height / BAND_HEIGHT)
+			var remain := 1.0 - seal_age / life
+			var size := (7.0 + 9.0 * rand01(index, 44, seed_value)) * (0.6 + 0.4 * remain) * (band_height / BAND_HEIGHT)
+			var color := COLOR_VERMILION if index % 2 == 0 else COLOR_INK
+			_quad(canvas, drop, seal_center + out * reach, Vector2(size, size), 6.2832 * rand01(index, 45, seed_value), Color(color, 0.85 * pow(remain, 1.2) * overall))
 
 
 # 4점 텍스처 쿼드(GRT-066): 미리 만든 배열만 고쳐 제출한다.
@@ -519,7 +603,7 @@ func _line_quad(
 
 
 # a→b 를 따라 늘인 붓 띠(삼각형 배열 한 번). t=0(a, 먹이 고인 머리)에서 t=1(b, 마른 꼬리)까지의 굵기 윤곽을 따르고,
-# 앞 trim_start·뒤 trim_end 만큼 잘라 낸 뒤 reveal 만큼만 그린다(그어지는 중). u 는 텍스처 머리(1)→꼬리(0).
+# 앞 trim_start·뒤 trim_end 만큼 잘라 낸 뒤 reveal 만큼만 그린다(그어지는 중). u 는 보이는 부분 위에서 머리(1)→꼬리(0).
 func _draw_brush_strip(
 	canvas: CanvasItem, texture: Texture2D, a: Vector2, b: Vector2, trim_start: float, trim_end: float, reveal: float,
 	width: float, color: Color, segments: int, seed_value: int
@@ -532,13 +616,15 @@ func _draw_brush_strip(
 	var t1 := t0 + (1.0 - t0 - clampf(trim_end, 0.0, 0.9)) * clampf(reveal, 0.0, 1.0)
 	var phase := rand01(seed_value, 41, 7) * 6.2832
 	for step in segments + 1:
-		var t := lerpf(t0, t1, float(step) / float(segments))
+		var k := float(step) / float(segments)
+		var t := lerpf(t0, t1, k)
 		var half := width * 0.5 * brush_profile(t) * (1.0 + 0.07 * sin(t * 23.0 + phase))
 		var point := a.lerp(b, t)
 		_strip_points[step * 2] = point + normal * half
 		_strip_points[step * 2 + 1] = point - normal * half
-		_strip_uvs[step * 2] = Vector2(1.0 - t, 0.0)
-		_strip_uvs[step * 2 + 1] = Vector2(1.0 - t, 1.0)
+		# 보이는 부분 전체가 텍스처 한 벌(머리 → 마른 꼬리): 그어지는 동안에도 끝이 잘린 단면이 아니라 마른 붓이다.
+		_strip_uvs[step * 2] = Vector2(1.0 - k, 0.0)
+		_strip_uvs[step * 2 + 1] = Vector2(1.0 - k, 1.0)
 		_strip_colors[step * 2] = color
 		_strip_colors[step * 2 + 1] = color
 	# count 인자는 삼각형 수다(정점 수가 아니다). 이 세그먼트 수 전용 인덱스 배열을 통째로 쓴다(-1).

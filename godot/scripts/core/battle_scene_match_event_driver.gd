@@ -62,9 +62,9 @@ func handle_score_event(scoring_side: String, owner: Object, registry: Object) -
 	if scoring_feel != null:
 		scoring_feel_decisive = bool(scoring_feel.capture_score(scoring_side, registry))
 		scoreboard_was_active = _is_scoreboard_active(registry)
-	# 즉살(2026-10-05): 회천비륜·선풍각이 보스 코앞에서 보스를 관통시킨 공인지는 흐름보다 먼저 잡는다(취소 경로의
+	# 즉살(2026-10-05): 공이 보스를 뚫고 지나간 득점인지는 흐름보다 먼저 잡는다(취소 경로의
 	# reset_ball 이 공 접촉 기록을 지우기 전). 연출은 점수가 받아들여져 득점판이 막 섰을 때만 건다.
-	# ⚠️peek 전용: 회천비륜·선풍각을 쓰는 캐릭터는 부트에서 이 모듈을 만든다. 없으면 즉살 후보도 없다.
+	# ⚠️peek 전용: 부트 선택 캐릭터 모듈이 이 모듈을 만든다. 없으면(부트를 안 탄 대역) 연출하지 않는다.
 	var instant_kill: Object = _get_cached_instance(registry, "instant_kill_state")
 	var instant_kill_capture: Dictionary = {}
 	if instant_kill != null and instant_kill.has_method("capture_score"):

@@ -6638,19 +6638,23 @@ through a back-buffer screen read (`battle_pso.step35`) and draws brush-stroke,
 seal and text layers from the state; it hides while physics is stalled by a
 modal. The boot owner rebuilds the host at battle entry if it left with its
 canvas.
-The 즉살 (instant kill) presentation (2026-10-05) marks a point-blank 회천비륜
-(`shield_kiting`) or 선풍각 (`shadow_step`) hit whose straight path crosses the
-boss hitbox (`ball/instant_kill_shot_rules.gd`, candidate kept on
-`ball_intensity` with the contact count and time). The score choke point
+The 즉살 (instant kill) presentation (2026-10-05) marks a score where the ball
+passed through the boss: during the boss's post-hit no-collision window an
+upward ball overlaps the boss hitbox (`ball/instant_kill_shot_rules.gd`). The
+ball motion stepper observes it right before the boss collision check and the
+motion event processor records the entry point on `ball_intensity` with the
+contact count and time, so any cause (회천비륜, 선풍각, a 지맥진동 rock bounce)
+qualifies without skill-specific hooks. The score choke point
 `battle_scene_match_event_driver.handle_score_event` captures the candidate
 before the score flow and commits after it: only an accepted player score that
-just raised the scoreboard, with no contact since the hit, triggers
+just raised the scoreboard, with no contact since the pierce, triggers
 `effects/instant_kill_state.gd`, holds the scroll for the presentation length
 and rings the decisive gong (not on the match-ending point). The effects update
 ticks the single clock; `effects/instant_kill_fx_host.gd` (shared battle FX
 base, screen scope) cuts the drawn boss along the slash through a back-buffer
-screen read (`battle_pso.step35`) and draws ink, light and seal layers. The
-smasher/viper boot runtime modules build the host; the draw path only peeks.
+screen read (`battle_pso.step35`) and draws ink, light and a 즉살 name plate
+(no skill name). Every character's boot runtime modules build the host; the draw
+path only peeks.
 `battle_scene_match_flow_driver.gd` may enter the flow
 only after victory loot finishes and resumes the unchanged legacy result flow
 when the slice completes or cannot start. The central physics gate keeps normal

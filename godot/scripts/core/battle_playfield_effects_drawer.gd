@@ -771,7 +771,7 @@ func draw_score_concede_breach(canvas: Object, registry: Object, shake_offset: V
 
 
 # 즉살 연출(2026-10-05): 그림은 상태 모듈이 가진 스크린 스코프 호스트가 그린다. 여기서는 배치만 넘긴다.
-# ⚠️peek 전용(핫패스): 미캐시 = 회천비륜·선풍각을 쓰지 않는 캐릭터 = 그릴 것이 없다.
+# ⚠️peek 전용(핫패스): 미캐시 = 부트를 안 탄 대역 = 그릴 것이 없다(그리기 경로는 모듈을 만들지 않는다).
 func sync_instant_kill(canvas: Object, registry: Object, shake_offset: Vector2, draw_context: Dictionary) -> void:
 	var instant_kill: Object = _get_cached_instance(registry, "instant_kill_state")
 	if instant_kill == null or not instant_kill.has_method("has_visible_work"):

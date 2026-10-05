@@ -39,6 +39,8 @@ const BANK_SHOT_SELF_RESOLVED_EVENTS := {
 	"boss_scored": true,
 }
 
+const InstantKillShotRules := preload("res://scripts/ball/instant_kill_shot_rules.gd")
+
 var _character_runtime: Object = PlayerCharacterRuntime.new()
 
 
@@ -71,6 +73,13 @@ func step_motion(
 	scene["ball_pos"] = _get_vector2(step_result, "ball_pos", _get_vector2(scene, "ball_pos", Vector2.ZERO))
 	if bool(step_context.get("hud_obstacle_pierce_boss_side", false)):
 		_register_hud_pierce_flash(scene, step_context, context, deps)
+	# 즉살(2026-10-05): 스텝이 공이 보스를 뚫고 지나가는 것을 봤으면 공 접촉 기록에 후보를 남긴다(표시 전용).
+	if step_context.has("instant_kill_pierce_pos"):
+		InstantKillShotRules.record_boss_pierce(
+			deps,
+			_get_vector2(step_context, "instant_kill_pierce_pos", Vector2.ZERO),
+			_get_vector2(scene, "ball_vel", Vector2.ZERO)
+		)
 
 	var pre_event_vel := _get_vector2(scene, "ball_vel", Vector2.ZERO)
 	var event: String = str(step_result.get("event", "none"))

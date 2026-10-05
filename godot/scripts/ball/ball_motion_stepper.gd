@@ -1,6 +1,7 @@
 extends RefCounted
 
 const BallMotionCollisionDetector := preload("res://scripts/ball/ball_motion_collision_detector.gd")
+const InstantKillShotRules := preload("res://scripts/ball/instant_kill_shot_rules.gd")
 
 const EVENT_NONE := "none"
 const EVENT_PLAYER_SCORED := "player_scored"
@@ -109,6 +110,10 @@ func step(ball_pos: Vector2, effective_move: Vector2, ball_vel: Vector2, context
 				wind_aura_result["ball_vel"] = wind_aura_result.get("ball_vel", ball_vel)
 				return wind_aura_result
 
+		# 즉살(2026-10-05): 보스 재충돌 잠금 중 위로 가는 공이 보스와 겹치면(보스를 뚫고 지나가는 중) 처음 자리만 남긴다.
+		# 판정은 아래 보스 충돌 판정과 같은 컨텍스트로 하고 공 움직임은 바꾸지 않는다. 처리기가 공 접촉 기록에 옮긴다.
+		if not context.has("instant_kill_pierce_pos") and InstantKillShotRules.is_piercing_boss(ball_pos, ball_vel, ball_size, context):
+			context["instant_kill_pierce_pos"] = ball_pos
 		var paddle_result: Dictionary = collision_detector.check_paddles(ball_pos, ball_vel, ball_size, context)
 		if not paddle_result.is_empty():
 			paddle_result["ball_pos"] = paddle_result.get("ball_pos", ball_pos)

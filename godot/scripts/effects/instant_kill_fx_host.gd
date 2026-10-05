@@ -8,8 +8,9 @@ extends "res://scripts/core/battle_field_fx_host.gd"
 #        영역은 트리 안 캔버스 좌표로 잡는다(GRT-044).
 #   1196 게임 좌표 겹(position = game_offset + 셰이크, scale = render_scale) 안의 전장 크기 클립 Control(GRT-045) 아래
 #        가산 빛(아래) → 먹(혼합) → 가산 불티(위). 가산은 셰이더 없는 CanvasItemMaterial(GRT-065).
-#   1200 낙관·글자(화면 좌표, 혼합): 확대 배율로 늘려 그리지 않고 화면 픽셀 크기로 래스터해 4K 에서도 글자가 선다.
-#   1201 낙관 위 가산 빛.
+#   1200 이름판(화면 좌표, 혼합: 먹 띠·붓글씨 즉살·세로 낙관): 확대 배율로 늘려 그리지 않고 화면 픽셀 크기로 래스터해
+#        4K 에서도 글자가 선다.
+#   1201 이름판 위 가산 빛.
 #
 # 생명주기: 상태 모듈(instant_kill_state)이 부트 프리웜에서 이 호스트를 만들고 노드 그래프를 짓고 전투 캔버스의 스크린
 # 스코프에 붙인다(경화수월 반전은 받지 않고, 반전 중이면 게임 좌표 점만 직접 뒤집는다). 발동 중에는 필드 효과 그리기가
@@ -24,8 +25,8 @@ const CUT_SHADER: Shader = preload("res://shaders/playfield/instant_kill_cut.gds
 const HOST_NAME := "InstantKillFxHost"
 const Z_INDEX := 1192
 const OVERLAY_Z := 4
-const SEAL_Z := 8
-const SEAL_GLOW_Z := 9
+const TITLE_Z := 8
+const TITLE_GLOW_Z := 9
 const GAME_HEIGHT := 750.0
 const DEFAULT_GAME_SIZE := Vector2(760.0, 750.0)
 const STALL_HIDE_MSEC := 220
@@ -43,8 +44,8 @@ class FxLayer extends Node2D:
 	const ROLE_GLOW := 0
 	const ROLE_INK := 1
 	const ROLE_SPARK := 2
-	const ROLE_SEAL := 3
-	const ROLE_SEAL_GLOW := 4
+	const ROLE_TITLE := 3
+	const ROLE_TITLE_GLOW := 4
 
 	var role := ROLE_INK
 	var renderer: Object = null
@@ -53,8 +54,9 @@ class FxLayer extends Node2D:
 	var end := Vector2.ZERO
 	var pierce := Vector2.ZERO
 	var dir := Vector2.UP
-	var stamp_screen := Vector2.ZERO
+	var title_screen := Vector2.ZERO
 	var render_scale := 1.0
+	var field_width := 760.0
 	var seed_value := 0
 	var quality := 1.0
 	var texts: Dictionary = {}
@@ -73,10 +75,10 @@ class FxLayer extends Node2D:
 				last_drawn = int(renderer.draw_ink_layer(self, frame, start, end, seed_value, quality))
 			ROLE_SPARK:
 				last_drawn = int(renderer.draw_spark_layer(self, frame, pierce, dir, seed_value, quality))
-			ROLE_SEAL:
-				last_drawn = int(renderer.draw_seal_layer(self, frame, stamp_screen, render_scale, texts, seed_value, quality))
-			ROLE_SEAL_GLOW:
-				last_drawn = int(renderer.draw_seal_glow_layer(self, frame, stamp_screen, render_scale))
+			ROLE_TITLE:
+				last_drawn = int(renderer.draw_title_layer(self, frame, title_screen, render_scale, field_width, texts, seed_value, quality))
+			ROLE_TITLE_GLOW:
+				last_drawn = int(renderer.draw_title_glow_layer(self, frame, title_screen, render_scale, field_width, texts))
 
 
 var renderer: Object = Renderer.new()
@@ -88,8 +90,8 @@ var _clip: Control = null
 var _glow_layer: FxLayer = null
 var _ink_layer: FxLayer = null
 var _spark_layer: FxLayer = null
-var _seal_layer: FxLayer = null
-var _seal_glow_layer: FxLayer = null
+var _title_layer: FxLayer = null
+var _title_glow_layer: FxLayer = null
 var _built := false
 var _active := false
 var _state_ref: WeakRef = null
@@ -107,7 +109,7 @@ var _geo_end := Vector2.ZERO
 var _geo_pierce := Vector2.ZERO
 var _geo_dir := Vector2.UP
 var _geo_boss_center := Vector2.ZERO
-var _geo_stamp := Vector2.ZERO
+var _geo_title := Vector2.ZERO
 var _geo_seed := 0
 
 
@@ -195,13 +197,13 @@ func sync_state(state: Object, layout: Dictionary) -> void:
 	if serial != _serial or not _active:
 		_serial = serial
 		_state_ref = weakref(state)
-		_texts = Renderer.resolve_texts(str(state.get("caption")))
+		_texts = Renderer.resolve_texts()
 		_geo_start = _as_vector2(state.get("stroke_start"))
 		_geo_end = _as_vector2(state.get("stroke_end"))
 		_geo_pierce = _as_vector2(state.get("pierce"))
 		_geo_dir = _as_vector2(state.get("dir"))
 		_geo_boss_center = _as_vector2(state.get("boss_center"))
-		_geo_stamp = _as_vector2(state.get("stamp_center"))
+		_geo_title = _as_vector2(state.get("title_center"))
 		_geo_seed = serial
 		_active = true
 		_stalled = false
@@ -270,8 +272,8 @@ func get_debug_status() -> Dictionary:
 		"glow_drawn": _glow_layer.last_drawn if _glow_layer != null else 0,
 		"ink_drawn": _ink_layer.last_drawn if _ink_layer != null else 0,
 		"spark_drawn": _spark_layer.last_drawn if _spark_layer != null else 0,
-		"seal_drawn": _seal_layer.last_drawn if _seal_layer != null else 0,
-		"stamp_screen": _seal_layer.stamp_screen if _seal_layer != null else Vector2.ZERO,
+		"title_drawn": _title_layer.last_drawn if _title_layer != null else 0,
+		"title_screen": _title_layer.title_screen if _title_layer != null else Vector2.ZERO,
 		"stroke_start": _ink_layer.start if _ink_layer != null else Vector2.ZERO,
 		"stroke_end": _ink_layer.end if _ink_layer != null else Vector2.ZERO,
 		"texts": _texts.duplicate(),
@@ -287,7 +289,7 @@ func _cut_float(parameter: String) -> float:
 
 func get_layers() -> Array[FxLayer]:
 	var layers: Array[FxLayer] = []
-	for layer in [_glow_layer, _ink_layer, _spark_layer, _seal_layer, _seal_glow_layer]:
+	for layer in [_glow_layer, _ink_layer, _spark_layer, _title_layer, _title_glow_layer]:
 		if layer != null:
 			layers.append(layer)
 	return layers
@@ -337,7 +339,7 @@ func _apply_frame(frame: float) -> void:
 	var pierce := _mirror_point(_geo_pierce, width, mirrored)
 	var dir := Vector2(-_geo_dir.x, _geo_dir.y) if mirrored else _geo_dir
 	var boss_center := _mirror_point(_geo_boss_center, width, mirrored)
-	var stamp := _mirror_point(_geo_stamp, width, mirrored)
+	var title := _mirror_point(_geo_title, width, mirrored)
 	_overlay.position = game_offset + shake * render_scale
 	_overlay.scale = Vector2(render_scale, render_scale)
 	_clip.size = Vector2(width, GAME_HEIGHT)
@@ -352,13 +354,14 @@ func _apply_frame(frame: float) -> void:
 		fx_layer.seed_value = _geo_seed
 		fx_layer.quality = quality
 		fx_layer.queue_redraw()
-	var stamp_screen := game_offset + (stamp + shake) * render_scale
-	for layer in [_seal_layer, _seal_glow_layer]:
+	var title_screen := game_offset + (title + shake) * render_scale
+	for layer in [_title_layer, _title_glow_layer]:
 		var fx_layer: FxLayer = layer
 		fx_layer.renderer = renderer
 		fx_layer.frame = frame
-		fx_layer.stamp_screen = stamp_screen
+		fx_layer.title_screen = title_screen
 		fx_layer.render_scale = render_scale
+		fx_layer.field_width = width
 		fx_layer.texts = _texts
 		fx_layer.seed_value = _geo_seed
 		fx_layer.quality = quality
@@ -398,7 +401,7 @@ func _apply_cut(frame: float, center_screen: Vector2, pierce_screen: Vector2, di
 
 
 func _set_layers_renderer(next_renderer: Object) -> void:
-	for layer in [_glow_layer, _ink_layer, _spark_layer, _seal_layer, _seal_glow_layer]:
+	for layer in [_glow_layer, _ink_layer, _spark_layer, _title_layer, _title_glow_layer]:
 		if layer == null:
 			continue
 		var fx_layer: FxLayer = layer
@@ -441,12 +444,12 @@ func _build_children() -> void:
 	_clip.add_child(_glow_layer)
 	_clip.add_child(_ink_layer)
 	_clip.add_child(_spark_layer)
-	_seal_layer = _make_layer("InstantKillSeal", FxLayer.ROLE_SEAL, false)
-	_seal_layer.z_index = SEAL_Z
-	add_child(_seal_layer)
-	_seal_glow_layer = _make_layer("InstantKillSealGlow", FxLayer.ROLE_SEAL_GLOW, true)
-	_seal_glow_layer.z_index = SEAL_GLOW_Z
-	add_child(_seal_glow_layer)
+	_title_layer = _make_layer("InstantKillTitle", FxLayer.ROLE_TITLE, false)
+	_title_layer.z_index = TITLE_Z
+	add_child(_title_layer)
+	_title_glow_layer = _make_layer("InstantKillTitleGlow", FxLayer.ROLE_TITLE_GLOW, true)
+	_title_glow_layer.z_index = TITLE_GLOW_Z
+	add_child(_title_glow_layer)
 	_built = true
 
 
@@ -464,7 +467,7 @@ func _game_size() -> Vector2:
 	return Vector2(maxf(1.0, float(_layout.get("width", DEFAULT_GAME_SIZE.x))), GAME_HEIGHT)
 
 
-# 전투 PSO 프리웜(battle_pso_prewarmer step35)이 붙이는 예열 노드로 쓴다: 일획·낙관 두 박자를 번갈아 그려 모든 겹
+# 전투 PSO 프리웜(battle_pso_prewarmer step35)이 붙이는 예열 노드로 쓴다: 일획·이름판 두 박자를 번갈아 그려 모든 겹
 # (화면 읽기 가름 포함)의 파이프라인과 붓 글꼴 글리프를 데운 뒤 스스로 내려간다. 부모(프리웜 캔버스)의 modulate 0.01 을
 # 물려받아 보이지 않는다.
 func begin_pso_warm() -> void:
@@ -485,9 +488,9 @@ func begin_pso_warm() -> void:
 	_geo_pierce = _as_vector2(geometry.get("pierce"))
 	_geo_dir = _as_vector2(geometry.get("dir"))
 	_geo_boss_center = _as_vector2(geometry.get("boss_center"))
-	_geo_stamp = _as_vector2(geometry.get("stamp_center"))
+	_geo_title = _as_vector2(geometry.get("title_center"))
 	_geo_seed = 1
-	_texts = Renderer.resolve_texts("회천비륜")
+	_texts = Renderer.resolve_texts()
 	visible = true
 	set_process(true)
 
@@ -495,7 +498,7 @@ func begin_pso_warm() -> void:
 func _step_pso_warm() -> void:
 	if is_inside_tree():
 		_layout["render_scale"] = maxf(0.25, get_viewport_rect().size.y / GAME_HEIGHT)
-	var frame := 2.0 if _warm_frames_left % 2 == 1 else Renderer.STAMP_LAND + 2.0
+	var frame := 2.0 if _warm_frames_left % 2 == 1 else Renderer.SEAL_STAMP + 1.0
 	visible = true
 	_apply_frame(frame)
 	_warm_frames_left -= 1

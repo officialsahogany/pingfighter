@@ -1,11 +1,12 @@
 extends SceneTree
 
 # 즉살 연출 실창 Vulkan QA (2026-10-05). 제품 부트(한미량, 1층, 1920x1080 풀블리드)에서 불씨 규칙 HUD 를 세우고, 보스가 방금
-# 공을 친 직후(보스 재충돌 잠금 10 프레임)처럼 공을 보스 바로 아래에 내려오게 둔다. 그 공 위에 실제 회천비륜 방패를 띄워 두고
-# 제품 루프(process + physics)를 그대로 돌린다: 방패가 공을 쳐 올리고(실제 공 경로 충돌), 공은 보스를 그대로 지나 골라인을
-# 넘고(실제 득점 판정), 득점 초크 포인트가 즉살 연출을 건다. 연출 프레임별로 캡처한다.
-# 판정(픽셀): 일획 박자에 보스 둘레가 달라진다(가름·질림), 낙관 한가운데가 주홍이다, 연출 동안 득점판 두루마리가 아직 덮지
-# 않는다, 연출 뒤 보스 둘레가 원래대로 돌아온다.
+# 공을 친 직후(보스 재충돌 잠금 10 프레임)처럼 둔 뒤 제품 루프(process + physics)를 그대로 돌린다.
+#   --scenario=shield(기본): 보스 바로 아래로 내려오는 공 위에 실제 회천비륜 방패를 띄워 둔다. 방패가 공을 쳐 올린다.
+#   --scenario=rock: 보스 바로 앞에 실제 지맥진동 바위를 놓고 보스가 친 공이 그 바위로 내려온다. 바위가 공을 되튀긴다.
+# 어느 쪽이든 공은 보스를 그대로 지나 골라인을 넘고(실제 관통·득점 판정), 득점 초크 포인트가 즉살 연출을 건다.
+# 판정(픽셀): 일획 박자에 보스 둘레가 달라진다(가름·질림), 이름판 낙관 한가운데가 주홍이다, 연출 동안 득점판 두루마리가 아직
+# 덮지 않는다, 연출 뒤 두루마리가 이어 받는다.
 # 캡처는 content_scale DISABLED, godot/.godot/instant_kill_qa/ 아래. -View 3840x2160 -Stage 5 로 4K·어두운 층도 본다.
 
 const MainScene := preload("res://scenes/main.tscn")
@@ -16,6 +17,7 @@ const CAPTURE_FRAMES := [1.0, 3.0, 6.0, 10.0, 13.0, 18.0, 26.0, 34.0, 42.0, 50.0
 var _view := Vector2i(1920, 1080)
 var _stage := 1
 var _tag := ""
+var _scenario := "shield"
 var _main: Node
 var _registry: Object
 var _failures: Array[String] = []
@@ -38,6 +40,8 @@ func _run() -> void:
 			_stage = int(arg.trim_prefix("--stage="))
 		elif arg.begins_with("--tag="):
 			_tag = arg.trim_prefix("--tag=")
+		elif arg.begins_with("--scenario="):
+			_scenario = arg.trim_prefix("--scenario=")
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUTPUT))
 	AudioServer.set_bus_mute(0, true)
 	var selection: Node = root.get_node("GameSelectionState")
@@ -62,6 +66,10 @@ func _run() -> void:
 		await _finish()
 		return
 	print("KILL-QA production boot ready stage=%d" % _stage)
+	# 사용자 저장 화면 설정이 전체화면이면 제품 부트가 건 전체화면 복구 확인이 뒤늦게 창을 다시 전체화면으로 돌린다.
+	# 제품 경로로 창 모드를 한 번 요청해 그 확인을 물린다(요청 번호만 바뀌고 설정 파일은 저장하지 않는다).
+	_module("battle_view_layout").apply_display_mode(root, "windowed")
+	_geometry()
 	_main.set_process(false)
 	_main.set_physics_process(false)
 	_registry = _main.get("gameplay_modules")
@@ -114,27 +122,46 @@ func _run() -> void:
 		await process_frame
 	# 보스가 방금 친 공: 보스 바로 아래로 내려오는 중, 보스 재충돌 잠금이 막 걸렸다.
 	var ball_center := Vector2(boss_pos.x + boss_size.x * 0.5 + 10.0, boss_pos.y + boss_size.y + 26.0)
+	var ball_vel := Vector2(0.6, 12.0)
+	if _scenario == "rock":
+		# 실제 지맥진동 바위: 보스 바로 앞에 내려앉은 바위 하나. 공은 그 바위 바로 위에서 보스 쪽으로부터 내려온다.
+		var vision: Object = _module("cheongringwi_vision_chosik_state")
+		var built: Array = vision._build_rocks({"width": width, "height": 750.0})
+		var rock: Dictionary = built[0]
+		var rock_pos := Vector2(boss_pos.x + boss_size.x * 0.5 + 6.0, boss_pos.y + boss_size.y + 66.0)
+		for key in ["pos", "start_pos", "target_pos"]:
+			rock[key] = rock_pos
+		rock["falling"] = false
+		rock["drop_delay"] = 0.0
+		rock["fall_progress"] = 1.0
+		rock["collision_cooldown"] = 0.0
+		rock["life_remaining"] = 8.0
+		vision.rocks = [rock]
+		ball_center = rock_pos + Vector2(2.0, -(float(rock.get("radius", 30.0)) + 14.3 + 4.0))
+		ball_vel = Vector2(0.3, 12.0)
+		print("KILL-QA rock scenario rock=%s radius=%.1f ball=%s" % [str(rock_pos), float(rock.get("radius", 0.0)), str(ball_center)])
 	_main.set("ball_pos", ball_center)
-	_main.set("ball_vel", Vector2(0.6, 12.0))
+	_main.set("ball_vel", ball_vel)
 	_main.set("boss_collision_cooldown", 10.0)
 	var intensity: Object = _registry.get_cached_instance("ball_intensity")
 	if intensity != null:
 		intensity.register_hit("boss")
-	# 실제 회천비륜 방패: 공 자리에서 바로 맞도록 날아온 상태로 둔다(제품 update_and_collide 가 다음 물리 틱에 공을 친다).
-	var shield: Object = _module("smasher_shield_kiting_state")
-	var now := Time.get_ticks_msec()
-	var projectile: Dictionary = shield._build_projectile(ball_center, now - 2000, {"ball_pos": ball_center, "ball_vel": Vector2(0.6, 12.0)})
-	projectile["state"] = "outbound"
-	projectile["start_position"] = ball_center
-	projectile["launch_target"] = ball_center
-	projectile["curve_strength"] = 0.0
-	projectile["homing_strength"] = 0.0
-	projectile["outbound_progress"] = 0.2
-	projectile["outbound_duration_msec"] = 5000
-	projectile["outbound_started_msec"] = now
-	projectile["last_update_msec"] = now
-	projectile["gold_awarded"] = true
-	shield.projectile = projectile
+	if _scenario != "rock":
+		# 실제 회천비륜 방패: 공 자리에서 바로 맞도록 날아온 상태로 둔다(제품 update_and_collide 가 다음 물리 틱에 공을 친다).
+		var shield: Object = _module("smasher_shield_kiting_state")
+		var now := Time.get_ticks_msec()
+		var projectile: Dictionary = shield._build_projectile(ball_center, now - 2000, {"ball_pos": ball_center, "ball_vel": ball_vel})
+		projectile["state"] = "outbound"
+		projectile["start_position"] = ball_center
+		projectile["launch_target"] = ball_center
+		projectile["curve_strength"] = 0.0
+		projectile["homing_strength"] = 0.0
+		projectile["outbound_progress"] = 0.2
+		projectile["outbound_duration_msec"] = 5000
+		projectile["outbound_started_msec"] = now
+		projectile["last_update_msec"] = now
+		projectile["gold_awarded"] = true
+		shield.projectile = projectile
 	var score: Object = _module("match_score_state")
 	var player_score_before := int(score.get("player_score"))
 	var started_msec := Time.get_ticks_msec()
@@ -144,18 +171,21 @@ func _run() -> void:
 	while kill != null and not bool(kill.active) and waited < 600:
 		await process_frame
 		waited += 1
-	_expect(kill != null and bool(kill.active), "the shield hit carried the ball through the boss into a real score and 즉살 fired")
+	_expect(kill != null and bool(kill.active), "the %s bounce carried the ball through the boss into a real score and 즉살 fired" % _scenario)
 	_expect(int(score.get("player_score")) == player_score_before + 1, "the player scored through the production path")
 	if kill == null or not bool(kill.active):
 		await _finish()
 		return
-	print("KILL-QA fired after %d frames source=%s caption=%s" % [waited, str(kill.source), str(kill.caption)])
-	print("KILL-QA geometry boss_pos_now=%s boss_center=%s pierce=%s start=%s end=%s stamp=%s offset=%s scale=%.4f hit=%s" % [
+	print("KILL-QA fired after %d frames source=%s" % [waited, str(kill.source)])
+	print("KILL-QA geometry boss_pos_now=%s boss_center=%s pierce=%s start=%s end=%s title=%s offset=%s scale=%.4f hit=%s" % [
 		str(_main.get("boss_pos")), str(kill.boss_center), str(kill.pierce), str(kill.stroke_start), str(kill.stroke_end),
-		str(kill.stamp_center), str(offset), scale, str(kill.hit_pos)])
+		str(kill.title_center), str(offset), scale, str(kill.hit_pos)])
 	var scoreboard: Object = _module("scoreboard_state")
-	var stamp: Vector2 = kill.stamp_center
-	var seal_probe := Rect2i(Vector2i(offset + (stamp - Vector2(70.0, 8.0)) * scale), Vector2i(Vector2(26.0, 16.0) * scale))
+	# 이름판 낙관 자리: 렌더러의 배치 함수 그대로(화면 좌표, 셰이크 무시).
+	var title_screen: Vector2 = offset + (kill.title_center as Vector2) * scale
+	var metrics: Array = Renderer.title_metrics(Renderer.InkTextures.peek_brush_font(), str(Renderer.resolve_texts().get("kill", "")), scale, width)
+	var seal_center: Vector2 = Renderer.seal_anchor(title_screen, float(metrics[0]), Renderer.BAND_HEIGHT * scale)
+	var seal_probe := Rect2i(Vector2i(seal_center + Vector2(-8.0, -26.0) * scale), Vector2i(Vector2(16.0, 10.0) * scale))
 	var cut_seen := false
 	for index in CAPTURE_FRAMES.size():
 		var target: float = CAPTURE_FRAMES[index]
@@ -168,7 +198,7 @@ func _run() -> void:
 			await process_frame
 		var host: Object = kill.get_fx_host()
 		var host_status: Dictionary = host.get_debug_status() if host != null else {}
-		print("KILL-QA f=%.1f t=%.2f active=%s host_visible=%s cut=%.2f flash=%.2f ink=%s seal=%s scoreboard_timer=%.3f hold=%.3f" % [
+		print("KILL-QA f=%.1f t=%.2f active=%s host_visible=%s cut=%.2f flash=%.2f ink=%s title=%s scoreboard_timer=%.3f hold=%.3f" % [
 			float(kill.frame),
 			float(Time.get_ticks_msec() - started_msec) / 1000.0,
 			str(kill.active),
@@ -176,7 +206,7 @@ func _run() -> void:
 			float(host_status.get("cut_shift_px", 0.0)),
 			float(host_status.get("cut_flash", 0.0)),
 			str(host_status.get("ink_drawn", 0)),
-			str(host_status.get("seal_drawn", 0)),
+			str(host_status.get("title_drawn", 0)),
 			float(scoreboard.get_timer()),
 			float(scoreboard.get_impact_hold_remaining()),
 		])
@@ -194,7 +224,7 @@ func _run() -> void:
 		elif is_equal_approx(target, 18.0):
 			var seal := _mean(shot, seal_probe)
 			print("KILL-QA seal probe=%s" % str(seal))
-			_expect(seal.r > 0.50 and seal.r > seal.g + 0.25 and seal.r > seal.b + 0.25, "the vermilion seal is stamped under the boss")
+			_expect(seal.r > 0.50 and seal.r > seal.g + 0.25 and seal.r > seal.b + 0.25, "the vermilion seal is stamped on the name plate")
 	_expect(cut_seen, "the boss region visibly changes on the slash beat")
 	# 연출이 끝난 뒤: 두루마리가 이어 받는다.
 	var after_wait := 0
@@ -253,7 +283,7 @@ func _capture(label: String) -> Image:
 	_expect(image != null and image.get_size() == _view, "framebuffer resolution for " + label)
 	if image != null:
 		var prefix := ("%s_" % _tag) if _tag != "" else ""
-		var path := ProjectSettings.globalize_path(OUTPUT + "%s%dx%d_s%d_%s.png" % [prefix, _view.x, _view.y, _stage, label])
+		var path := ProjectSettings.globalize_path(OUTPUT + "%s%s_%dx%d_s%d_%s.png" % [prefix, _scenario, _view.x, _view.y, _stage, label])
 		_expect(image.save_png(path) == OK, "save capture " + label)
 		print("KILL-QA captured ", path)
 	if physics_was_on:

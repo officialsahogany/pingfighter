@@ -12,7 +12,7 @@ const RALLY_TIER_4_EXCHANGES := 25
 const RALLY_TIER_5_EXCHANGES := 35
 const STAKES_DEUCE_BONUS := 0.08
 const STAKES_MATCH_POINT_BONUS := 0.15
-# 즉살(2026-10-05): 회천비륜·선풍각이 보스 코앞의 공을 보스를 관통하는 길로 쳐 낸 뒤 이 시간 안에 득점이 나야 한다.
+# 즉살(2026-10-05): 공이 보스를 뚫고 지나간 뒤 이 시간 안에 득점이 나야 한다.
 # 관통한 공은 몇 프레임 안에 골라인을 넘는다. 창은 그 사이 일시정지·모달로 늦어진 득점을 놓치지 않을 만큼만 둔다.
 const INSTANT_KILL_WINDOW_MSEC := 1500
 
@@ -36,8 +36,8 @@ var current_display_colors: Array[Color] = [
 var current_glow_color := Color(60.0 / 255.0, 100.0 / 255.0, 180.0 / 255.0, 30.0 / 255.0)
 var palette: Object = BallIntensityPalette.new()
 var _player_contact_listener := Callable()
-# 즉살 후보(instant_kill_shot_rules.record_skill_hit 가 쓴다). 그 뒤 접촉이 하나라도 생기면(contact_count 가 달라지면)
-# 득점 초크 포인트의 peek 이 후보를 버린다. 선풍각은 접촉을 등록하지 않으므로 표시 시점의 contact_count 를 그대로 잡는다.
+# 즉살 후보(instant_kill_shot_rules.record_boss_pierce 가 공이 보스를 관통하는 프레임에 쓴다). 그 뒤 접촉이 하나라도 생기면
+# (contact_count 가 달라지면) 득점 초크 포인트의 peek 이 후보를 버린다.
 var _instant_kill_source := ""
 var _instant_kill_contact_count := -1
 var _instant_kill_msec := 0

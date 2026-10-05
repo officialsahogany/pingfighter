@@ -1233,41 +1233,46 @@ Current implementation target: Godot **환격전**.
 ### 즉살 연출 (2026-10-05)
 
 사용자 2026-10-05 "보스가 공을 바로앞에 두고있을 때 회천비륜으로 공을 맞추거나, 세린의 선풍각으로 공을 맞췄을 때 공이 보스 뒤로
-넘어가면서 보스가 패배 … '즉살!' 이라는 연출이 뜨게" → "이런 득점이 나올때마다 띄우는걸로". 보스는 공을 친 뒤 10 프레임 동안
-공에 다시 닿지 않는다(`paddle_bounce_boss_post_hit_handler.BOSS_COLLISION_COOLDOWN_FRAMES`, 원작 파리티). 그 틈에 보스 코앞의
-공에 닿는 회천비륜 방패·선풍각만 공을 보스 몸 너머로 보낼 수 있다.
+넘어가면서 보스가 패배 … '즉살!' 이라는 연출이 뜨게" → "이런 득점이 나올때마다 띄우는걸로" → "비전초식 지맥진동의 바위가
+보스앞에있을때 보스가 공을 바위에 때렸을때 공이 뒤로 튕겨나가면서 즉살이되더라고. 이와같이 즉살은 여러경우에서 발동이되는데 …
+무공이름이 나타나게하지않고 그냥 즉살자체를 고유기 느낌으로". 보스는 공을 친 뒤 10 프레임 동안 공에 다시 닿지 않는다
+(`paddle_bounce_boss_post_hit_handler.BOSS_COLLISION_COOLDOWN_FRAMES`, 원작 파리티). 그 틈에 무엇이든(회천비륜 방패, 선풍각,
+지맥진동 바위 …) 공을 보스 쪽으로 되돌리면 공이 보스 몸을 그대로 지나간다. 즉살은 친 기술이 아니라 이 관통으로 판정한다.
 
-- 판정 `ball/instant_kill_shot_rules.gd`(순수 static): 두 스킬의 공 타격 지점(`smasher_shield_kiting_state._apply_ball_hit`,
-  `viper_skill_shadow_step_runtime.apply_hit`, 공 속도를 정한 직후)이 `record_skill_hit` 을 부른다. 친 뒤 위로 가고, 공 중심이
-  보스 히트박스 접촉선에서 `FRONT_DEPTH`(160) 안이며 이미 보스 뒤가 아니고, 직선 경로가 보스 히트박스(충돌 판정과 같은
-  패딩·난쟁이마술 축소)를 지나면 후보를 남기고, 아니면 이전 후보를 지운다. 공 경로 컨텍스트(`boss_paddle_size`)와 조작 설정
-  (`boss_paddle_width`/`boss_hitbox_height`, 선풍각 유도 마무리) 둘 다 읽고, 조작 경로는 deps 의 `registry` 에서 `ball_intensity`
-  를 peek 한다. 표시 전용(공·점수·전역 RNG 불변).
+- 판정 `ball/instant_kill_shot_rules.gd`(순수 static): `is_piercing_boss` = 보스 재충돌 잠금(`boss_collision_cooldown` > 0) 중
+  위로 가는 공이 보스 히트박스(충돌 판정과 같은 컨텍스트 키·패딩·난쟁이마술 축소, `boss_collision_blocked` 면 없음)와 겹친다.
+  공 움직임 스텝 `ball/ball_motion_stepper.step` 이 서브스텝마다 보스 충돌 판정(`check_paddles`) 바로 앞에서 보고 스텝 컨텍스트에
+  `instant_kill_pierce_pos`(처음 들어간 자리)를 남기고(형제 선례 `hud_obstacle_pierce_boss_side`), 움직임 처리기
+  `ball/ball_motion_event_processor.step_motion` 이 스텝 뒤에 `record_boss_pierce` 로 후보를 남긴다(살아 있는 후보가 있으면 첫
+  자리를 지킨다). 스킬 코드(회천비륜·선풍각)는 즉살을 부르지 않는다. 표시 전용(공·점수·전역 RNG 불변).
 - 후보 저장 `ball/ball_intensity.gd`: `mark/clear/peek_instant_kill_candidate`. 표시 때의 `contact_count` 와 시각을 잡고, 그 뒤
-  접촉이 하나라도 생기면(보스가 막았다) 또는 `INSTANT_KILL_WINDOW_MSEC`(1500) 이 지나면 peek 이 버린다. `reset()` 이 지운다.
-  선풍각은 여전히 공 접촉을 등록하지 않는다(랠리 의미 불변).
+  접촉이 하나라도 생기면(누가 다시 쳤다) 또는 `INSTANT_KILL_WINDOW_MSEC`(1500) 이 지나면 peek 이 버린다. `reset()` 이 지운다.
 - 상태 `effects/instant_kill_state.gd`(모듈 `instant_kill_state`, `resources/gameplay_effect_audio_module_catalog.gd`): 득점 초크
   포인트 `battle_scene_match_event_driver.handle_score_event` 가 점수 흐름 앞에서 `capture_score`(어느 쪽 득점이든 후보 소비,
   플레이어 득점이고 살아 있는 후보면 잡는다), 득점의 손맛 실험 뒤에서 `commit_score`(득점판이 이번 득점으로 막 섰을 때만
   발동·`scoreboard_state.set_impact_hold(54/60 s)`·결승점이 아니면 `play_decisive_blow_gong`)를 부른다. 시계 `frame`(60fps) 하나,
   `update` 는 `battle_effects_update_controller._update_instant_kill`(실점 파단 바로 뒤, 득점판 중에도 돈다)이 돌리고 결정적
-  셰이크 채널만 민다. 두루마리 대기가 아직 걸려 있으면 남은 연출 길이까지 늘린다(물리·process 시계 어긋남 대비).
-  효과 deps 는 한미량·세린 캐릭터 deps(`battle_update_effects_character_deps_builder`)에만 싣고, 경기 deps 는 peek 만 한다
-  (`match_reset_controller.reset_stage_state` 가 리셋·취소·스테이지 전환에서 `clear`).
+  셰이크 채널만 민다(이름판이 내려찍히는 박자에 한 번 더). 두루마리 대기가 아직 걸려 있으면 남은 연출 길이까지 늘린다(물리·
+  process 시계 어긋남 대비). 효과 deps 는 공용 캐릭터 deps(`battle_update_effects_character_deps_builder._build_common_deps`)에
+  실어 모든 캐릭터가 받고, 경기 deps 는 peek 만 한다(`match_reset_controller.reset_stage_state` 가 리셋·취소·스테이지 전환에서
+  `clear`).
 - 표시: `effects/instant_kill_renderer.gd`(박자표·기하 순수 함수 + 겹별 그리기, 붓 획·먹방울·낙관 텍스처와 붓 글꼴은 반전결 렌더러가
   구운 것을 같이 쓴다)와 `effects/instant_kill_fx_host.gd`(공용 `battle_field_fx_host.gd` 기반, 스크린 스코프). 겹: z1192
   BackBufferCopy(사각형) + 가름 셰이더(`shaders/playfield/instant_kill_cut.gdshader`: 보스 그림 자체를 일획 선을 따라 어긋나게·
   질리게, 틈은 주홍빛, 위치·길이는 프레임버퍼 픽셀 GRT-046) → z1196 전장 클립 안 가산 빛(틈 띠·섬광) / 먹(주홍 번짐·가운데가
-  부푸는 붓 띠·비백 털 획·먹방울) / 가산 불티 → z1200 낙관 "즉살!"(백문인)·무공 이름 → z1201 낙관 빛. 획과 가름은 공의 물리
-  x(머리 높이 히트박스)가 아니라 그려진 몸 중심(히트박스 중심 + 스테이지별 시각 오프셋)을 지난다.
-- 생명주기: 부트 선택 캐릭터 모듈(`battle_boot_warmup_plan.get_selected_character_runtime_module_keys`, 한미량·세린만, 활주구슬
-  경고 바로 뒤)이 `prewarm_assets`·`prewarm_runtime_nodes(owner)` 로 텍스처·재질·호스트를 만들고 전투 캔버스에 붙인다. 그리기 경로
-  `battle_playfield_effects_drawer.sync_instant_kill` 은 peek 해서 배치만 넘긴다(호스트를 만들지 않는다, GRT-063). PSO 는
-  `battle_pso.step35`(`_prewarm_instant_kill_shader_state`).
-- 씰: `tests/instant_kill_presentation_smoke.gd`(판정 규칙, 접촉 기록, 회천비륜 실제 `update_and_collide`, 선풍각 실제 타격 두 경로,
-  실제 득점 드라이버 + ScoreboardState, 생산 배선, 호스트 생명주기, 박자·기하, 7개 언어, PSO, 전역 RNG). 실화면
-  `tools/run_instant_kill_vulkan_qa.ps1 [-View 3840x2160] [-Stage N]`(제품 부트 → 실제 회천비륜 방패 → 실제 물리로 보스 관통·득점 →
-  프레임별 캡처).
+  부푸는 붓 띠·비백 털 획·먹방울) / 가산 불티 → z1200 이름판(전장 가로 가운데, 먹 띠가 쓸고 지나간 뒤 붓 글씨 "즉살"이 크게
+  내려찍혀 눌렸다 자리잡고, 오른쪽에 세로 주홍 낙관 "즉/살") → z1201 이름판 빛. 무공 이름은 없다. 띠·획은 그어지는 동안에도 끝이
+  마른 붓 꼬리다(보이는 부분 전체에 붓 텍스처 한 벌). 이름판 폭은 전장 폭 안이고 긴 번역은 글자가 줄어든다. 획과 가름은 공의
+  물리 x(머리 높이 히트박스)가 아니라 그려진 몸 중심(히트박스 중심 + 스테이지별 시각 오프셋)을 지난다.
+- 생명주기: 부트 선택 캐릭터 모듈(`battle_boot_warmup_plan.get_selected_character_runtime_module_keys`, 모든 캐릭터, 활주구슬
+  경고 바로 뒤, 득점의 손맛 실험 앞)이 `prewarm_assets`·`prewarm_runtime_nodes(owner)` 로 텍스처·재질·호스트를 만들고 전투
+  캔버스에 붙인다. 효과 프리웜 계획은 `battle_scene_update_prewarm_key_sets.EFFECTS_COMMON_CHARACTER_PREWARM_KEYS` 에 둔다.
+  그리기 경로 `battle_playfield_effects_drawer.sync_instant_kill` 은 peek 해서 배치만 넘긴다(호스트를 만들지 않는다, GRT-063).
+  PSO 는 `battle_pso.step35`(`_prewarm_instant_kill_shader_state`).
+- 씰: `tests/instant_kill_presentation_smoke.gd`(판정 규칙, 접촉 기록, 실제 스텝 + 움직임 처리기 관통, 지맥진동 실제 바위 되튐,
+  실제 득점 드라이버 + ScoreboardState, 모든 캐릭터 생산 배선·스텝/처리기 소스 순서, 호스트 생명주기, 박자·기하, 7개 언어 이름판,
+  PSO, 전역 RNG). 실화면 `tools/run_instant_kill_vulkan_qa.ps1 [-Scenario shield|rock] [-View 3840x2160] [-Stage N]`(제품 부트 →
+  실제 회천비륜 방패 또는 실제 지맥진동 바위 → 실제 물리로 보스 관통·득점 → 프레임별 캡처).
 
 ### 오색 영기 구슬(무지개 자석 구체) (2026-10-05)
 

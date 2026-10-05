@@ -1,41 +1,28 @@
 extends RefCounted
 
-# 즉살 후보 판정(2026-10-05, 사용자 "보스가 공을 바로앞에 두고있을 때 회천비륜 … 선풍각으로 공을 맞췄을 때 공이 보스 뒤로
-# 넘어가면서 보스가 패배 … '즉살!' 이라는 연출이 뜨게" → "이런 득점이 나올때마다 띄우는걸로").
+# 즉살 판정(2026-10-05). 사용자 "보스가 공을 바로앞에 두고있을 때 … 공이 보스 뒤로 넘어가면서 보스가 패배 … '즉살!'" →
+# "이런 득점이 나올때마다" → "지맥진동의 바위가 보스앞에있을때 보스가 공을 바위에 때렸을때 공이 뒤로 튕겨나가면서 즉살이되더라고.
+# 이와같이 즉살은 여러경우에서 발동이되는데 … 즉살자체를 고유기 느낌으로".
 #
-# 왜 이 두 스킬만인가: 보스는 공을 친 뒤 10 프레임 동안 다시 공에 닿지 않는다(paddle_bounce_boss_post_hit_handler
-# BOSS_COLLISION_COOLDOWN_FRAMES, 원작 파리티). 그 사이 보스 코앞의 공에 닿을 수 있는 건 날아가 공을 쫓는 회천비륜 방패와
-# 공 옆으로 순간이동해 차는 선풍각뿐이고, 그 틈에 보스 쪽으로 친 공은 보스 몸을 그대로 지나 득점이 된다.
+# 즉살은 친 기술이 아니라 일어난 일로 판정한다: 공이 보스를 뚫고 지나간 득점.
+# 보스는 공을 친 뒤 10 프레임 동안 다시 공에 닿지 않는다(paddle_bounce_boss_post_hit_handler BOSS_COLLISION_COOLDOWN_FRAMES,
+# 원작 파리티). 그 틈에 무엇이든(회천비륜 방패, 선풍각, 지맥진동 바위, 공중의 패들 …) 공을 보스 쪽으로 되돌리면, 위로 가는 공이
+# 보스 히트박스와 겹친 채 그대로 지나간다. 공 움직임 스텝(ball_motion_stepper)이 보스 충돌 판정 바로 앞에서 그 겹침을 보고
+# (is_piercing_boss) 스텝 컨텍스트에 관통 자리를 남기고, 움직임 처리기(ball_motion_event_processor)가 record_boss_pierce 로
+# ball_intensity 에 후보를 남긴다. 그 뒤 접촉 없이 플레이어 득점이 나면 득점 초크 포인트가 즉살 연출을 건다.
 #
-# 판정(스킬이 공을 친 그 순간, 한 번):
-#   1. 친 뒤 공이 위(보스 쪽)로 간다.
-#   2. 공이 보스 바로 앞이다: 공 중심이 보스 히트박스에 닿기 시작하는 높이에서 FRONT_DEPTH 안쪽이고, 이미 보스 뒤로
-#      넘어간 공(보스와 위 벽 사이)은 아니다.
-#   3. 공의 직선 경로가 보스 히트박스(충돌 판정과 같은 패딩·난쟁이마술 축소)를 지난다.
-# 통과하면 ball_intensity 에 후보를 남기고, 아니면 이전 후보를 지운다(같은 공을 다른 스킬이 다시 친 것이다).
-# 보스가 실제로 막았는지는 여기서 정하지 않는다: 막았으면 보스 접촉이 등록되고(contact_count 증가) 득점 초크 포인트의
-# peek 이 후보를 버린다. 보스를 지나 득점까지 간 공만 "즉살"이 된다.
-#
-# 표시 전용 규칙이다: 공 속도·판정·점수·전역 RNG 를 건드리지 않는다.
+# 표시 전용: 공 속도·판정·점수·전역 RNG 를 건드리지 않는다. 보스 사각형은 충돌 판정(ball_motion_collision_detector)과 같은
+# 컨텍스트 키로 만든다. 보스가 아예 없는 상태(두더지왕 굴 복귀: boss_collision_blocked)는 관통이 아니다.
 
-const SOURCE_SHIELD_KITING := "shield_kiting"
-const SOURCE_SHADOW_STEP := "shadow_step"
+const SOURCE_BOSS_PIERCE := "boss_pierce"
 
-# 공 중심이 보스 히트박스 아래 접촉선(패딩 + 공 반지름)에서 이만큼 아래까지가 "바로 앞"이다.
-# 보스 재충돌 잠금 10 프레임 동안 공이 되돌아올 수 있는 거리(공속 10~16 px/f)를 덮는다.
-const FRONT_DEPTH := 160.0
 const DEFAULT_BALL_SIZE := 28.6
 const DEFAULT_HITBOX_PADDING := 5.0
 const DEFAULT_BOSS_SIZE := Vector2(100.0, 40.0)
-const MIN_UPWARD_SPEED := 0.5
 
 
-static func is_known_source(source: String) -> bool:
-	return source == SOURCE_SHIELD_KITING or source == SOURCE_SHADOW_STEP
-
-
-# 볼 충돌 판정(ball_motion_collision_detector)과 같은 보스 사각형. 공 경로 컨텍스트(boss_paddle_size)와
-# 플레이어 조작 설정(boss_paddle_width / boss_hitbox_height) 둘 다 읽는다. 보스 위치가 없으면 빈 사각형.
+# 볼 충돌 판정과 같은 보스 사각형. 공 경로 컨텍스트(boss_paddle_size)와 플레이어 조작 설정(boss_paddle_width /
+# boss_hitbox_height) 둘 다 읽는다. 보스 위치가 없으면 빈 사각형.
 static func resolve_boss_rect(context: Dictionary) -> Rect2:
 	var boss_value: Variant = context.get("boss_pos", null)
 	if not (boss_value is Vector2):
@@ -64,51 +51,36 @@ static func resolve_boss_rect(context: Dictionary) -> Rect2:
 	)
 
 
-static func is_point_blank_through_boss(ball_center: Vector2, next_vel: Vector2, ball_size: float, boss_rect: Rect2) -> bool:
+# 보스 재충돌 잠금 중 위로 가는 공이 보스 사각형과 겹친다 = 보스가 막지 못하고 공이 몸을 지나가는 중이다.
+# 핫패스(공 서브스텝마다): 잠금이 없으면 비교 두 번으로 끝난다.
+static func is_piercing_boss(ball_pos: Vector2, ball_vel: Vector2, ball_size: float, context: Dictionary) -> bool:
+	if ball_vel.y >= 0.0 or float(context.get("boss_collision_cooldown", 0.0)) <= 0.0:
+		return false
+	if bool(context.get("boss_collision_blocked", false)):
+		return false
+	var boss_rect: Rect2 = resolve_boss_rect(context)
 	if boss_rect.size.x <= 0.0 or boss_rect.size.y <= 0.0:
 		return false
-	if next_vel.y > -MIN_UPWARD_SPEED:
-		return false
-	var radius: float = maxf(1.0, ball_size) * 0.5
-	# 공 사각형이 보스 사각형과 겹치는 공 중심 높이 띠.
-	var band_top: float = boss_rect.position.y - radius
-	var band_bottom: float = boss_rect.end.y + radius
-	if ball_center.y < band_top:
-		return false
-	if ball_center.y > band_bottom + FRONT_DEPTH:
-		return false
-	var rise: float = -next_vel.y
-	var t_enter: float = maxf(0.0, (ball_center.y - band_bottom) / rise)
-	var t_exit: float = (ball_center.y - band_top) / rise
-	var x_enter: float = ball_center.x + next_vel.x * t_enter
-	var x_exit: float = ball_center.x + next_vel.x * t_exit
-	var low: float = minf(x_enter, x_exit)
-	var high: float = maxf(x_enter, x_exit)
-	return high >= boss_rect.position.x - radius and low <= boss_rect.end.x + radius
+	var size: float = maxf(1.0, ball_size)
+	return boss_rect.intersects(Rect2(ball_pos.x - size * 0.5, ball_pos.y - size * 0.5, size, size))
 
 
-# 두 스킬의 공 타격 지점이 공 속도를 정한 직후 한 번 부른다. 반환 = 후보를 남겼는가.
-static func record_skill_hit(
-	deps: Dictionary,
-	source: String,
-	ball_center: Vector2,
-	next_vel: Vector2,
-	context: Dictionary
-) -> bool:
+# 움직임 처리기가 관통을 본 프레임에 한 번 부른다. 같은 관통(살아 있는 후보)은 처음 들어간 자리를 지킨다. 반환 = 새로 남겼는가.
+static func record_boss_pierce(deps: Dictionary, pierce_pos: Vector2, ball_vel: Vector2) -> bool:
 	var intensity: Object = resolve_ball_intensity(deps)
 	if intensity == null or not intensity.has_method("mark_instant_kill_candidate"):
 		return false
-	var ball_size: float = float(context.get("ball_size", DEFAULT_BALL_SIZE))
-	if is_known_source(source) and is_point_blank_through_boss(ball_center, next_vel, ball_size, resolve_boss_rect(context)):
-		intensity.mark_instant_kill_candidate(source, ball_center, next_vel)
-		return true
-	if intensity.has_method("clear_instant_kill_candidate"):
-		intensity.clear_instant_kill_candidate()
-	return false
+	if intensity.has_method("peek_instant_kill_candidate") and not Dictionary(intensity.peek_instant_kill_candidate()).is_empty():
+		return false
+	intensity.mark_instant_kill_candidate(SOURCE_BOSS_PIERCE, pierce_pos, ball_vel)
+	return true
 
 
-# 공 경로 deps 는 ball_intensity 를 싣는다. 플레이어 조작 경로(선풍각 유도 타격)는 레지스트리에서 peek 한다
-# (만들지 않는다: 공이 있는 전투면 이미 있다).
+static func is_known_source(source: String) -> bool:
+	return source == SOURCE_BOSS_PIERCE
+
+
+# 공 경로 deps 는 ball_intensity 를 싣는다. 없으면 레지스트리에서 peek 한다(만들지 않는다: 공이 있는 전투면 이미 있다).
 static func resolve_ball_intensity(deps: Dictionary) -> Object:
 	var direct: Variant = deps.get("ball_intensity", null)
 	if direct is Object and is_instance_valid(direct):
