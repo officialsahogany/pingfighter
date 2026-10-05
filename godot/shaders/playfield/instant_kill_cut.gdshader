@@ -1,0 +1,40 @@
+shader_type canvas_item;
+render_mode unshaded;
+
+// 즉살 연출(2026-10-05) 화면 읽기: 이미 그려진 보스 그림 자체를 먹 일획의 선을 따라 두 쪽으로 어긋나게 하고(선 양쪽이
+// 선 방향으로 서로 반대로 미끄러지고 살짝 벌어진다) 하얗게 질리게 한다. 벌어진 틈은 주홍빛으로 달아오른다.
+// 위에 그림을 얹는 대신 대상 자체를 변형한다. 영향은 보스 시각 중심에서 radius_px 안쪽만이고 가장자리로 갈수록 0 이라
+// 영역 밖은 원래 화면 그대로다. 모든 위치·길이 유니폼은 프레임버퍼 픽셀이다(호스트가 캔버스 단위를 최종 변환으로
+// 바꿔 넘긴다, GRT-046).
+
+uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
+uniform vec2 center_px = vec2(640.0, 120.0);
+uniform vec2 line_point_px = vec2(640.0, 120.0);
+uniform vec2 line_dir = vec2(0.0, -1.0);
+uniform float radius_px = 200.0;
+uniform float shift_px = 0.0;
+uniform float gap_px = 0.0;
+uniform float flash = 0.0;
+uniform float seam = 0.0;
+uniform float seam_width_px = 8.0;
+uniform vec4 seam_color : source_color = vec4(1.0, 0.56, 0.30, 1.0);
+uniform vec4 flash_color : source_color = vec4(1.0, 0.97, 0.90, 1.0);
+
+void fragment() {
+	vec2 frag_px = SCREEN_UV / SCREEN_PIXEL_SIZE;
+	vec2 dir = normalize(line_dir);
+	vec2 normal = vec2(-dir.y, dir.x);
+	float across = dot(frag_px - line_point_px, normal);
+	float side = clamp(across / 1.5, -1.0, 1.0);
+	float r = length(frag_px - center_px);
+	float fall = 1.0 - smoothstep(radius_px * 0.55, max(1.0, radius_px), r);
+	vec2 offset = (dir * shift_px * side + normal * gap_px * side) * fall;
+	vec3 src = texture(screen_tex, clamp((frag_px - offset) * SCREEN_PIXEL_SIZE, vec2(0.0), vec2(1.0))).rgb;
+	float lum = dot(src, vec3(0.299, 0.587, 0.114));
+	vec3 blanched = mix(vec3(lum), flash_color.rgb, 0.65);
+	vec3 col = mix(src, blanched, clamp(flash * fall, 0.0, 1.0) * 0.85);
+	float band = max(seam_width_px, gap_px * 1.6 + 1.5);
+	float seam_k = exp(-(across * across) / (band * band)) * seam * fall;
+	col += seam_color.rgb * seam_k;
+	COLOR = vec4(col, 1.0);
+}

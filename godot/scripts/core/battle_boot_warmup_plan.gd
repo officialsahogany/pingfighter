@@ -267,6 +267,10 @@ static func get_selected_character_runtime_module_keys(character_type: String) -
 	# 활주구슬 주머니 경고(2026-09-27): 모든 캐릭터 공통이지만 목록 끝에 붙인다. 공통 머리에 끼우면 형제 씰이 고정한
 	# 캐릭터 모듈 번호(예: 06_skill_cutin_overlay_host 계측 라벨)가 밀린다(GRT-035). 프리웜 순서 의존은 없다.
 	keys.append("hud_dash_pocket_alert_presentation")
+	# 즉살(2026-10-05): 회천비륜(한미량)·선풍각(세린)을 쓰는 캐릭터만 연출 텍스처·재질·호스트를 부트에서 만든다(GRT-003/063).
+	# 활주구슬 경고 뒤에 붙여 형제 씰이 고정한 모듈 번호를 밀지 않는다(GRT-035). 득점의 손맛 실험은 여전히 맨 끝이다.
+	if character_type == "smasher" or character_type == "viper":
+		keys.append("instant_kill_state")
 	# 득점의 손맛 실험(2026-09-29): 켜져 있을 때만 부트 7단계가 스위치 판정·글리프를 미리 만든다(GRT-003/063).
 	# 꺼져 있으면(기본값) 확정 경로 스크립트 수·형제 씰의 모듈 번호가 그대로다.
 	if ScoringFeelExperiment.is_any_enabled():

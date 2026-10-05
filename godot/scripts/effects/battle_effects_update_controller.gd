@@ -30,6 +30,8 @@ func update(delta: float, context: Dictionary, deps: Dictionary) -> Dictionary:
 	# feedback 이 있으면 리셋 직후인 이 자리에서 결정적 오프셋을 민다 — 아래
 	# hitstop 게이트보다 위라 게이트가 열려도 정확히 한 번만 틱한다.
 	_update_score_concede_breach(delta, feedback, deps)
+	# 즉살 연출 시계(2026-10-05): 파단과 같은 자리(feedback 리셋 직후, hitstop 게이트 위)라 득점판 중에도 정확히 한 번 돈다.
+	_update_instant_kill(delta, feedback, deps)
 	# 득점의 손맛 실험(B): 무너짐 판정·연출 시계. 파단과 같은 자리(feedback 리셋 직후, hitstop 게이트 위)라
 	# 결정적 셰이크가 프레임당 한 번만 밀린다. 게이트가 닫힌 프레임에는 게임플레이 판정만 쉰다.
 	_update_scoring_feel(delta, context, effect_deps, bool(context.get("short_hitstop_active", false)))
@@ -396,6 +398,16 @@ func _update_score_concede_breach(delta: float, feedback: Object, deps: Dictiona
 	if breach.has_method("has_visible_work") and not bool(breach.has_visible_work()):
 		return
 	breach.update(delta, feedback)
+
+
+# 즉살 연출(instant_kill_state) 틱. 끝나면 상태가 스스로 clear() 한다. 전역 RNG 는 소비하지 않는다.
+func _update_instant_kill(delta: float, feedback: Object, deps: Dictionary) -> void:
+	var instant_kill: Object = deps.get("instant_kill_state", null)
+	if instant_kill == null or not instant_kill.has_method("update"):
+		return
+	if instant_kill.has_method("has_visible_work") and not bool(instant_kill.has_visible_work()):
+		return
+	instant_kill.update(delta, feedback)
 
 
 # 득점의 손맛 실험(B) 틱. 실험이 꺼져 있으면(기본값) 런타임을 부르지도 않는다.

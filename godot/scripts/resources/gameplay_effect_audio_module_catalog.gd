@@ -21,6 +21,10 @@ const MODULES := {
 		"path": "res://scripts/effects/score_concede_breach_state.gd",
 		"label": "score concede goal-line breach presentation (W1)",
 	},
+	"instant_kill_state": {
+		"path": "res://scripts/effects/instant_kill_state.gd",
+		"label": "instant kill presentation (point-blank shield kiting / shadow step goal)",
+	},
 	"scoring_feel_runtime": {
 		"path": "res://scripts/core/scoring_feel_runtime.gd",
 		"label": "scoring feel experiment runtime (proposal B: stagger, sweet spot, momentum, score beat)",

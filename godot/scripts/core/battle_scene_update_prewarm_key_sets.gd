@@ -64,12 +64,14 @@ const EFFECTS_SMASHER_PREWARM_KEYS := [
 	"smasher_dash_spirit_state",
 	"smasher_shield_kiting_state",
 	"smasher_combo_state",
+	"instant_kill_state",
 ]
 const EFFECTS_VIPER_PREWARM_KEYS := [
 	"viper_skill_runtime",
 	"viper_jetpack_state",
 	"viper_skill_config",
 	"viper_skill_state",
+	"instant_kill_state",
 ]
 const EFFECTS_COMMANDO_PREWARM_KEYS := [
 	"commando_firearm_runtime",

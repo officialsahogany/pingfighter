@@ -5,6 +5,7 @@ const MethodArityCache := preload("res://scripts/core/method_arity_cache.gd")
 const SmasherShieldKitingRenderer := preload("res://scripts/characters/smasher_shield_kiting_renderer.gd")
 const SmasherSkillPartialCutinState := preload("res://scripts/characters/smasher_skill_partial_cutin_state.gd")
 const RuntimePerkModalTimeShift := preload("res://scripts/core/runtime_perk_modal_time_shift.gd")
+const InstantKillShotRules := preload("res://scripts/ball/instant_kill_shot_rules.gd")
 
 # `last_update_msec` 를 빼먹으면 모달 직후 첫 프레임의 delta 가 모달 길이만큼
 # 튀어 방패가 순간이동한다(만료 앵커만 미는 것으로는 부족).
@@ -541,6 +542,8 @@ func _apply_ball_hit(scene: Dictionary, context: Dictionary, deps: Dictionary, r
 	var ball_intensity: Object = deps.get("ball_intensity", null)
 	if ball_intensity != null and ball_intensity.has_method("register_hit"):
 		ball_intensity.register_hit("player")
+	# 즉살 후보: 보스 코앞의 공을 보스를 관통하는 길로 쳤는가(접촉 등록 뒤에 남겨야 득점 때 접촉 수가 맞는다).
+	InstantKillShotRules.record_skill_hit(deps, InstantKillShotRules.SOURCE_SHIELD_KITING, _get_ball_center(scene), next_vel, context)
 	var impact_effects: Object = deps.get("impact_effects", null)
 	var ball_pos: Vector2 = _get_ball_center(scene)
 	var ball_effects: Object = deps.get("ball_effects", null)

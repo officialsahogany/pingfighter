@@ -5,6 +5,7 @@ const ShortHitstopState := preload("res://scripts/core/short_hitstop_state.gd")
 const ViperSkillGeometry := preload("res://scripts/characters/viper_skill_geometry.gd")
 const RuntimePerkProgression := preload("res://scripts/characters/runtime_perk_progression.gd")
 const ChosikSocketEffects := preload("res://scripts/characters/chosik_socket_effects.gd")
+const InstantKillShotRules := preload("res://scripts/ball/instant_kill_shot_rules.gd")
 
 
 # Scalar/Vector4 presentation path: no new heap containers per frame.
@@ -238,6 +239,8 @@ static func apply_hit(runtime: Object, hit_center: Vector2, hit_size: Vector2, c
 	var boss_pos: Vector2 = _get_vector2(context.get("boss_pos", Vector2(float(context.get("width", 760.0)) * 0.5, 25.0)), Vector2(float(context.get("width", 760.0)) * 0.5, 25.0))
 	var launch_angle: float = ViperSkillGeometry.aimed_kick_launch_angle_with_gain(safe_dir, aim_ball_pos, boss_pos, aim_gain, 0.24, 15.0, runtime.shadow_step_homing)
 	var next_vel: Vector2 = ViperSkillGeometry.aimed_kick_launch_velocity(next_speed, launch_angle)
+	# 즉살 후보: 보스 코앞의 공을 보스를 관통하는 길로 찼는가(선풍각은 공 접촉을 등록하지 않는다).
+	InstantKillShotRules.record_skill_hit(deps, InstantKillShotRules.SOURCE_SHADOW_STEP, ball_pos, next_vel, context)
 	var released_chaos: bool = runtime._release_chaos_blackhole_from_hit_result(deps, context)
 	runtime._set_shadow_curve(curve_frames, curve_force, safe_dir)
 	runtime.audio_router.play_shadow_kick_sound(deps)

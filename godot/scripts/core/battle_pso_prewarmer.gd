@@ -132,6 +132,7 @@ const TowerRouteCollisionFxHost := preload(
 	"res://scripts/tower_ascent/tower_route_collision_fx_host.gd"
 )
 const FoulWhistleReversalFxHost := preload("res://scripts/items/foul_whistle_reversal_fx_host.gd")
+const InstantKillFxHost := preload("res://scripts/effects/instant_kill_fx_host.gd")
 const Stage6TetriserBeamFxHost := preload(
 	"res://scripts/stages/stage6/stage6_tetriser_beam_fx_host.gd"
 )
@@ -183,6 +184,7 @@ const SHADER_PSO_COVERAGE := {
 	"res://shaders/pandora_pearl_sweep.gdshader": "battle_pso.step30",
 	"res://shaders/viper_wall_leap_body_heat.gdshader": "battle_pso.step25",
 	"res://shaders/playfield/foul_whistle_reversal_grade.gdshader": "battle_pso.step35",
+	"res://shaders/playfield/instant_kill_cut.gdshader": "battle_pso.step35",
 }
 const PROCEDURAL_PSO_COVERAGE := {
 	"stage2_arachne_web_primitives": "battle_pso.step27_stage2",
@@ -622,6 +624,7 @@ func _prewarm_draw_step(step_index: int) -> void:
 		35:
 			_prewarm_hud_orb_dent_shader_state()
 			_prewarm_foul_whistle_reversal_shader_state()
+			_prewarm_instant_kill_shader_state()
 
 
 func _prewarm_hud_orb_dent_shader_state() -> void:
@@ -2218,3 +2221,19 @@ func _prewarm_boss_hit_flash_shader() -> void:
 	material = previous_material
 	flash_material.set_shader_parameter("flash_strength", 0.0)
 	flash_material.set_shader_parameter("stun_blend", 0.0)
+
+
+# 즉살 연출(2026-10-05): 화면 읽기 가름 셰이더·가산·혼합 겹·붓 글꼴을 실제로 든 예열 호스트를 자식으로 붙인다
+# (이 스텝은 _draw 안이라 트리 추가는 지연). 호스트는 PSO_WARM_FRAMES 동안 일획·낙관 박자를 그린 뒤 스스로 내려간다.
+# 텍스처는 반전결 연출과 같은 것(멱등 프리웜)이다.
+func _prewarm_instant_kill_shader_state() -> void:
+	if _instant_kill_pso_warm != null and is_instance_valid(_instant_kill_pso_warm):
+		return
+	var warm: Node2D = InstantKillFxHost.new()
+	warm.name = "InstantKillFxHost_pso"
+	warm.begin_pso_warm()
+	_instant_kill_pso_warm = warm
+	warm.attach_to_canvas(self, true)
+
+
+var _instant_kill_pso_warm: Node2D = null

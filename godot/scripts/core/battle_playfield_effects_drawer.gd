@@ -770,6 +770,24 @@ func draw_score_concede_breach(canvas: Object, registry: Object, shake_offset: V
 	breach.draw(canvas, shake_offset)
 
 
+# 즉살 연출(2026-10-05): 그림은 상태 모듈이 가진 스크린 스코프 호스트가 그린다. 여기서는 배치만 넘긴다.
+# ⚠️peek 전용(핫패스): 미캐시 = 회천비륜·선풍각을 쓰지 않는 캐릭터 = 그릴 것이 없다.
+func sync_instant_kill(canvas: Object, registry: Object, shake_offset: Vector2, draw_context: Dictionary) -> void:
+	var instant_kill: Object = _get_cached_instance(registry, "instant_kill_state")
+	if instant_kill == null or not instant_kill.has_method("has_visible_work"):
+		return
+	if not bool(instant_kill.has_visible_work()) or not instant_kill.has_method("sync_fx_host"):
+		return
+	if not (canvas is CanvasItem):
+		return
+	instant_kill.sync_fx_host(
+		canvas,
+		_build_node_fx_layout(canvas as CanvasItem, registry, draw_context),
+		shake_offset,
+		BattleRenderQuality.effect_scale(draw_context)
+	)
+
+
 # 득점의 손맛 실험(B): 흔들림 게이지·무너짐·정타·결정타 빛. 파단과 같은 즉시 드로우 층·같은 shake_offset.
 # ⚠️peek 전용(핫패스): 미캐시면 그릴 것이 없다. 실험이 꺼져 있으면 런타임이 곧바로 0 을 돌려준다.
 func draw_scoring_feel(canvas: Object, registry: Object, shake_offset: Vector2, draw_context: Dictionary) -> void:
@@ -804,6 +822,7 @@ func draw_impact_and_combo_effects(
 		if impact_renderer != null:
 			impact_renderer.draw(canvas, impact_effects, shake_offset)
 	draw_score_concede_breach(canvas, registry, shake_offset)
+	sync_instant_kill(canvas, registry, shake_offset, draw_context)
 	draw_scoring_feel(canvas, registry, shake_offset, draw_context)
 	sync_currency_gain_rise_fx(canvas, registry, shake_offset, draw_context)
 

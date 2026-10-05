@@ -63,7 +63,8 @@ const ScoringFeelExperiment := preload("res://scripts/core/scoring_feel_experime
 # 2026-10-05 audio 234 -> 236: 모닥불 노드 점화 연출의 도깨비불 모임(tower_campfire_wisp_merge)과 불 붙음
 #   (tower_campfire_ignite) 2종. game_ui_feedback_audio step 0 확정 경로에 실리는 콘텐츠 증가분이라 실측 236.
 # 2026-10-05 audio 236 -> 237: 오색 영기 구슬 전용 효과음(tower_route_magnet_orb) 1종, game_ui_feedback_audio step 0.
-const MAX_CONFIRM_SCRIPTS := 366
+# 2026-10-05 scripts 366 -> 367: 즉살 연출 착지. 회천비륜·선풍각을 쓰는 한미량·세린의 부트 선택 캐릭터 모듈에 instant_kill_state 가 들어가 확정 경로가 1 늘었다(호스트·렌더러·판정 규칙은 preload 라 세지 않는다). 착지 트리 사본 실측 367/237/76/4, 텍스처 축 76 > 71 은 순수 HEAD 사본도 같은 RED.
+const MAX_CONFIRM_SCRIPTS := 367
 const MAX_CONFIRM_AUDIO := 237
 const MAX_TRANSITION_TEXTURES := 71
 const MAX_SYNTHETIC_FRAMES := 4

@@ -62,6 +62,13 @@ func handle_score_event(scoring_side: String, owner: Object, registry: Object) -
 	if scoring_feel != null:
 		scoring_feel_decisive = bool(scoring_feel.capture_score(scoring_side, registry))
 		scoreboard_was_active = _is_scoreboard_active(registry)
+	# 즉살(2026-10-05): 회천비륜·선풍각이 보스 코앞에서 보스를 관통시킨 공인지는 흐름보다 먼저 잡는다(취소 경로의
+	# reset_ball 이 공 접촉 기록을 지우기 전). 연출은 점수가 받아들여져 득점판이 막 섰을 때만 건다.
+	# ⚠️peek 전용: 회천비륜·선풍각을 쓰는 캐릭터는 부트에서 이 모듈을 만든다. 없으면 즉살 후보도 없다.
+	var instant_kill: Object = _get_cached_instance(registry, "instant_kill_state")
+	var instant_kill_capture: Dictionary = {}
+	if instant_kill != null and instant_kill.has_method("capture_score"):
+		instant_kill_capture = instant_kill.capture_score(scoring_side, registry)
 	var match_flow_driver: Object = _get_match_flow_driver(registry)
 	if match_flow_driver != null and match_flow_driver.has_method("handle_score_event"):
 		sample_start = _perf_begin(perf_logger)
@@ -73,6 +80,9 @@ func handle_score_event(scoring_side: String, owner: Object, registry: Object) -
 		_perf_end(perf_logger, "physics.score_event.match_flow_driver", sample_start)
 	if scoring_feel != null and not scoreboard_was_active and _is_scoreboard_active(registry):
 		scoring_feel.commit_score(scoring_side, scoring_feel_decisive, owner, registry)
+	# 득점 박자 실험보다 뒤: 두루마리 대기는 둘 중 긴 쪽(즉살 연출 길이)이 남는다.
+	if not instant_kill_capture.is_empty() and instant_kill.has_method("commit_score"):
+		instant_kill.commit_score(instant_kill_capture, owner, registry)
 
 
 # 실험이 꺼져 있으면(기본값) null — 득점 경로가 런타임을 만들지도 부르지도 않는다.
@@ -964,6 +974,15 @@ func _get_instance(registry: Object, key: String) -> Object:
 	if registry == null or not registry.has_method("get_instance"):
 		return null
 	return registry.get_instance(key)
+
+
+func _get_cached_instance(registry: Object, key: String) -> Object:
+	if registry == null or not registry.has_method("get_cached_instance"):
+		return null
+	var value: Variant = registry.get_cached_instance(key)
+	if value is Object and is_instance_valid(value):
+		return value as Object
+	return null
 
 
 func _method_accepts_argument_count(target: Object, method_name: String, argument_count: int) -> bool:

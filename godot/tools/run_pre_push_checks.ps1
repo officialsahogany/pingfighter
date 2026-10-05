@@ -531,6 +531,7 @@ $focusedSmoke = @(
     "res://tests/weather_rift_event_smoke.gd",
     "res://tests/weather_rift_handoff_production_smoke.gd",
     "res://tests/foul_whistle_reversal_presentation_smoke.gd",
+    "res://tests/instant_kill_presentation_smoke.gd",
     "res://tests/player_rain_wetness_lifecycle_smoke.gd",
     "res://tests/battle_fx_scope_contract_smoke.gd",
     "res://tests/battle_fx_map_boundary_smoke.gd",

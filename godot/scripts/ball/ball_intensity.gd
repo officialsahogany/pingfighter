@@ -12,6 +12,9 @@ const RALLY_TIER_4_EXCHANGES := 25
 const RALLY_TIER_5_EXCHANGES := 35
 const STAKES_DEUCE_BONUS := 0.08
 const STAKES_MATCH_POINT_BONUS := 0.15
+# 즉살(2026-10-05): 회천비륜·선풍각이 보스 코앞의 공을 보스를 관통하는 길로 쳐 낸 뒤 이 시간 안에 득점이 나야 한다.
+# 관통한 공은 몇 프레임 안에 골라인을 넘는다. 창은 그 사이 일시정지·모달로 늦어진 득점을 놓치지 않을 만큼만 둔다.
+const INSTANT_KILL_WINDOW_MSEC := 1500
 
 var rally_count := 0
 var contact_count := 0
@@ -33,6 +36,13 @@ var current_display_colors: Array[Color] = [
 var current_glow_color := Color(60.0 / 255.0, 100.0 / 255.0, 180.0 / 255.0, 30.0 / 255.0)
 var palette: Object = BallIntensityPalette.new()
 var _player_contact_listener := Callable()
+# 즉살 후보(instant_kill_shot_rules.record_skill_hit 가 쓴다). 그 뒤 접촉이 하나라도 생기면(contact_count 가 달라지면)
+# 득점 초크 포인트의 peek 이 후보를 버린다. 선풍각은 접촉을 등록하지 않으므로 표시 시점의 contact_count 를 그대로 잡는다.
+var _instant_kill_source := ""
+var _instant_kill_contact_count := -1
+var _instant_kill_msec := 0
+var _instant_kill_hit_pos := Vector2.ZERO
+var _instant_kill_hit_vel := Vector2.ZERO
 
 
 func set_player_contact_listener(listener: Callable) -> void:
@@ -54,6 +64,39 @@ func reset() -> void:
 	stakes_boss_can_win = false
 	current_display_colors = get_palette(0)
 	current_glow_color = get_glow_color(0)
+	clear_instant_kill_candidate()
+
+
+func mark_instant_kill_candidate(source: String, hit_pos: Vector2, hit_vel: Vector2, now_msec: int = -1) -> void:
+	_instant_kill_source = source
+	_instant_kill_contact_count = contact_count
+	_instant_kill_msec = now_msec if now_msec >= 0 else Time.get_ticks_msec()
+	_instant_kill_hit_pos = hit_pos
+	_instant_kill_hit_vel = hit_vel
+
+
+func clear_instant_kill_candidate() -> void:
+	_instant_kill_source = ""
+	_instant_kill_contact_count = -1
+	_instant_kill_msec = 0
+	_instant_kill_hit_pos = Vector2.ZERO
+	_instant_kill_hit_vel = Vector2.ZERO
+
+
+# 살아 있는 후보만 돌려준다: 표시 뒤 다른 접촉이 없고 창 안이다. 아니면 빈 사전.
+func peek_instant_kill_candidate(now_msec: int = -1) -> Dictionary:
+	if _instant_kill_source == "" or _instant_kill_contact_count != contact_count:
+		return {}
+	var now: int = now_msec if now_msec >= 0 else Time.get_ticks_msec()
+	var age: int = now - _instant_kill_msec
+	if age < 0 or age > INSTANT_KILL_WINDOW_MSEC:
+		return {}
+	return {
+		"source": _instant_kill_source,
+		"hit_pos": _instant_kill_hit_pos,
+		"hit_vel": _instant_kill_hit_vel,
+		"age_msec": age,
+	}
 
 
 func register_hit(hit_by: String) -> void:
