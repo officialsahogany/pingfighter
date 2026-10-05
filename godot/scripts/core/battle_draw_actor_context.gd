@@ -920,6 +920,12 @@ func build(context: Dictionary, deps: Dictionary, perf_logger: Object = null) ->
 	if is_viper:
 		actor_context.merge(viper_jetpack_context, true)
 		actor_context.merge(viper_skill_context, true)
+	# 지굴왕 비전 땅굴파기는 공용 비전초식이라 모든 캐릭터에 그림 계약을 싣는다.
+	var molewang_vision_state = deps.get("molewang_vision_chosik_state", null)
+	if molewang_vision_state != null and molewang_vision_state.has_method("get_actor_draw_context"):
+		var tunnel_draw_context: Dictionary = molewang_vision_state.get_actor_draw_context()
+		if not tunnel_draw_context.is_empty():
+			actor_context.merge(tunnel_draw_context, true)
 	if is_smasher:
 		# 캐릭터 옆 세로 콤보 바 입력. 상태가 평면 키를 제자리 기록한다.
 		var smasher_combo_state = deps.get("smasher_combo_state", null)

@@ -7,6 +7,7 @@ var _last_wall_vertical_inset_ratios := Vector2(-1.0, -1.0)
 
 const Stage1ContextReader := preload("res://scripts/stages/stage1/stage1_context_reader.gd")
 const Stage1PlayerSpriteRenderer := preload("res://scripts/stages/stage1/stage1_player_sprite_renderer.gd")
+const MolewangVisionChosikRenderer := preload("res://scripts/characters/molewang_vision_chosik_renderer.gd")
 const Stage1DashSideGaugeRenderer := preload("res://scripts/stages/stage1/stage1_dash_side_gauge_renderer.gd")
 const Stage1SmasherComboSideGaugeRenderer := preload("res://scripts/stages/stage1/stage1_smasher_combo_side_gauge_renderer.gd")
 const ImpactFlareTextureCache := preload("res://scripts/effects/impact_flare_texture_cache.gd")
@@ -395,6 +396,12 @@ func draw(
 		if lingpet_body_hook_valid and defer_lingpet_body:
 			(lingpet_body_hook as Callable).call(canvas)
 		return
+	# 지굴왕 비전 땅굴파기 travel/return: 플레이어가 땅속에 있다. 몸·그림자·게이지를 그리지
+	# 않는다(땅속 흙더미는 비전 이펙트 단계가 그린다).
+	if bool(context.get("molewang_tunnel_vision_hidden", false)):
+		if lingpet_body_hook_valid and defer_lingpet_body:
+			(lingpet_body_hook as Callable).call(canvas)
+		return
 	var pillar_drawer = context.get("pillar_drawer", null)
 	var player_pos: Vector2 = _as_vector2(context.get("player_pos", Vector2.ZERO), Vector2.ZERO)
 	var warp_gate_visual_offset_x: float = float(context.get(
@@ -402,6 +409,13 @@ func draw(
 		context.get("warp_gate_mirror_offset_x", 0.0)
 	))
 	player_pos.x += warp_gate_visual_offset_x
+	# 땅굴파기 dig/emerge/surface: 몸은 그림 자리(발동 자리 또는 보스 발밑)에서 지면선 아래로
+	# 가라앉거나 솟는다. 물리 player_pos 는 발동 자리 그대로다.
+	var tunnel_vision_active: bool = bool(context.get("molewang_tunnel_vision_active", false))
+	var tunnel_bury_ratio: float = 0.0
+	if tunnel_vision_active:
+		player_pos = _as_vector2(context.get("molewang_tunnel_vision_player_pos", player_pos), player_pos)
+		tunnel_bury_ratio = clampf(float(context.get("molewang_tunnel_vision_bury_ratio", 0.0)), 0.0, 1.0)
 	var ghost_possession_player_override: Dictionary = _as_dictionary(context.get("ghost_possession_player_override", {}))
 	var ghost_possession_alpha: float = 1.0
 	if not ghost_possession_player_override.is_empty():
@@ -587,7 +601,7 @@ func draw(
 		shadow_height
 	)
 	var sample_start: int = _perf_begin(perf_logger)
-	if pillar_drawer != null and pillar_drawer.has_method("draw_soft_shadow_ellipse"):
+	if pillar_drawer != null and pillar_drawer.has_method("draw_soft_shadow_ellipse") and not tunnel_vision_active:
 		var shadow_alpha: float = (
 			PLAYER_GROUND_SHADOW_ALPHA
 			+ (1.0 - shadow_scale) * PLAYER_GROUND_SHADOW_HOVER_ALPHA_BONUS
@@ -613,6 +627,16 @@ func draw(
 		player_visual_rect, wall_inset_ratios, wall_play_left, wall_play_right,
 		shake_offset.x, _resolve_player_sprite_rotation_degrees(context), wall_vertical_inset_ratios
 	)
+	# 땅굴파기: 서 있을 때 보이는 발끝이 지면선이다. 시트 칸 아래 투명 여백(GRT-059 세로 실측,
+	# 표에 없으면 0)만큼 rect 아랫변에서 올린다. 몸은 묻힌 만큼 내려가고, 스프라이트 깔때기가
+	# 지면선 아래를 잘라 낸다(몸 자체가 땅에 들어간다).
+	var tunnel_feet_inset: float = maxf(0.0, wall_vertical_inset_ratios.y)
+	var tunnel_head_inset: float = maxf(0.0, wall_vertical_inset_ratios.x)
+	var tunnel_ground_clip_y: float = player_visual_rect.end.y - tunnel_feet_inset * player_visual_rect.size.y
+	if tunnel_vision_active:
+		var tunnel_body_height: float = player_visual_rect.size.y * maxf(0.2, 1.0 - tunnel_feet_inset - tunnel_head_inset)
+		player_visual_rect.position.y += tunnel_bury_ratio * (tunnel_body_height + 2.0)
+		player_visual_rect.position.y -= maxf(0.0, float(context.get("molewang_tunnel_vision_lunge_px", 0.0)))
 	last_player_visual_rect = player_visual_rect
 	var player_slow_ratio: float = clamp(float(context.get("status_player_slow_ratio", 0.0)), 0.0, 1.0)
 	var player_slow_active: bool = bool(context.get("status_player_slow_active", false)) or player_slow_ratio > 0.001
@@ -639,8 +663,10 @@ func draw(
 	)
 	var possession_active: bool = bool(_possession_plan.get("active", false))
 	var sprite_context: Dictionary = context
-	if throw_pose_active or curse_reverse_active or player_slow_active or possession_active or ghost_possession_alpha < 0.999:
+	if throw_pose_active or curse_reverse_active or player_slow_active or possession_active or ghost_possession_alpha < 0.999 or tunnel_vision_active:
 		sprite_context = context.duplicate()
+	if tunnel_vision_active:
+		sprite_context["player_sprite_ground_clip_y"] = tunnel_ground_clip_y
 	if player_slow_active:
 		sprite_context["player_sprite_modulate"] = _get_player_slow_sprite_modulate(player_slow_ratio)
 	# 둔화 분기가 modulate 를 통째로 덮어쓰므로 빙의 틴트는 그 뒤에서 합류해야
@@ -780,7 +806,16 @@ func draw(
 			paddle_size,
 			shake_offset
 		)
-	if not horn_strawberry_transformed and not horn_strawberry_event_playing and not odins_eye_body_active:
+	if tunnel_vision_active:
+		# 땅굴파기: 몸을 자른 지면선 바로 그 자리에 흙 둔덕을 덮는다(발끝·호버 높이를 그대로 따른다).
+		MolewangVisionChosikRenderer.draw_ground_lip(
+			canvas,
+			player_visual_rect.get_center().x,
+			tunnel_ground_clip_y,
+			paddle_size.x,
+			tunnel_bury_ratio
+		)
+	if not horn_strawberry_transformed and not horn_strawberry_event_playing and not odins_eye_body_active and not tunnel_vision_active:
 		_draw_commando_weapon_b2_overlay(canvas, sprite_context, player_visual_rect)
 		_draw_commando_weapon_overlay(canvas, sprite_context, player_visual_rect, player_move_active)
 	# Deferred shoulder-ride companion pass: mount body over the rider's lower

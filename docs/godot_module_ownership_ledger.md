@@ -13391,6 +13391,23 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
   `yeonmyo_vision_bonghongwe` orb and dedicated manual-cover PNGs. Only the
   dedicated Stage 3 victory-result box sheet remains an art-track deferral and
   currently uses the normal result-box fallback.
+- `scripts/characters/molewang_vision_chosik_state.gd` owns the Stage 2 Burrow
+  King (`molewang`) `molewang_vision_tunnel_raid` Shift+Space / Shift+LMB
+  command, 180-vigor / 30-second cooldown, the dig-travel-emerge-return-surface
+  trip clock (1.9 s), boss stun and knockback through `status_effect_state`, the
+  guard-unavailable window (`is_player_guard_available`, dig through return),
+  the movement lock, the eight-rock wall thrown in front of the goal (built by
+  `Stage2TunnelBurstRockPayloadFactory`, swept boss-hit-only reflection through
+  `apply_ball_motion`, timed crumble), mounds, dust and round/full reset. It
+  never moves `player_pos`; only the drawing follows the trip. Consumers AND its
+  guard flag: `ball_update_controller._build_frame_context`,
+  `ball_motion_event_processor._build_step_context`, the lingpet guard resolver
+  and the returning-light fusion. `battle_scene_actor_update_driver` hands the
+  character controller an empty input reader during the trip. The renderer
+  `molewang_vision_chosik_renderer.gd` bakes the dirt-mound and dust fragments at
+  prewarm; `stage1_player_actor_renderer.gd` hides the body underground, cuts it
+  at the visible-feet ground line through the sprite funnel and draws the ground
+  lip there. Contract: `docs/molewang_vision_tunnel_raid_plan.md`.
 - `scripts/core/victory_loot_phase_state.gd` owns the one-roll-per-victory
   boss-manual box reservation: Stage 1 Dalji and Stage 2 Cheongringwi each use
   their dedicated 16-frame sheet under the shared 20-percent screen-level

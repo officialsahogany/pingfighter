@@ -143,6 +143,7 @@ var _character_info_dependency_keys: Array = []
 # not apply update/ball/draw contexts, attach runtime nodes, or start intro/PSO.
 const INDEPENDENT_CACHE_KEYS := ["battle_textures", "active_item_runtime", "mythic_item_runtime",
 	"dalji_vision_chosik_state", "gaksital_vision_chosik_state", "cheongringwi_vision_chosik_state",
+	"molewang_vision_chosik_state",
 	"lingpet_egg_runtime", "runtime_perk_state", "weather_event_renderer",
 	"smasher_overdrive_state", "lingpet_rail_card", "perk_overlay_assets", "active_assets", "guardian_egg_assets", "stage_landing_intro", "mythic_cinematic_assets", "character_info_assets"]
 const INDEPENDENT_RESOURCE_KEYS := {

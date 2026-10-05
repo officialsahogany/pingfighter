@@ -746,6 +746,16 @@ func draw_yeonmyo_vision_chosik_effects(
 		state.draw(canvas, shake_offset)
 
 
+func draw_molewang_vision_chosik_effects(
+	canvas: CanvasItem,
+	registry: Object,
+	shake_offset: Vector2
+) -> void:
+	var state: Object = _get_cached_instance(registry, "molewang_vision_chosik_state")
+	if _has_visible_effects(state) and state.has_method("draw"):
+		state.draw(canvas, shake_offset)
+
+
 func draw_monkey_blessing_delivery(canvas: CanvasItem, registry: Object, shake_offset: Vector2) -> void:
 	var delivery_state: Object = _get_instance(registry, "monkey_blessing_delivery_state")
 	if _has_visible_effects(delivery_state) and delivery_state.has_method("draw"):

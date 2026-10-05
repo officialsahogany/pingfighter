@@ -642,6 +642,10 @@ func _clear_common_vision_round_boundary_fx(deps: Dictionary) -> void:
 	var yeonmyo_vision_state: Object = deps.get("yeonmyo_vision_chosik_state", null)
 	if yeonmyo_vision_state != null and yeonmyo_vision_state.has_method("reset_round"):
 		yeonmyo_vision_state.reset_round(deps)
+	# 땅굴파기 잠행·바위벽·흙더미는 득점 경계에서 내린다(라운드 리셋과 같은 정리).
+	var molewang_vision_state: Object = deps.get("molewang_vision_chosik_state", null)
+	if molewang_vision_state != null and molewang_vision_state.has_method("reset_round"):
+		molewang_vision_state.reset_round(deps)
 
 
 func _clear_stage2_round_boundary_fx(deps: Dictionary) -> void:

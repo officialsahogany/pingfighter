@@ -88,6 +88,7 @@ func get_player_control_context_keys(character_type: String) -> Array:
 		"gaksital_vision_chosik_state",
 		"cheongringwi_vision_chosik_state",
 		"yeonmyo_vision_chosik_state",
+		"molewang_vision_chosik_state",
 		"orb_hud_state",
 		"active_item_runtime",
 		"round_flow_state",

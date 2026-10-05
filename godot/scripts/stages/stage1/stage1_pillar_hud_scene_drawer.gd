@@ -24,6 +24,7 @@ const VISION_STATE_KEYS := {
 	CommonSkillCatalog.GAKSITAL_VISION_FAN_THROW_ID: "gaksital_vision_chosik_state",
 	CommonSkillCatalog.CHEONGRINGWI_VISION_DRAGON_TORRENT_ID: "cheongringwi_vision_chosik_state",
 	CommonSkillCatalog.YEONMYO_VISION_BONGHONGWE_ID: "yeonmyo_vision_chosik_state",
+	CommonSkillCatalog.MOLEWANG_VISION_TUNNEL_RAID_ID: "molewang_vision_chosik_state",
 }
 
 const BASE_PREWARM_MODULE_KEYS := [

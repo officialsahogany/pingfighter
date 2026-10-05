@@ -8,6 +8,7 @@ const VISION_SKILL_IDS := [
 	CommonSkillCatalog.GAKSITAL_VISION_FAN_THROW_ID,
 	CommonSkillCatalog.CHEONGRINGWI_VISION_DRAGON_TORRENT_ID,
 	CommonSkillCatalog.YEONMYO_VISION_BONGHONGWE_ID,
+	CommonSkillCatalog.MOLEWANG_VISION_TUNNEL_RAID_ID,
 ]
 const COMMON_BLOCKED_HOLD_CHANNELS := [
 	"up_pressed",
@@ -27,6 +28,7 @@ const VISION_SKILL_EXTRA_BLOCKED_HOLD_CHANNELS := {
 	CommonSkillCatalog.GAKSITAL_VISION_FAN_THROW_ID: [],
 	CommonSkillCatalog.CHEONGRINGWI_VISION_DRAGON_TORRENT_ID: ["left_pressed", "right_pressed"],
 	CommonSkillCatalog.YEONMYO_VISION_BONGHONGWE_ID: [],
+	CommonSkillCatalog.MOLEWANG_VISION_TUNNEL_RAID_ID: [],
 }
 
 static var _character_runtime: Object = PlayerCharacterRuntime.new()

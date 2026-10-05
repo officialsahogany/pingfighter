@@ -27,6 +27,8 @@ func draw(
 		_draw_cheongringwi_vision_dragon_torrent_symbol(canvas, center, icon_radius, color, symbol_color)
 	elif skill_name == "yeonmyo_vision_bonghongwe":
 		_draw_yeonmyo_vision_bonghongwe_symbol(canvas, center, icon_radius, color, symbol_color)
+	elif skill_name == "molewang_vision_tunnel_raid":
+		_draw_molewang_vision_tunnel_raid_symbol(canvas, center, icon_radius, color, symbol_color)
 	elif skill_name.begins_with("horn_strawberry_"):
 		_draw_horn_strawberry_symbol(canvas, center, icon_radius, skill_name, color, symbol_color, is_active)
 	else:
@@ -171,6 +173,39 @@ func _draw_yeonmyo_vision_bonghongwe_symbol(
 	canvas.draw_rect(lid, symbol_color, false, maxf(1.2, icon_radius * 0.055))
 	canvas.draw_circle(center + Vector2(0.0, icon_radius * 0.12), icon_radius * 0.10, Color(1.0, 0.78, 0.30, 1.0))
 	canvas.draw_arc(center, icon_radius * 0.73, PI * 0.08, PI * 0.92, 20, Color(color.r, color.g, color.b, 0.68), maxf(1.0, icon_radius * 0.045), true)
+
+
+# 수채 아이콘(Codex)이 착지하기 전의 대체 문양: 흙 둔덕에서 위로 솟는 발톱 쐐기.
+func _draw_molewang_vision_tunnel_raid_symbol(
+	canvas: CanvasItem,
+	center: Vector2,
+	icon_radius: float,
+	color: Color,
+	symbol_color: Color
+) -> void:
+	var earth := Color(color.r * 0.62, color.g * 0.50, color.b * 0.40, 0.96)
+	var base_y := center.y + icon_radius * 0.40
+	var mound_points := PackedVector2Array()
+	for point_index in range(9):
+		var t := float(point_index) / 8.0
+		mound_points.append(Vector2(
+			center.x + lerpf(-0.58, 0.58, t) * icon_radius,
+			base_y - sin(t * PI) * icon_radius * 0.40
+		))
+	canvas.draw_colored_polygon(mound_points, earth)
+	var tip := center + Vector2(0.0, -icon_radius * 0.60)
+	canvas.draw_colored_polygon(PackedVector2Array([
+		tip,
+		center + Vector2(-icon_radius * 0.22, -icon_radius * 0.08),
+		center + Vector2(icon_radius * 0.22, -icon_radius * 0.08),
+	]), symbol_color)
+	canvas.draw_rect(
+		Rect2(center + Vector2(-icon_radius * 0.07, -icon_radius * 0.10), Vector2(icon_radius * 0.14, icon_radius * 0.30)),
+		symbol_color,
+		true
+	)
+	canvas.draw_circle(center + Vector2(-icon_radius * 0.40, -icon_radius * 0.02), icon_radius * 0.07, earth)
+	canvas.draw_circle(center + Vector2(icon_radius * 0.42, -icon_radius * 0.10), icon_radius * 0.06, earth)
 
 
 func _draw_drive_symbol(

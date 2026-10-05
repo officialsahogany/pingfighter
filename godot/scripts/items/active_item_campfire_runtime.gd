@@ -28,6 +28,7 @@ const SKILL_COOLDOWN_STATE_KEYS := [
 	"gaksital_vision_chosik_state",
 	"cheongringwi_vision_chosik_state",
 	"yeonmyo_vision_chosik_state",
+	"molewang_vision_chosik_state",
 ]
 
 

@@ -112,6 +112,7 @@ func build_deps(registry: Object, character_type: String = PlayerCharacterRuntim
 		"gaksital_vision_chosik_state": _get_instance(registry, "gaksital_vision_chosik_state"),
 		"cheongringwi_vision_chosik_state": _get_instance(registry, "cheongringwi_vision_chosik_state"),
 		"yeonmyo_vision_chosik_state": _get_instance(registry, "yeonmyo_vision_chosik_state"),
+		"molewang_vision_chosik_state": _get_instance(registry, "molewang_vision_chosik_state"),
 		"boss_ai_state": _get_instance(registry, "boss_ai_state"),
 		"orb_hud_state": _get_instance(registry, "orb_hud_state"),
 		"active_item_runtime": _get_instance(registry, "active_item_runtime"),

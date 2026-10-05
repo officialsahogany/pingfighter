@@ -14,6 +14,7 @@ const VISION_UNLOCK_BY_BOSS_SLOT := {
 	"floor_01_gaksital": CommonSkillCatalog.GAKSITAL_VISION_FAN_THROW_UNLOCK_ID,
 	"floor_02_cheongringwi": CommonSkillCatalog.CHEONGRINGWI_VISION_DRAGON_TORRENT_UNLOCK_ID,
 	"floor_03_yeonmyo": CommonSkillCatalog.YEONMYO_VISION_BONGHONGWE_UNLOCK_ID,
+	"floor_02_molewang": CommonSkillCatalog.MOLEWANG_VISION_TUNNEL_RAID_UNLOCK_ID,
 }
 const BOSS_SLOT_BY_STAGE_VARIANT := {
 	"1:dalji": "floor_01_dalji",
@@ -60,6 +61,9 @@ static func get_vision_unlock_id_for_stage_variant(stage_id: int, variant: Varia
 
 static func get_legacy_vision_unlock_id_for_stage_variant(stage_id: int, variant: Variant) -> String:
 	if stage_id == 2:
+		# 2층 옛 경로는 변형과 무관하게 청린귀였다. 지굴왕은 자기 비전초식(땅굴파기)을 준다.
+		if get_boss_slot_id_for_stage_variant(stage_id, variant) == "floor_02_molewang":
+			return CommonSkillCatalog.MOLEWANG_VISION_TUNNEL_RAID_UNLOCK_ID
 		return CommonSkillCatalog.CHEONGRINGWI_VISION_DRAGON_TORRENT_UNLOCK_ID
 	if stage_id == 3:
 		return CommonSkillCatalog.YEONMYO_VISION_BONGHONGWE_UNLOCK_ID

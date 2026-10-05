@@ -19,7 +19,7 @@ const LINEAR := "linear"
 const HOLD := "hold"
 const STAIRCASE := "staircase"
 
-# These six max_level=1 catalog choices are route/meta systems added beside
+# These seven max_level=1 catalog choices are route/meta systems added beside
 # the 40 unlock-only Bigeup/Firearm/Mythic entries; they were never five-star
 # Mugong and are outside the user's 40-entry exclusion count.
 const NON_MUGONG_SINGLE_LEVEL_CHOICES := {
@@ -28,6 +28,7 @@ const NON_MUGONG_SINGLE_LEVEL_CHOICES := {
 	"unlock_cheongringwi_vision_dragon_torrent": true,
 	"unlock_yeonmyo_vision_bonghongwe": true,
 	"unlock_gaksital_vision_fan_throw": true,
+	"unlock_molewang_vision_tunnel_raid": true,
 	"lingpet_guardian_enhance": true,
 }
 

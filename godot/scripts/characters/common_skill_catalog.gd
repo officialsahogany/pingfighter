@@ -27,6 +27,11 @@ const YEONMYO_VISION_BONGHONGWE_UNLOCK_ID := "unlock_yeonmyo_vision_bonghongwe"
 const YEONMYO_VISION_BONGHONGWE_COLOR := Color(0.64, 0.32, 0.78, 1.0)
 const YEONMYO_VISION_BONGHONGWE_COST := 200.0
 const YEONMYO_VISION_BONGHONGWE_COOLDOWN := 35.0
+const MOLEWANG_VISION_TUNNEL_RAID_ID := "molewang_vision_tunnel_raid"
+const MOLEWANG_VISION_TUNNEL_RAID_UNLOCK_ID := "unlock_molewang_vision_tunnel_raid"
+const MOLEWANG_VISION_TUNNEL_RAID_COLOR := Color(0.72, 0.43, 0.20, 1.0)
+const MOLEWANG_VISION_TUNNEL_RAID_COST := 180.0
+const MOLEWANG_VISION_TUNNEL_RAID_COOLDOWN := 30.0
 
 const _DALJI_VISION_COPY_BY_LANGUAGE := {
 	"ko": {
@@ -278,6 +283,72 @@ const _YEONMYO_VISION_COPY_BY_LANGUAGE := {
 	},
 }
 
+const _MOLEWANG_VISION_COPY_BY_LANGUAGE := {
+	"ko": {
+		"name": "지굴왕 비전 · 땅굴파기",
+		"manual_name": "지굴왕 비전 · 땅굴파기 비급",
+		"timer_label": "땅굴파기",
+		"description": "땅을 파고 들어가 보스 발밑에서 솟구칩니다.\n솟구치며 보스를 들이받아 기절시킵니다.\n판 자리에 튄 바위가 보스가 친 공을 막습니다.",
+		"how_to_use": "Shift를 누른 채 Space (또는 마우스 좌클릭)",
+		"motion_hint": "땅속으로 파고들어 보스 발밑에서 솟구칩니다",
+		"perk_description": "모든 캐릭터가 배울 수 있는 지굴왕의 비전 초식입니다. 땅속으로 보스 발밑까지 파고들어 솟구치며 보스를 기절시키고 밀쳐냅니다. 자리를 비운 동안에는 판 자리에서 튄 바위가 보스가 친 공을 되받아칩니다.",
+	},
+	"en": {
+		"name": "Burrow King Vision · Tunnel Dig",
+		"manual_name": "Burrow King Vision · Tunnel Dig Manual",
+		"timer_label": "Tunnel Dig",
+		"description": "Burrow down and burst up beneath the boss.\nThe upward ram stuns and knocks back the boss.\nRocks at the dig site return boss-hit balls.",
+		"how_to_use": "Hold Shift, then press Space (or left-click)",
+		"motion_hint": "Dig underground and burst up beneath the boss",
+		"perk_description": "Learn the Burrow King's Vision Chosik, usable by every character. Tunnel to the boss's feet and burst up to stun and knock it back. While you are away, rocks thrown up at the dig site return boss-hit balls.",
+	},
+	"zh": {
+		"name": "地窟王秘传 · 挖地道",
+		"manual_name": "地窟王秘传 · 挖地道秘笈",
+		"timer_label": "挖地道",
+		"description": "钻入地下，从首领脚下破土而出。\n破土冲撞首领，使其眩晕并击退。\n挖掘处溅起的岩石会挡回首领的球。",
+		"how_to_use": "按住 Shift，再按 Space（或单击鼠标左键）",
+		"motion_hint": "钻入地下，从首领脚下破土而出",
+		"perk_description": "所有角色都能习得的地窟王秘传招式。钻地潜行至首领脚下破土而出，使首领眩晕并击退。离开原位期间，挖掘处溅起的岩石会挡回首领击出的球。",
+	},
+	"ja": {
+		"name": "地窟王秘伝・穴掘り",
+		"manual_name": "地窟王秘伝・穴掘りの秘伝書",
+		"timer_label": "穴掘り",
+		"description": "地中に潜り、ボスの足元から飛び出します。\n突き上げでボスを気絶させ、押し飛ばします。\n掘った跡の岩がボスの打球を打ち返します。",
+		"how_to_use": "Shiftを押しながら Space（またはマウス左クリック）",
+		"motion_hint": "地中に潜り、ボスの足元から飛び出す",
+		"perk_description": "全キャラクターが習得できる地窟王の秘伝招式です。地中を進んでボスの足元から飛び出し、ボスを気絶させて押し飛ばします。持ち場を離れている間は、掘った跡に飛び散った岩がボスの打球を打ち返します。",
+	},
+	"es": {
+		"name": "Visión del Rey de la Madriguera · Excavar túnel",
+		"manual_name": "Manual de Visión del Rey de la Madriguera · Excavar túnel",
+		"timer_label": "Excavar túnel",
+		"description": "Excava bajo tierra y emerge bajo el jefe.\nEl embate aturde y repele al jefe.\nLas rocas del hoyo devuelven golpes del jefe.",
+		"how_to_use": "Mantén Shift y pulsa Space (o clic izquierdo)",
+		"motion_hint": "Excava bajo tierra y emerge bajo el jefe",
+		"perk_description": "Aprende el Chosik de Visión del Rey de la Madriguera, disponible para todos. Cava hasta los pies del jefe y emerge para aturdirlo y repelerlo. Mientras no estás, las rocas del hoyo devuelven los golpes del jefe.",
+	},
+	"pt-BR": {
+		"name": "Visão do Rei da Toca · Escavar Túnel",
+		"manual_name": "Manual da Visão do Rei da Toca · Escavar Túnel",
+		"timer_label": "Escavar Túnel",
+		"description": "Cave sob a terra e surja sob o chefe.\nO impacto atordoa e repele o chefe.\nRochas do buraco rebatem golpes do chefe.",
+		"how_to_use": "Segure Shift e aperte Space (ou clique esquerdo)",
+		"motion_hint": "Cava sob a terra e surge sob o chefe",
+		"perk_description": "Aprenda o Chosik da Visão do Rei da Toca, disponível para todos. Cave até os pés do chefe e surja para atordoá-lo e repeli-lo. Enquanto você está fora, rochas do buraco rebatem os golpes do chefe.",
+	},
+	"ru": {
+		"name": "Тайное искусство Короля нор · Рытьё туннеля",
+		"manual_name": "Свиток Короля нор · Рытьё туннеля",
+		"timer_label": "Рытьё туннеля",
+		"description": "Уходит под землю и вырывается под боссом.\nУдар снизу оглушает и отбрасывает босса.\nКамни у норы возвращают удары босса.",
+		"how_to_use": "Удерживайте Shift и нажмите Space (или левую кнопку мыши)",
+		"motion_hint": "Уходит под землю и вырывается под боссом",
+		"perk_description": "Тайный приём Короля нор для всех персонажей. Прорывается под землёй к ногам босса и вырывается, оглушая и отбрасывая его. Пока вас нет на месте, камни у норы возвращают удары босса.",
+	},
+}
+
 const _COPY_BY_LANGUAGE := {
 	"ko": {
 		"name": "영혼소환술",
@@ -429,6 +500,28 @@ static func get_skill_data(skill_id: String = SOUL_SUMMON_ART_ID) -> Dictionary:
 			"vision_chosik": true,
 			"boss_id": "yeonmyo",
 		}
+	if skill_id == MOLEWANG_VISION_TUNNEL_RAID_ID:
+		var vision_copy: Dictionary = _get_molewang_vision_copy()
+		return {
+			"name": MOLEWANG_VISION_TUNNEL_RAID_ID,
+			"korean": str(vision_copy.get("name", "지굴왕 비전 · 땅굴파기")),
+			"cost": MOLEWANG_VISION_TUNNEL_RAID_COST,
+			"color": MOLEWANG_VISION_TUNNEL_RAID_COLOR,
+			"cooldown": MOLEWANG_VISION_TUNNEL_RAID_COOLDOWN,
+			"key": "vision_modifier",
+			"description": str(vision_copy.get("description", "")),
+			"how_to_use": str(vision_copy.get("how_to_use", "")),
+			"motion_hint": str(vision_copy.get("motion_hint", "")),
+			"effect_type": MOLEWANG_VISION_TUNNEL_RAID_ID,
+			"slot_occupancy": "active_orb",
+			"cooldown_reduction_eligible": true,
+			"show_cooldown": true,
+			"description_max_lines": 3,
+			"cleanup_policy": "perk_id_lookup",
+			"fixed_level": 1,
+			"vision_chosik": true,
+			"boss_id": "molewang",
+		}
 	var copy: Dictionary = _get_copy()
 	return {
 		"name": SOUL_SUMMON_ART_ID,
@@ -536,6 +629,27 @@ static func get_unlock_perk_data(unlock_id: String = SOUL_SUMMON_ART_UNLOCK_ID) 
 			"vision_chosik": true,
 			"boss_id": "yeonmyo",
 		}
+	if unlock_id == MOLEWANG_VISION_TUNNEL_RAID_UNLOCK_ID:
+		var vision_copy: Dictionary = _get_molewang_vision_copy()
+		return {
+			"name": str(vision_copy.get("manual_name", "지굴왕 비전 · 땅굴파기 비급")),
+			"max_level": 1,
+			"descriptions": {1: str(vision_copy.get("perk_description", ""))},
+			"detail": str(vision_copy.get("description", "")),
+			"icon_color": MOLEWANG_VISION_TUNNEL_RAID_COLOR,
+			"tree": "boss_vision_unlock",
+			"unlocks_skill": MOLEWANG_VISION_TUNNEL_RAID_ID,
+			"is_skill_manual": true,
+			"slot_occupancy": "active_orb",
+			"character_info_slot_free": true,
+			"cooldown_reduction_eligible": true,
+			"show_cooldown": true,
+			"cleanup_policy": "perk_id_lookup",
+			"fixed_level": 1,
+			"exclude_from_perk_fusion": true,
+			"vision_chosik": true,
+			"boss_id": "molewang",
+		}
 	var copy: Dictionary = _get_copy()
 	return {
 		"name": str(copy.get("manual_name", "영혼소환술 비급")),
@@ -600,23 +714,33 @@ static func _get_yeonmyo_vision_copy() -> Dictionary:
 	return (value as Dictionary).duplicate(true) if value is Dictionary else {}
 
 
+static func get_molewang_vision_timer_label() -> String:
+	return str(_get_molewang_vision_copy().get("timer_label", "땅굴파기"))
+
+
+static func _get_molewang_vision_copy() -> Dictionary:
+	var language := LanguageSettings.get_language()
+	var value: Variant = _MOLEWANG_VISION_COPY_BY_LANGUAGE.get(language, _MOLEWANG_VISION_COPY_BY_LANGUAGE["en"])
+	return (value as Dictionary).duplicate(true) if value is Dictionary else {}
+
+
 static func is_common_skill(skill_id: String) -> bool:
 	match skill_id:
-		SOUL_SUMMON_ART_ID, DALJI_VISION_CHAIN_TOP_ID, GAKSITAL_VISION_FAN_THROW_ID, CHEONGRINGWI_VISION_DRAGON_TORRENT_ID, YEONMYO_VISION_BONGHONGWE_ID:
+		SOUL_SUMMON_ART_ID, DALJI_VISION_CHAIN_TOP_ID, GAKSITAL_VISION_FAN_THROW_ID, CHEONGRINGWI_VISION_DRAGON_TORRENT_ID, YEONMYO_VISION_BONGHONGWE_ID, MOLEWANG_VISION_TUNNEL_RAID_ID:
 			return true
 	return false
 
 
 static func is_common_unlock(unlock_id: String) -> bool:
 	match unlock_id:
-		SOUL_SUMMON_ART_UNLOCK_ID, DALJI_VISION_CHAIN_TOP_UNLOCK_ID, GAKSITAL_VISION_FAN_THROW_UNLOCK_ID, CHEONGRINGWI_VISION_DRAGON_TORRENT_UNLOCK_ID, YEONMYO_VISION_BONGHONGWE_UNLOCK_ID:
+		SOUL_SUMMON_ART_UNLOCK_ID, DALJI_VISION_CHAIN_TOP_UNLOCK_ID, GAKSITAL_VISION_FAN_THROW_UNLOCK_ID, CHEONGRINGWI_VISION_DRAGON_TORRENT_UNLOCK_ID, YEONMYO_VISION_BONGHONGWE_UNLOCK_ID, MOLEWANG_VISION_TUNNEL_RAID_UNLOCK_ID:
 			return true
 	return false
 
 
 static func is_vision_unlock_id(unlock_id: String) -> bool:
 	match unlock_id:
-		DALJI_VISION_CHAIN_TOP_UNLOCK_ID, GAKSITAL_VISION_FAN_THROW_UNLOCK_ID, CHEONGRINGWI_VISION_DRAGON_TORRENT_UNLOCK_ID, YEONMYO_VISION_BONGHONGWE_UNLOCK_ID:
+		DALJI_VISION_CHAIN_TOP_UNLOCK_ID, GAKSITAL_VISION_FAN_THROW_UNLOCK_ID, CHEONGRINGWI_VISION_DRAGON_TORRENT_UNLOCK_ID, YEONMYO_VISION_BONGHONGWE_UNLOCK_ID, MOLEWANG_VISION_TUNNEL_RAID_UNLOCK_ID:
 			return true
 	return false
 
@@ -633,6 +757,8 @@ static func get_unlock_id_for_skill(skill_id: String) -> String:
 			return CHEONGRINGWI_VISION_DRAGON_TORRENT_UNLOCK_ID
 		YEONMYO_VISION_BONGHONGWE_ID:
 			return YEONMYO_VISION_BONGHONGWE_UNLOCK_ID
+		MOLEWANG_VISION_TUNNEL_RAID_ID:
+			return MOLEWANG_VISION_TUNNEL_RAID_UNLOCK_ID
 	return ""
 
 
@@ -648,6 +774,8 @@ static func get_skill_id_for_unlock(unlock_id: String) -> String:
 			return CHEONGRINGWI_VISION_DRAGON_TORRENT_ID
 		YEONMYO_VISION_BONGHONGWE_UNLOCK_ID:
 			return YEONMYO_VISION_BONGHONGWE_ID
+		MOLEWANG_VISION_TUNNEL_RAID_UNLOCK_ID:
+			return MOLEWANG_VISION_TUNNEL_RAID_ID
 	return ""
 
 
@@ -658,6 +786,7 @@ static func get_all_skill_ids() -> Array[String]:
 		GAKSITAL_VISION_FAN_THROW_ID,
 		CHEONGRINGWI_VISION_DRAGON_TORRENT_ID,
 		YEONMYO_VISION_BONGHONGWE_ID,
+		MOLEWANG_VISION_TUNNEL_RAID_ID,
 	]
 
 
@@ -668,6 +797,7 @@ static func get_all_skill_data() -> Dictionary:
 		GAKSITAL_VISION_FAN_THROW_ID: get_skill_data(GAKSITAL_VISION_FAN_THROW_ID),
 		CHEONGRINGWI_VISION_DRAGON_TORRENT_ID: get_skill_data(CHEONGRINGWI_VISION_DRAGON_TORRENT_ID),
 		YEONMYO_VISION_BONGHONGWE_ID: get_skill_data(YEONMYO_VISION_BONGHONGWE_ID),
+		MOLEWANG_VISION_TUNNEL_RAID_ID: get_skill_data(MOLEWANG_VISION_TUNNEL_RAID_ID),
 	}
 
 
@@ -678,6 +808,7 @@ static func get_skill_costs() -> Dictionary:
 		GAKSITAL_VISION_FAN_THROW_ID: GAKSITAL_VISION_FAN_THROW_COST,
 		CHEONGRINGWI_VISION_DRAGON_TORRENT_ID: CHEONGRINGWI_VISION_DRAGON_TORRENT_COST,
 		YEONMYO_VISION_BONGHONGWE_ID: YEONMYO_VISION_BONGHONGWE_COST,
+		MOLEWANG_VISION_TUNNEL_RAID_ID: MOLEWANG_VISION_TUNNEL_RAID_COST,
 	}
 
 
@@ -688,6 +819,7 @@ static func get_skill_colors() -> Dictionary:
 		GAKSITAL_VISION_FAN_THROW_ID: GAKSITAL_VISION_FAN_THROW_COLOR,
 		CHEONGRINGWI_VISION_DRAGON_TORRENT_ID: CHEONGRINGWI_VISION_DRAGON_TORRENT_COLOR,
 		YEONMYO_VISION_BONGHONGWE_ID: YEONMYO_VISION_BONGHONGWE_COLOR,
+		MOLEWANG_VISION_TUNNEL_RAID_ID: MOLEWANG_VISION_TUNNEL_RAID_COLOR,
 	}
 
 
@@ -698,4 +830,5 @@ static func get_cooldown_seconds_map(cooldown_multiplier: float = 1.0) -> Dictio
 		GAKSITAL_VISION_FAN_THROW_ID: GAKSITAL_VISION_FAN_THROW_COOLDOWN * max(0.0, cooldown_multiplier),
 		CHEONGRINGWI_VISION_DRAGON_TORRENT_ID: CHEONGRINGWI_VISION_DRAGON_TORRENT_COOLDOWN * max(0.0, cooldown_multiplier),
 		YEONMYO_VISION_BONGHONGWE_ID: YEONMYO_VISION_BONGHONGWE_COOLDOWN * max(0.0, cooldown_multiplier),
+		MOLEWANG_VISION_TUNNEL_RAID_ID: MOLEWANG_VISION_TUNNEL_RAID_COOLDOWN * max(0.0, cooldown_multiplier),
 	}

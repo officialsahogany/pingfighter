@@ -104,6 +104,9 @@ func reset_power_and_drive(deps: Dictionary, reset_mythic: bool = true) -> void:
 	var yeonmyo_vision_state: Object = deps.get("yeonmyo_vision_chosik_state", null)
 	if yeonmyo_vision_state != null and yeonmyo_vision_state.has_method("reset_round"):
 		yeonmyo_vision_state.reset_round(deps)
+	var molewang_vision_state: Object = deps.get("molewang_vision_chosik_state", null)
+	if molewang_vision_state != null and molewang_vision_state.has_method("reset_round"):
+		molewang_vision_state.reset_round(deps)
 
 	var power_state = deps.get("power_state", null)
 	if power_state != null:

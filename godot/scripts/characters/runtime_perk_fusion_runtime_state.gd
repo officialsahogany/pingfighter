@@ -588,6 +588,9 @@ func update_byproducts(
 	var viper_runtime: Object = _get_cached_instance(registry, "viper_skill_runtime")
 	if viper_runtime != null and viper_runtime.has_method("is_player_guard_available"):
 		player_guard_available = bool(viper_runtime.is_player_guard_available())
+	var tunnel_state: Object = _get_cached_instance(registry, "molewang_vision_chosik_state")
+	if tunnel_state != null and tunnel_state.has_method("is_player_guard_available") and not bool(tunnel_state.is_player_guard_available()):
+		player_guard_available = false
 	var result: Dictionary = _get_byproduct_runtime().update(
 		delta,
 		get_owned_byproduct_ids(),

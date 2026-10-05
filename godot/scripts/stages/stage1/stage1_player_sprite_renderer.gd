@@ -1499,6 +1499,16 @@ func _draw_texture_region(
 	if _resolve_only:
 		_resolved_sprite = {"texture": texture, "region": source_rect, "flip_h": flip_h}
 		return
+	# 지굴왕 비전 땅굴파기: 지면선 아래로 묻힌 몸은 그리지 않는다. 목적지와 원본을 같은
+	# 비율로 아래에서 잘라 몸 윗부분만 남긴다(액터 렌더러가 묻힌 만큼 rect 를 내려 준다).
+	var ground_clip_y: float = float(context.get("player_sprite_ground_clip_y", INF))
+	if ground_clip_y < dest_rect.end.y and dest_rect.size.y > 0.0:
+		var visible_height: float = ground_clip_y - dest_rect.position.y
+		if visible_height <= 0.5:
+			return
+		var visible_ratio: float = visible_height / dest_rect.size.y
+		dest_rect = Rect2(dest_rect.position, Vector2(dest_rect.size.x, visible_height))
+		source_rect = Rect2(source_rect.position, Vector2(source_rect.size.x, source_rect.size.y * visible_ratio))
 	var sprite_modulate: Color = _get_player_sprite_modulate(context)
 	var angle_degrees: float = float(context.get("player_sprite_rotation_degrees", 0.0))
 	_last_drawn_sprite = {

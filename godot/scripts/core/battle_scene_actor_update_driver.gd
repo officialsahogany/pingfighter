@@ -8,7 +8,19 @@ const PlayerCharacterRuntime := preload("res://scripts/characters/player_charact
 const VisionInputExclusivePolicy := preload("res://scripts/characters/vision_input_exclusive_policy.gd")
 const VisionModifierInputProxy := preload("res://scripts/characters/vision_modifier_input_proxy.gd")
 
+
+## 지굴왕 비전 땅굴파기처럼 비전초식이 플레이어를 땅속에 둔 동안 캐릭터 컨트롤러에 넘기는
+## 빈 입력이다(본 입력·활주 두 줄 모두). 진짜 키는 비전 입력 프록시가 프레임마다 한 번만
+## 읽으므로 여기서 다시 읽지 않는다(GRT-019). 컨트롤러는 get_snapshot() 만 부른다.
+class VisionTripInputBlockReader:
+	extends RefCounted
+
+	func get_snapshot() -> Dictionary:
+		return {"dash_blocked": true}
+
+
 var character_runtime: Object = PlayerCharacterRuntime.new()
+var _vision_trip_input_block_reader: Object = VisionTripInputBlockReader.new()
 var _fallback_result_applier: Object = BattleSceneActorUpdateResultApplier.new()
 var _fallback_config_builder: Object = BattleScenePlayerControlConfigBuilder.new()
 var _vision_modifier_input_proxy: Object = VisionModifierInputProxy.new()
@@ -59,6 +71,10 @@ func update_player_control(owner: Object, registry: Object, delta: float) -> voi
 			"state": player_control_deps.get("yeonmyo_vision_chosik_state", null),
 			"skill_id": CommonSkillCatalog.YEONMYO_VISION_BONGHONGWE_ID,
 		},
+		{
+			"state": player_control_deps.get("molewang_vision_chosik_state", null),
+			"skill_id": CommonSkillCatalog.MOLEWANG_VISION_TUNNEL_RAID_ID,
+		},
 	]
 	var vision_special_gauge_override := -1.0
 	var vision_movement_locked := false
@@ -102,6 +118,12 @@ func update_player_control(owner: Object, registry: Object, delta: float) -> voi
 		# reader. While Vision owns or drains combat input, both controller reads
 		# must use the canonical frame snapshot instead of polling raw again.
 		player_control_deps["dash_input_reader"] = shared_vision_input_reader
+	if _is_vision_trip_active(player_control_deps):
+		# 땅굴파기 잠행(dig~surface): 플레이어는 땅속에 있어 캐릭터 스킬·활주·이동 입력을 받지
+		# 않는다. 위치는 아래 이동 잠금이 발동 자리에 묶는다.
+		player_control_deps["input_reader"] = _vision_trip_input_block_reader
+		player_control_deps["dash_input_reader"] = _vision_trip_input_block_reader
+		config["horizontal_input_locked"] = true
 	if vision_input_exclusive:
 		player_control_deps["vision_exclusive_raw_snapshot"] = input_snapshot
 	config["vision_input_exclusive"] = vision_input_exclusive
@@ -138,6 +160,15 @@ func update_player_control(owner: Object, registry: Object, delta: float) -> voi
 	_get_result_applier(registry).apply_player_result(owner, registry, result)
 	_perf_end(perf_logger, "physics.player_control.apply", sample_start)
 	_perf_end(perf_logger, "physics.player_control.total", total_start)
+
+
+func _is_vision_trip_active(player_control_deps: Dictionary) -> bool:
+	var tunnel_state: Object = player_control_deps.get("molewang_vision_chosik_state", null)
+	return (
+		tunnel_state != null
+		and tunnel_state.has_method("is_trip_active")
+		and bool(tunnel_state.is_trip_active())
+	)
 
 
 func prepare_vision_input_frame(

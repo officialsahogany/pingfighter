@@ -49,6 +49,7 @@ const EFFECTS_COMMON_CHARACTER_PREWARM_KEYS := [
 	"gaksital_vision_chosik_state",
 	"cheongringwi_vision_chosik_state",
 	"yeonmyo_vision_chosik_state",
+	"molewang_vision_chosik_state",
 	"monkey_blessing_delivery_state",
 	"instant_kill_state",
 ]
@@ -109,6 +110,7 @@ const MATCH_PLAYER_SKILL_COMMON_PREWARM_KEYS := [
 	"gaksital_vision_chosik_state",
 	"cheongringwi_vision_chosik_state",
 	"yeonmyo_vision_chosik_state",
+	"molewang_vision_chosik_state",
 	"laurel_leaf_shield_state",
 	"monkey_blessing_delivery_state",
 	"commando_reload_delivery_state",

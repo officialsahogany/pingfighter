@@ -66,6 +66,9 @@ const COMMON_CONTROL_ROWS := {
 	"yeonmyo_vision_bonghongwe": [
 		[["key", "Shift"], ["plus", "+"], ["key", "S"], ["slash", "/"], ["key", "↓"], ["accent", "발동"]],
 	],
+	"molewang_vision_tunnel_raid": [
+		[["key", "Shift"], ["plus", "+"], ["key", "SPACE"], ["slash", "/"], ["mouse_left", ""], ["accent", "발동"]],
+	],
 }
 const CONTROL_ROWS := {
 	"nimbus_solar_bolt": [

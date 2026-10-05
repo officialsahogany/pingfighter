@@ -63,6 +63,7 @@ const CHOSIK_ROUTE_AUDIT := {
 		"gaksital_vision_fan_throw": "actor_vision_edge",
 		"cheongringwi_vision_dragon_torrent": "actor_vision_edge",
 		"yeonmyo_vision_bonghongwe": "actor_vision_edge",
+		"molewang_vision_tunnel_raid": "actor_vision_edge",
 	},
 }
 
@@ -272,7 +273,7 @@ func _init() -> void:
 	_verify_smasher_wheel_and_shield_edges()
 	_verify_soul_summon_toggle_edge()
 	if _failures.is_empty():
-		print("[YanguiChosikAuditSeal] characters=5 common=5 total=40 routes=complete")
+		print("[YanguiChosikAuditSeal] characters=5 common=6 total=41 routes=complete")
 		print("perk_fusion_character_skill_edge_smoke: ok")
 		quit(0)
 		return
@@ -546,7 +547,7 @@ func _verify_all_chosik_route_table() -> void:
 	)
 	_expect(
 		_same_string_set((CHOSIK_ROUTE_AUDIT["common"] as Dictionary).keys(), CommonSkillCatalog.get_all_skill_ids()),
-		"common Chosik audit must cover Soul Summon Art and all four Vision arts"
+		"common Chosik audit must cover Soul Summon Art and every Vision art"
 	)
 	var total := 0
 	for character_id in CHOSIK_ROUTE_AUDIT.keys():
@@ -554,7 +555,7 @@ func _verify_all_chosik_route_table() -> void:
 		total += routes.size()
 		for skill_id in routes.keys():
 			_expect(not str(routes[skill_id]).is_empty(), "%s/%s must declare a production activation owner" % [character_id, skill_id])
-	_expect(total == 42, "five character kits plus five common Chosik entries should audit exactly 42 activation routes")
+	_expect(total == 43, "five character kits plus six common Chosik entries should audit exactly 43 activation routes")
 
 
 func _guardian_toggle_event() -> InputEventKey:

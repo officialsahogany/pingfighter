@@ -103,6 +103,9 @@ func update(delta: float, context: Dictionary, deps: Dictionary, callbacks: Dict
 	var boss_vision_reflected: bool = _apply_dalji_vision_chosik(scene, frame_context, frame_deps)
 	if not boss_vision_reflected:
 		_apply_cheongringwi_vision_chosik(scene, frame_context, frame_deps, fps_scale)
+	# 땅굴파기 바위벽은 보스가 친 공이 내려올 때만 받는다. 지맥진동 바위가 먼저 위로 돌려
+	# 보낸 공은 아래로 가지 않으므로 같은 프레임에 두 번 튕기지 않는다.
+	_apply_molewang_vision_chosik(scene, frame_context, frame_deps, fps_scale)
 	frame_motion_controller.apply_stage1_gaksital_fan_wind(scene, fps_scale, frame_context, frame_deps)
 	if bool(scene.get("skip_ball_motion_step", false)):
 		var skip_observation_context: Dictionary = frame_context.duplicate()
@@ -327,6 +330,55 @@ func _apply_cheongringwi_vision_chosik(
 			_get_vector2(scene, "ball_vel", Vector2.ZERO),
 			0.92,
 			"cheongringwi_vision_dragon_torrent"
+		)
+	return true
+
+
+func _apply_molewang_vision_chosik(
+	scene: Dictionary,
+	context: Dictionary,
+	deps: Dictionary,
+	fps_scale: float = 1.0
+) -> bool:
+	if bool(scene.get("skip_ball_motion_step", false)):
+		return false
+	var state: Object = deps.get("molewang_vision_chosik_state", null)
+	if state == null or not state.has_method("apply_ball_motion"):
+		return false
+	var last_hit_by := str(context.get("last_hit_by", "")).strip_edges().to_lower()
+	if last_hit_by == "":
+		last_hit_by = str(scene.get("ball_serve_origin", context.get("ball_serve_origin", ""))).strip_edges().to_lower()
+	var result: Dictionary = state.apply_ball_motion(
+		_get_vector2(scene, "ball_pos", Vector2.ZERO),
+		_get_vector2(scene, "ball_vel", Vector2.ZERO),
+		float(scene.get("ball_size", context.get("ball_size", 28.6))),
+		last_hit_by,
+		fps_scale
+	)
+	if not bool(result.get("molewang_vision_reflected", false)):
+		return false
+	scene["ball_pos"] = _get_vector2(result, "ball_pos", _get_vector2(scene, "ball_pos", Vector2.ZERO))
+	scene["ball_vel"] = _get_vector2(result, "ball_vel", _get_vector2(scene, "ball_vel", Vector2.ZERO))
+	var ball_intensity: Object = deps.get("ball_intensity", null)
+	if ball_intensity != null:
+		if ball_intensity.has_method("register_contact"):
+			ball_intensity.register_contact(
+				"molewang_vision_tunnel_raid",
+				"player",
+				{"source": "molewang_vision_tunnel_raid", "reflection": true}
+			)
+		elif ball_intensity.has_method("register_hit"):
+			ball_intensity.register_hit("player")
+	var broken_rock_value: Variant = result.get("molewang_vision_broken_rock", {})
+	if broken_rock_value is Dictionary and state.has_method("publish_rock_break_feedback"):
+		state.publish_rock_break_feedback(broken_rock_value as Dictionary, deps)
+	var ball_effects: Object = deps.get("ball_effects", null)
+	if ball_effects != null and ball_effects.has_method("register_hit_pulse"):
+		ball_effects.register_hit_pulse(
+			_get_vector2(result, "molewang_vision_impact_pos", _get_vector2(scene, "ball_pos", Vector2.ZERO)),
+			_get_vector2(scene, "ball_vel", Vector2.ZERO),
+			0.92,
+			"molewang_vision_tunnel_raid"
 		)
 	return true
 
@@ -856,6 +908,15 @@ func _build_frame_context(context: Dictionary, deps: Dictionary) -> Dictionary:
 			frame_context["last_hit_by"] = str(ball_intensity.get_last_hit_by())
 	if m7_context > 0:
 		M7Cost.end(deps, "ball.context.ball_intensity", m7_context)
+	# 땅굴파기 잠행 중에는 기본 패들이 막지 못한다. 세린 문맥이 쉬는 동안 true 를 싣기
+	# 때문에 덮어쓰지 않고 맨 끝에서 거짓만 얹는다(AND).
+	var molewang_vision_state: Object = deps.get("molewang_vision_chosik_state", null)
+	if (
+		molewang_vision_state != null
+		and molewang_vision_state.has_method("is_player_guard_available")
+		and not bool(molewang_vision_state.is_player_guard_available())
+	):
+		frame_context["player_guard_available"] = false
 	return frame_context
 
 

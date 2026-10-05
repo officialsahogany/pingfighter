@@ -589,6 +589,8 @@ func _activate_vision_state(state: Object, skill_id: String, cooldown_seconds: f
 		return state.call("update", 0.0, {"secondary_action_pressed": true, "secondary_action_just_pressed": true}, true, player_pos, config, deps)
 	if skill_id == CommonSkillCatalog.YEONMYO_VISION_BONGHONGWE_ID:
 		return state.call("update", 0.0, {"down_pressed": true}, true, player_pos, config, deps)
+	if skill_id == CommonSkillCatalog.MOLEWANG_VISION_TUNNEL_RAID_ID:
+		return state.call("update", 0.0, {"action_pressed": true, "action_just_pressed": true}, true, player_pos, config, deps)
 	if skill_id == CommonSkillCatalog.CHEONGRINGWI_VISION_DRAGON_TORRENT_ID:
 		state.call("update", 0.0, {"left_pressed": true}, true, player_pos, config, deps)
 		state.call("update", 0.0, {}, true, player_pos, config, deps)

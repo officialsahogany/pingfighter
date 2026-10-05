@@ -86,6 +86,7 @@ func build_deps(registry: Object, character_type: String = "") -> Dictionary:
 		"gaksital_vision_chosik_state": _get_instance(registry, "gaksital_vision_chosik_state"),
 		"cheongringwi_vision_chosik_state": _get_instance(registry, "cheongringwi_vision_chosik_state"),
 		"yeonmyo_vision_chosik_state": _get_instance(registry, "yeonmyo_vision_chosik_state"),
+		"molewang_vision_chosik_state": _get_instance(registry, "molewang_vision_chosik_state"),
 		"optimus_energy_state": _get_instance(registry, "optimus_energy_state") if include_optimus else null,
 		"skill_configs": skill_configs,
 		"skill_runtimes": _build_skill_runtimes(registry, scoped, character_key),

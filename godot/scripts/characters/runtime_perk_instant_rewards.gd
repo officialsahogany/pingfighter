@@ -10,6 +10,7 @@ const VISION_COOLDOWN_STATE_KEYS := [
 	"gaksital_vision_chosik_state",
 	"cheongringwi_vision_chosik_state",
 	"yeonmyo_vision_chosik_state",
+	"molewang_vision_chosik_state",
 ]
 
 const FULL_GAUGE_FEEDBACK_TEXT := "\uac8c\uc774\uc9c0 \uc644\ucda9"

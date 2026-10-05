@@ -304,6 +304,15 @@ func _build_step_context(context: Dictionary, scene: Dictionary, deps: Dictionar
 			step_context.merge(blacksmith_shield_state.get_ball_collision_context(step_context), true)
 	if context.has("hud_obstacles"):
 		step_context["hud_obstacles"] = context["hud_obstacles"]
+	# 땅굴파기 잠행 중에는 기본 패들이 막지 못한다. 위 세린 분기가 쉬는 동안 true 를 다시
+	# 실으므로 맨 끝에서 거짓만 얹는다(AND). 쌍영분신·토르 방패 분기는 그대로다.
+	var molewang_vision_state: Object = deps.get("molewang_vision_chosik_state", null)
+	if (
+		molewang_vision_state != null
+		and molewang_vision_state.has_method("is_player_guard_available")
+		and not bool(molewang_vision_state.is_player_guard_available())
+	):
+		step_context["player_guard_available"] = false
 	return step_context
 
 

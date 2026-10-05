@@ -7,6 +7,7 @@ const VisionInputExclusivePolicy := preload(
 const SMASHER_OVERDRIVE_KEY := "smasher_overdrive_state"
 const SMASHER_DASH_KEY := "smasher_dash_state"
 const VIPER_RUNTIME_KEY := "viper_skill_runtime"
+const MOLEWANG_VISION_KEY := "molewang_vision_chosik_state"
 
 
 func is_right_click_claimed_by_player_skill(
@@ -42,6 +43,14 @@ func resolve_player_dash_state(registry: Object) -> Dictionary:
 
 
 func is_player_guard_available(registry: Object) -> bool:
+	# 땅굴파기 잠행(모든 캐릭터)도 세린 월담야습처럼 플레이어가 막지 못하는 구간이다.
+	var tunnel_state := _get_cached_instance(registry, MOLEWANG_VISION_KEY)
+	if (
+		tunnel_state != null
+		and tunnel_state.has_method("is_player_guard_available")
+		and not bool(tunnel_state.is_player_guard_available())
+	):
+		return false
 	var viper_runtime := _get_cached_instance(registry, VIPER_RUNTIME_KEY)
 	return (
 		viper_runtime == null

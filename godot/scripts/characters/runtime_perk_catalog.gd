@@ -1544,6 +1544,9 @@ func get_all_perk_data() -> Dictionary:
 	data[CommonSkillCatalog.YEONMYO_VISION_BONGHONGWE_UNLOCK_ID] = CommonSkillCatalog.get_unlock_perk_data(
 		CommonSkillCatalog.YEONMYO_VISION_BONGHONGWE_UNLOCK_ID
 	)
+	data[CommonSkillCatalog.MOLEWANG_VISION_TUNNEL_RAID_UNLOCK_ID] = CommonSkillCatalog.get_unlock_perk_data(
+		CommonSkillCatalog.MOLEWANG_VISION_TUNNEL_RAID_UNLOCK_ID
+	)
 	data[LINGPET_GUARDIAN_ENHANCE_CHOICE_ID] = LingpetGuardianEnhanceOfferEngine.get_perk_data()
 	data.merge(SMASHER_PERKS, true)
 	data.merge(VIPER_PERKS, true)
@@ -1855,6 +1858,12 @@ func get_debug_perk_entries(_character_type: String = "") -> Array:
 	yeonmyo_vision_entry["id"] = CommonSkillCatalog.YEONMYO_VISION_BONGHONGWE_UNLOCK_ID
 	yeonmyo_vision_entry["debug_group"] = "vision"
 	entries.append(yeonmyo_vision_entry)
+	var molewang_vision_entry: Dictionary = CommonSkillCatalog.get_unlock_perk_data(
+		CommonSkillCatalog.MOLEWANG_VISION_TUNNEL_RAID_UNLOCK_ID
+	)
+	molewang_vision_entry["id"] = CommonSkillCatalog.MOLEWANG_VISION_TUNNEL_RAID_UNLOCK_ID
+	molewang_vision_entry["debug_group"] = "vision"
+	entries.append(molewang_vision_entry)
 	_append_debug_pool_entries(entries, SMASHER_PERKS, "smasher")
 	_append_debug_pool_entries(entries, VIPER_PERKS, "viper")
 	_append_debug_pool_entries(entries, SOLDIER_PERKS, "soldier")

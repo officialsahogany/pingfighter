@@ -93,6 +93,10 @@ const MODULES := {
 		"path": "res://scripts/characters/yeonmyo_vision_chosik_state.gd",
 		"label": "yeonmyo vision Chosik state",
 	},
+	"molewang_vision_chosik_state": {
+		"path": "res://scripts/characters/molewang_vision_chosik_state.gd",
+		"label": "molewang vision Chosik state",
+	},
 	"smasher_plasma_state": {
 		"path": "res://scripts/characters/smasher_plasma_state.gd",
 		"label": "smasher plasma state",

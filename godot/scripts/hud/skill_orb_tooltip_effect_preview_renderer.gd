@@ -55,6 +55,7 @@ const VISION_EFFECT_PREVIEW_TYPES := {
 	"gaksital_vision_fan_throw": true,
 	"cheongringwi_vision_dragon_torrent": true,
 	"yeonmyo_vision_bonghongwe": true,
+	"molewang_vision_tunnel_raid": true,
 }
 const VIPER_EFFECT_INPUT_OVERLAY := {
 	"shadow_teleport": ["combo", "S"],
@@ -184,6 +185,8 @@ func _draw_vision_effect_preview(canvas: CanvasItem, rect: Rect2, effect_type: S
 			_draw_cheongringwi_vision_dragon_torrent_preview(canvas, rect, color)
 		"yeonmyo_vision_bonghongwe":
 			_draw_yeonmyo_vision_bonghongwe_preview(canvas, rect, color)
+		"molewang_vision_tunnel_raid":
+			_draw_molewang_vision_tunnel_raid_preview(canvas, rect, color)
 		_:
 			push_error("Missing Vision Chosik tooltip preview branch: %s" % effect_type)
 			_draw_drive_curve_preview(canvas, rect, color)
@@ -1267,6 +1270,76 @@ func _draw_yeonmyo_vision_bonghongwe_preview(canvas: CanvasItem, rect: Rect2, co
 	canvas.draw_circle(chest_center + Vector2(0.0, 3.0), 3.0, Color(1.0, 0.78, 0.28, 1.0))
 	canvas.draw_rect(Rect2(Vector2(left + 24.0, bottom - 8.0), Vector2(right - left - 48.0, 5.0)), Color(0.25, 0.18, 0.30, 0.75), true)
 	_draw_preview_keycap_row(canvas, Vector2(right - 37.0, bottom - 13.0), ["S"], "plus", 0, color)
+
+
+# 땅굴파기 3.6초 순환: 가라앉기 → 땅속 흙더미가 보스 발밑으로 → 솟아 보스 기절 → 땅속으로
+# 돌아옴 → 제자리에서 솟기. 판 자리 줄에는 바위벽이 선다.
+func _draw_molewang_vision_tunnel_raid_preview(canvas: CanvasItem, rect: Rect2, color: Color) -> void:
+	var metrics: Dictionary = _preview_metrics(rect)
+	var time_ms: int = Time.get_ticks_msec()
+	var cycle := float(time_ms % 3600) / 3600.0
+	var left := float(metrics["left"])
+	var right := float(metrics["right"])
+	var top := float(metrics["top"])
+	var bottom := float(metrics["bottom"])
+	var boss_y := top + 13.0
+	var ground_y := bottom - 10.0
+	var emerge_ground := boss_y + 22.0
+	var home_x := lerpf(left, right, 0.30)
+	var boss_x := lerpf(left, right, 0.66) + sin(cycle * TAU) * 6.0
+	var earth := Color(0.62, 0.40, 0.20, 0.95)
+	canvas.draw_rect(Rect2(Vector2(left + 12.0, ground_y), Vector2(right - left - 24.0, 4.0)), Color(0.36, 0.24, 0.12, 0.85), true)
+	if cycle >= 0.06 and cycle < 0.94:
+		for rock_index in range(5):
+			var rock_x := lerpf(left + 22.0, right - 22.0, (float(rock_index) + 0.5) / 5.0)
+			canvas.draw_circle(Vector2(rock_x, ground_y - 12.0), 4.5, Color(0.55, 0.53, 0.50, 0.95))
+	var bury := 0.0
+	var body_x := home_x
+	var body_ground := ground_y
+	var head := Vector2.ZERO
+	var head_visible := false
+	var stunned := false
+	if cycle < 0.14:
+		bury = cycle / 0.14
+	elif cycle < 0.38:
+		bury = 1.0
+		head_visible = true
+		var travel := (cycle - 0.14) / 0.24
+		head = Vector2(lerpf(home_x, boss_x, travel), lerpf(ground_y, emerge_ground, travel))
+	elif cycle < 0.62:
+		var rise := (cycle - 0.38) / 0.24
+		body_x = boss_x
+		body_ground = emerge_ground
+		if rise < 0.40:
+			bury = 1.0 - rise / 0.40
+		elif rise < 0.65:
+			bury = 0.0
+		else:
+			bury = (rise - 0.65) / 0.35
+		stunned = rise >= 0.22
+	elif cycle < 0.86:
+		bury = 1.0
+		head_visible = true
+		var back := (cycle - 0.62) / 0.24
+		head = Vector2(lerpf(boss_x, home_x, back), lerpf(emerge_ground, ground_y, back))
+	else:
+		bury = 1.0 - (cycle - 0.86) / 0.14
+	var body_height := 18.0 * (1.0 - clampf(bury, 0.0, 1.0))
+	if body_height > 0.5:
+		canvas.draw_rect(Rect2(Vector2(body_x - 7.0, body_ground - body_height), Vector2(14.0, body_height)), color, true)
+	if body_height > 0.5 or head_visible:
+		var lip_center := head if head_visible else Vector2(body_x, body_ground)
+		canvas.draw_circle(lip_center, 5.5, earth)
+		canvas.draw_circle(lip_center + Vector2(-6.0, 1.5), 3.5, earth)
+		canvas.draw_circle(lip_center + Vector2(6.0, 1.5), 3.5, earth)
+	var boss_rect := Rect2(Vector2(boss_x - 21.0, boss_y - 3.0), Vector2(42.0, 6.0))
+	if stunned:
+		boss_rect.position.x += sin(float(time_ms) * 0.05) * 2.0
+	canvas.draw_rect(boss_rect, Color(0.80, 0.56, 0.32, 0.90), true)
+	if stunned:
+		for star_index in range(3):
+			var star_angle := float(time_ms) * 0.006 + float(star_index) * TAU / 3.0
+			canvas.draw_circle(Vector2(boss_x + cos(star_angle) * 14.0, boss_y - 8.0 + sin(star_angle) * 3.0), 2.0, Color(1.0, 0.86, 0.46, 0.95))
 
 
 func _draw_wheel_spin_preview(canvas: CanvasItem, rect: Rect2, color: Color) -> void:

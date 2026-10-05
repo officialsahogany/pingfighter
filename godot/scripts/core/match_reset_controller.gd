@@ -181,6 +181,7 @@ func _reset_player_skill_state(deps: Dictionary) -> void:
 		"gaksital_vision_chosik_state",
 		"cheongringwi_vision_chosik_state",
 		"yeonmyo_vision_chosik_state",
+		"molewang_vision_chosik_state",
 		"optimus_energy_state",
 	]:
 		_call_reset(deps.get(key, null))

@@ -16,11 +16,13 @@ const DALJI_VISION_UNLOCK_ID := "unlock_dalji_vision_chain_top"
 const GAKSITAL_VISION_UNLOCK_ID := "unlock_gaksital_vision_fan_throw"
 const CHEONGRINGWI_VISION_UNLOCK_ID := "unlock_cheongringwi_vision_dragon_torrent"
 const YEONMYO_VISION_UNLOCK_ID := "unlock_yeonmyo_vision_bonghongwe"
+const MOLEWANG_VISION_UNLOCK_ID := "unlock_molewang_vision_tunnel_raid"
 const _VISION_SKILL_ID_BY_UNLOCK_ID := {
 	DALJI_VISION_UNLOCK_ID: "dalji_vision_chain_top",
 	GAKSITAL_VISION_UNLOCK_ID: "gaksital_vision_fan_throw",
 	CHEONGRINGWI_VISION_UNLOCK_ID: "cheongringwi_vision_dragon_torrent",
 	YEONMYO_VISION_UNLOCK_ID: "yeonmyo_vision_bonghongwe",
+	MOLEWANG_VISION_UNLOCK_ID: "molewang_vision_tunnel_raid",
 }
 
 
