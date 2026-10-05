@@ -201,7 +201,9 @@ func _run() -> void:
 	quit(1)
 
 
-# GRT-003: get_texture()는 조회 전용이며 프리웜 사다리가 조각 하나당 한 스텝을 소비한다.
+# GRT-003: get_texture()는 조회 전용이며 프리웜 사다리는 한 스텝에 조각을 많아야 하나 끝낸다.
+# ghost_flame·plush_paw 는 층 전환 로딩 프레임마다 줄 단위로 나눠 구워 여러 스텝을 쓴다
+# (stage3_poungui_prewarm_slicing_smoke 가 분할·바이트 동일을 봉인한다).
 func _verify_prewarm_peek_contract() -> void:
 	TeddySkillFxHost.reset_static_for_test()
 	_expect(
@@ -212,15 +214,21 @@ func _verify_prewarm_peek_contract() -> void:
 		"texture cache peek must never bake on miss before prewarm"
 	)
 	var ladder_steps := 0
+	var max_new_pieces := 0
+	var previous_pieces := PounguiTextureCache.get_piece_count()
 	while not PounguiTextureCache.prewarm_step():
 		ladder_steps += 1
-		if ladder_steps > 64:
+		var pieces := PounguiTextureCache.get_piece_count()
+		max_new_pieces = maxi(max_new_pieces, pieces - previous_pieces)
+		previous_pieces = pieces
+		if ladder_steps > 4096:
 			break
 	_expect(
-		ladder_steps == PounguiTextureCache.PIECE_ROLES.size()
+		ladder_steps >= PounguiTextureCache.PIECE_ROLES.size()
+		and max_new_pieces <= 1
 		and PounguiTextureCache.get_piece_count() == PounguiTextureCache.PIECE_ROLES.size()
 		and PounguiTextureCache.is_prewarmed(),
-		"prewarm ladder must bake exactly one piece per step"
+		"prewarm ladder must bake at most one piece per step"
 	)
 	for role in PounguiTextureCache.PIECE_ROLES:
 		var texture: Texture2D = PounguiTextureCache.get_texture(role)

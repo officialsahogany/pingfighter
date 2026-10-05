@@ -30,6 +30,8 @@ const PIECE_ROLES: Array[String] = [
 	"floor_sigil",
 ]
 
+const LoadingCursor := preload("res://scripts/resources/loading_prewarm_cursor.gd")
+
 const COTTON_PUFF_SIZE := 96
 const COTTON_WISP_SIZE := 32
 const BOMB_CORE_SIZE := 96
@@ -58,6 +60,11 @@ const PETAL_HIGHLIGHT := Color(1.0, 0.92, 0.95, 1.0)
 static var _textures: Dictionary = {}
 static var _prewarmed := false
 static var _prewarm_detail := "begin"
+# 한 조각을 통째로 구우면 70~80ms라(10/05 Vulkan 계측: ghost_flame 81, plush_paw 61) 이 두 조각은
+# 로딩 프레임마다 줄 단위로 나눠 굽는다. 결과 이미지는 통째 굽기와 바이트가 같다.
+static var _raster_role := ""
+static var _raster_row := 0
+static var _raster_image: Image = null
 
 
 static func prewarm() -> void:
@@ -73,6 +80,9 @@ static func prewarm_step() -> bool:
 		if _textures.get(role, null) is Texture2D:
 			continue
 		_prewarm_detail = str(role)
+		if _is_row_sliced(role) and LoadingCursor.slicing_enabled():
+			_bake_rows_step(role)
+			return false
 		_bake(role)
 		return false
 	_prewarmed = true
@@ -90,6 +100,9 @@ static func is_prewarmed() -> bool:
 static func reset_for_test() -> void:
 	_textures.clear()
 	_prewarmed = false
+	_raster_role = ""
+	_raster_row = 0
+	_raster_image = null
 
 
 # 캐시 조회 전용(GRT-003). 프리웜 전에는 null.
@@ -148,8 +161,41 @@ static func _bake(role: String) -> void:
 			image = _build_floor_sigil_image()
 		_:
 			return
+	_store(role, image)
+
+
+static func _store(role: String, image: Image) -> void:
 	image.generate_mipmaps()
 	_textures[role] = ImageTexture.create_from_image(image)
+
+
+static func _is_row_sliced(role: String) -> bool:
+	return role == "ghost_flame" or role == "plush_paw"
+
+
+# 줄을 프레임 예산만큼 채우고, 다 채운 다음 호출에서 밉맵·업로드한다(마지막 줄과 한 프레임에 겹치지 않게).
+static func _bake_rows_step(role: String) -> void:
+	var size := Vector2i(GHOST_FLAME_WIDTH, GHOST_FLAME_HEIGHT) if role == "ghost_flame" else Vector2i(PLUSH_PAW_SIZE, PLUSH_PAW_SIZE)
+	if _raster_role != role or _raster_image == null:
+		_raster_role = role
+		_raster_row = 0
+		_raster_image = Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
+	if _raster_row >= size.y:
+		_prewarm_detail = "%s.upload" % role
+		_store(role, _raster_image)
+		_raster_role = ""
+		_raster_row = 0
+		_raster_image = null
+		return
+	var row_from := _raster_row
+	var deadline := Time.get_ticks_usec() + LoadingCursor.FRAME_BUDGET_USEC
+	while _raster_row < size.y and Time.get_ticks_usec() < deadline:
+		if role == "ghost_flame":
+			_fill_ghost_flame_rows(_raster_image, _raster_row, _raster_row + 1)
+		else:
+			_fill_plush_paw_rows(_raster_image, _raster_row, _raster_row + 1)
+		_raster_row += 1
+	_prewarm_detail = "%s.rows_%d_%d" % [role, row_from, _raster_row]
 
 
 # ---------------------------------------------------------------------------
@@ -375,12 +421,17 @@ static func _build_knot_ring_image() -> Image:
 # ---------------------------------------------------------------------------
 
 static func _build_ghost_flame_image() -> Image:
+	var image := Image.create(GHOST_FLAME_WIDTH, GHOST_FLAME_HEIGHT, false, Image.FORMAT_RGBA8)
+	_fill_ghost_flame_rows(image, 0, GHOST_FLAME_HEIGHT)
+	return image
+
+
+static func _fill_ghost_flame_rows(image: Image, y_from: int, y_to: int) -> void:
 	var width := GHOST_FLAME_WIDTH
 	var height := GHOST_FLAME_HEIGHT
-	var image := Image.create(width, height, false, Image.FORMAT_RGBA8)
 	var half_w := (float(width) - 1.0) * 0.5
 	var half_h := (float(height) - 1.0) * 0.5
-	for y in range(height):
+	for y in range(y_from, y_to):
 		for x in range(width):
 			# p.y: -1(아래) .. +1(위)
 			var p := Vector2((float(x) - half_w) / half_w, -((float(y) - half_h) / half_h))
@@ -402,7 +453,6 @@ static func _build_ghost_flame_image() -> Image:
 			# 셀 가장자리 보호.
 			alpha *= (1.0 - smoothstep(0.90, 0.99, absf(p.x))) * (1.0 - smoothstep(0.92, 0.99, absf(p.y)))
 			image.set_pixel(x, y, Color(col.r * brightness, col.g * brightness, col.b * brightness, alpha))
-	return image
 
 
 # ---------------------------------------------------------------------------
@@ -410,8 +460,13 @@ static func _build_ghost_flame_image() -> Image:
 # ---------------------------------------------------------------------------
 
 static func _build_plush_paw_image() -> Image:
+	var image := Image.create(PLUSH_PAW_SIZE, PLUSH_PAW_SIZE, false, Image.FORMAT_RGBA8)
+	_fill_plush_paw_rows(image, 0, PLUSH_PAW_SIZE)
+	return image
+
+
+static func _fill_plush_paw_rows(image: Image, y_from: int, y_to: int) -> void:
 	var size := PLUSH_PAW_SIZE
-	var image := Image.create(size, size, false, Image.FORMAT_RGBA8)
 	var half := (float(size) - 1.0) * 0.5
 	var toe_centers := [
 		Vector2(-0.50, -0.26),
@@ -425,7 +480,7 @@ static func _build_plush_paw_image() -> Image:
 		Vector2(0.20, -0.86),
 		Vector2(0.62, -0.62),
 	]
-	for y in range(size):
+	for y in range(y_from, y_to):
 		for x in range(size):
 			var p := Vector2((float(x) - half) / half, (float(y) - half) / half)
 			var fur := _vnoise(p * 12.0 + Vector2(9.0, 3.0)) * 0.03
@@ -476,7 +531,6 @@ static func _build_plush_paw_image() -> Image:
 			col = col.lerp(BURGUNDY, arm_shade)
 			var grain := 1.0 - 0.03 * _hanji_grain(p * 4.0)
 			image.set_pixel(x, y, Color(col.r * grain, col.g * grain, col.b * grain, alpha))
-	return image
 
 
 # ---------------------------------------------------------------------------

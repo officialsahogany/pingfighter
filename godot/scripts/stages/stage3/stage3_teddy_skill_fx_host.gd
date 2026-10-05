@@ -339,6 +339,9 @@ var _visible_piece_counts := {
 }
 var _active_skills: Array[String] = []
 var _built := false
+# 층 전환 로딩이 노드 파이프라인을 한 번에 지으면 Vulkan 130ms(10/05 계측)라, 단계 함수는 기반과
+# 스킬 채널 4개를 호출마다 하나씩 짓는다. 동기 prewarm_node_pipeline()은 같은 단계를 한 번에 돈다.
+var _build_stage := 0
 var _lod_reduced := false
 var _lod_reason := "none"
 var _clock := 0.0
@@ -394,6 +397,21 @@ static func reset_static_for_test() -> void:
 func prewarm_node_pipeline() -> void:
 	prewarm_assets()
 	_build_children()
+
+
+# 로딩 스텝 사다리용: 한 호출에 한 단계를 짓고, 다 지었으면 true.
+func prewarm_node_pipeline_step() -> bool:
+	if _built:
+		return true
+	prewarm_assets()
+	if not _assets_prewarmed:
+		return true
+	_build_children_step()
+	return _built
+
+
+func get_build_stage() -> int:
+	return _build_stage
 
 
 func sync_effect(context: Dictionary, shake_offset: Vector2 = Vector2.ZERO) -> void:
@@ -602,6 +620,30 @@ func get_pipeline_status() -> Dictionary:
 func _build_children() -> void:
 	if _built or not _assets_prewarmed:
 		return
+	while not _built:
+		_build_children_step()
+
+
+func _build_children_step() -> void:
+	if _built or not _assets_prewarmed:
+		return
+	match _build_stage:
+		0:
+			_build_base()
+		1:
+			_build_cotton_throw()
+		2:
+			_build_cotton_bomb()
+		3:
+			_build_deadly_hug()
+		_:
+			_build_heart_beam()
+			visible = false
+			_built = true
+	_build_stage += 1
+
+
+func _build_base() -> void:
 	name = HOST_NAME
 	# 보스 FX 밴드(플라즈마 9 / 홍련 12~14 / 코만도 16)에 맞춘다. 배틀 셸은 CanvasLayer
 	# 없는 단일 Node2D라 양수 z는 이미 즉시 드로우(보스·플레이어·공) 위다.
@@ -625,12 +667,8 @@ func _build_children() -> void:
 	_bomb_channel = _new_channel("CottonBombModularChannel")
 	_hug_channel = _new_channel("DeadlyHugModularChannel")
 	_heart_channel = _new_channel("HeartBeamModularChannel")
-	_build_cotton_throw()
-	_build_cotton_bomb()
-	_build_deadly_hug()
-	_build_heart_beam()
+	# 채널을 다 짓기 전에는 보이지 않는다.
 	visible = false
-	_built = true
 
 
 func _build_cotton_throw() -> void:

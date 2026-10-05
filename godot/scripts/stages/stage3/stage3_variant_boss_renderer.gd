@@ -54,9 +54,8 @@ func prewarm_assets_step() -> bool:
 	if not _teddy_skill_fx_prewarmed:
 		# 절차 텍스처 조각은 로딩 스텝 사다리로 한 조각씩 굽는다(GRT-003/042: 한 스텝에
 		# 통째로 얹지 않는다). 조각 굽기가 끝난 다음 스텝에 노드 파이프라인을 만든다.
-		_prewarm_detail = "teddy.node_pipeline"
-		_teddy_skill_fx_host.prewarm_node_pipeline()
-		_teddy_skill_fx_prewarmed = true
+		_teddy_skill_fx_prewarmed = bool(_teddy_skill_fx_host.prewarm_node_pipeline_step())
+		_prewarm_detail = "teddy.node_pipeline.%d" % int(_teddy_skill_fx_host.get_build_stage())
 		return false
 	if not _oktoseonja_sprites_prewarmed:
 		_oktoseonja_sprites_prewarmed = oktoseonja_sprite_renderer.prewarm_assets_step()
