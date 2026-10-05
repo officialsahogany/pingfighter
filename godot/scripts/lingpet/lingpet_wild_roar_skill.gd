@@ -3,7 +3,9 @@ extends RefCounted
 const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
+const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 const LingpetWildRoarRenderer := preload("res://scripts/lingpet/lingpet_wild_roar_renderer.gd")
+const LingpetWildRoarFxRecipe := preload("res://scripts/lingpet/lingpet_wild_roar_fx_recipe.gd")
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
 
 const FIELD_WIDTH := 760.0
@@ -28,10 +30,11 @@ const DEFAULT_BALL_SIZE := 28.6
 const REFLECT_JITTER_RADIANS := 0.5235987756
 const SCREEN_FLASH_STATE_ALPHA := 200.0 / 255.0
 const SCREEN_FLASH_DRAW_ALPHA_CAP := 120.0 / 255.0
-const SPARK_COUNT := 16
-const IMPACT_PARTICLE_COUNT := 40
-const PARTICLE_MAX := 80
-const PARTICLE_LIFE_SECONDS := 0.66
+# 연출 자리(게임 좌표, 반경 중심 = 수호령 몸 가운데 기준): 시전 시트(뒤돌아 팔을 펴는 포즈, 약 82 px)의 머리·발밑.
+const FX_HEAD_OFFSET := Vector2(0.0, -18.0)
+const FX_FEET_OFFSET := Vector2(0.0, 34.0)
+# 가속된 공 자취: 물리 틱마다 한 점, 가속이 풀리거나 이 시간이 지나면 그만 찍는다.
+const TRAIL_MAX_POINTS := 24
 
 var _phase := PHASE_IDLE
 var _phase_timer := 0.0
@@ -55,15 +58,27 @@ var _roar_sound_count := 0
 var _reflect_count := 0
 var _whiff_count := 0
 var _registry: Object = null
-var _particles: Array[Dictionary] = []
 var _trigger_distances_for_tests: Array[float] = []
 var _jitter_degrees_for_tests: Array[float] = []
 var _renderer: Object = LingpetWildRoarRenderer.new()
+# 연출 전용 난수(게임 판정 난수와 따로): 발동마다 시드 하나를 뽑아 그림책의 흩어짐을 정한다.
+var _fx_rng := RandomNumberGenerator.new()
+var _fx_seed := 0
+var _cast_serial := 0
+var _cast: Object = LingpetWildRoarFxRecipe.CastView.new()
+var _trail_points := PackedVector2Array()
+var _trail_times := PackedFloat32Array()
+var _trail_capture_active := false
+var _last_update_msec := 0
 
 
 var _field_width := FIELD_WIDTH
 # 풀블리드 세로 레터박스 띠(전장 단위). 스킬 호스트가 그리기 직전에 넘긴다(화면 플래시 덮개용).
 var _letterbox_band := 0.0
+
+
+func _init() -> void:
+	_fx_rng.randomize()
 
 
 func reset() -> void:
@@ -88,7 +103,9 @@ func reset() -> void:
 	_roar_sound_count = 0
 	_reflect_count = 0
 	_whiff_count = 0
-	_particles.clear()
+	_trail_points.clear()
+	_trail_times.clear()
+	_trail_capture_active = false
 
 
 func cancel(owner: Object = null, registry: Object = null) -> void:
@@ -96,6 +113,7 @@ func cancel(owner: Object = null, registry: Object = null) -> void:
 		_registry = registry
 	_clear_owner_boost(owner)
 	reset()
+	_renderer.hide_effect()
 
 
 func prewarm() -> void:
@@ -142,6 +160,9 @@ func launch(origin: Vector2, owner: Object = null, launch_context: Dictionary = 
 	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	var cycle_trigger_distance := _trigger_distance
 	reset()
+	_cast_serial += 1
+	_fx_seed = int(_fx_rng.randi() & 0x7FFFFFFF)
+	_last_update_msec = Time.get_ticks_msec()
 	var ctx_registry: Variant = launch_context.get("registry", null)
 	if typeof(ctx_registry) == TYPE_OBJECT and is_instance_valid(ctx_registry):
 		_registry = ctx_registry as Object
@@ -168,6 +189,8 @@ func update(delta: float, _owner: Object = null, registry: Object = null, _launc
 	_field_width = PlayfieldWidthPolicy.get_width(_owner)
 	if registry != null:
 		_registry = registry
+	# 그리기가 요청한 연출 호스트 재생성(캔버스와 함께 해제된 경우)은 그리기가 아니라 여기 물리 틱에서만 한다.
+	_renderer.service_host()
 	var safe_delta := maxf(0.0, delta)
 	if _phase == PHASE_ROAR:
 		_phase_timer += safe_delta
@@ -175,7 +198,8 @@ func update(delta: float, _owner: Object = null, registry: Object = null, _launc
 			_phase = PHASE_IDLE
 	if _vfx_timer > 0.0:
 		_vfx_timer = maxf(0.0, _vfx_timer - safe_delta)
-	_update_particles(safe_delta)
+	_update_trail(_owner)
+	_last_update_msec = Time.get_ticks_msec()
 
 
 func set_letterbox_band(value: float) -> void:
@@ -185,29 +209,24 @@ func set_letterbox_band(value: float) -> void:
 func draw(canvas: CanvasItem, shake_offset: Vector2 = Vector2.ZERO) -> void:
 	if canvas == null:
 		return
-	if _vfx_timer <= 0.0 and _particles.is_empty():
+	# 발동 전 한가할 때도 연출 호스트를 이 캔버스에 붙여 둔다(첫 부착은 지연이라 발동 첫 프레임에 붙어 있게).
+	_renderer.ensure_host_attached(canvas)
+	if not has_visible_effects():
 		return
+	_sync_cast_view()
 	_renderer.draw_wild_roar(
 		canvas,
 		shake_offset,
 		Vector2(_field_width, FIELD_HEIGHT),
-		_vfx_timer,
-		VFX_SECONDS,
-		_origin,
-		_roar_radius,
+		_cast,
 		SCREEN_FLASH_STATE_ALPHA,
 		SCREEN_FLASH_DRAW_ALPHA_CAP,
-		_particles,
-		_last_reflected,
-		_last_ball_pos,
-		_last_reflect_dir,
-		PARTICLE_LIFE_SECONDS,
 		_letterbox_band
 	)
 
 
 func has_visible_effects() -> bool:
-	return _phase != PHASE_IDLE or _vfx_timer > 0.0 or not _particles.is_empty()
+	return _phase != PHASE_IDLE or _vfx_timer > 0.0 or _trail_capture_active or not _trail_points.is_empty()
 
 
 func is_active() -> bool:
@@ -259,7 +278,11 @@ func get_snapshot() -> Dictionary:
 		"wild_roar_screen_flash_draw_alpha_cap": SCREEN_FLASH_DRAW_ALPHA_CAP,
 		"wild_roar_companion_override_active": has_companion_position_override(),
 		"wild_roar_companion_cast_pose_progress": get_companion_cast_pose_progress(),
-		"wild_roar_particle_count": _particles.size(),
+		"wild_roar_particle_count": LingpetWildRoarFxRecipe.count_live_particles(_fx_seed, VFX_SECONDS - _vfx_timer, true) if _vfx_timer > 0.0 else 0,
+		"wild_roar_fx_seed": _fx_seed,
+		"wild_roar_cast_serial": _cast_serial,
+		"wild_roar_trail_point_count": _trail_points.size(),
+		"wild_roar_trail_capture_active": _trail_capture_active,
 		"wild_roar_reflect_count": _reflect_count,
 		"wild_roar_whiff_count": _whiff_count,
 		"wild_roar_sound_count": _roar_sound_count,
@@ -292,14 +315,75 @@ func get_last_arm_min_gap_for_tests() -> float:
 	return _last_arm_min_gap
 
 
+# 연출 시드를 고정한다(같은 시드 = 같은 흩어짐). 게임 판정 난수에는 손대지 않는다.
+func set_fx_seed_for_tests(seed_value: int) -> void:
+	_fx_rng.seed = seed_value
+
+
+func get_cast_view_for_tests() -> Object:
+	_sync_cast_view()
+	return _cast
+
+
+func get_renderer() -> Object:
+	return _renderer
+
+
 func _begin_roar_vfx(reflected: bool) -> void:
 	_phase = PHASE_ROAR
 	_phase_timer = 0.0
 	_vfx_timer = VFX_SECONDS
-	_particles.clear()
-	_spawn_roar_sparks(_origin)
+	_trail_points.clear()
+	_trail_times.clear()
+	# 되받아친 공은 가속이 풀릴 때까지 자취를 남긴다(첫 점 = 맞은 자리).
+	_trail_capture_active = reflected
 	if reflected:
-		_spawn_impact_particles(_last_ball_pos)
+		_trail_points.append(_last_ball_pos)
+		_trail_times.append(0.0)
+
+
+# 물리 틱마다: 가속된 공의 자리를 한 점씩 찍고(가속이 풀리거나 공이 사라지거나 시간이 다 되면 그만), 오래된 점을 지운다.
+func _update_trail(owner: Object) -> void:
+	var elapsed := VFX_SECONDS - _vfx_timer
+	if _trail_capture_active:
+		var boosted := (
+			owner != null
+			and bool(BattleSceneOwnerReader.get_value(owner, "lingpet_wild_roar_ball_boost_active", false))
+			and bool(BattleSceneOwnerReader.get_value(owner, "ball_active", false))
+		)
+		if boosted and _vfx_timer > 0.0 and elapsed <= LingpetWildRoarFxRecipe.TRAIL_CAPTURE_MAX_SECONDS:
+			_trail_points.append(BattleSceneOwnerReader.get_vector2(owner, "ball_pos", _last_ball_pos))
+			_trail_times.append(elapsed)
+		else:
+			_trail_capture_active = false
+	while not _trail_times.is_empty() and (
+		_trail_points.size() > TRAIL_MAX_POINTS
+		or elapsed - _trail_times[0] > LingpetWildRoarFxRecipe.TRAIL_POINT_LIFE
+		or _vfx_timer <= 0.0
+	):
+		_trail_points.remove_at(0)
+		_trail_times.remove_at(0)
+
+
+# 그리기에 넘길 발동 값(제자리에서 고쳐 쓴다). 자취 배열은 빌려 준다(호스트는 원소만 복사한다).
+func _sync_cast_view() -> void:
+	_cast.serial = _cast_serial
+	_cast.seed_value = _fx_seed
+	_cast.elapsed = VFX_SECONDS - _vfx_timer
+	_cast.duration = VFX_SECONDS
+	_cast.origin = _origin
+	_cast.head_offset = FX_HEAD_OFFSET
+	_cast.radius = _roar_radius
+	_cast.forward = Vector2.UP
+	_cast.ground = true
+	_cast.feet_offset = FX_FEET_OFFSET
+	_cast.reflected = _last_reflected
+	_cast.ball_pos = _last_ball_pos
+	_cast.reflect_dir = _last_reflect_dir
+	_cast.trail_points = _trail_points
+	_cast.trail_times = _trail_times
+	_cast.last_update_msec = _last_update_msec
+	_cast.quality = BattleRenderQuality.effect_scale()
 
 
 func _try_reflect_ball(owner: Object) -> bool:
@@ -353,60 +437,6 @@ func _with_min_upward_component(direction: Vector2) -> Vector2:
 		return Vector2(0.0, -1.0)
 	var horizontal := sqrt(maxf(0.0, 1.0 - ROAR_REFLECT_MIN_UPWARD_COMPONENT * ROAR_REFLECT_MIN_UPWARD_COMPONENT))
 	return Vector2(x_sign * horizontal, -ROAR_REFLECT_MIN_UPWARD_COMPONENT)
-
-
-func _spawn_roar_sparks(center: Vector2) -> void:
-	for index in range(SPARK_COUNT):
-		if _particles.size() >= PARTICLE_MAX:
-			_particles.pop_front()
-		var angle := TAU * float(index) / float(SPARK_COUNT) + randf_range(-0.13, 0.13)
-		var speed := randf_range(135.0, 285.0)
-		_particles.append({
-			"position": center + Vector2(cos(angle), sin(angle)) * randf_range(8.0, 24.0),
-			"velocity": Vector2(cos(angle), sin(angle)) * speed,
-			"life": PARTICLE_LIFE_SECONDS,
-			"max_life": PARTICLE_LIFE_SECONDS,
-			"size": randf_range(2.0, 5.5),
-			"color": Color(1.0, randf_range(0.66, 0.92), 0.18, randf_range(0.70, 0.95)),
-		})
-
-
-func _spawn_impact_particles(center: Vector2) -> void:
-	for _index in range(IMPACT_PARTICLE_COUNT):
-		if _particles.size() >= PARTICLE_MAX:
-			_particles.pop_front()
-		var angle := randf_range(-PI, 0.0)
-		var speed := randf_range(180.0, 420.0)
-		_particles.append({
-			"position": center + Vector2(randf_range(-8.0, 8.0), randf_range(-8.0, 8.0)),
-			"velocity": Vector2(cos(angle), sin(angle)) * speed,
-			"life": randf_range(0.30, 0.72),
-			"max_life": 0.72,
-			"size": randf_range(2.5, 7.0),
-			"color": Color(1.0, 0.96, randf_range(0.32, 0.62), randf_range(0.70, 1.0)),
-		})
-
-
-func _update_particles(delta: float) -> void:
-	if _particles.is_empty():
-		return
-	var write_index := 0
-	for read_index in range(_particles.size()):
-		var particle := _particles[read_index]
-		var life := float(particle.get("life", 0.0)) - delta
-		if life <= 0.0:
-			continue
-		var pos := _as_vector2(particle.get("position", Vector2.ZERO), Vector2.ZERO)
-		var vel := _as_vector2(particle.get("velocity", Vector2.ZERO), Vector2.ZERO)
-		pos += vel * delta
-		vel *= pow(0.10, delta)
-		particle["life"] = life
-		particle["position"] = pos
-		particle["velocity"] = vel
-		_particles[write_index] = particle
-		write_index += 1
-	if write_index < _particles.size():
-		_particles.resize(write_index)
 
 
 func _play_roar_feedback() -> void:

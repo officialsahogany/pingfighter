@@ -133,6 +133,7 @@ const TowerRouteCollisionFxHost := preload(
 )
 const FoulWhistleReversalFxHost := preload("res://scripts/items/foul_whistle_reversal_fx_host.gd")
 const InstantKillFxHost := preload("res://scripts/effects/instant_kill_fx_host.gd")
+const LingpetWildRoarFxHost := preload("res://scripts/lingpet/lingpet_wild_roar_fx_host.gd")
 const Stage6TetriserBeamFxHost := preload(
 	"res://scripts/stages/stage6/stage6_tetriser_beam_fx_host.gd"
 )
@@ -185,6 +186,7 @@ const SHADER_PSO_COVERAGE := {
 	"res://shaders/viper_wall_leap_body_heat.gdshader": "battle_pso.step25",
 	"res://shaders/playfield/foul_whistle_reversal_grade.gdshader": "battle_pso.step35",
 	"res://shaders/playfield/instant_kill_cut.gdshader": "battle_pso.step35",
+	"res://shaders/playfield/lingpet_wild_roar_shockwave.gdshader": "battle_pso.step35",
 }
 const PROCEDURAL_PSO_COVERAGE := {
 	"stage2_arachne_web_primitives": "battle_pso.step27_stage2",
@@ -625,6 +627,7 @@ func _prewarm_draw_step(step_index: int) -> void:
 			_prewarm_hud_orb_dent_shader_state()
 			_prewarm_foul_whistle_reversal_shader_state()
 			_prewarm_instant_kill_shader_state()
+			_prewarm_lingpet_wild_roar_shader_state()
 
 
 func _prewarm_hud_orb_dent_shader_state() -> void:
@@ -2237,3 +2240,19 @@ func _prewarm_instant_kill_shader_state() -> void:
 
 
 var _instant_kill_pso_warm: Node2D = null
+
+
+# 산왕호령 연출(2026-10-06): 화면 읽기 충격파 셰이더·가산·혼합 겹을 실제로 든 예열 호스트를 자식으로 붙인다(이 스텝은
+# _draw 안이라 트리 추가는 지연). 호스트는 PSO_WARM_FRAMES 동안 첫 파면·메아리 박자를 그린 뒤 스스로 내려간다.
+# 텍스처는 prewarm_assets 가 굽는다(멱등, 수호령 스킬 프리웜이 이미 구웠으면 그대로 쓴다).
+func _prewarm_lingpet_wild_roar_shader_state() -> void:
+	if _lingpet_wild_roar_pso_warm != null and is_instance_valid(_lingpet_wild_roar_pso_warm):
+		return
+	var warm: Node2D = LingpetWildRoarFxHost.new()
+	warm.name = "LingpetWildRoarFxHost_pso"
+	warm.begin_pso_warm()
+	_lingpet_wild_roar_pso_warm = warm
+	warm.attach_to_canvas(self, true)
+
+
+var _lingpet_wild_roar_pso_warm: Node2D = null

@@ -2945,15 +2945,29 @@ This section is intentionally long; use search to find the nearest owner.
 - `scripts/lingpet/lingpet_wild_roar_skill.gd`
   Owns Monkeyring Wild Roar runtime: proximity arm gate, roar radius and ball
   boost scaling, trigger/reflection RNG, reflected-ball launch, one-hit speed
-  restoration, spark/impact payload spawning and simulation, feedback, owner
-  cleanup, companion cast-pose override, and `wild_roar_*` snapshot keys. It
-  delegates stateless composition with explicit scalars and a borrowed particle
-  array to `lingpet_wild_roar_renderer.gd`.
+  restoration, feedback, owner cleanup, companion cast-pose override, the cast
+  serial plus presentation seed from its own `RandomNumberGenerator` (never the
+  global RNG), the boosted-ball trail capture, and `wild_roar_*` snapshot keys.
+  It fills one retained `CastView` and hands it to `lingpet_wild_roar_renderer.gd`
+  (2026-10-06 rework).
 - `scripts/lingpet/lingpet_wild_roar_renderer.gd`
-  Owns stateless Wild Roar full-canvas flash, growing disc, delayed gold/cyan
-  rings, rotating spokes, particle circles, reflected-ball glow/streak, and pure
-  ring projection. It owns no RNG, arm/reflection/boost/owner state, payload
-  simulation, feedback, snapshot state, wall clock, or retained particle array.
+  Shared Wild Roar facade for the guardian skill and the tower monkey boss
+  (`tower_monkey_combat_state.gd`). Owns the immediate full-bleed flash, the
+  host lifetime (built in `prewarm()`, attached from the draw path, rebuilt only
+  by the physics-tick `service_host()`, retired by `hide_effect()`), reading the
+  playfield draw surface (offset/scale/camera shake/mirror), and the immediate
+  fallback when no host is attached. It owns no gameplay state or RNG.
+- `scripts/lingpet/lingpet_wild_roar_fx_recipe.gd`
+  Owns the Wild Roar draw recipe: beat functions, the `CastView` value object,
+  baked brush/band/dust/leaf/needle textures, and the glow (ADD), matter (MIX)
+  and spark (ADD) layer drawing. Deterministic from cast seed and time; no RNG,
+  wall clock in draw, `draw_set_transform`, or stroke primitives.
+- `scripts/lingpet/lingpet_wild_roar_fx_host.gd`
+  Owns the screen-scope Wild Roar FX host: rect back-buffer shockwave
+  (`shaders/playfield/lingpet_wild_roar_shockwave.gdshader`, framebuffer-pixel
+  uniforms clamped to the playfield), the field-clipped layer nodes, manual
+  Alice-mirror flip, stall hide, finish retire, boundary `tear_down`, and the
+  PSO-warm node used by `battle_pso_prewarmer` step35.
 - `scripts/lingpet/lingpet_ring_dash_state.gd`
   Owns Ring Dash / Linkport passive state: emergency guard target prediction,
   once-per-descent roll gating, cooldown, companion position override, short

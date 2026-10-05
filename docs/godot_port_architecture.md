@@ -4472,26 +4472,38 @@ composite fixture hash, and the layer-order reverse-mutation check.
 
 ### Lingpet Wild Roar renderer boundary
 
-`lingpet_wild_roar_renderer.gd` owns Monkeyring Wild Roar's full-game-canvas
-flash, growing base disc, deterministic six-ring delayed projection, alternating
-cyan secondary arcs, rotating spokes, generated-particle circles, and reflected-
-ball glow/streak. It receives explicit field size, VFX time/radius/flash caps,
-reflection presentation state, and the borrowed typed particle array. The
-renderer owns no arm gate, trigger/jitter/spark/impact RNG, reflection/boost,
-payload creation/advancement, owner cleanup, audio/shake, companion pose,
-snapshot state, wall clock, or retained live collection.
+Reworked 2026-10-06 (user: the old thin rings, spinning spokes, 1.8 s yellow
+wash and flat dots looked cheap). Four owners, shared by the guardian skill and
+the tower monkey boss:
 
-`lingpet_wild_roar_skill.gd` retains proximity and travel-gap arm policy, level-
-scaled radius/boost, trigger-distance and reflection-jitter rolls, reflection/
-minimum-upward/boost math, owner boost publication and cleanup, roar/impact
-particle RNG and simulation, audio/shake, companion pose, and snapshots. Its
-facade lends the particle array without copying and preserves flash -> roar zone
--> particles -> reflected-ball glow order. Do not restore CanvasItem/ring/spoke
-recipes to the skill, move any RNG/gameplay/feedback/owner state into the
-renderer, retain/copy particles, or reorder/duplicate passes. Regression guard:
-`lingpet_wild_roar_renderer_smoke.gd`, the original skill and adjacent arm/
-coordinator/context/Monkeyring/audio/host suites, deterministic ring projection,
-the windowed composite fixture hash, and the layer-order reverse-mutation check.
+- `lingpet_wild_roar_fx_recipe.gd`: beats (0.12 s flash, first wave to 0.58 s,
+  arms-up echo 0.26-0.72 s, debris to 1.4 s), the `CastView` value object, baked
+  textures, and three layers: glow (forward-cone light band pieces, gold curling
+  wind strokes, roar core, hit glow, trail glow), matter (dust, leaves/needles,
+  trail wisps) and spark (hot core, glint, motes, hit glint/kick, trail core).
+  Everything is a pure function of cast seed and time. No closed stroke rings,
+  no `draw_set_transform` (GRT-061), no RNG.
+- `lingpet_wild_roar_fx_host.gd`: screen-scope battle FX host. A rect
+  `BackBufferCopy` plus `lingpet_wild_roar_shockwave.gdshader` refracts the
+  already-drawn playfield along the wave fronts; uniforms are framebuffer pixels
+  (GRT-046) and both the rect and the read clamp stay inside the playfield
+  (GRT-045). Layers sit in a field-sized clip; ADD is a shader-less
+  `CanvasItemMaterial` (GRT-065). The draw sync is always re-applied even if this
+  frame's `_process` already judged a stale clock.
+- `lingpet_wild_roar_renderer.gd`: facade. Immediate full-bleed flash, host
+  attach from the draw path, host build only in `prewarm()`/`service_host()`
+  (GRT-063), playfield draw surface for layout/shake/mirror, immediate fallback.
+- `lingpet_wild_roar_skill.gd`: gameplay as before (arm gate, radius/boost,
+  trigger and jitter rolls, reflection, owner boost, audio/shake, pose) plus the
+  cast serial, own-generator presentation seed and boosted-ball trail capture.
+
+Do not put gameplay, owner state or RNG into the recipe/host/facade, draw the
+global RNG for presentation, build the host on the draw path, or reintroduce
+closed stroke rings. Regression guard: `lingpet_wild_roar_renderer_smoke.gd`
+(10 legs), `lingpet_wild_roar_skill_smoke.gd`, `full_bleed_cover_band_smoke.gd`,
+the tower monkey suites, `battle_fx_scope_contract_smoke.gd`, and the windowed
+`tools/run_lingpet_wild_roar_vulkan_qa.ps1` (same-frame on/off: outside-field
+leak 0, shockwave displacement > 0).
 
 ### Lingpet Hydro Sphere renderer boundary
 

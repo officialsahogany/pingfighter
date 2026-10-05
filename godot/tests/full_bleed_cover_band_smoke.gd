@@ -232,10 +232,11 @@ func _field_size_covers(band: float, expected: Rect2) -> void:
 	if roar != null and roar.can_instantiate():
 		var renderer: Object = roar.new()
 		var wide := RectRecorder.new()
-		renderer._draw_screen_flash(wide, field_size, 0.5, 1.0, 0.6, 0.4, band)
+		# 산왕호령 섬광은 발동 순간 0.12 초만 번쩍인다(2026-10-06): 발동 직후 시각(타이머 0.99 / 1.0)에서 띠 덮개를 본다.
+		renderer._draw_screen_flash(wide, field_size, 0.99, 1.0, 0.6, 0.4, band)
 		_expect(not wide.rects.is_empty() and wide.rects[0] == expected, "wild roar screen flash spans the vertical letterbox bands (%s)" % str(wide.rects))
 		var flat := RectRecorder.new()
-		renderer._draw_screen_flash(flat, field_size, 0.5, 1.0, 0.6, 0.4)
+		renderer._draw_screen_flash(flat, field_size, 0.99, 1.0, 0.6, 0.4)
 		_expect(not flat.rects.is_empty() and flat.rects[0] == field_rect, "wild roar flash without a band stays the field rect")
 	# 공용 helper 계약
 	_expect(WideFloor.cover_rect_for_band(field_size, band) == expected and WideFloor.cover_rect_for_band(field_size, 0.0) == field_rect and WideFloor.cover_rect_for_band(field_size, -5.0) == field_rect, "cover_rect_for_band extends vertically only and clamps negative bands")
@@ -264,7 +265,7 @@ func _lingpet_plumbing(band: float) -> void:
 		["res://scripts/characters/viper_skill_draw_runtime.gd", "WideFloor.grade_band_field_px(node_fx_layout, runtime.field_width))"],
 		["res://scripts/items/mythic_item_field_effect_renderer.gd", "WideFloor.grade_band_field_px(draw_context, field_size.x)"],
 		["res://scripts/lingpet/lingpet_solar_bolt_skill.gd", "SCREEN_FLASH_ALPHA,\n\t\t_letterbox_band\n"],
-		["res://scripts/lingpet/lingpet_wild_roar_skill.gd", "PARTICLE_LIFE_SECONDS,\n\t\t_letterbox_band\n"],
+		["res://scripts/lingpet/lingpet_wild_roar_skill.gd", "SCREEN_FLASH_DRAW_ALPHA_CAP,\n\t\t_letterbox_band\n"],
 	]:
 		var source: String = FileAccess.get_file_as_string(str(source_spec[0]))
 		_expect(source.contains(str(source_spec[1])), "%s passes the letterbox band down the draw path" % str(source_spec[0]))
