@@ -1,4 +1,4 @@
-param([string]$LogPath = "", [string]$GodotExe = "", [string]$View = "1920x1080", [int]$Stage = 1, [string]$Tag = "", [ValidateSet("shield", "rock")][string]$Scenario = "shield")
+param([string]$LogPath = "", [string]$GodotExe = "", [string]$View = "1920x1080", [int]$Stage = 1, [string]$Tag = "", [ValidateSet("shield", "rock")][string]$Scenario = "shield", [switch]$Final)
 # 즉살 연출 실창 Vulkan QA (2026-10-05). 캡처 → godot/.godot/instant_kill_qa/.
 $ErrorActionPreference = 'Stop'
 $ProjectPath = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
@@ -14,10 +14,10 @@ try {
     $godotPath = Resolve-GodotConsolePath -GodotExe $GodotExe
     if (!$LogPath) { $LogPath = Join-Path $env:TEMP ("instant_kill_qa_{0}_{1}.log" -f $PID, [DateTime]::UtcNow.ToString('yyyyMMddHHmmssfff')) }
     Assert-MeasurementLaneFree -OperationName 'instant kill windowed Vulkan process launch'
-    Write-Host "KILL-QA priority=BelowNormal unique_log=$LogPath view=$View stage=$Stage tag=$Tag scenario=$Scenario"
+    Write-Host "KILL-QA priority=BelowNormal unique_log=$LogPath view=$View stage=$Stage tag=$Tag scenario=$Scenario final=$Final"
     $ErrorActionPreference = 'Continue'
     try {
-        $qaArgs = @('--verbose', '--path', $ProjectPath, '--rendering-method', 'mobile', '--rendering-driver', 'vulkan', '--resolution', $View, '--windowed', '--log-file', $LogPath, '--script', 'res://tests/instant_kill_vulkan_qa.gd', '--', "--view=$View", "--stage=$Stage", "--tag=$Tag", "--scenario=$Scenario")
+        $qaArgs = @('--verbose', '--path', $ProjectPath, '--rendering-method', 'mobile', '--rendering-driver', 'vulkan', '--resolution', $View, '--windowed', '--log-file', $LogPath, '--script', 'res://tests/instant_kill_vulkan_qa.gd', '--', "--view=$View", "--stage=$Stage", "--tag=$Tag", "--scenario=$Scenario", ("--final=" + [int][bool]$Final))
         & $godotPath @qaArgs
         $qaExit = $LASTEXITCODE
     }

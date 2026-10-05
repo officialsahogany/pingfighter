@@ -14,7 +14,7 @@ extends SceneTree
 ##    순서·시계 어긋남. 반대 다리: 보스 득점, 막힌 공, 취소된 득점, 이미 서 있던 득점판.
 ## 6) 생산 배선: 효과 틱, 모든 캐릭터의 효과 deps·효과 프리웜 계획·부트 모듈 목록(활주구슬 경고 바로 뒤), 카탈로그, 리셋 경계,
 ##    경기 deps peek, 스텝·처리기 소스 순서.
-## 7) 호스트 생명주기: 부트 프리웜 → 캔버스 부착 → 실제 드로어 동기화 → 활성·가름·다섯 겹, 정지 숨김·재개, 끝, tear_down 회차
+## 7) 호스트 생명주기: 부트 프리웜 → 캔버스 부착 → 실제 드로어 동기화 → 활성·가름(전장 안만)·다섯 겹, 정지 숨김·재개, 끝, tear_down 회차
 ##    차단, 경화수월 반전. 역방향: 프리웜 없으면 그리기는 호스트를 만들지 않는다.
 ## 8) 박자표·기하(이름판). 9) 7개 언어 이름판 글자, 무공 이름 없음. 10) PSO step35·예열 노드. 11) 전역 RNG 무소비.
 
@@ -453,6 +453,9 @@ func _verify_host_lifecycle() -> void:
 	await process_frame
 	status = host.get_debug_status()
 	_expect(bool(status.cut_visible) and float(status.cut_shift_px) > 0.0 and float(status.cut_flash) > 0.0, "the boss picture itself is cut and blanched at the slash beat")
+	# 보스가 맨 위(시각 중심 y 67, 가름 반경 120)라 자르지 않으면 가름 사각형이 전장 위 상단 전광판까지 올라간다(GRT-045).
+	var cut_rect: Rect2 = status.cut_rect_global
+	_expect(cut_rect.size.y > 0.0 and cut_rect.position.y >= -0.01 and cut_rect.end.y <= 750.01 and cut_rect.position.x >= -0.01 and cut_rect.end.x <= 760.01, "the cut stays inside the playfield, never on the top HUD scoreboard (%s)" % cut_rect)
 	_expect(int(status.ink_drawn) >= 2 and int(status.glow_drawn) > 0 and int(status.spark_drawn) > 0, "three playfield layers draw (%s/%s/%s)" % [status.glow_drawn, status.ink_drawn, status.spark_drawn])
 	var stroke_start: Vector2 = status.stroke_start
 	var stroke_end: Vector2 = status.stroke_end

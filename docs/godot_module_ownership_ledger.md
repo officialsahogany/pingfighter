@@ -1259,7 +1259,9 @@ Current implementation target: Godot **환격전**.
 - 표시: `effects/instant_kill_renderer.gd`(박자표·기하 순수 함수 + 겹별 그리기, 붓 획·먹방울·낙관 텍스처와 붓 글꼴은 반전결 렌더러가
   구운 것을 같이 쓴다)와 `effects/instant_kill_fx_host.gd`(공용 `battle_field_fx_host.gd` 기반, 스크린 스코프). 겹: z1192
   BackBufferCopy(사각형) + 가름 셰이더(`shaders/playfield/instant_kill_cut.gdshader`: 보스 그림 자체를 일획 선을 따라 어긋나게·
-  질리게, 틈은 주홍빛, 위치·길이는 프레임버퍼 픽셀 GRT-046) → z1196 전장 클립 안 가산 빛(틈 띠·섬광) / 먹(주홍 번짐·가운데가
+  질리게, 틈은 주홍빛, 위치·길이는 프레임버퍼 픽셀 GRT-046. 가름 사각형은 전장 사각형과 겹친 부분만이고 읽기 자리도
+  `field_rect_px` 안으로 묶으며 가장자리 안쪽 10 에서 사그라진다: 보스가 맨 위에 서도 상단 전광판·띠 HUD 를 베지 않는다,
+  GRT-045) → z1196 전장 클립 안 가산 빛(틈 띠·섬광) / 먹(주홍 번짐·가운데가
   부푸는 붓 띠·비백 털 획·먹방울) / 가산 불티 → z1200 이름판(전장 가로 가운데, 먹 띠가 쓸고 지나간 뒤 붓 글씨 "즉살"이 크게
   내려찍혀 눌렸다 자리잡고, 오른쪽에 세로 주홍 낙관 "즉/살") → z1201 이름판 빛. 무공 이름은 없다. 띠·획은 그어지는 동안에도 끝이
   마른 붓 꼬리다(보이는 부분 전체에 붓 텍스처 한 벌). 이름판 폭은 전장 폭 안이고 긴 번역은 글자가 줄어든다. 획과 가름은 공의
@@ -1271,8 +1273,10 @@ Current implementation target: Godot **환격전**.
   PSO 는 `battle_pso.step35`(`_prewarm_instant_kill_shader_state`).
 - 씰: `tests/instant_kill_presentation_smoke.gd`(판정 규칙, 접촉 기록, 실제 스텝 + 움직임 처리기 관통, 지맥진동 실제 바위 되튐,
   실제 득점 드라이버 + ScoreboardState, 모든 캐릭터 생산 배선·스텝/처리기 소스 순서, 호스트 생명주기, 박자·기하, 7개 언어 이름판,
-  PSO, 전역 RNG). 실화면 `tools/run_instant_kill_vulkan_qa.ps1 [-Scenario shield|rock] [-View 3840x2160] [-Stage N]`(제품 부트 →
-  실제 회천비륜 방패 또는 실제 지맥진동 바위 → 실제 물리로 보스 관통·득점 → 프레임별 캡처).
+  PSO, 전역 RNG). 실화면 `tools/run_instant_kill_vulkan_qa.ps1 [-Scenario shield|rock] [-Final] [-View 3840x2160] [-Stage N]`(제품
+  부트 → 실제 회천비륜 방패 또는 실제 지맥진동 바위 → 실제 물리로 보스 관통·득점 → 프레임별 캡처 → 즉살이 끝난 뒤에야 전광판
+  (두루마리)이 열려 제 길이를 끝까지 돌고 다음 서브로, `-Final` 은 보스 마지막 불씨라 승리 흐름으로 넘어가는지 확인).
+  상단 전광판의 숫자·불씨 줄은 즉살이 없을 때와 같이 득점 순간에 바뀐다(두루마리가 불씨 꺼짐을 다시 보여 준다).
 
 ### 오색 영기 구슬(무지개 자석 구체) (2026-10-05)
 

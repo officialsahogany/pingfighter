@@ -18,6 +18,7 @@ var _view := Vector2i(1920, 1080)
 var _stage := 1
 var _tag := ""
 var _scenario := "shield"
+var _final := false
 var _main: Node
 var _registry: Object
 var _failures: Array[String] = []
@@ -42,6 +43,8 @@ func _run() -> void:
 			_tag = arg.trim_prefix("--tag=")
 		elif arg.begins_with("--scenario="):
 			_scenario = arg.trim_prefix("--scenario=")
+		elif arg == "--final=1":
+			_final = true
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUTPUT))
 	AudioServer.set_bus_mute(0, true)
 	var selection: Node = root.get_node("GameSelectionState")
@@ -92,7 +95,8 @@ func _run() -> void:
 	var round_state: Object = _module("round_flow_state")
 	round_state.prepare_serve_after_intro()
 	_module("battle_scene_ball_update_driver").reset_ball(_main, _registry)
-	_set_ember_hud_state(5, 7, 4, 4)
+	# --final=1: 보스 불씨가 하나 남아 이번 즉살이 결승점이다.
+	_set_ember_hud_state(5, 7, 1 if _final else 4, 4)
 	var kill: Object = _registry.get_cached_instance("instant_kill_state")
 	_expect(kill != null, "smasher boot prewarm created the instant kill presentation module")
 	if kill != null:
@@ -210,6 +214,9 @@ func _run() -> void:
 			float(scoreboard.get_timer()),
 			float(scoreboard.get_impact_hold_remaining()),
 		])
+		if bool(host_status.get("cut_visible", false)):
+			var cut_rect: Rect2 = host_status.get("cut_rect_global", Rect2())
+			_expect(cut_rect.position.y >= offset.y - 0.5, "the cut never reaches the top HUD scoreboard above the field (%s, field top %.1f)" % [str(cut_rect), offset.y])
 		var shot: Image = await _capture("%02d_f%03d" % [index + 1, int(target)])
 		if shot == null:
 			continue
@@ -226,16 +233,52 @@ func _run() -> void:
 			print("KILL-QA seal probe=%s" % str(seal))
 			_expect(seal.r > 0.50 and seal.r > seal.g + 0.25 and seal.r > seal.b + 0.25, "the vermilion seal is stamped on the name plate")
 	_expect(cut_seen, "the boss region visibly changes on the slash beat")
-	# 연출이 끝난 뒤: 두루마리가 이어 받는다.
+	_expect(bool(kill.match_finished) == _final, "the trigger knows whether this was the match point")
+	# 연출이 끝난 뒤: 전광판(두루마리)이 이어 받아 끝까지 돌고, 다음 서브(결승점이면 승리 흐름)로 넘어간다.
 	var after_wait := 0
 	while bool(kill.active) and after_wait < 600:
 		await process_frame
 		after_wait += 1
-	for _frame in range(10):
-		await process_frame
-	await _capture("90_after")
 	_expect(not bool(kill.active), "the presentation retires")
-	_expect(float(scoreboard.get_timer()) > 0.0, "the scroll starts after the presentation")
+	var kill_end_sec := float(Time.get_ticks_msec() - started_msec) / 1000.0
+	var board_total: float = float(scoreboard.get_total_duration())
+	var board_marks: Array[float] = [0.10, 0.40, 0.90, 1.40, board_total * 0.92]
+	var mark_index := 0
+	var board_started_sec := -1.0
+	var board_ended_sec := -1.0
+	var max_board_timer := 0.0
+	var follow := 0
+	while follow < 1800:
+		var board_timer := float(scoreboard.get_timer())
+		max_board_timer = maxf(max_board_timer, board_timer)
+		if board_started_sec < 0.0 and board_timer > 0.0:
+			board_started_sec = float(Time.get_ticks_msec() - started_msec) / 1000.0
+		if mark_index < board_marks.size() and board_timer >= board_marks[mark_index]:
+			print("KILL-QA board t=%.2f timer=%.3f/%.3f alpha=%.2f active=%s" % [
+				float(Time.get_ticks_msec() - started_msec) / 1000.0, board_timer, board_total,
+				float(scoreboard.get_overlay_alpha()), str(scoreboard.is_active())])
+			await _capture("9%d_board_%03d" % [mark_index, int(board_marks[mark_index] * 100.0)])
+			mark_index += 1
+		var handoff := _final and (bool(scoreboard.is_final_victory_handoff_pending()) or bool(scoreboard.is_victory_margin_transform_active()))
+		if (not bool(scoreboard.is_active()) and board_started_sec >= 0.0) or handoff:
+			board_ended_sec = float(Time.get_ticks_msec() - started_msec) / 1000.0
+			break
+		await process_frame
+		follow += 1
+	print("KILL-QA timeline kill_end=%.2fs board_start=%.2fs board_end=%.2fs board_total=%.3f max_timer=%.3f marks=%d final=%s" % [
+		kill_end_sec, board_started_sec, board_ended_sec, board_total, max_board_timer, mark_index, str(_final)])
+	_expect(board_started_sec >= kill_end_sec - 0.05, "the scoreboard starts only after 즉살 ends")
+	_expect(mark_index == board_marks.size(), "the scoreboard plays through its whole timeline (%d/%d marks)" % [mark_index, board_marks.size()])
+	_expect(board_ended_sec > board_started_sec, "the scoreboard reaches its end")
+	if _final:
+		await _capture("98_victory")
+	else:
+		var serve_wait := 0
+		while serve_wait < 240 and not bool(_module("round_flow_state").waiting_for_serve):
+			await process_frame
+			serve_wait += 1
+		_expect(bool(_module("round_flow_state").waiting_for_serve), "the next serve follows the scoreboard")
+		await _capture("98_next_serve")
 	_main.set_process(false)
 	_main.set_physics_process(false)
 	await _finish()
@@ -283,7 +326,7 @@ func _capture(label: String) -> Image:
 	_expect(image != null and image.get_size() == _view, "framebuffer resolution for " + label)
 	if image != null:
 		var prefix := ("%s_" % _tag) if _tag != "" else ""
-		var path := ProjectSettings.globalize_path(OUTPUT + "%s%s_%dx%d_s%d_%s.png" % [prefix, _scenario, _view.x, _view.y, _stage, label])
+		var path := ProjectSettings.globalize_path(OUTPUT + "%s%s%s_%dx%d_s%d_%s.png" % [prefix, _scenario, "_final" if _final else "", _view.x, _view.y, _stage, label])
 		_expect(image.save_png(path) == OK, "save capture " + label)
 		print("KILL-QA captured ", path)
 	if physics_was_on:

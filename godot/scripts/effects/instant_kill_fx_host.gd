@@ -33,6 +33,8 @@ const STALL_HIDE_MSEC := 220
 const PSO_WARM_FRAMES := 3
 # 화면 읽기 사각형을 셰이더 영향 반지름보다 이만큼(캔버스 단위) 넓게 복사한다.
 const CUT_COPY_MARGIN := 12.0
+# 전장 가장자리 안쪽 사그라짐 폭(게임 좌표).
+const CUT_FIELD_FEATHER := 10.0
 
 static var _cut_material_template: ShaderMaterial = null
 static var _add_material: CanvasItemMaterial = null
@@ -140,6 +142,8 @@ static func _get_cut_material_template() -> ShaderMaterial:
 	_cut_material_template.set_shader_parameter("flash", 0.0)
 	_cut_material_template.set_shader_parameter("seam", 0.0)
 	_cut_material_template.set_shader_parameter("seam_width_px", 8.0)
+	_cut_material_template.set_shader_parameter("field_rect_px", Vector4(-1.0e6, -1.0e6, 1.0e6, 1.0e6))
+	_cut_material_template.set_shader_parameter("field_feather_px", 12.0)
 	return _cut_material_template
 
 
@@ -265,6 +269,7 @@ func get_debug_status() -> Dictionary:
 		"cut_center_px": _as_vector2(_cut_material.get_shader_parameter("center_px")) if _cut_material != null else Vector2.ZERO,
 		"cut_rect_position": _cut_rect.position if _cut_rect != null else Vector2.ZERO,
 		"cut_rect_size": _cut_rect.size if _cut_rect != null else Vector2.ZERO,
+		"cut_rect_global": Rect2(_cut_rect.global_position, _cut_rect.size) if _cut_rect != null and _cut_rect.is_inside_tree() else Rect2(),
 		"playfield_clip_active": clip_ok,
 		"overlay_position": _overlay.position if _overlay != null else Vector2.ZERO,
 		"overlay_scale": _overlay.scale.x if _overlay != null else 0.0,
@@ -366,10 +371,12 @@ func _apply_frame(frame: float) -> void:
 		fx_layer.seed_value = _geo_seed
 		fx_layer.quality = quality
 		fx_layer.queue_redraw()
-	_apply_cut(frame, game_offset + (boss_center + shake) * render_scale, game_offset + (pierce + shake) * render_scale, dir, render_scale)
+	# 가름은 전장 안만 벤다(GRT-045): 보스가 맨 위에 서 있어도 위쪽 상단 전광판·띠 HUD 는 자르지 않는다.
+	var field_screen := Rect2(game_offset, Vector2(width, GAME_HEIGHT) * render_scale)
+	_apply_cut(frame, game_offset + (boss_center + shake) * render_scale, game_offset + (pierce + shake) * render_scale, dir, render_scale, field_screen)
 
 
-func _apply_cut(frame: float, center_screen: Vector2, pierce_screen: Vector2, dir: Vector2, render_scale: float) -> void:
+func _apply_cut(frame: float, center_screen: Vector2, pierce_screen: Vector2, dir: Vector2, render_scale: float, field_screen: Rect2) -> void:
 	var amount := Renderer.cut_amount(frame)
 	var flash := Renderer.cut_flash(frame)
 	var seam := Renderer.seam_strength(frame)
@@ -379,7 +386,11 @@ func _apply_cut(frame: float, center_screen: Vector2, pierce_screen: Vector2, di
 	if not cut_on:
 		return
 	var radius_canvas := Renderer.CUT_RADIUS * render_scale
-	var region := Rect2(center_screen - Vector2.ONE * radius_canvas, Vector2.ONE * radius_canvas * 2.0)
+	var region := Rect2(center_screen - Vector2.ONE * radius_canvas, Vector2.ONE * radius_canvas * 2.0).intersection(field_screen)
+	if region.size.x < 1.0 or region.size.y < 1.0:
+		_cut_rect.visible = false
+		_back_buffer.visible = false
+		return
 	var local_origin := global_position if is_inside_tree() else Vector2.ZERO
 	_cut_rect.position = region.position - local_origin
 	_cut_rect.size = region.size
@@ -398,6 +409,12 @@ func _apply_cut(frame: float, center_screen: Vector2, pierce_screen: Vector2, di
 	_cut_material.set_shader_parameter("flash", flash)
 	_cut_material.set_shader_parameter("seam", seam * Renderer.fade(frame))
 	_cut_material.set_shader_parameter("seam_width_px", Renderer.CUT_SEAM_WIDTH * px_per_game)
+	# 어긋난 쪽이 전장 밖(상단 HUD) 화소를 끌어오지 않게 읽기 자리도 전장 안으로 묶는다(프레임버퍼 픽셀, GRT-046).
+	var field_px_a: Vector2 = canvas_to_pixels * field_screen.position
+	var field_px_b: Vector2 = canvas_to_pixels * field_screen.end
+	_cut_material.set_shader_parameter("field_rect_px", Vector4(
+		minf(field_px_a.x, field_px_b.x), minf(field_px_a.y, field_px_b.y), maxf(field_px_a.x, field_px_b.x), maxf(field_px_a.y, field_px_b.y)))
+	_cut_material.set_shader_parameter("field_feather_px", CUT_FIELD_FEATHER * px_per_game)
 
 
 func _set_layers_renderer(next_renderer: Object) -> void:
