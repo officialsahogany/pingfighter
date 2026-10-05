@@ -145,6 +145,7 @@ env:
     res://tests/stage3_center_seal_statue_smoke.gd
     res://tests/stage_transition_prewarm_smoke.gd
     res://tests/stage3_poungui_prewarm_slicing_smoke.gd
+    res://tests/stage2_monkey_module_script_gate_smoke.gd
     res://tests/feedback28_hud_wall_parity_smoke.gd
     res://tests/feedback28_command_timing_smoke.gd
     res://tests/feedback28_ice_slide_hud_wall_smoke.gd

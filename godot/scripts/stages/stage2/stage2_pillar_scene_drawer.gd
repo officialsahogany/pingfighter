@@ -56,12 +56,18 @@ func prewarm_assets_step(module_getter: Callable, selected_character_type: Strin
 				hud_scene_drawer.prewarm_assets(module_getter, character_type)
 		1:
 			_prewarm_detail = "monkey_cards"
+			if not _module_script_ready(module_getter, "tower_monkey_skill_hud_renderer"):
+				_prewarm_detail += ".script_wait"
+				return false
 			var renderer: Object = module_getter.call("tower_monkey_skill_hud_renderer")
 			if renderer != null and not renderer.prewarm_assets_step():
 				_prewarm_detail += "." + str(renderer.get_prewarm_debug_label())
 				return false
 		2:
 			_prewarm_detail = "monkey_projectiles"
+			if not _module_script_ready(module_getter, "tower_monkey_combat_state"):
+				_prewarm_detail += ".script_wait"
+				return false
 			var combat: Object = module_getter.call("tower_monkey_combat_state")
 			if combat != null:
 				var done := bool(combat.prewarm_assets_step())
@@ -75,6 +81,20 @@ func prewarm_assets_step(module_getter: Callable, selected_character_type: Strin
 			return true
 	_prewarm_step_index += 1
 	return false
+
+
+# 원숭이 모듈 둘은 다음 층 라운드 의존 목록(드라이버가 2층을 dalji 변형으로 묻는다)에 없어서,
+# 여기서 처음 get_instance 하면 스크립트를 로딩 프레임에 동기로 읽고 컴파일했다(10/05 실플레이
+# 2층 진입 446ms·1035ms, 새 프로세스 계측 HUD 렌더러 297~1374ms). 드라이버의 라운드 의존 단계와
+# 같이 레지스트리의 스레드 스크립트 읽기를 먼저 요청하고, 준비될 때까지 막지 않고 기다린다.
+# 준비 확인 API 가 없는 모듈 공급자(픽스처)는 예전처럼 바로 가져온다.
+func _module_script_ready(module_getter: Callable, key: String) -> bool:
+	var registry: Object = module_getter.get_object()
+	if registry == null or not registry.has_method("is_threaded_script_ready"):
+		return true
+	if registry.has_method("request_threaded_script"):
+		registry.request_threaded_script(key)
+	return bool(registry.is_threaded_script_ready(key))
 
 
 func get_prewarm_debug_label() -> String:
