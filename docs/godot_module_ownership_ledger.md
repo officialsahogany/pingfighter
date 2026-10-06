@@ -248,6 +248,27 @@
 - Seals: `stage2_wide_geometry_smoke`, `stage2_wide_boss_guard_rate_smoke`, existing
   Stage 2/rope/orb regressions, and `run_stage2_wide_vulkan_qa.ps1`.
 
+## Stage 2 Arachne web shot and Web Rescue presentation (2026-10-06)
+
+- `scripts/stages/stage2/stage2_arachne_web_fx_recipe.gd`: owns the drawing for
+  the web shot (sagging silk strands and a rolling yarn bundle), the landing
+  (spoke burst, dust, falling thread, elastic open), the settled-trap rim (shadow,
+  silver halo, dew), the break (the approved web torn into texture wedges, fibers),
+  and every Web Rescue phase (silk thread, cocoon, strike shreds). It also owns the
+  `WebView` value object and the baked thread/fiber/soft textures. The recipe is
+  deterministic from position hashes and the trap phase clock. It uses no RNG, no
+  `draw_set_transform`, and no stroke primitives.
+- `stage2_arachne_web_fx_host.gd` keeps the approved web Sprite2D pool, shader,
+  warp and clip. It adds a MIX body layer below the pool and an ADD glow layer
+  above it. It fills the view in `sync_state` and `set_rescue`, remembers each trap
+  long enough for its tear, and runs the strike shreds on the physics clock.
+- `stage2_variant_boss_renderer.gd` syncs the host, then hands the rescue phase to
+  it in the same draw. Without a host (revert fixture, before prewarm) it draws the
+  same recipe on the boss canvas. Gameplay, timing and RNG stay in
+  `stage2_arachne_boss_state.gd`.
+- Seals: `feedback20_dd1_arachne_web_wiring_smoke` (presentation legs), the
+  Stage 2 Arachne suites, and the windowed `run_stage2_arachne_web_shot_vulkan_qa.ps1`.
+
 ## PW-9 batch 0 (2026-09-16)
 
 - `battle_playfield_width_policy`: desktop stages 1–7 use 1334; mobile and

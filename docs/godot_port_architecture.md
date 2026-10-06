@@ -4505,6 +4505,45 @@ the tower monkey suites, `battle_fx_scope_contract_smoke.gd`, and the windowed
 `tools/run_lingpet_wild_roar_vulkan_qa.ps1` (same-frame on/off: outside-field
 leak 0, shockwave displacement > 0).
 
+### Stage 2 Arachne web presentation boundary
+
+Reworked on 2026-10-06. The user found the web shot cheap: a 3px white line with
+a dot, a landing that only scaled up, a tiny cyan dotted trap, and an
+eight-line asterisk break. They also asked for the Web Rescue to be redone.
+Gameplay is unchanged.
+
+- `stage2_arachne_web_fx_recipe.gd` draws two layers:
+  - Body (MIX): mist, shadowed sagging strands, the rolling yarn bundle on the
+    authoritative projectile easing, landing dust, the falling thread, rage
+    smoke, torn web wedges, fibers, and the Web Rescue thread and cocoon.
+  - Glow (ADD): silk core and halo, bundle highlights and unfurling spokes, the
+    landing flash and spokes, the silver halo, dew, the break flash, and rescue
+    highlights.
+  - Trap age comes from the authoritative trap phase. Everything else is hashed
+    from positions.
+- `stage2_arachne_web_fx_host.gd` keeps the DD-1 approved texture pool, warp and
+  framebuffer clip. It adds the body layer under the pool and the glow layer
+  (shader-less ADD, GRT-065) over it, inside the playfield clip (GRT-045). The
+  settled tint is the approved silver-white; the cyan tint was removed.
+  - The elastic open (`open_scale`) scales the sprite only while the 0.2 s
+    expand runs; collision radius is unchanged.
+  - Trap memory and strike shreds use physics frames, so a long draw frame does
+    not cut them short.
+- `stage2_variant_boss_renderer.gd` keeps the five per-phase rescue draw methods
+  from the port seal. Each one forwards to the host in the same draw. With no
+  host, the same recipe draws immediately at reduced glow.
+
+Do not put gameplay, RNG or allocation in the recipe or draw path, rebuild the
+approved web as procedural rings, or reintroduce stroke primitives.
+
+Regression guard:
+
+- `feedback20_dd1_arachne_web_wiring_smoke.gd` (recipe beats and LOD, host
+  layers, same-draw rescue phase, strike shreds, tear memory, fallback route).
+- `stage2_arachne_boss_port_smoke.gd` and `stutter_f_stage2_web_retirement_smoke.gd`.
+- `tools/run_stage2_arachne_web_shot_vulkan_qa.ps1`, which runs a same-frame host
+  on/off differential: playfield leak 0, lit trap pixels inside.
+
 ### Lingpet Hydro Sphere renderer boundary
 
 `lingpet_hydro_sphere_renderer.gd` owns Maribo Hydro Sphere's procedural puddle-

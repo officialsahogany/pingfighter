@@ -569,13 +569,18 @@ func _arachne_smoothstep(value: float) -> float:
 	return normalized * normalized * (3.0 - 2.0 * normalized)
 
 
+# 거미줄 발사·실공묶기 연출(2026-10-06 재작업): 그림은 stage2_arachne_web_fx_recipe.gd. 승인 그물 텍스처 경로(호스트)가 켜져
+# 있으면 비행 실·덩이·착지·끊김 쐐기·실공묶기 모두 호스트 겹이 그리고, 꺼져 있으면(복구 픽스처·프리웜 전) 같은 그림책을
+# 이 캔버스에 즉시 그린다(혼합만, 가산 겹은 WEB_FALLBACK_GLOW_SCALE 로 낮춘다). 판정은 stage2_arachne_boss_state 그대로.
+const ArachneWebFxRecipe := preload("res://scripts/stages/stage2/stage2_arachne_web_fx_recipe.gd")
+const WEB_FALLBACK_GLOW_SCALE := 0.6
+var _web_fallback_recipe: Object = ArachneWebFxRecipe.new()
+var _web_fallback_view: Object = ArachneWebFxRecipe.WebView.new()
+var _web_host_route_active := false
+var _web_draw_shake := Vector2.ZERO
+
+
 func _draw_arachne_webs(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> void:
-	var projectile_value: Variant = context.get("arachne_web_trap_projectile", {})
-	if projectile_value is Dictionary and not projectile_value.is_empty():
-		_draw_web_projectile(canvas, projectile_value, shake_offset)
-	for value in context.get("arachne_rage_projectiles", []):
-		if value is Dictionary:
-			_draw_web_projectile(canvas, value, shake_offset)
 	var web_traps: Array = context.get("arachne_web_traps", [])
 	var texture_route_active := _sync_arachne_web_texture_host(
 		canvas,
@@ -583,21 +588,47 @@ func _draw_arachne_webs(canvas: CanvasItem, context: Dictionary, shake_offset: V
 		web_traps,
 		shake_offset
 	)
-	if not texture_route_active:
-		for value in web_traps:
-			if value is Dictionary:
-				_draw_web_trap(canvas, value, shake_offset)
-	for value in context.get("arachne_web_break_bursts", []):
-		if not (value is Dictionary):
-			continue
-		var burst: Dictionary = value
-		var center := _as_vector2(burst.get("pos", Vector2.ZERO), Vector2.ZERO) + shake_offset
-		var ratio := clampf(float(burst.get("age", 0.0)) / 0.55, 0.0, 1.0)
-		var color := Color("ffd750") if bool(burst.get("golden", false)) else Color("ded7d0")
-		for index in range(8):
-			var angle := TAU * float(index) / 8.0
-			canvas.draw_line(center + Vector2.from_angle(angle) * 8.0, center + Vector2.from_angle(angle) * lerpf(12.0, 48.0, ratio), Color(color, 1.0 - ratio), 2.0)
+	_web_host_route_active = texture_route_active
+	_web_draw_shake = shake_offset
+	_web_fallback_view.rescue_phase = ""
+	# 실공묶기 단계 함수가 호스트(set_rescue) 또는 폴백 상태로 단계를 넘긴다.
 	_draw_arachne_web_rescue(canvas, context, shake_offset)
+	if texture_route_active:
+		return
+	for value in web_traps:
+		if value is Dictionary:
+			_draw_web_trap(canvas, value, shake_offset)
+	_draw_arachne_web_fallback(canvas, context, web_traps, shake_offset)
+
+
+func _draw_arachne_web_fallback(canvas: CanvasItem, context: Dictionary, web_traps: Array, shake_offset: Vector2) -> void:
+	var view: Object = _web_fallback_view
+	view.projectiles.clear()
+	var projectile_value: Variant = context.get("arachne_web_trap_projectile", {})
+	if projectile_value is Dictionary and not projectile_value.is_empty():
+		view.projectiles.append(projectile_value)
+	for value in context.get("arachne_rage_projectiles", []):
+		if value is Dictionary:
+			view.projectiles.append(value)
+	view.traps = web_traps
+	view.bursts = context.get("arachne_web_break_bursts", [])
+	view.web_texture = Stage2ArachneWebFxHost.peek_web_texture()
+	view.offset = shake_offset
+	_web_fallback_recipe.draw_body_layer(canvas, view)
+	_web_fallback_recipe.draw_glow_layer(canvas, view, WEB_FALLBACK_GLOW_SCALE)
+
+
+# 실공묶기 한 단계를 넘긴다(좌표는 셰이크를 뺀 게임 좌표). 단계 함수 다섯이 각자 부른다.
+func _route_arachne_web_rescue(phase: String, boss_anchor: Vector2, ball_anchor: Vector2, progress: float) -> void:
+	var boss := boss_anchor - _web_draw_shake
+	var ball := ball_anchor - _web_draw_shake
+	if _web_host_route_active and _arachne_web_fx_host != null and is_instance_valid(_arachne_web_fx_host):
+		_arachne_web_fx_host.set_rescue(phase, progress, boss, ball)
+		return
+	_web_fallback_view.rescue_phase = phase
+	_web_fallback_view.rescue_progress = progress
+	_web_fallback_view.boss_anchor = boss
+	_web_fallback_view.rescue_ball = ball
 
 
 func resolve_arachne_rescue_draw_method(context: Dictionary) -> StringName:
@@ -627,140 +658,25 @@ func _draw_arachne_web_rescue(canvas: CanvasItem, context: Dictionary, shake_off
 	call(draw_method, canvas, boss_anchor, ball_anchor, progress)
 
 
-func _draw_arachne_web_rescue_shoot(canvas: CanvasItem, boss_anchor: Vector2, ball_anchor: Vector2, progress: float) -> void:
-	var eased := 1.0 - (1.0 - progress) * (1.0 - progress)
-	var head := boss_anchor.lerp(ball_anchor, eased)
-	var axis := head - boss_anchor
-	var normal := axis.normalized().orthogonal() if axis.length_squared() > 0.001 else Vector2.RIGHT
-	canvas.draw_line(boss_anchor, head, Color(0.68, 0.76, 1.0, 0.24), 13.0)
-	canvas.draw_line(boss_anchor, head, Color(0.94, 0.96, 1.0, 0.94), 4.5)
-	for strand_index in range(5):
-		var strand_offset := float(strand_index - 2) * 4.0
-		var wave := sin(progress * PI * 2.0 + float(strand_index) * 1.25) * 3.0
-		var points := PackedVector2Array([
-			boss_anchor + normal * strand_offset * 0.25,
-			boss_anchor.lerp(head, 0.34) + normal * (strand_offset + wave),
-			boss_anchor.lerp(head, 0.70) + normal * (strand_offset * 0.55 - wave),
-			head + normal * strand_offset * 0.15,
-		])
-		canvas.draw_polyline(points, Color(0.88, 0.91, 1.0, 0.68), 1.6)
-	for trail_index in range(4):
-		var trail_ratio := maxf(0.0, eased - float(trail_index + 1) * 0.055)
-		var trail_pos := boss_anchor.lerp(ball_anchor, trail_ratio)
-		canvas.draw_circle(trail_pos, 8.0 - float(trail_index) * 1.3, Color(0.72, 0.82, 1.0, 0.28 - float(trail_index) * 0.045))
-	canvas.draw_circle(head, 14.0, Color(0.55, 0.68, 1.0, 0.25))
-	canvas.draw_circle(head, 7.0, Color(0.96, 0.98, 1.0, 0.96))
-	for spark_index in range(4):
-		var spark_dir := Vector2.from_angle(TAU * float(spark_index) / 4.0 + progress * 1.7)
-		var spark_center := boss_anchor + spark_dir * (9.0 + 3.0 * sin(progress * PI))
-		canvas.draw_colored_polygon(PackedVector2Array([
-			spark_center + spark_dir * 4.5,
-			spark_center + spark_dir.orthogonal() * 2.0,
-			spark_center - spark_dir * 4.5,
-			spark_center - spark_dir.orthogonal() * 2.0,
-		]), Color(0.94, 0.97, 1.0, 0.82))
-	var target_center := Vector2(ball_anchor.x, maxf(ball_anchor.y + 8.0, 28.0))
-	canvas.draw_circle(target_center, 22.0, Color(0.45, 0.58, 1.0, 0.10))
-	canvas.draw_arc(target_center, 19.0, 0.0, PI, 24, Color(0.91, 0.94, 1.0, 0.86), 3.0)
-	canvas.draw_line(target_center + Vector2(-13.0, 7.0), target_center + Vector2(13.0, 7.0), Color(0.96, 0.97, 1.0, 0.88), 2.0)
-	canvas.draw_line(target_center + Vector2(0.0, -2.0), target_center + Vector2(0.0, 19.0), Color(0.96, 0.97, 1.0, 0.88), 2.0)
+# 단계마다 전용 그리기 경로(씰 stage2_arachne_boss_port_smoke): 그림은 그림책의 같은 단계가 그린다.
+func _draw_arachne_web_rescue_shoot(_canvas: CanvasItem, boss_anchor: Vector2, ball_anchor: Vector2, progress: float) -> void:
+	_route_arachne_web_rescue("shoot", boss_anchor, ball_anchor, progress)
 
 
-func _draw_arachne_web_rescue_hold_wait(canvas: CanvasItem, boss_anchor: Vector2, ball_anchor: Vector2, progress: float) -> void:
-	var pulse := 1.0 + sin(progress * TAU * 4.0) * 0.08
-	var cocoon_center := Vector2(ball_anchor.x, maxf(ball_anchor.y + 10.0, 30.0))
-	canvas.draw_line(boss_anchor, ball_anchor, Color(0.57, 0.68, 0.96, 0.22), 11.0)
-	canvas.draw_line(boss_anchor, ball_anchor, Color(0.92, 0.94, 1.0, 0.78), 3.2)
-	canvas.draw_circle(cocoon_center, 27.0 * pulse, Color(0.55, 0.66, 0.96, 0.13))
-	canvas.draw_colored_polygon(PackedVector2Array([
-		cocoon_center + Vector2(0.0, -22.0 * pulse),
-		cocoon_center + Vector2(18.0 * pulse, 0.0),
-		cocoon_center + Vector2(0.0, 27.0 * pulse),
-		cocoon_center + Vector2(-18.0 * pulse, 0.0),
-	]), Color(0.86, 0.89, 1.0, 0.24))
-	for strand_index in range(6):
-		var x_offset := lerpf(-15.0, 15.0, float(strand_index) / 5.0)
-		canvas.draw_polyline(PackedVector2Array([
-			cocoon_center + Vector2(x_offset * 0.25, -20.0),
-			cocoon_center + Vector2(-x_offset, 2.0),
-			cocoon_center + Vector2(x_offset * 0.45, 24.0),
-		]), Color(0.95, 0.96, 1.0, 0.76), 1.8)
-	canvas.draw_arc(cocoon_center, 19.0 * pulse, 0.0, TAU, 28, Color(0.98, 0.98, 1.0, 0.82), 2.4)
+func _draw_arachne_web_rescue_hold_wait(_canvas: CanvasItem, boss_anchor: Vector2, ball_anchor: Vector2, progress: float) -> void:
+	_route_arachne_web_rescue("hold_wait", boss_anchor, ball_anchor, progress)
 
 
-func _draw_arachne_web_rescue_pull(canvas: CanvasItem, boss_anchor: Vector2, ball_anchor: Vector2, progress: float) -> void:
-	var pull_axis := boss_anchor - ball_anchor
-	var pull_dir := pull_axis.normalized() if pull_axis.length_squared() > 0.001 else Vector2.DOWN
-	canvas.draw_line(ball_anchor, boss_anchor, Color(0.48, 0.61, 0.96, 0.18), 15.0)
-	canvas.draw_line(ball_anchor, boss_anchor, Color(0.94, 0.96, 1.0, 0.90), 4.0)
-	for ghost_index in range(3, 0, -1):
-		var ghost_center := boss_anchor + pull_dir * (float(ghost_index) * 18.0 + progress * 8.0)
-		var alpha := 0.07 + float(4 - ghost_index) * 0.035
-		canvas.draw_circle(ghost_center + Vector2(0.0, 8.0), 31.0, Color(0.42, 0.30, 0.35, alpha))
-		canvas.draw_circle(ghost_center + Vector2(0.0, -15.0), 22.0, Color(0.68, 0.72, 0.94, alpha * 0.75))
-	for streak_index in range(5):
-		var side := float(streak_index - 2) * 9.0
-		var normal := pull_dir.orthogonal()
-		var start := boss_anchor + normal * side + pull_dir * 24.0
-		canvas.draw_line(start, start + pull_dir * (28.0 + progress * 18.0), Color(0.82, 0.87, 1.0, 0.52), 2.0)
-	var tether_head := boss_anchor.lerp(ball_anchor, 0.22 + progress * 0.18)
-	canvas.draw_circle(tether_head, 10.0, Color(0.88, 0.92, 1.0, 0.32))
-	canvas.draw_circle(tether_head, 4.0, Color(0.98, 0.99, 1.0, 0.92))
+func _draw_arachne_web_rescue_pull(_canvas: CanvasItem, boss_anchor: Vector2, ball_anchor: Vector2, progress: float) -> void:
+	_route_arachne_web_rescue("pull", boss_anchor, ball_anchor, progress)
 
 
-func _draw_arachne_web_rescue_hold(canvas: CanvasItem, boss_anchor: Vector2, ball_anchor: Vector2, progress: float) -> void:
-	var pulse := 1.0 + sin(progress * TAU * 3.0) * 0.07
-	canvas.draw_line(boss_anchor, ball_anchor, Color(0.58, 0.68, 1.0, 0.18), 12.0)
-	canvas.draw_line(boss_anchor, ball_anchor, Color(0.95, 0.96, 1.0, 0.78), 3.2)
-	canvas.draw_circle(ball_anchor, 29.0 * pulse, Color(0.48, 0.58, 0.96, 0.14))
-	canvas.draw_circle(ball_anchor, 16.0, Color(0.88, 0.91, 1.0, 0.20))
-	for spoke_index in range(6):
-		var angle := TAU * float(spoke_index) / 6.0 + progress * 0.35
-		var direction := Vector2.from_angle(angle)
-		var tangent := direction.orthogonal()
-		var tip := ball_anchor + direction * 38.0 * pulse
-		canvas.draw_colored_polygon(PackedVector2Array([
-			ball_anchor + tangent * 3.0,
-			tip,
-			ball_anchor - tangent * 3.0,
-		]), Color(0.82, 0.86, 1.0, 0.18))
-		canvas.draw_line(ball_anchor, tip, Color(0.96, 0.97, 1.0, 0.78), 2.0)
-	for ring_index in range(2):
-		canvas.draw_arc(ball_anchor, (21.0 + float(ring_index) * 11.0) * pulse, 0.0, TAU, 36, Color(0.94, 0.95, 1.0, 0.58), 2.0)
+func _draw_arachne_web_rescue_hold(_canvas: CanvasItem, boss_anchor: Vector2, ball_anchor: Vector2, progress: float) -> void:
+	_route_arachne_web_rescue("hold", boss_anchor, ball_anchor, progress)
 
 
-func _draw_arachne_web_rescue_strike(canvas: CanvasItem, boss_anchor: Vector2, ball_anchor: Vector2, progress: float) -> void:
-	# The rescue triggers inside the top 25 px. Keep the widest shockwave and
-	# its shards biased inward instead of centering them on the scoring edge.
-	var impact_center := Vector2(ball_anchor.x, maxf(ball_anchor.y + 8.0, 66.0))
-	var expansion := clampf(progress * 1.35, 0.0, 1.0)
-	canvas.draw_line(boss_anchor, impact_center, Color(0.90, 0.93, 1.0, 0.30 * (1.0 - progress)), 10.0)
-	canvas.draw_circle(impact_center, lerpf(12.0, 42.0, expansion), Color(0.52, 0.64, 1.0, 0.22 * (1.0 - progress)))
-	canvas.draw_circle(impact_center, lerpf(8.0, 24.0, expansion), Color(0.96, 0.97, 1.0, 0.34 * (1.0 - progress)))
-	canvas.draw_arc(impact_center, lerpf(15.0, 55.0, expansion), 0.0, TAU, 48, Color(0.89, 0.93, 1.0, 0.90 * (1.0 - progress)), 4.0)
-	canvas.draw_arc(impact_center, lerpf(8.0, 35.0, expansion), 0.0, TAU, 40, Color(1.0, 1.0, 1.0, 0.82 * (1.0 - progress)), 2.5)
-	for shard_index in range(8):
-		var direction := Vector2.from_angle(TAU * float(shard_index) / 8.0 + 0.18)
-		var tangent := direction.orthogonal()
-		var shard_center := impact_center + direction * lerpf(18.0, 62.0, expansion)
-		var shard_length := 11.0 + float(shard_index % 3) * 3.0
-		canvas.draw_colored_polygon(PackedVector2Array([
-			shard_center + direction * shard_length,
-			shard_center + tangent * 3.5,
-			shard_center - direction * shard_length * 0.45,
-			shard_center - tangent * 3.5,
-		]), Color(0.92, 0.95, 1.0, 0.86 * (1.0 - progress)))
-
-
-func _draw_web_projectile(canvas: CanvasItem, projectile: Dictionary, shake_offset: Vector2) -> void:
-	var start := _as_vector2(projectile.get("start", Vector2.ZERO), Vector2.ZERO) + shake_offset
-	var target := _as_vector2(projectile.get("target", Vector2.ZERO), Vector2.ZERO) + shake_offset
-	var ratio := clampf(float(projectile.get("age", 0.0)) / maxf(0.001, float(projectile.get("duration", 0.58))), 0.0, 1.0)
-	var eased := 1.0 - (1.0 - ratio) * (1.0 - ratio)
-	var head := start.lerp(target, eased)
-	var color := Color("ffd750") if bool(projectile.get("golden", false)) else Color("ef5350") if bool(projectile.get("rage", false)) else Color("eee9e5")
-	canvas.draw_line(start, head, color, 3.0)
-	canvas.draw_circle(head, 7.0, color)
+func _draw_arachne_web_rescue_strike(_canvas: CanvasItem, boss_anchor: Vector2, ball_anchor: Vector2, progress: float) -> void:
+	_route_arachne_web_rescue("strike", boss_anchor, ball_anchor, progress)
 
 
 func _draw_web_trap(canvas: CanvasItem, trap: Dictionary, shake_offset: Vector2) -> void:
