@@ -11,6 +11,7 @@ extends SceneTree
 # 6) 전투 초식구슬 툴팁: 2단부터 제목 "선풍각 · 염암계 3단", 종파 색 상자에 지금 단의 효과·완성 보상.
 #    소켓으로 움직이는 선풍각은 천각심법 줄을 적지 않는다(반대 레그: 소켓 상태가 없으면 적는다).
 #    합친 제목이 머리띠에 들지 않는 언어는 이름 아래 줄. 실제 _draw 경로의 그리기 영수증까지 본다.
+# 7) 구슬 간격: 그림마다 적어 둔 구슬 좌표가 가까우면 밀어내서, 강화 화면·카드 소켓 어디서도 구슬끼리 붙지 않는다.
 
 const ChosikSocketCatalog := preload("res://scripts/characters/chosik_socket_catalog.gd")
 const ChosikSocketState := preload("res://scripts/characters/chosik_socket_state.gd")
@@ -25,6 +26,12 @@ const ViperSkillConfig := preload("res://scripts/characters/viper_skill_config.g
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const SmasherSkillOrbTooltipRenderer := preload("res://scripts/hud/smasher_skill_orb_tooltip_renderer.gd")
 const ChosikSocketModel := preload("res://scripts/tower_ascent/tower_reward_pick_chosik_socket_model.gd")
+const ChosikSocketForgeLayout := preload("res://scripts/hud/chosik_socket_forge_layout.gd")
+
+# 그리는 쪽 비율(chosik_socket_forge_renderer 금테 1.24배, runtime_perk_choice_card_renderer 소켓 0.074·가시 끝 1.62배).
+const FORGE_RIM_SCALE := 1.24
+const CARD_SOCKET_RADIUS_UV := 0.074
+const CARD_SOCKET_SPIKE_TIP := 1.62
 
 const LIMIT_BOSS_PADDLE_WIDTH: float = 107.0
 const HITBOX_PADDING: float = 5.0
@@ -143,6 +150,7 @@ func _run() -> void:
 	_test_seomyeong_profile_matches_kick_enhance_lanes()
 	_test_yeomam_profile_and_completion_options()
 	_test_unsupported_skill_is_inactive()
+	_test_socket_uvs_keep_beads_apart()
 	_test_localization_complete()
 	_test_skill_config_modifiers_and_cache()
 	_test_bonus_opens_zero_chance_league_only_with_pending_bonus()
@@ -300,6 +308,70 @@ func _test_unsupported_skill_is_inactive() -> void:
 	var state := ChosikSocketState.new()
 	_expect(not bool(ChosikSocketEffects.build_profile(state, "marshal_kick").get("active", true)), "무영발은 슬라이스에서 소켓 경로가 아니다")
 	_expect(not bool(ChosikSocketEffects.build_profile(null, "shadow_step").get("active", true)), "소켓 상태가 없으면 선풍각도 예전 경로")
+
+
+# 7) 구슬 간격: 어느 그림이든 구슬끼리 붙지 않는다(사용자 2026-10-06 "구슬이 너무 가까이 붙어있는 경우가 있음").
+# 전제 레그: 수채화 당혜의 적어 둔 좌표에는 실제로 붙는 쌍이 있다(밀어내기가 없으면 RED 가 나는 입력).
+func _test_socket_uvs_keep_beads_apart() -> void:
+	var skill_id := ChosikSocketCatalog.SKILL_SHADOW_STEP
+	var spacing := ChosikSocketCatalog.SOCKET_MIN_SPACING_UV
+	var by_icon: Dictionary = (ChosikSocketCatalog.SKILLS[skill_id] as Dictionary).get("socket_uvs_by_icon", {})
+	_expect(by_icon.size() >= 2, "선풍각은 그림 두 장의 구슬 좌표를 가진다")
+	var crowded_icons: Array[String] = []
+	for icon_file_value: Variant in by_icon.keys():
+		var icon_file := str(icon_file_value)
+		var authored := ChosikSocketCatalog.get_authored_socket_uvs(skill_id, icon_file)
+		if _min_pair_distance(authored) < spacing:
+			crowded_icons.append(icon_file)
+		var spaced := ChosikSocketCatalog.get_socket_uvs(skill_id, "res://assets/skills/" + icon_file)
+		_expect(spaced.size() == ChosikSocketCatalog.SOCKET_COUNT, "%s: 구슬 4개" % icon_file)
+		_expect(_min_pair_distance(spaced) >= spacing - 0.001,
+			"%s: 구슬 사이 거리 %.3f 은 %.2f 이상이어야 한다" % [icon_file, _min_pair_distance(spaced), spacing])
+		# 카드 소켓 십자 가시 끝(가운데에서 아이콘 폭 0.074 x 1.62)끼리도 닿지 않는다.
+		_expect(_min_pair_distance(spaced) > 2.0 * CARD_SOCKET_RADIUS_UV * CARD_SOCKET_SPIKE_TIP,
+			"%s: 카드 소켓 가시 끝끼리 닿지 않는다" % icon_file)
+		for uv: Vector2 in spaced:
+			_expect(uv.distance_to(Vector2(0.5, 0.5)) <= ChosikSocketCatalog.SOCKET_MAX_CENTER_DISTANCE_UV + 0.001,
+				"%s: 밀린 구슬도 원판 안 (%.3f, %.3f)" % [icon_file, uv.x, uv.y])
+		if _min_pair_distance(authored) >= spacing:
+			var unchanged := true
+			for index in range(authored.size()):
+				unchanged = unchanged and spaced[index].distance_to(authored[index]) < 0.0001
+			_expect(unchanged, "%s: 이미 넉넉한 구슬은 적어 둔 특징 부위 그대로" % icon_file)
+		# 강화 화면 실제 배치: 금테(구슬 반지름 x 1.24)끼리 금테 반지름 이상 떨어지고, 원판 테두리와도 금테 반지름 이상 떨어진다.
+		var layout := ChosikSocketForgeLayout.build(Rect2(0.0, 0.0, 1600.0, 654.0), spaced)
+		var centers: Array = layout.get("bead_centers", [])
+		var rim_radius := float(layout.get("bead_radius", 0.0)) * FORGE_RIM_SCALE
+		var medallion_center: Vector2 = layout.get("medallion_center", Vector2.ZERO)
+		var medallion_radius := float(layout.get("medallion_radius", 0.0))
+		_expect(centers.size() == ChosikSocketCatalog.SOCKET_COUNT and rim_radius > 0.0, "%s: 강화 화면 구슬 배치" % icon_file)
+		for i in range(centers.size()):
+			var rim_margin := medallion_radius - ((centers[i] as Vector2).distance_to(medallion_center) + rim_radius)
+			_expect(rim_margin >= rim_radius,
+				"%s: 강화 화면 %d번 구슬 금테와 원판 테두리 사이 %.1fpx 은 금테 반지름 %.1fpx 이상" % [icon_file, i + 1, rim_margin, rim_radius])
+			for j in range(i + 1, centers.size()):
+				var gap := (centers[i] as Vector2).distance_to(centers[j] as Vector2) - 2.0 * rim_radius
+				_expect(gap >= rim_radius, "%s: 강화 화면 %d·%d번 구슬 금테 사이 틈 %.1fpx 은 금테 반지름 %.1fpx 이상" % [icon_file, i + 1, j + 1, gap, rim_radius])
+	_expect(crowded_icons.has("viper_shadow_step_skill_orb_watercolor_unified_v1.png"),
+		"전제: 수채화 당혜의 적어 둔 좌표에는 붙는 쌍이 있다 (got %s)" % str(crowded_icons))
+	var fallback := ChosikSocketCatalog.get_socket_uvs(skill_id, "res://assets/skills/unknown_orb.png")
+	_expect(fallback.size() == ChosikSocketCatalog.SOCKET_COUNT and _min_pair_distance(fallback) >= spacing - 0.001,
+		"모르는 그림도 첫 그림의 밀어낸 좌표로 대신한다")
+	var again := ChosikSocketCatalog.space_socket_uvs(
+		ChosikSocketCatalog.get_authored_socket_uvs(skill_id, "viper_shadow_step_skill_orb_watercolor_unified_v1.png"))
+	var cached := ChosikSocketCatalog.get_socket_uvs(skill_id, "viper_shadow_step_skill_orb_watercolor_unified_v1.png")
+	var same := again.size() == cached.size()
+	for index in range(mini(again.size(), cached.size())):
+		same = same and again[index].is_equal_approx(cached[index])
+	_expect(same, "밀어내기는 같은 입력에 늘 같은 좌표(캐시 = 새 계산)")
+
+
+func _min_pair_distance(points: Array[Vector2]) -> float:
+	var best := INF
+	for i in range(points.size()):
+		for j in range(i + 1, points.size()):
+			best = minf(best, points[i].distance_to(points[j]))
+	return best
 
 
 func _test_localization_complete() -> void:

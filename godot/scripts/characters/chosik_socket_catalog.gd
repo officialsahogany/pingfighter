@@ -47,6 +47,15 @@ const SKILLS := {
 	},
 }
 
+# 구슬(소켓)끼리 이 거리(아이콘 폭 대비)보다 가깝지 않게 서로 밀어낸다(사용자 2026-10-06 "구슬이 너무 가까이 붙어있는
+# 경우가 있음 이런건 없애줘"). 강화 화면 구슬의 금테 바깥 지름이 아이콘 폭의 0.16, 카드 소켓은 몸통 0.17 에 십자 가시 끝이
+# 가운데에서 0.12 까지 뻗어서, 0.25 면 강화 화면 구슬 사이에 구슬 반 개 남짓 틈이 남고 카드 가시 끝끼리도 닿지 않는다.
+const SOCKET_MIN_SPACING_UV := 0.25
+# 밀린 구슬이 원판 테두리에도 붙지 않게 아이콘 가운데에서 이 거리 안에 둔다(강화 화면에서 금테 바깥과 원판 테두리 사이에
+# 금테 반지름 넘게 틈이 남는다).
+const SOCKET_MAX_CENTER_DISTANCE_UV := 0.36
+static var _spaced_uv_cache: Dictionary = {}
+
 # 종파 색. 색 변화는 아이콘 자체를 물들인다(위에 그림을 얹지 않는다).
 const BRANCHES := {
 	BRANCH_SEOMYEONG: {
@@ -127,19 +136,61 @@ static func is_valid_branch(skill_id: String, branch: String) -> bool:
 
 
 # icon_path 의 파일 이름으로 좌표를 고른다. 모르는 그림이면 첫 등록 그림의 좌표로 대신한다.
+# 적어 둔 특징 부위 좌표에서 출발해 너무 가까운 구슬끼리 밀어낸 좌표를 돌려준다(space_socket_uvs, 그림마다 한 번 계산).
 static func get_socket_uvs(skill_id: String, icon_path: String = "") -> Array[Vector2]:
 	var result: Array[Vector2] = []
 	var entry: Dictionary = SKILLS.get(skill_id, {})
 	var by_icon: Dictionary = entry.get("socket_uvs_by_icon", {})
 	if by_icon.is_empty():
 		return result
-	var values: Variant = by_icon.get(icon_path.get_file(), null)
-	if not (values is Array):
-		values = by_icon.values()[0]
-	for value: Variant in values:
-		if value is Vector2:
-			result.append(value)
+	var icon_file := icon_path.get_file()
+	if not by_icon.has(icon_file):
+		icon_file = str(by_icon.keys()[0])
+	var cache_key := "%s|%s" % [skill_id, icon_file]
+	if not _spaced_uv_cache.has(cache_key):
+		_spaced_uv_cache[cache_key] = space_socket_uvs(get_authored_socket_uvs(skill_id, icon_file))
+	for value: Variant in _spaced_uv_cache[cache_key] as Array:
+		result.append(value as Vector2)
 	return result
+
+
+# 적어 둔 그대로의 좌표(밀어내기 전). 시험과 좌표 조정용.
+static func get_authored_socket_uvs(skill_id: String, icon_file: String) -> Array[Vector2]:
+	var result: Array[Vector2] = []
+	var by_icon: Dictionary = (SKILLS.get(skill_id, {}) as Dictionary).get("socket_uvs_by_icon", {})
+	var values: Variant = by_icon.get(icon_file, [])
+	if values is Array:
+		for value: Variant in values as Array:
+			if value is Vector2:
+				result.append(value)
+	return result
+
+
+# 두 구슬이 SOCKET_MIN_SPACING_UV 보다 가까우면 잇는 선을 따라 반씩 밀어내고, 원판 밖으로 나간 구슬은 안으로 당긴다.
+# 결과가 같은 입력에 늘 같도록 순서대로 되풀이한다(난수 없음).
+static func space_socket_uvs(authored: Array[Vector2]) -> Array[Vector2]:
+	var points: Array[Vector2] = authored.duplicate()
+	var center := Vector2(0.5, 0.5)
+	for _pass in range(64):
+		var moved := false
+		for i in range(points.size()):
+			for j in range(i + 1, points.size()):
+				var offset := points[j] - points[i]
+				var distance := offset.length()
+				if distance >= SOCKET_MIN_SPACING_UV - 0.0001:
+					continue
+				var direction := offset / distance if distance > 0.0001 else Vector2.RIGHT
+				var push := (SOCKET_MIN_SPACING_UV - distance) * 0.5
+				points[i] -= direction * push
+				points[j] += direction * push
+				moved = true
+		for index in range(points.size()):
+			var from_center := points[index] - center
+			if from_center.length() > SOCKET_MAX_CENTER_DISTANCE_UV:
+				points[index] = center + from_center.normalized() * SOCKET_MAX_CENTER_DISTANCE_UV
+		if not moved:
+			break
+	return points
 
 
 # 아이콘 물들이기 색: rgb = 종파 목표 색, a = 단 세기(chosik_socket_icon_colorize.gd).
