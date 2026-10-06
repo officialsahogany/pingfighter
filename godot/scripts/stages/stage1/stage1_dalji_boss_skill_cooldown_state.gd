@@ -242,4 +242,6 @@ func _build_hud_skill(skill_id: String, label: String, trigger_type: String, col
 		"status": str(runtime.get("status", "charging")),
 		"flash": clamp(float(runtime.get("flash_timer", 0.0)) / READY_FLASH_FRAMES, 0.0, 1.0),
 		"color": color,
+		# 탑 분노 전투면 카드 툴팁이 분노 설명을 쓴다(Stage1DaljiBossSkillHudRenderer._get_tooltip_info).
+		"enraged": enraged_battle,
 	}

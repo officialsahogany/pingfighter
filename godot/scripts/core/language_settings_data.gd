@@ -3342,6 +3342,8 @@ const EXACT_TEXT_EN := {
 	"즉시": "Instant",
 	"공을 휘감아 아래로 몰아붙입니다. 플레이어가 가드하면 즉시 멈춥니다.": "Wraps the ball and drives it downward. Stops immediately if the player guards.",
 	"달지가 팽이를 소환합니다. 팽이에 닿은 공은 무작위 방향으로 튕깁니다.": "Dalji summons a spinning top. Balls touching it bounce in random directions.",
+	"분노: 팽이 넷을 판 전체에 흩뿌립니다. 닿은 공은 벽까지 휘며 빨라집니다.": "Rage: Scatters four tops across the field. Balls that touch one curve to the wall and speed up.",
+	"분노: 공을 휘감아 더 빠르게 몰아붙입니다. 플레이어가 가드하면 즉시 멈춥니다.": "Rage: Wraps the ball and drives it down faster. Stops immediately if the player guards.",
 	"각시탈": "Gaksital",
 	"부채던지기": "Fan Throw",
 	"부채바람": "Fan Wind",
@@ -4106,6 +4108,8 @@ const EXACT_TEXT_ZH := {
 	"즉시": "立即",
 	"공을 휘감아 아래로 몰아붙입니다. 플레이어가 가드하면 즉시 멈춥니다.": "缠住球并向下压制。玩家防住后会立即停止。",
 	"달지가 팽이를 소환합니다. 팽이에 닿은 공은 무작위 방향으로 튕깁니다.": "达尔吉召唤陀螺。接触陀螺的球会向随机方向弹开。",
+	"분노: 팽이 넷을 판 전체에 흩뿌립니다. 닿은 공은 벽까지 휘며 빨라집니다.": "愤怒：将四个陀螺撒满全场。碰到陀螺的球会弯向墙壁并加速。",
+	"분노: 공을 휘감아 더 빠르게 몰아붙입니다. 플레이어가 가드하면 즉시 멈춥니다.": "愤怒：缠住球并更快地向下压制。玩家防住后会立即停止。",
 	"각시탈": "假面",
 	"부채던지기": "投扇",
 	"부채바람": "扇风",
@@ -4870,6 +4874,8 @@ const EXACT_TEXT_JA := {
 	"즉시": "即時",
 	"공을 휘감아 아래로 몰아붙입니다. 플레이어가 가드하면 즉시 멈춥니다.": "ボールを絡め取り下へ押し込みます。プレイヤーがガードすると即座に止まります。",
 	"달지가 팽이를 소환합니다. 팽이에 닿은 공은 무작위 방향으로 튕깁니다.": "ダルジがコマを召喚します。コマに触れたボールはランダム方向へ弾かれます。",
+	"분노: 팽이 넷을 판 전체에 흩뿌립니다. 닿은 공은 벽까지 휘며 빨라집니다.": "怒り：コマ4つをフィールド全体にばらまきます。触れたボールは壁まで曲がって加速します。",
+	"분노: 공을 휘감아 더 빠르게 몰아붙입니다. 플레이어가 가드하면 즉시 멈춥니다.": "怒り：ボールを絡め取りさらに速く下へ押し込みます。プレイヤーがガードすると即座に止まります。",
 	"각시탈": "カクシタル",
 	"부채던지기": "扇投げ",
 	"부채바람": "扇風",
@@ -5634,6 +5640,8 @@ const EXACT_TEXT_ES := {
 	"즉시": "Instantáneo",
 	"공을 휘감아 아래로 몰아붙입니다. 플레이어가 가드하면 즉시 멈춥니다.": "Envuelve la pelota y la empuja hacia abajo. Se detiene al instante si el jugador bloquea.",
 	"달지가 팽이를 소환합니다. 팽이에 닿은 공은 무작위 방향으로 튕깁니다.": "Dalji invoca una peonza. Las pelotas que la tocan rebotan en direcciones aleatorias.",
+	"분노: 팽이 넷을 판 전체에 흩뿌립니다. 닿은 공은 벽까지 휘며 빨라집니다.": "Ira: esparce cuatro peonzas por todo el campo. Las pelotas que las tocan se curvan hacia la pared y aceleran.",
+	"분노: 공을 휘감아 더 빠르게 몰아붙입니다. 플레이어가 가드하면 즉시 멈춥니다.": "Ira: envuelve la pelota y la empuja hacia abajo más rápido. Se detiene al instante si el jugador bloquea.",
 	"각시탈": "Gaksital",
 	"부채던지기": "Lanzamiento de abanico",
 	"부채바람": "Viento de abanico",
@@ -5941,6 +5949,8 @@ const EXACT_TEXT_ES := {
 const EXACT_TEXT_PT_BR := EXACT_TEXT_EN
 
 const EXACT_TEXT_PT_BR_OVERRIDES := {
+	"분노: 팽이 넷을 판 전체에 흩뿌립니다. 닿은 공은 벽까지 휘며 빨라집니다.": "Fúria: espalha quatro piões por todo o campo. As bolas que os tocam fazem curva até a parede e aceleram.",
+	"분노: 공을 휘감아 더 빠르게 몰아붙입니다. 플레이어가 가드하면 즉시 멈춥니다.": "Fúria: envolve a bola e a empurra para baixo mais rápido. Para imediatamente se o jogador defender.",
 	"주인공 선택": "Escolha seu protagonista",
 	"흑경술사 묵현": "Mukhyeon, feiticeiro do espelho negro",
 	"쌍경전이": "Passagem entre espelhos",
@@ -6340,6 +6350,8 @@ const EXACT_TEXT_PT_BR_OVERRIDES := {
 const EXACT_TEXT_RU := EXACT_TEXT_EN
 
 const EXACT_TEXT_RU_OVERRIDES := {
+	"분노: 팽이 넷을 판 전체에 흩뿌립니다. 닿은 공은 벽까지 휘며 빨라집니다.": "Ярость: раскидывает четыре волчка по всему полю. Мяч, коснувшийся их, уходит дугой к стене и ускоряется.",
+	"분노: 공을 휘감아 더 빠르게 몰아붙입니다. 플레이어가 가드하면 즉시 멈춥니다.": "Ярость: обвивает мяч и толкает его вниз быстрее. Сразу прекращается, если игрок ставит блок.",
 	"주인공 선택": "Выбор героя",
 	"흑경술사 묵현": "Мукхён, чародей тёмного зеркала",
 	"쌍경전이": "Переход меж зеркал",

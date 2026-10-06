@@ -8415,14 +8415,18 @@ This section is intentionally long; use search to find the nearest owner.
   spinning-top trigger, boss-hit whip trigger, round-to-round cooldown
   progress preservation, READY / CAST / recharging HUD state, and deterministic
   cooldown charging that replaces the old random gauge activation in the
-  Godot port.
+  Godot port. It caches the effects-path `enraged_boss_active` each frame
+  (`is_enraged_battle()`, read by the ball-path 상모돌리기 cast) and publishes it
+  as `enraged` on each HUD skill.
 - `scripts/stages/stage1/stage1_dalji_boss_skill_hud_renderer.gd`
   Owns the Stage 1 Dalji boss-skill cooldown queue HUD in the left pillar:
   imagegen skillcard rendering keyed by boss skill id, arena-style
   left-to-right skillcard gauge reveal, ready / casting / used border
   feedback, compact hover tooltips for trigger / cooldown / effect text,
   left-pillar-preferred tooltip anchoring, and fixed screen-space placement
-  outside the transformed central playfield.
+  outside the transformed central playfield. Enraged skills (`enraged` on the
+  HUD skill) show the enraged effect text; its six translations sit next to
+  the calm Dalji entries in `language_settings_data.gd`.
 - `scripts/stages/stage1/stage1_dalji_boss_skill_hud_assets.gd`
   Owns Stage 1 Dalji boss skill-card HUD asset metadata: whip and spinning-top
   skill-card PNG paths. The renderer keeps texture caching, prewarm sequencing,

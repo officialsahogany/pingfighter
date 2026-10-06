@@ -25,6 +25,8 @@ const PaddleBounceState := preload("res://scripts/ball/paddle_bounce_state.gd")
 const ImpactFlareTextureCache := preload("res://scripts/effects/impact_flare_texture_cache.gd")
 const GameAudioScript := preload("res://scripts/audio/game_audio.gd")
 const HudDwell := preload("res://scripts/ball/hud_bumper_dwell_state.gd")
+const HudRenderer := preload("res://scripts/stages/stage1/stage1_dalji_boss_skill_hud_renderer.gd")
+const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 
 const WHIP_SAMPLE_SEC := 0.3158
 const LANE_METHODS: Array[String] = [
@@ -119,6 +121,7 @@ func _run() -> void:
 	_test_enraged_bank_shot_full_ball_path()
 	_test_enraged_whip_full_ball_path()
 	_test_enraged_whip_sound_cadence()
+	_test_enraged_card_tooltip()
 	await _test_enraged_top_drawing()
 	if _failures.is_empty():
 		print("stage1_dalji_enraged_skill_smoke: ok")
@@ -615,6 +618,51 @@ func _test_enraged_whip_sound_cadence() -> void:
 		if str(method.get("name", "")) == "play_whip_scaled":
 			scaled_args = (method.get("args", []) as Array).size()
 	_expect(scaled_args == 1, "GameAudio exposes play_whip_scaled(pitch) for the enraged whoosh (args %d)" % scaled_args)
+
+
+# ---------------------------------------------------------------- 분노 카드 설명
+# 효과 경로가 갱신한 카드 소유자(쿨타임 상태)의 HUD 카드 -> 실제 툴팁 정보. 분노 전투면 두 카드 모두 분노 설명, 평상이면
+# 원래 설명이고, 분노 설명은 여섯 언어로 번역된다(한글이 남으면 번역 누락).
+func _test_enraged_card_tooltip() -> void:
+	var renderer: Object = HudRenderer.new()
+	var calm_text := {
+		"spinning_top": "달지가 팽이를 소환합니다. 팽이에 닿은 공은 무작위 방향으로 튕깁니다.",
+		"whip": "공을 휘감아 아래로 몰아붙입니다. 플레이어가 가드하면 즉시 멈춥니다.",
+	}
+	var enraged_text := {
+		"spinning_top": HudRenderer.ENRAGED_SPINNING_TOP_DESCRIPTION,
+		"whip": HudRenderer.ENRAGED_WHIP_DESCRIPTION,
+	}
+	for enraged: bool in [false, true]:
+		var cooldown: Object = CooldownState.new()
+		cooldown.update(1.0, {"current_stage": 1, "ball_active": true, "enraged_boss_active": enraged}, {})
+		var skills: Array = cooldown.get_hud_context().get("stage1_dalji_boss_skill_hud_skills", [])
+		_expect(skills.size() == 2, "the Dalji card rail carries both skills (%d)" % skills.size())
+		for skill: Dictionary in skills:
+			var id := str(skill.get("id", ""))
+			var description := str(renderer._get_tooltip_info(skill).get("description", ""))
+			var want := str(enraged_text.get(id, "")) if enraged else str(calm_text.get(id, ""))
+			_expect(description == want, "the %s card tooltip shows the %s description (%s)" % [id, "enraged" if enraged else "calm", description])
+	# 포르투갈어·러시아어는 항목이 없으면 영어로 대신 나온다. 영어가 아닌 언어는 영어와도 달라야 번역이 있는 것이다.
+	var english := {}
+	LanguageSettings.set_test_locale_override(LanguageSettings.LANGUAGE_ENGLISH)
+	for text: String in [HudRenderer.ENRAGED_SPINNING_TOP_DESCRIPTION, HudRenderer.ENRAGED_WHIP_DESCRIPTION]:
+		english[text] = LanguageSettings.translate_text(text)
+	for language: String in [LanguageSettings.LANGUAGE_ENGLISH, LanguageSettings.LANGUAGE_CHINESE, LanguageSettings.LANGUAGE_JAPANESE, LanguageSettings.LANGUAGE_SPANISH, LanguageSettings.LANGUAGE_PORTUGUESE_BRAZIL, LanguageSettings.LANGUAGE_RUSSIAN]:
+		LanguageSettings.set_test_locale_override(language)
+		for text: String in [HudRenderer.ENRAGED_SPINNING_TOP_DESCRIPTION, HudRenderer.ENRAGED_WHIP_DESCRIPTION]:
+			var translated := LanguageSettings.translate_text(text)
+			var own_text := language == LanguageSettings.LANGUAGE_ENGLISH or translated != str(english[text])
+			_expect(translated != text and own_text and not _has_hangul(translated), "%s translates the enraged Dalji card text (%s)" % [language, translated])
+	LanguageSettings.set_test_locale_override("")
+
+
+func _has_hangul(text: String) -> bool:
+	for index in range(text.length()):
+		var code := text.unicode_at(index)
+		if code >= 0xAC00 and code <= 0xD7A3:
+			return true
+	return false
 
 
 # ---------------------------------------------------------------- 분노 팽이 그리기

@@ -23,6 +23,10 @@ const TOOLTIP_MAX_DESC_LINES := BossSkillCardHudSpec.TOOLTIP_MAX_DESC_LINES
 const TOOLTIP_SCALE_MIN := 0.85
 const TOOLTIP_SCALE_MAX := 1.15
 const TOOLTIP_MIN_LEFT_WIDTH := 120.0
+# 탑 분노 전투의 카드 설명(2026-10-06 사용자 "분노시 설명 추가"). 쿨타임 상태가 카드마다 enraged 를 싣는다.
+# 설명 칸이 두 줄이라 짧게 쓴다. 번역은 language_settings_data.gd 의 평상 달지 설명 옆.
+const ENRAGED_SPINNING_TOP_DESCRIPTION := "분노: 팽이 넷을 판 전체에 흩뿌립니다. 닿은 공은 벽까지 휘며 빨라집니다."
+const ENRAGED_WHIP_DESCRIPTION := "분노: 공을 휘감아 더 빠르게 몰아붙입니다. 플레이어가 가드하면 즉시 멈춥니다."
 
 var _skillcard_textures := {}
 var hud_obstacle_rects: Dictionary = {}
@@ -459,14 +463,14 @@ func _get_tooltip_info(value: Variant) -> Dictionary:
 			"name": "상모돌리기",
 			"trigger": "타격발동",
 			"cooldown_seconds": 22.0,
-			"description": "공을 휘감아 아래로 몰아붙입니다. 플레이어가 가드하면 즉시 멈춥니다.",
+			"description": ENRAGED_WHIP_DESCRIPTION if bool(skill.get("enraged", false)) else "공을 휘감아 아래로 몰아붙입니다. 플레이어가 가드하면 즉시 멈춥니다.",
 		}
 	if skill_id == "spinning_top":
 		return {
 			"name": "팽이치기",
 			"trigger": "즉시발동",
 			"cooldown_seconds": 16.0,
-			"description": "달지가 팽이를 소환합니다. 팽이에 닿은 공은 무작위 방향으로 튕깁니다.",
+			"description": ENRAGED_SPINNING_TOP_DESCRIPTION if bool(skill.get("enraged", false)) else "달지가 팽이를 소환합니다. 팽이에 닿은 공은 무작위 방향으로 튕깁니다.",
 		}
 	if LingpetRailCard.is_lingpet_skill(skill) or skill_id == LingpetRailCard.SKILL_ID:
 		return LingpetRailCard.tooltip_info(skill)
