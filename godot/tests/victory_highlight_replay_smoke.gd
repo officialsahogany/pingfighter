@@ -939,25 +939,32 @@ func _test_dalji_declared_walk_grid() -> void:
 	_expect(slot.get("boss_texture", null) == null, "Dalji dash must fail closed to a silhouette")
 	_expect(str(slot.get("boss_resolution", "")) == "silhouette_unsupported_pose", "Dalji dash must report an unsupported-pose silhouette")
 	_expect((slot.get("boss_dest", Rect2()) as Rect2).size == Vector2(DaljiHighframe.CELL_DRAW_SIZE, DaljiHighframe.CELL_DRAW_SIZE), "the silhouette keeps her battle box")
-	# The Stage 1 variants keep the shared 16-frame / 4-column contract.
-	var gaksital := walk.duplicate()
-	gaksital["boss_dash_active"] = false
-	gaksital["stage1_boss_variant"] = "gaksital"
-	gaksital["boss_sprite_frame"] = 5
-	VictoryHighlightActorResolver.resolve_into(gaksital, slot)
-	_expect(slot.get("boss_texture", null) == right_sheet, "Gaksital keeps the shared walk path")
+	# Pododaejang keeps the shared 16-frame / 4-column contract.
+	var podo := walk.duplicate()
+	podo["boss_dash_active"] = false
+	podo["stage1_boss_variant"] = "podo"
+	podo["boss_sprite_frame"] = 5
+	VictoryHighlightActorResolver.resolve_into(podo, slot)
+	_expect(slot.get("boss_texture", null) == right_sheet, "Pododaejang keeps the shared walk path")
 	# The 96x128 fixture sheet cut by the shared 4 columns x 4 rows contract: frame 5 = column 1, row 1.
-	_expect((slot.get("boss_src", Rect2()) as Rect2) == Rect2(24.0, 32.0, 24.0, 32.0), "Gaksital must keep the shared 4x4 walk slicing, got %s" % str(slot.get("boss_src", Rect2())))
+	_expect((slot.get("boss_src", Rect2()) as Rect2) == Rect2(24.0, 32.0, 24.0, 32.0), "Pododaejang must keep the shared 4x4 walk slicing, got %s" % str(slot.get("boss_src", Rect2())))
+	# Gaksital (2026-10-07) replays his frontal walk on its own declared grid (4 x 6, 21 cells):
+	# shared step 5 of 16 -> cell 6 -> column 2, row 1 of the 96x128 fixture.
+	var gaksital := podo.duplicate()
+	gaksital["stage1_boss_variant"] = "gaksital"
+	VictoryHighlightActorResolver.resolve_into(gaksital, slot)
+	var gaksital_cell := Vector2(96.0 / 4.0, 128.0 / 6.0)
+	_expect(slot.get("boss_texture", null) == right_sheet and (slot.get("boss_src", Rect2()) as Rect2).is_equal_approx(Rect2(Vector2(2.0, 1.0) * gaksital_cell, gaksital_cell)), "Gaksital must replay his own walk grid, got %s" % str(slot.get("boss_src", Rect2())))
 	right_sheet = null
 	left_sheet = null
 
 
-# Stage 1 Dalji has her own high-frame replay branch; the shared-contract legs use a
-# Stage 1 variant that stays on the shared path.
+# Stage 1 Dalji and Gaksital have their own high-frame replay branches; the
+# shared-contract legs use Pododaejang, the Stage 1 variant that stays on the shared path.
 func _resolver_actor_context() -> Dictionary:
 	return {
 		"current_stage": 1,
-		"stage1_boss_variant": "gaksital",
+		"stage1_boss_variant": "podo",
 		"player_pos": Vector2(300.0, 690.0),
 		"player_paddle_size": Vector2(155.0, 50.0),
 		"player_paddle_scale": 1.0,

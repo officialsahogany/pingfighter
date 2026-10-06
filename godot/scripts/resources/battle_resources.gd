@@ -228,15 +228,23 @@ const DALJI_BOSS_VICTORY_REACTION_PATH := BattleBossSpritePaths.DALJI_BOSS_VICTO
 const DALJI_BOSS_VICTORY_LOOP_PATH := BattleBossSpritePaths.DALJI_BOSS_VICTORY_LOOP_PATH
 const DALJI_BOSS_DEFEAT_SLUMP_PATH := BattleBossSpritePaths.DALJI_BOSS_DEFEAT_SLUMP_PATH
 const DALJI_BOSS_DEFEAT_LOOP_PATH := BattleBossSpritePaths.DALJI_BOSS_DEFEAT_LOOP_PATH
+const GAKSITAL_BOSS_WALK_PATH := BattleBossSpritePaths.GAKSITAL_BOSS_WALK_PATH
 const GAKSITAL_BOSS_WALK_LEFT_PATH := BattleBossSpritePaths.GAKSITAL_BOSS_WALK_LEFT_PATH
 const GAKSITAL_BOSS_WALK_RIGHT_PATH := BattleBossSpritePaths.GAKSITAL_BOSS_WALK_RIGHT_PATH
 const GAKSITAL_BOSS_IDLE_PATH := BattleBossSpritePaths.GAKSITAL_BOSS_IDLE_PATH
 const GAKSITAL_BOSS_ATTACK_PATH := BattleBossSpritePaths.GAKSITAL_BOSS_ATTACK_PATH
 const GAKSITAL_BOSS_DASH_PATH := BattleBossSpritePaths.GAKSITAL_BOSS_DASH_PATH
+const GAKSITAL_BOSS_DASH_LEFT_PATH := BattleBossSpritePaths.GAKSITAL_BOSS_DASH_LEFT_PATH
+const GAKSITAL_BOSS_TURN_PATH := BattleBossSpritePaths.GAKSITAL_BOSS_TURN_PATH
 const GAKSITAL_BOSS_STUN_PATH := BattleBossSpritePaths.GAKSITAL_BOSS_STUN_PATH
 const GAKSITAL_BOSS_VICTORY_PATH := BattleBossSpritePaths.GAKSITAL_BOSS_VICTORY_PATH
+const GAKSITAL_BOSS_VICTORY_REACTION_PATH := BattleBossSpritePaths.GAKSITAL_BOSS_VICTORY_REACTION_PATH
+const GAKSITAL_BOSS_VICTORY_LOOP_PATH := BattleBossSpritePaths.GAKSITAL_BOSS_VICTORY_LOOP_PATH
 const GAKSITAL_BOSS_DEFEAT_PATH := BattleBossSpritePaths.GAKSITAL_BOSS_DEFEAT_PATH
+const GAKSITAL_BOSS_DEFEAT_SLUMP_PATH := BattleBossSpritePaths.GAKSITAL_BOSS_DEFEAT_SLUMP_PATH
+const GAKSITAL_BOSS_DEFEAT_LOOP_PATH := BattleBossSpritePaths.GAKSITAL_BOSS_DEFEAT_LOOP_PATH
 const GAKSITAL_BOSS_FAN_THROW_PATH := BattleBossSpritePaths.GAKSITAL_BOSS_FAN_THROW_PATH
+const GAKSITAL_BOSS_FAN_WIND_PATH := BattleBossSpritePaths.GAKSITAL_BOSS_FAN_WIND_PATH
 const GAKSITAL_FAN_PROJECTILE_PATH := BattleBossSpritePaths.GAKSITAL_FAN_PROJECTILE_PATH
 const GAKSITAL_FAN_WIND_SHEET_PATH := BattleBossSpritePaths.GAKSITAL_FAN_WIND_SHEET_PATH
 const PODODAEJANG_BOSS_WALK_PATH := BattleBossSpritePaths.PODODAEJANG_BOSS_WALK_PATH
@@ -690,8 +698,8 @@ func _get_result_texture_specs(character_type: String, current_stage: int, resul
 	if current_stage == 1:
 		var stage1_boss_variant: String = _get_stage1_boss_variant(result_context)
 		if stage1_boss_variant == "gaksi":
-			boss_victory_specs.append(_texture_spec(["boss_victory_sheet"], GAKSITAL_BOSS_VICTORY_PATH))
-			boss_defeat_specs.append(_texture_spec(["boss_defeat_sheet"], GAKSITAL_BOSS_DEFEAT_PATH))
+			boss_victory_specs.append(_imported_texture_spec(["boss_victory_sheet"], GAKSITAL_BOSS_VICTORY_PATH))
+			boss_defeat_specs.append(_imported_texture_spec(["boss_defeat_sheet"], GAKSITAL_BOSS_DEFEAT_PATH))
 		elif stage1_boss_variant in ["podo", STAGE1_PODO_WITHOUT_SANJEOK]:
 			boss_victory_specs.append(_texture_spec(["boss_victory_sheet"], PODODAEJANG_BOSS_VICTORY_PATH))
 			boss_defeat_specs.append(_texture_spec(["boss_defeat_sheet"], PODODAEJANG_BOSS_DEFEAT_PATH))
@@ -1326,6 +1334,13 @@ func _clear_boss_textures() -> void:
 		"boss_dalji_defeat_reaction_sheet",
 		"boss_dalji_defeat_slump_sheet",
 		"boss_dalji_defeat_loop_sheet",
+		"boss_gaksital_dash_left_sheet",
+		"boss_gaksital_fan_wind_motion_sheet",
+		"boss_gaksital_victory_reaction_sheet",
+		"boss_gaksital_victory_loop_sheet",
+		"boss_gaksital_defeat_reaction_sheet",
+		"boss_gaksital_defeat_slump_sheet",
+		"boss_gaksital_defeat_loop_sheet",
 		"boss_texture",
 	]:
 		_resource_cache.erase(key)
@@ -1420,21 +1435,34 @@ func _get_stage1_dalji_boss_texture_specs(include_result_sheets: bool) -> Array:
 	return specs
 
 
+# Gaksital's high-frame renderer reads every battle sheet from the shared loader
+# cache by path; these specs make them resident at stage entry, the result
+# reactions too (he plays them in battle). Imported BPTC first: the cache is
+# shared, the first reader wins, and a raw PNG decode would leave uncompressed
+# sheets (about 4x the VRAM). The fan projectile and the wind vortex keep their
+# own draw paths.
 func _get_stage1_gaksital_boss_texture_specs(include_result_sheets: bool) -> Array:
 	var specs := [
-		_texture_spec(["boss_walk_left_sheet"], GAKSITAL_BOSS_WALK_LEFT_PATH),
-		_texture_spec(["boss_walk_right_sheet", "boss_sprite_sheet"], GAKSITAL_BOSS_WALK_RIGHT_PATH),
-		_texture_spec(["boss_idle_sheet"], GAKSITAL_BOSS_IDLE_PATH),
-		_texture_spec(["boss_attack_sheet", "boss_hit_sprite_sheet"], GAKSITAL_BOSS_ATTACK_PATH),
-		_texture_spec(["boss_dash_sheet"], GAKSITAL_BOSS_DASH_PATH),
-		_texture_spec(["boss_stun_sheet"], GAKSITAL_BOSS_STUN_PATH),
-		_texture_spec(["boss_fan_throw_sheet"], GAKSITAL_BOSS_FAN_THROW_PATH),
+		_imported_texture_spec(["boss_walk_left_sheet", "boss_walk_right_sheet", "boss_sprite_sheet"], GAKSITAL_BOSS_WALK_PATH),
+		_imported_texture_spec(["boss_idle_sheet"], GAKSITAL_BOSS_IDLE_PATH),
+		_imported_texture_spec(["boss_attack_sheet", "boss_hit_sprite_sheet"], GAKSITAL_BOSS_ATTACK_PATH),
+		_imported_texture_spec(["boss_dash_sheet"], GAKSITAL_BOSS_DASH_PATH),
+		_imported_texture_spec(["boss_gaksital_dash_left_sheet"], GAKSITAL_BOSS_DASH_LEFT_PATH),
+		_imported_texture_spec(["boss_turn_sheet"], GAKSITAL_BOSS_TURN_PATH),
+		_imported_texture_spec(["boss_stun_sheet"], GAKSITAL_BOSS_STUN_PATH),
+		_imported_texture_spec(["boss_fan_throw_sheet"], GAKSITAL_BOSS_FAN_THROW_PATH),
+		_imported_texture_spec(["boss_gaksital_fan_wind_motion_sheet"], GAKSITAL_BOSS_FAN_WIND_PATH),
+		_imported_texture_spec(["boss_gaksital_victory_reaction_sheet"], GAKSITAL_BOSS_VICTORY_REACTION_PATH),
+		_imported_texture_spec(["boss_gaksital_victory_loop_sheet"], GAKSITAL_BOSS_VICTORY_LOOP_PATH),
+		_imported_texture_spec(["boss_gaksital_defeat_reaction_sheet"], GAKSITAL_BOSS_DEFEAT_PATH),
+		_imported_texture_spec(["boss_gaksital_defeat_slump_sheet"], GAKSITAL_BOSS_DEFEAT_SLUMP_PATH),
+		_imported_texture_spec(["boss_gaksital_defeat_loop_sheet"], GAKSITAL_BOSS_DEFEAT_LOOP_PATH),
 		_texture_spec(["boss_fan_projectile_texture"], GAKSITAL_FAN_PROJECTILE_PATH),
 		_texture_spec(["boss_fan_wind_sheet"], GAKSITAL_FAN_WIND_SHEET_PATH),
 	]
 	if include_result_sheets:
-		specs.append(_texture_spec(["boss_victory_sheet"], GAKSITAL_BOSS_VICTORY_PATH))
-		specs.append(_texture_spec(["boss_defeat_sheet"], GAKSITAL_BOSS_DEFEAT_PATH))
+		specs.append(_imported_texture_spec(["boss_victory_sheet"], GAKSITAL_BOSS_VICTORY_PATH))
+		specs.append(_imported_texture_spec(["boss_defeat_sheet"], GAKSITAL_BOSS_DEFEAT_PATH))
 	return specs
 
 

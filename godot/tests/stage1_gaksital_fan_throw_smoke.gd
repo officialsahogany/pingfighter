@@ -208,10 +208,11 @@ func _verify_visual_assets_and_renderer_contract() -> void:
 	_expect(renderer_source.find("Vector2(0.0, 0.0)") >= 0 and renderer_source.find("Vector2(1.0, 1.0)") >= 0, "fan throw renderer should keep full-texture UVs for the square projectile")
 
 	var boss_renderer_source := FileAccess.get_file_as_string("res://scripts/stages/stage1/stage1_boss_actor_renderer.gd")
-	_expect(boss_renderer_source.find("GAKSITAL_STATIC_GRID_COLS := 3") >= 0, "Gaksital 8f sheets should keep the 3x3 grid authority")
-	_expect(boss_renderer_source.find("GAKSITAL_WALK_GRID_COLS := 4") >= 0, "Gaksital walk sheets should keep the 4x4 grid authority")
-	_expect(boss_renderer_source.find("GAKSITAL_FAN_THROW_GRID_COLS := 4") >= 0, "Gaksital fan_throw sheet should keep the 4x4 grid authority")
-	_expect(boss_renderer_source.find("_gaksital_static_selection") >= 0, "Gaksital static sheets should use a dedicated 3x3 selection helper")
+	# 2026-10-07: the high-frame renderer owns his poses on declared grids and plays the throw by the
+	# windup progress (stage1_gaksital_highframe_sprite_smoke seals the cells).
+	_expect(boss_renderer_source.find("gaksital_highframe_renderer.select(context") >= 0, "Gaksital poses should come from his high-frame renderer")
+	var highframe_source := FileAccess.get_file_as_string("res://scripts/stages/stage1/stage1_gaksital_highframe_renderer.gd")
+	_expect(highframe_source.find("\"fan_throw\": Vector3i(") >= 0 and highframe_source.find("stage1_fan_throw_windup_progress") >= 0, "the fan throw clip should follow the windup progress on its declared grid")
 
 
 func _verify_audio_assets_and_contract() -> void:

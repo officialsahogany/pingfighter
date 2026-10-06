@@ -679,6 +679,20 @@ and powder-bomb clocks the encounter states publish; ordinary Pododaejang keeps
 its grid path. The bomb FX host draws the held bomb on the drawn fist of each
 windup cell, and the thrown bomb starts from the cocked fist.
 
+2026-10-07 boss standard, Stage 1 Gaksital: the 2026-07 chibi pixel sheets
+(eight-cell 3x3 and sixteen-cell 4x4 at 256px) are replaced by the painted
+chibi mask dancer in fourteen high-frame sheets (431 cells of 320px plus a 4x2
+continue portal, `docs/sprites/stage1_gaksital.md`). `battle_boss_sprite_paths.gd`
+and `battle_resources.gd` load them as imported BPTC at stage entry (the shared
+boss keys plus `boss_gaksital_*`). For the `gaksi` variant
+`stage1_boss_actor_renderer.gd` delegates pose choice and cell placement to
+`stage1_gaksital_highframe_renderer.gd`, which reads the fan-throw windup and
+fan-wind charge progress the skill states already publish and plays each
+follow-through on its own clock. Gameplay and skill timing are unchanged; the
+thrown fans now start from the fan drawn on the release cell
+(`Stage1GaksitalFanThrowSkillState.RELEASE_FAN_OFFSET`, 38px left and 20px
+below the old paddle-bottom start, which sat on the drawn mask).
+
 ## Ember node modal top bar (2026-09-12 candidate)
 
 `ember_run_hud_projection.gd` is a prewarmed display adapter for the active

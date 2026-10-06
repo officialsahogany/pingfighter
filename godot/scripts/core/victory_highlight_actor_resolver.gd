@@ -11,6 +11,7 @@ const DanhongActor := preload("res://scripts/stages/stage5/stage5_danhong_actor_
 const HongryunActor := preload("res://scripts/stages/stage5/stage5_hongryun_boss_actor_renderer.gd")
 const DaljiHighframe := preload("res://scripts/stages/stage1/stage1_dalji_highframe_renderer.gd")
 const SanjeokHighframe := preload("res://scripts/tower_ascent/tower_sanjeok_highframe_renderer.gd")
+const GaksitalHighframe := preload("res://scripts/stages/stage1/stage1_gaksital_highframe_renderer.gd")
 const StageBossVariantCatalog := preload("res://scripts/stages/common/stage_boss_variant_catalog.gd")
 
 # Converts the final renderer-facing BattleDrawActorContext dictionary into a
@@ -239,6 +240,8 @@ static func _resolve_boss(context: Dictionary, slot: Dictionary) -> bool:
 			return _resolve_sanjeok(context, slot)
 		if StageBossVariantCatalog.normalize_variant(1, context.get("stage1_boss_variant", "dalji")) == "dalji":
 			return _resolve_dalji(context, slot)
+		if StageBossVariantCatalog.normalize_variant(1, context.get("stage1_boss_variant", "dalji")) == "gaksi":
+			return _resolve_gaksital(context, slot)
 	var texture: Texture2D = null
 	var frame := 0
 	var frame_count := 1
@@ -499,6 +502,50 @@ static func _resolve_dalji(context: Dictionary, slot: Dictionary) -> bool:
 # 16-frame / 4-column contract would cut across cells. Like Dalji, the walk replays on its
 # declared grid with the battle renderer's feet, cell and boss shrink; other poses stay
 # silhouettes, as on the shared path.
+# Gaksital's frontal walk on its declared grid, placed on the battle feet line
+# (stage1_gaksital_highframe_renderer.gd).
+static func _resolve_gaksital(context: Dictionary, slot: Dictionary) -> bool:
+	var non_walk_pose_active: bool = (
+		bool(context.get("boss_dash_active", false))
+		or bool(context.get("boss_quake_stomp_active", false))
+		or bool(context.get("boss_hit_active", false))
+	)
+	var walking: bool = not non_walk_pose_active and bool(context.get("boss_is_walking", false))
+	var texture: Texture2D = _get_texture(context, "boss_walk_right_sheet") if walking else null
+	var grid: Vector3i = GaksitalHighframe.MOTION_GRIDS.get("walk", Vector3i(1, 1, 1))
+	# boss_sprite_frame runs the shared walk counter; spread it over his whole stride.
+	var shared_count: int = maxi(1, int(context.get("boss_walk_frame_count", 16)))
+	var shared_frame: int = posmod(int(context.get("boss_sprite_frame", 0)), shared_count)
+	var frame: int = int(floor(float(shared_frame) * float(grid.z) / float(shared_count)))
+	var pos := _get_vector2(context, "boss_pos", Vector2.ZERO)
+	var size := _get_vector2(context, "boss_paddle_size", Vector2(100.0, 40.0))
+	var visual_center := Vector2(
+		pos.x + size.x * 0.5,
+		pos.y
+		+ float(context.get("boss_hitbox_height", size.y)) * 0.5
+		+ float(context.get("boss_visual_center_y_offset", 25.0))
+		+ float(context.get("boss_whip_bob_offset", 0.0))
+	)
+	var scale: float = GaksitalHighframe.visual_scale(_get_vector2(context, "boss_sprite_draw_size", DEFAULT_BOSS_DRAW_SIZE))
+	var observed_pose: Variant = slot.get("boss_pose", BOSS_POSE_IDLE_OR_INTERNAL)
+	if texture != null:
+		slot["boss_resolution"] = (
+			BOSS_RESOLUTION_SHEET
+			if observed_pose == BOSS_POSE_WALK
+			else BOSS_RESOLUTION_SHEET_POSE_MISMATCH
+		)
+	elif walking:
+		slot["boss_resolution"] = BOSS_RESOLUTION_SILHOUETTE_MISSING_TEXTURE
+	else:
+		slot["boss_resolution"] = BOSS_RESOLUTION_SILHOUETTE_UNSUPPORTED_POSE
+	slot["boss_texture"] = texture
+	slot["boss_src"] = _cell_region(texture, frame, grid.z, grid.x, grid.y, 0.0, 0.0) if texture != null else Rect2()
+	slot["boss_dest"] = GaksitalHighframe.cell_target_rect(GaksitalHighframe.feet_from_visual_center(visual_center, scale), scale)
+	slot["boss_flip"] = false
+	slot["boss_modulate"] = _get_color(context, "boss_sprite_modulate", Color.WHITE)
+	return texture != null
+
+
 static func _resolve_sanjeok(context: Dictionary, slot: Dictionary) -> bool:
 	var non_walk_pose_active: bool = (
 		bool(context.get("boss_dash_active", false))

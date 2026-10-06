@@ -27,17 +27,31 @@ const DALJI_BOSS_STUN_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_stun
 const DALJI_BOSS_WHIP_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_whip_hf_v4_3x4.png"
 const DALJI_BOSS_PAENGI_TOP_WHIP_PATH := "res://assets/sprites/stage1/dalji/dalji_boss_paengi_hf_v2_4x8.png"
 
-# Stage 1 boss variant = Gaksital. Walk left is a baked cell-wise mirror of
-# the front-biased right sidestep; do not runtime-flip the whole atlas.
-const GAKSITAL_BOSS_WALK_LEFT_PATH := "res://assets/sprites/stage1/gaksital/gaksital_boss_walk_left_front_sidestep_16f_mirrored_from_right_v3_pro.png"
-const GAKSITAL_BOSS_WALK_RIGHT_PATH := "res://assets/sprites/stage1/gaksital/gaksital_boss_walk_right_front_sidestep_16f_autosprite_v3_pro.png"
-const GAKSITAL_BOSS_IDLE_PATH := "res://assets/sprites/stage1/gaksital/gaksital_boss_idle_8f_autosprite_v1_pro.png"
-const GAKSITAL_BOSS_ATTACK_PATH := "res://assets/sprites/stage1/gaksital/gaksital_boss_attack_8f_autosprite_v1_pro.png"
-const GAKSITAL_BOSS_DASH_PATH := "res://assets/sprites/stage1/gaksital/gaksital_boss_dash_8f_autosprite_v1_pro.png"
-const GAKSITAL_BOSS_STUN_PATH := "res://assets/sprites/stage1/gaksital/gaksital_boss_stun_8f_autosprite_v1_pro.png"
-const GAKSITAL_BOSS_VICTORY_PATH := "res://assets/sprites/stage1/gaksital/gaksital_boss_victory_round_8f_autosprite_v2_pro.png"
-const GAKSITAL_BOSS_DEFEAT_PATH := "res://assets/sprites/stage1/gaksital/gaksital_boss_defeat_round_8f_autosprite_v2_pro.png"
-const GAKSITAL_BOSS_FAN_THROW_PATH := "res://assets/sprites/stage1/gaksital/gaksital_boss_fan_throw_16f_autosprite_v1_pro.png"
+# Stage 1 boss variant = Gaksital, the painted chibi mask dancer in high-frame
+# sheets (2026-10-07, docs/sprites/stage1_gaksital.md). Grids (columns x rows,
+# frames) are declared in stage1_gaksital_highframe_renderer MOTION_GRIDS and the
+# file names; 320 px cells, one feet point per cell. One frontal walk serves
+# both directions; never a runtime flip.
+const GAKSITAL_BOSS_WALK_PATH := "res://assets/sprites/stage1/gaksital/gaksital_walk_chibi_hf_v1_4x6.png"
+const GAKSITAL_BOSS_WALK_LEFT_PATH := GAKSITAL_BOSS_WALK_PATH
+const GAKSITAL_BOSS_WALK_RIGHT_PATH := GAKSITAL_BOSS_WALK_PATH
+const GAKSITAL_BOSS_IDLE_PATH := "res://assets/sprites/stage1/gaksital/gaksital_idle_chibi_hf_v1_4x5.png"
+# Ball contact. It feeds boss_attack_sheet, so it stays non-square: a square
+# atlas would switch the shared contact clock to 16 x 0.045 s.
+const GAKSITAL_BOSS_ATTACK_PATH := "res://assets/sprites/stage1/gaksital/gaksital_hit_chibi_hf_v1_4x7.png"
+const GAKSITAL_BOSS_DASH_PATH := "res://assets/sprites/stage1/gaksital/gaksital_dash_right_chibi_hf_v1_3x5.png"
+const GAKSITAL_BOSS_DASH_LEFT_PATH := "res://assets/sprites/stage1/gaksital/gaksital_dash_left_chibi_hf_v1_4x5.png"
+const GAKSITAL_BOSS_TURN_PATH := "res://assets/sprites/stage1/gaksital/gaksital_turn_chibi_hf_v1_4x6.png"
+const GAKSITAL_BOSS_STUN_PATH := "res://assets/sprites/stage1/gaksital/gaksital_stun_chibi_hf_v1_5x9.png"
+# Continue-screen silhouette: Stage 1 slices boss_victory_sheet as a 4x2 grid.
+const GAKSITAL_BOSS_VICTORY_PATH := "res://assets/sprites/stage1/gaksital/gaksital_victory_portal_chibi_hf_v1_4x2.png"
+const GAKSITAL_BOSS_VICTORY_REACTION_PATH := "res://assets/sprites/stage1/gaksital/gaksital_victory_chibi_hf_v1_4x8.png"
+const GAKSITAL_BOSS_VICTORY_LOOP_PATH := "res://assets/sprites/stage1/gaksital/gaksital_victory_loop_chibi_hf_v1_6x7.png"
+const GAKSITAL_BOSS_DEFEAT_PATH := "res://assets/sprites/stage1/gaksital/gaksital_defeat_chibi_hf_v1_5x8.png"
+const GAKSITAL_BOSS_DEFEAT_SLUMP_PATH := "res://assets/sprites/stage1/gaksital/gaksital_defeat_slump_chibi_hf_v1_4x7.png"
+const GAKSITAL_BOSS_DEFEAT_LOOP_PATH := "res://assets/sprites/stage1/gaksital/gaksital_defeat_loop_chibi_hf_v1_6x6.png"
+const GAKSITAL_BOSS_FAN_THROW_PATH := "res://assets/sprites/stage1/gaksital/gaksital_fan_throw_chibi_hf_v1_5x8.png"
+const GAKSITAL_BOSS_FAN_WIND_PATH := "res://assets/sprites/stage1/gaksital/gaksital_fan_wind_chibi_hf_v1_6x8.png"
 const GAKSITAL_FAN_PROJECTILE_PATH := "res://assets/sprites/stage1/gaksital/gaksital_fan_projectile_imagegen_v1.png"
 const GAKSITAL_FAN_WIND_SHEET_PATH := "res://assets/sprites/stage1/gaksital/gaksital_fan_wind_vortex_16f_autosprite_v1.png"
 

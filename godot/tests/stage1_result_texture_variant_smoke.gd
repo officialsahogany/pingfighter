@@ -108,6 +108,10 @@ func _verify_variant(variant: String, reverse: bool) -> void:
 	_expect(loaded, variant + " loading barrier must finish")
 	var expected_victory: String = Resources.PODODAEJANG_BOSS_VICTORY_PATH if variant == "podo" else Resources.GAKSITAL_BOSS_VICTORY_PATH
 	var expected_defeat: String = Resources.PODODAEJANG_BOSS_DEFEAT_PATH if variant == "podo" else Resources.GAKSITAL_BOSS_DEFEAT_PATH
+	if variant == "gaksi":
+		# Stage entry makes his battle reaction sheets resident (the high-frame renderer plays them
+		# in battle); the result prewarm brings the portal and the defeat reaction.
+		ProjectLoader.load_imported_texture(Resources.GAKSITAL_BOSS_VICTORY_REACTION_PATH)
 	for side in ["player", "boss"]:
 		_scoreboard = Scoreboard.new()
 		var event: Object = MissingVariantScore.new() if reverse else ScoreEvent.new()
@@ -134,8 +138,13 @@ func _verify_variant(variant: String, reverse: bool) -> void:
 		var selection: Dictionary = sheet_selector._select_sheet(actor)
 		var selected_path := _path(selection.get("texture"))
 		var expected_path := expected_defeat if side == "player" else expected_victory
+		if variant == "gaksi" and side == "boss":
+			expected_path = Resources.GAKSITAL_BOSS_VICTORY_REACTION_PATH
 		_expect(selected_path == expected_path, "%s/%s renderer must select this boss's result sheet" % [variant, side])
-		_expect(int(selection.get("grid_cols", 0)) == 3 and int(selection.get("frame_count", 0)) == 8, "variant result grid must be 3 columns / 8 frames")
+		if variant == "gaksi":
+			_expect(str(selection.get("anchor", "")) == "gaksital" and str(selection.get("key", "")) == ("defeat" if side == "player" else "victory"), "gaksi results must play the mask dancer's high-frame reactions")
+		else:
+			_expect(int(selection.get("grid_cols", 0)) == 3 and int(selection.get("frame_count", 0)) == 8, "variant result grid must be 3 columns / 8 frames")
 		_expect(_path(actor.get("boss_victory_sheet")) == expected_victory and _path(actor.get("boss_defeat_sheet")) == expected_defeat, "draw must restore both variant cache keys")
 		var row := {"variant": variant, "side": side, "threaded": receipt.get("threaded_requests"),
 			"jobs": receipt.get("jobs", []).size(), "pre_draw_paths": pre_draw_paths,

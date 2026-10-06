@@ -869,6 +869,18 @@ character controllers, actual distance, special modes, 760 and rope recoil;
   `battle_resources.gd` leaves them out of ordinary Pododaejang battles. The combat and bomb states publish read-only swing, recovery
   and throw clocks; `tower_sanjeok_bomb_fx_host.gd` draws the held bomb on the
   drawn fist. Seal `tower_sanjeok_highframe_sprite_smoke.gd`.
+- 2026-10-07 boss standard (`docs/sprites/stage1_gaksital.md`):
+  `scripts/stages/stage1/stage1_gaksital_highframe_renderer.gd` owns the Stage 1
+  Gaksital (`gaksi`) fourteen high-frame poses: declared grids, pose priority,
+  loop/progress clocks, the fan-throw and fan-wind follow-through clocks and
+  feet-anchored placement (`place()`). `stage1_boss_actor_renderer.gd` hands
+  every Gaksital pose to it; the old 3x3/4x4 Gaksital grid path is gone.
+  `battle_boss_sprite_paths.gd` owns the paths and `battle_resources.gd` loads
+  the fourteen imported BPTC sheets and the 4x2 continue portal at stage entry
+  and clears the `boss_gaksital_*` keys with boss resources.
+  `victory_highlight_actor_resolver.gd` replays his walk on the declared grid.
+  Seals `stage1_gaksital_highframe_sprite_smoke.gd` and
+  `stage1_gaksital_sprite_smoke.gd`.
 
 ## Tower settlement dashboard (2026-09-12 candidate)
 

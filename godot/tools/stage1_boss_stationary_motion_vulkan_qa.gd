@@ -6,6 +6,8 @@ const Stage1GaksitalFanThrowSkillState := preload("res://scripts/stages/stage1/s
 const Stage1GaksitalFanWindSkillState := preload("res://scripts/stages/stage1/stage1_gaksital_fan_wind_skill_state.gd")
 const Stage1PododaejangArrestRopeSkillState := preload("res://scripts/stages/stage1/stage1_pododaejang_arrest_rope_skill_state.gd")
 const Stage1PododaejangPatrolGuardsSkillState := preload("res://scripts/stages/stage1/stage1_pododaejang_patrol_guards_skill_state.gd")
+const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
+const BattleBossSpritePaths := preload("res://scripts/resources/battle_boss_sprite_paths.gd")
 
 const VIEW_SIZE := Vector2i(1280, 750)
 const GAME_OFFSET := Vector2(260.0, 0.0)
@@ -119,7 +121,9 @@ func _build_fixture(mode: String) -> Dictionary:
 	var context := _base_context(variant)
 	match mode:
 		"fan_throw":
-			var texture := _load_texture("res://assets/sprites/stage1/gaksital/gaksital_boss_fan_throw_16f_autosprite_v1_pro.png")
+			# Gaksital's high-frame renderer finds his sheets in the shared loader cache (stage entry makes
+			# them resident in battle).
+			var texture := _load_imported(BattleBossSpritePaths.GAKSITAL_BOSS_FAN_THROW_PATH)
 			if texture == null:
 				return {}
 			var state := Stage1GaksitalFanThrowSkillState.new()
@@ -131,7 +135,7 @@ func _build_fixture(mode: String) -> Dictionary:
 			context.merge(state.get_draw_context(), true)
 			return {"context": context, "title": "FAN THROW 0.8 s"}
 		"fan_wind":
-			var texture := _load_texture("res://assets/sprites/stage1/gaksital/gaksital_boss_attack_8f_autosprite_v1_pro.png")
+			var texture := _load_imported(BattleBossSpritePaths.GAKSITAL_BOSS_FAN_WIND_PATH)
 			if texture == null:
 				return {}
 			var state := Stage1GaksitalFanWindSkillState.new()
@@ -193,6 +197,13 @@ func _base_context(variant: String) -> Dictionary:
 		"paddle_hologram_should_draw": true,
 		"time_seconds": 2.4,
 	}
+
+
+func _load_imported(path: String) -> Texture2D:
+	var texture := ProjectResourceLoader.load_imported_texture(path)
+	if texture == null:
+		_fail("production texture did not load: %s" % path)
+	return texture
 
 
 func _load_texture(path: String) -> Texture2D:

@@ -8,6 +8,7 @@ const HitFlashVisual := preload("res://scripts/status/boss_hit_flash_visual.gd")
 const ElectrocutionFieldHost := preload("res://scripts/effects/boss_electrocution_field_fx_host.gd")
 const Stage1DaljiHighframeRenderer := preload("res://scripts/stages/stage1/stage1_dalji_highframe_renderer.gd")
 const SanjeokHighframeRenderer := preload("res://scripts/tower_ascent/tower_sanjeok_highframe_renderer.gd")
+const Stage1GaksitalHighframeRenderer := preload("res://scripts/stages/stage1/stage1_gaksital_highframe_renderer.gd")
 const BossEnragedVisual := preload("res://scripts/status/boss_enraged_visual.gd")
 
 # Stage 1 Dalji draws every battle pose from the high-frame renderer
@@ -15,21 +16,15 @@ const BossEnragedVisual := preload("res://scripts/status/boss_enraged_visual.gd"
 # loop time / motion progress, one scale and one feet anchor under the
 # 96 x 112 visual centre. The tower club bandit (boss_sprite_identity
 # "sanjeok" on the podo variant) does the same from his own high-frame
-# renderer, which also places his cells. Gaksital and Pododaejang keep
-# their own sheet-local grids and the shared context counters.
+# renderer, which also places his cells, and so does Gaksital (the gaksi
+# variant, stage1_gaksital_highframe_renderer.gd, 2026-10-07). Pododaejang
+# keeps his own sheet-local grids and the shared context counters.
 const DEFAULT_BOSS_VISUAL_CENTER_Y_OFFSET := 25.0
 const DEFAULT_BOSS_DRAW_SIZE := Vector2(96.0, 112.0)
 const WALK_CELL_WIDTH := 344.0
 const WALK_CELL_HEIGHT := 384.0
 const STATIC_FRAME_COUNT := 8
 const STATIC_GRID_COLS := 4
-const GAKSITAL_STATIC_CELL_SIZE := 256.0
-const GAKSITAL_STATIC_FRAME_COUNT := 8
-const GAKSITAL_STATIC_GRID_COLS := 3
-const GAKSITAL_WALK_FRAME_COUNT := 16
-const GAKSITAL_WALK_GRID_COLS := 4
-const GAKSITAL_FAN_THROW_FRAME_COUNT := 16
-const GAKSITAL_FAN_THROW_GRID_COLS := 4
 const PODODAEJANG_CELL_SIZE := 256.0
 const PODODAEJANG_STATIC_FRAME_COUNT := 8
 const PODODAEJANG_STATIC_GRID_COLS := 3
@@ -57,6 +52,7 @@ var _question_size_cache: Dictionary = {}
 var boss_health_bar_renderer: Object = BossHealthBarRenderer.new()
 var dalji_highframe_renderer: Object = Stage1DaljiHighframeRenderer.new()
 var sanjeok_highframe_renderer: SanjeokHighframeRenderer = SanjeokHighframeRenderer.new()
+var gaksital_highframe_renderer: Stage1GaksitalHighframeRenderer = Stage1GaksitalHighframeRenderer.new()
 
 
 func prewarm_assets() -> void:
@@ -124,6 +120,12 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 			sprite_rect = placed["sprite_rect"]
 			boss_visual_rect = placed["body_rect"]
 			stun_star_center = placed["stun_star_center"]
+		elif str(sheet_selection.get("anchor", "")) == "gaksital":
+			region = sheet_selection["source_rect"]
+			var gaksital_placed: Dictionary = gaksital_highframe_renderer.place(boss_visual_rect.get_center(), boss_draw_size)
+			sprite_rect = gaksital_placed["sprite_rect"]
+			boss_visual_rect = gaksital_placed["body_rect"]
+			stun_star_center = gaksital_placed["stun_star_center"]
 		elif sheet_selection.has("source_rect"):
 			region = sheet_selection["source_rect"]
 			var feet: Vector2 = Stage1DaljiHighframeRenderer.feet_from_visual_center(boss_visual_rect.get_center())
@@ -338,103 +340,16 @@ func _select_pododaejang_sheet(context: Dictionary) -> Dictionary:
 
 
 func _select_gaksital_sheet(context: Dictionary) -> Dictionary:
-	# Priority: defeat > victory > stun > dash > fan-throw windup > ball-contact attack > walk > idle.
-	# Gaksital atlas grids are sheet-local: 4x4 for walk / fan_throw, 3x3 for the other 8f sheets.
-	if bool(context.get("boss_defeat_active", false)):
-		var defeat_sheet: Variant = context.get("boss_defeat_sheet", null)
-		if defeat_sheet is Texture2D:
-			return _gaksital_static_selection(defeat_sheet, int(context.get("boss_result_frame", 0)))
-
-	if bool(context.get("boss_victory_active", false)):
-		var victory_sheet: Variant = context.get("boss_victory_sheet", null)
-		if victory_sheet is Texture2D:
-			return _gaksital_static_selection(victory_sheet, int(context.get("boss_result_frame", 0)))
-
-	if bool(context.get("boss_whip_post_stun_active", false)):
-		var post_stun_sheet: Variant = context.get("boss_stun_sheet", null)
-		if post_stun_sheet is Texture2D:
-			return _gaksital_static_selection(post_stun_sheet, int(context.get("boss_whip_post_stun_frame", 0)))
-
-	if bool(context.get("active_item_boss_stun_active", false)):
-		var item_stun_sheet: Variant = context.get("boss_stun_sheet", null)
-		if item_stun_sheet is Texture2D:
-			return _gaksital_static_selection(item_stun_sheet, int(context.get("active_item_boss_stun_frame", 0)))
-
-	if bool(context.get("boss_dash_active", false)):
-		var dash_sheet: Variant = context.get("boss_dash_sheet", null)
-		if dash_sheet is Texture2D:
-			var dash_selection: Dictionary = _gaksital_static_selection(dash_sheet, int(context.get("boss_dash_frame", 0)))
-			dash_selection["flip_h"] = int(context.get("boss_dash_direction", 1)) < 0
-			return dash_selection
-
-	if bool(context.get("boss_fan_throw_active", false)):
-		var fan_throw_sheet: Variant = context.get("boss_fan_throw_sheet", null)
-		if fan_throw_sheet is Texture2D:
-			return {
-				"texture": fan_throw_sheet,
-				"frame": int(context.get("boss_fan_throw_frame", 0)),
-				"cell_width": GAKSITAL_STATIC_CELL_SIZE,
-				"cell_height": GAKSITAL_STATIC_CELL_SIZE,
-				"grid_cols": GAKSITAL_FAN_THROW_GRID_COLS,
-				"frame_count": GAKSITAL_FAN_THROW_FRAME_COUNT,
-			}
-
-	if bool(context.get("boss_fan_wind_motion_active", false)):
-		# The accepted attack atlas supplies the wind skill's stationary fanning
-		# clip until a separately approved AutoSprite sheet exists.
-		var fan_wind_motion_sheet: Variant = context.get("boss_attack_sheet", null)
-		if not (fan_wind_motion_sheet is Texture2D):
-			fan_wind_motion_sheet = context.get("boss_hit_sprite_sheet", null)
-		if fan_wind_motion_sheet is Texture2D:
-			return _gaksital_static_selection(fan_wind_motion_sheet, int(context.get("boss_fan_wind_motion_frame", 0)))
-
-	if bool(context.get("boss_hit_active", false)):
-		var hit_sheet: Variant = context.get("boss_attack_sheet", null)
-		if not (hit_sheet is Texture2D):
-			hit_sheet = context.get("boss_hit_sprite_sheet", null)
-		if hit_sheet is Texture2D:
-			return _gaksital_static_selection(hit_sheet, int(context.get("boss_hit_frame", 0)))
-
-	if bool(context.get("boss_is_walking", false)):
-		var facing: int = int(context.get("boss_facing", 1))
-		var walk_sheet: Variant = context.get("boss_walk_left_sheet", null) if facing < 0 else context.get("boss_walk_right_sheet", null)
-		if walk_sheet is Texture2D:
-			return {
-				"texture": walk_sheet,
-				"frame": int(context.get("boss_sprite_frame", 0)),
-				"cell_width": GAKSITAL_STATIC_CELL_SIZE,
-				"cell_height": GAKSITAL_STATIC_CELL_SIZE,
-				"grid_cols": GAKSITAL_WALK_GRID_COLS,
-				"frame_count": GAKSITAL_WALK_FRAME_COUNT,
-			}
-
-	var idle_sheet: Variant = context.get("boss_idle_sheet", null)
-	if idle_sheet is Texture2D:
-		return _gaksital_static_selection(idle_sheet, int(context.get("boss_idle_frame", 0)))
-
-	var legacy_sheet: Variant = context.get("boss_sprite_sheet", null)
-	if legacy_sheet is Texture2D:
-		return {
-			"texture": legacy_sheet,
-			"frame": int(context.get("boss_sprite_frame", 0)),
-			"cell_width": GAKSITAL_STATIC_CELL_SIZE,
-			"cell_height": GAKSITAL_STATIC_CELL_SIZE,
-			"grid_cols": GAKSITAL_WALK_GRID_COLS,
-			"frame_count": GAKSITAL_WALK_FRAME_COUNT,
-		}
-
-	return {"texture": null}
-
-
-func _gaksital_static_selection(texture: Texture2D, frame: int) -> Dictionary:
-	return {
-		"texture": texture,
-		"frame": frame,
-		"cell_width": GAKSITAL_STATIC_CELL_SIZE,
-		"cell_height": GAKSITAL_STATIC_CELL_SIZE,
-		"grid_cols": GAKSITAL_STATIC_GRID_COLS,
-		"frame_count": GAKSITAL_STATIC_FRAME_COUNT,
-	}
+	# The mask dancer's high-frame renderer picks the pose (defeat > victory >
+	# stun > dash > fan throw / fan wind > ball contact > turn > walk > idle)
+	# from the skill progress keys and its own clocks. A sheet that is not
+	# resident yet draws the fallback paddle; draw never loads.
+	var boss_pos: Vector2 = _as_vector2(context.get("boss_pos", Vector2.ZERO), Vector2.ZERO)
+	var boss_paddle_size: Vector2 = _as_vector2(context.get("boss_paddle_size", Vector2(110.0, 18.0)), Vector2(110.0, 18.0))
+	var selection: Dictionary = gaksital_highframe_renderer.select(context, boss_pos.x + boss_paddle_size.x * 0.5)
+	if selection.is_empty():
+		return {"texture": null}
+	return selection
 
 
 func _pododaejang_static_selection(texture: Texture2D, frame: int) -> Dictionary:

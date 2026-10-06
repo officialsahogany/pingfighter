@@ -489,6 +489,7 @@ env:
     res://tests/feedback28_floor_plaque_smoke.gd
     res://tests/tower_sanjeok_combat_art_smoke.gd
     res://tests/tower_sanjeok_highframe_sprite_smoke.gd
+    res://tests/stage1_gaksital_highframe_sprite_smoke.gd
     res://tests/tower_sanjeok_map_smoke.gd
     res://tests/tower_monkey_forest_event_smoke.gd
     res://tests/tower_scripted_portrait_kinds_smoke.gd

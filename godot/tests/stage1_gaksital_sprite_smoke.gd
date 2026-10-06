@@ -1,7 +1,35 @@
 extends SceneTree
 
+# 1층 각시탈 자원 연결 씰 (2026-10-07 칠한 치비 고프레임, docs/sprites/stage1_gaksital.md).
+# 단계 진입이 올리는 시트가 선언 격자의 임포트된 BPTC 이고, 공용 키·각시탈 전용 키·결과 키가 맞는지 본다.
+# 렌더러의 자세 선택은 stage1_gaksital_highframe_sprite_smoke 가 본다.
+
 const BattleResources := preload("res://scripts/resources/battle_resources.gd")
-const Stage1BossActorRenderer := preload("res://scripts/stages/stage1/stage1_boss_actor_renderer.gd")
+const BattleBossSpritePaths := preload("res://scripts/resources/battle_boss_sprite_paths.gd")
+const Highframe := preload("res://scripts/stages/stage1/stage1_gaksital_highframe_renderer.gd")
+const DefeatContinueVisualProjection := preload("res://scripts/core/defeat_continue_visual_projection.gd")
+
+# context key -> renderer pose whose sheet it carries.
+const KEYED_POSES := {
+	"boss_walk_left_sheet": "walk",
+	"boss_walk_right_sheet": "walk",
+	"boss_sprite_sheet": "walk",
+	"boss_idle_sheet": "idle",
+	"boss_attack_sheet": "hit",
+	"boss_hit_sprite_sheet": "hit",
+	"boss_dash_sheet": "dash_right",
+	"boss_gaksital_dash_left_sheet": "dash_left",
+	"boss_turn_sheet": "turn",
+	"boss_stun_sheet": "stun",
+	"boss_fan_throw_sheet": "fan_throw",
+	"boss_gaksital_fan_wind_motion_sheet": "fan_wind",
+	"boss_gaksital_victory_reaction_sheet": "victory",
+	"boss_gaksital_victory_loop_sheet": "victory_loop",
+	"boss_gaksital_defeat_reaction_sheet": "defeat",
+	"boss_gaksital_defeat_slump_sheet": "defeat_slump",
+	"boss_gaksital_defeat_loop_sheet": "defeat_loop",
+	"boss_defeat_sheet": "defeat",
+}
 
 var _failures: Array[String] = []
 
@@ -11,12 +39,12 @@ func _init() -> void:
 
 
 func _run() -> void:
-	_verify_asset_import_siblings_exist()
-	_verify_texture_loading_and_aliases()
-	_verify_renderer_priority_and_grid()
+	_verify_import_settings()
+	_verify_texture_loading_and_keys()
+	_verify_other_variants_drop_gaksital_keys()
 
 	if _failures.is_empty():
-		print("stage1_gaksital_sprite_smoke: ok")
+		print("stage1_gaksital_sprite_smoke: ok keys=%d" % KEYED_POSES.size())
 		quit(0)
 	else:
 		for failure in _failures:
@@ -24,17 +52,16 @@ func _run() -> void:
 		quit(1)
 
 
-func _verify_asset_import_siblings_exist() -> void:
-	for path in [
-		"res://assets/sprites/stage1/gaksital/gaksital_boss_walk_right_front_sidestep_16f_autosprite_v3_pro.png.import",
-		"res://assets/sprites/stage1/gaksital/gaksital_boss_walk_left_front_sidestep_16f_mirrored_from_right_v3_pro.png.import",
-		"res://assets/sprites/stage1/gaksital/gaksital_boss_victory_round_8f_autosprite_v2_pro.png.import",
-		"res://assets/sprites/stage1/gaksital/gaksital_boss_defeat_round_8f_autosprite_v2_pro.png.import",
-	]:
-		_expect(FileAccess.file_exists(path), "Gaksital sprite asset should have export-safe import metadata: %s" % path)
+func _verify_import_settings() -> void:
+	var paths: Array = Highframe.POSE_PATHS.values()
+	paths.append(BattleBossSpritePaths.GAKSITAL_BOSS_VICTORY_PATH)
+	for path_value in paths:
+		var path := str(path_value)
+		var settings := FileAccess.get_file_as_string(path + ".import")
+		_expect(settings.contains("compress/mode=2") and settings.contains("mipmaps/generate=false"), "%s should import as BPTC VRAM without mipmaps" % path.get_file())
 
 
-func _verify_texture_loading_and_aliases() -> void:
+func _verify_texture_loading_and_keys() -> void:
 	var resources: Object = BattleResources.new()
 	var textures: Dictionary = resources.load_all({
 		"selected_character_type": "smasher",
@@ -44,87 +71,34 @@ func _verify_texture_loading_and_aliases() -> void:
 		"include_all_characters": false,
 		"include_all_stages": false,
 	})
-	_expect(_texture_size(textures, "boss_walk_right_sheet") == Vector2(1024.0, 1024.0), "Gaksital right front-sidestep walk sheet should load as 1024x1024")
-	_expect(_texture_size(textures, "boss_walk_left_sheet") == Vector2(1024.0, 1024.0), "Gaksital left front-sidestep walk sheet should load as 1024x1024")
-	_expect(textures.get("boss_walk_left_sheet", null) != textures.get("boss_walk_right_sheet", null), "Gaksital left/right walk sheets should be separate baked textures")
-	_expect(textures.get("boss_sprite_sheet", null) == textures.get("boss_walk_right_sheet", null), "Gaksital legacy walk alias should share the right walk texture")
-	_expect(_texture_size(textures, "boss_idle_sheet") == Vector2(768.0, 768.0), "Gaksital idle sheet should load as 768x768")
-	_expect(_texture_size(textures, "boss_attack_sheet") == Vector2(768.0, 768.0), "Gaksital attack sheet should load as 768x768")
-	_expect(_texture_size(textures, "boss_victory_sheet") == Vector2(768.0, 768.0), "Gaksital round-victory sheet should load as 768x768")
-	_expect(_texture_size(textures, "boss_defeat_sheet") == Vector2(768.0, 768.0), "Gaksital round-defeat sheet should load as 768x768")
-	_expect(_texture_size(textures, "boss_fan_throw_sheet") == Vector2(1024.0, 1024.0), "Gaksital fan-throw sheet should still load as 1024x1024")
-	_expect(not textures.has("boss_whip_sheet"), "Gaksital resources should not load Dalji whip")
+	for key_value in KEYED_POSES:
+		var key := str(key_value)
+		var pose := str(KEYED_POSES[key])
+		var texture: Variant = textures.get(key, null)
+		var grid: Vector3i = Highframe.MOTION_GRIDS[pose]
+		_expect(texture is Texture2D and (texture as Texture2D).resource_path == str(Highframe.POSE_PATHS[pose]), "%s should carry the %s high-frame sheet" % [key, pose])
+		_expect(texture is Texture2D and (texture as Texture2D).get_size() == Vector2(grid.x, grid.y) * 320.0, "%s should be the declared %dx%d grid of 320px cells" % [key, grid.x, grid.y])
+		_expect(not (texture is ImageTexture), "%s should be the imported BPTC texture, not a decoded PNG" % key)
+	_expect(textures.get("boss_walk_left_sheet") == textures.get("boss_walk_right_sheet"), "one frontal walk should serve both directions")
+	var attack: Texture2D = textures.get("boss_attack_sheet", null)
+	_expect(attack != null and attack.get_width() != attack.get_height(), "the ball-contact atlas should stay non-square (the shared contact clock keeps 8 steps)")
+	var portal: Texture2D = textures.get("boss_victory_sheet", null)
+	_expect(portal != null and portal.resource_path == BattleBossSpritePaths.GAKSITAL_BOSS_VICTORY_PATH and portal.get_size() == Vector2(4.0 * 384.0, 2.0 * 384.0), "the continue portal should be the 4x2 laugh sheet of 384px cells")
+	if portal != null:
+		var cell := portal.get_size() / Vector2(4.0, 2.0)
+		_expect(DefeatContinueVisualProjection.get_boss_victory_source_rect(portal.get_size(), 1, 7) == Rect2(Vector2(3.0, 1.0) * cell, cell), "the continue screen should slice the portal as its 4x2 grid")
+	_expect(textures.get("boss_fan_projectile_texture") is Texture2D and textures.get("boss_fan_wind_sheet") is Texture2D, "the fan projectile and the wind vortex should stay loaded")
+	_expect(not textures.has("boss_whip_sheet") and not textures.has("boss_dalji_victory_loop_sheet"), "Gaksital resources should not load Dalji sheets")
 
 
-func _verify_renderer_priority_and_grid() -> void:
-	var renderer: Object = Stage1BossActorRenderer.new()
-	var walk_left := _make_texture(1024, 1024)
-	var walk_right := _make_texture(1024, 1024)
-	var static_texture := _make_texture(768, 768)
-	var victory_texture := _make_texture(768, 768)
-	var defeat_texture := _make_texture(768, 768)
-	var fan_throw_texture := _make_texture(1024, 1024)
-	var context := {
-		"stage1_boss_variant": "gaksi",
-		"boss_walk_left_sheet": walk_left,
-		"boss_walk_right_sheet": walk_right,
-		"boss_sprite_sheet": walk_right,
-		"boss_idle_sheet": static_texture,
-		"boss_attack_sheet": static_texture,
-		"boss_hit_sprite_sheet": static_texture,
-		"boss_dash_sheet": static_texture,
-		"boss_stun_sheet": static_texture,
-		"boss_victory_sheet": victory_texture,
-		"boss_defeat_sheet": defeat_texture,
-		"boss_fan_throw_sheet": fan_throw_texture,
-		"boss_is_walking": true,
-		"boss_facing": 1,
-		"boss_sprite_frame": 15,
-	}
-	var selected_right: Dictionary = renderer._select_sheet(context)
-	_expect(selected_right.get("texture", null) == walk_right, "Gaksital facing-right walk should use the right front-sidestep texture")
-	_expect(int(selected_right.get("frame_count", 0)) == 16, "Gaksital walk should keep 16 frames")
-	_expect(int(selected_right.get("grid_cols", 0)) == 4, "Gaksital walk should use the 4x4 grid")
-	_expect(renderer._get_cell_region(15, 256.0, 256.0, 4, 16) == Rect2(768.0, 768.0, 256.0, 256.0), "Gaksital walk frame 15 should slice the final 4x4 cell")
-
-	var left_context: Dictionary = context.duplicate(true)
-	left_context["boss_facing"] = -1
-	var selected_left: Dictionary = renderer._select_sheet(left_context)
-	_expect(selected_left.get("texture", null) == walk_left, "Gaksital facing-left walk should use the baked left mirror texture")
-
-	var victory_context: Dictionary = context.duplicate(true)
-	victory_context["boss_is_walking"] = false
-	victory_context["boss_victory_active"] = true
-	victory_context["boss_result_frame"] = 7
-	var selected_victory: Dictionary = renderer._select_sheet(victory_context)
-	_expect(selected_victory.get("texture", null) == victory_texture, "Gaksital victory should use the result static sheet")
-	_expect(int(selected_victory.get("frame_count", 0)) == 8, "Gaksital result sheets should stop at 8 used frames")
-	_expect(int(selected_victory.get("grid_cols", 0)) == 3, "Gaksital result sheets should use the 3x3 grid")
-	_expect(renderer._get_cell_region(7, 256.0, 256.0, 3, 8) == Rect2(256.0, 512.0, 256.0, 256.0), "Gaksital result frame 7 should avoid the unused cell 8")
-
-	var priority_context: Dictionary = victory_context.duplicate(true)
-	priority_context["boss_defeat_active"] = true
-	var selected_priority: Dictionary = renderer._select_sheet(priority_context)
-	_expect(selected_priority.get("texture", null) == defeat_texture, "Gaksital defeat should outrank victory when both result flags are active")
-
-	var fan_context: Dictionary = context.duplicate(true)
-	fan_context["boss_is_walking"] = false
-	fan_context["boss_fan_throw_active"] = true
-	fan_context["boss_fan_throw_frame"] = 15
-	var selected_fan: Dictionary = renderer._select_sheet(fan_context)
-	_expect(selected_fan.get("texture", null) == fan_throw_texture, "Gaksital fan throw should keep its 16f skill sheet")
-	_expect(int(selected_fan.get("grid_cols", 0)) == 4, "Gaksital fan throw should keep the 4x4 grid")
-
-
-func _make_texture(width: int, height: int) -> ImageTexture:
-	var image := Image.create(width, height, false, Image.FORMAT_RGBA8)
-	image.fill(Color.WHITE)
-	return ImageTexture.create_from_image(image)
-
-
-func _texture_size(textures: Dictionary, key: String) -> Vector2:
-	var texture := textures.get(key, null) as Texture2D
-	return texture.get_size() if texture != null else Vector2.ZERO
+func _verify_other_variants_drop_gaksital_keys() -> void:
+	var resources: Object = BattleResources.new()
+	resources.load_all({"selected_character_type": "smasher", "current_stage": 1, "stage1_boss_variant": "gaksi", "include_result_sheets": true, "include_all_characters": false, "include_all_stages": false})
+	var podo: Dictionary = resources.load_all({"selected_character_type": "smasher", "current_stage": 1, "stage1_boss_variant": "podo", "include_result_sheets": true, "include_all_characters": false, "include_all_stages": false})
+	for key_value in KEYED_POSES:
+		var key := str(key_value)
+		if key.begins_with("boss_gaksital_") or key == "boss_turn_sheet" or key == "boss_fan_throw_sheet":
+			_expect(not podo.has(key), "a Pododaejang stage entry should clear %s" % key)
 
 
 func _expect(condition: bool, message: String) -> void:

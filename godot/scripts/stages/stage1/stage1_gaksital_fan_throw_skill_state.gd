@@ -14,6 +14,10 @@ const WINDUP_FRAMES := 48.0
 const ENRAGED_EXTRA_ANGLE_DEGREES := 35.0
 const DEBUG_FORCE_ENRAGE_ENV := "DISKHEARTS_FORCE_GAKSI_ENRAGE"
 const HIT_EFFECT_FRAMES := 24.0
+# The thrown fans start where the high-frame sheet draws the fan whipped over his shoulder on the
+# release cell (Stage1GaksitalHighframeRenderer.fan_release_point), measured from the paddle centre
+# at hitbox mid-height. The old start, the paddle's bottom centre, sat on the drawn mask (2026-10-07).
+const RELEASE_FAN_OFFSET := Vector2(-38.1, 40.3)
 const SMOKE_OPACITY_THRESHOLD := 0.05
 
 var active := false
@@ -140,10 +144,7 @@ func _launch_fans(context: Dictionary, deps: Dictionary) -> void:
 	var boss_pos: Vector2 = _get_vector2(context, "boss_pos", Vector2.ZERO)
 	var boss_size: Vector2 = _get_vector2(context, "boss_paddle_size", Vector2(100.0, 40.0))
 	var boss_height: float = max(1.0, float(context.get("boss_hitbox_height", boss_size.y)))
-	var launch_pos := Vector2(
-		boss_pos.x + boss_size.x * 0.5,
-		boss_pos.y + boss_height
-	)
+	var launch_pos := boss_pos + Vector2(boss_size.x * 0.5, boss_height * 0.5) + RELEASE_FAN_OFFSET
 	var player_center: Vector2 = _get_player_center(context)
 	var base_direction := (player_center - launch_pos)
 	if base_direction.length() <= 0.001:
