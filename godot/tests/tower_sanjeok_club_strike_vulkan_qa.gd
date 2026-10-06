@@ -2,7 +2,7 @@ extends SceneTree
 
 # 산적 방망이강타 기합 게이지·타격광 Vulkan 실창 캡처 (2026-09-27).
 #
-# 실창(windowed, Vulkan)에서 실제 산적 목책 수채 배경·산적 공격 시트·기존 금빛 응축광 위에 production
+# 실창(windowed, Vulkan)에서 실제 산적 목책 수채 배경·산적 고프레임 전투 렌더러(타격 준비·응축·휘두름 시트)·기존 금빛 응축광 위에 production
 # 렌더러(tower_sanjeok_club_renderer → tower_sanjeok_club_fx_host)를 올린다. production 상태
 # (tower_sanjeok_combat_state 의 굴린 응축·스윙·발사, 발사 틱의 히트스톱·감쇠 흔들림 요청)를 60 Hz 로
 # 몰고, 히트스톱 동안은 프레임 흐름처럼 공·회복 시계를 세운다. 판정은 호스트 유/무 캡처 차분이다.
@@ -17,6 +17,7 @@ const ClubRenderer := preload("res://scripts/tower_ascent/tower_sanjeok_club_ren
 const ClubHost := preload("res://scripts/tower_ascent/tower_sanjeok_club_fx_host.gd")
 const ChargeRenderer := preload("res://scripts/tower_ascent/tower_sanjeok_charge_renderer.gd")
 const CombatArt := preload("res://scripts/tower_ascent/tower_sanjeok_combat_art.gd")
+const Highframe := preload("res://scripts/tower_ascent/tower_sanjeok_highframe_renderer.gd")
 const RoundFlow := preload("res://scripts/core/round_flow_state.gd")
 const Feedback := preload("res://scripts/effects/battle_feedback_state.gd")
 const Layout := preload("res://scripts/core/battle_view_layout.gd")
@@ -27,19 +28,19 @@ const BACKGROUND_PATH := "res://assets/sprites/tower/combat/sanjeok/map/sanjeok_
 const BOSS_PADDLE := Vector2(100.0, 40.0)
 const BOSS_DRAW := Vector2(152.0, 152.0)
 const VISUAL_OFFSET := 30.0
-const CELL := 256.0
 const BALL_RADIUS := 14.3
 const LETTERBOX := Color(0.02, 0.02, 0.03, 1.0)
 
 class FieldWorld:
 	extends Node2D
 	var background: Texture2D
-	var sheet: Texture2D
+	var highframe: Highframe
+	var boss_context: Dictionary = {}
+	var last_pose_key := ""
 	var game_offset := Vector2.ZERO
 	var render_scale := 1.0
 	var shake := Vector2.ZERO
 	var boss_pos := Vector2.ZERO
-	var boss_frame := 1
 	var ball_pos := Vector2.ZERO
 	var charge_context: Dictionary = {}
 
@@ -51,12 +52,15 @@ class FieldWorld:
 			var src_w := size.y * (760.0 / 750.0)
 			draw_texture_rect_region(background, Rect2(0.0, 0.0, 760.0, 750.0), Rect2((size.x - src_w) * 0.5, 0.0, src_w, size.y))
 		ChargeRenderer.draw(self, charge_context, Vector2.ZERO)
-		if sheet != null:
+		if highframe != null and not boss_context.is_empty():
+			# The production high-frame renderer picks the club pose from the state's keys and
+			# places the cell on the feet line (the stage 1 boss renderer's call order).
 			var center := Vector2(boss_pos.x + 50.0, boss_pos.y + 20.0 + 30.0)
-			var rect := Rect2(center - Vector2(76.0, 76.0), Vector2(152.0, 152.0))
-			var column := boss_frame % 3
-			var row := floori(boss_frame / 3.0)
-			draw_texture_rect_region(sheet, rect, Rect2(column * 256.0, row * 256.0, 256.0, 256.0))
+			var selection: Dictionary = highframe.select(boss_context, center.x)
+			if not selection.is_empty():
+				last_pose_key = str(selection["key"])
+				var placed: Dictionary = highframe.place(center, Vector2(152.0, 152.0))
+				draw_texture_rect_region(selection["texture"], placed["sprite_rect"], selection["source_rect"])
 		draw_circle(ball_pos, 14.3, Color(0.98, 0.95, 0.86, 1.0))
 		draw_circle(ball_pos + Vector2(-4.0, -4.0), 4.5, Color(1.0, 1.0, 1.0, 0.85))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -104,11 +108,13 @@ func _run() -> void:
 	root.add_child(_canvas)
 	_world = FieldWorld.new()
 	_world.background = load(BACKGROUND_PATH)
-	_world.sheet = load(CombatArt.PATHS["attack"])
+	_world.highframe = Highframe.new()
+	_world.highframe.prewarm_assets()
 	_world.game_offset = _layout.game_offset
 	_world.render_scale = _layout.render_scale
 	_canvas.add_child(_world)
-	_expect(_world.background != null and _world.sheet != null, "real stockade floor and attack sheet loaded")
+	var sheets: Dictionary = _world.highframe.get_asset_status()
+	_expect(_world.background != null and bool(sheets.get("club_charge", false)) and bool(sheets.get("club_swing", false)), "real stockade floor and club sheets loaded")
 	_renderer = ClubRenderer.new()
 	while not bool(_renderer.prewarm_assets_step()):
 		pass
@@ -178,10 +184,10 @@ func _static_scenario(label: String, boss_pos: Vector2) -> void:
 	var clock := 5_000_000
 	state.advance_ball_hold(54.0, {}, {}, deps)
 	_world.boss_pos = boss_pos
-	_world.boss_frame = 1
 	_world.ball_pos = contact
 	var context := _base_context(state, boss_pos, contact, Vector2.ZERO)
 	_world.charge_context = context
+	_world.boss_context = context
 	_renderer.clear_transient_canvas_items()
 	var baseline: Image = await _capture("%s_%s_charge_baseline" % [_tag, label])
 	host.sync(context, Vector2.ZERO, clock)
@@ -201,18 +207,18 @@ func _static_scenario(label: String, boss_pos: Vector2) -> void:
 	_receipt["%s_gauge" % label] = {"rect_screen": str(screen_rect), "changed": str(changed), "ember": str(ember), "tip": str(tip), "progress": context["sanjeok_club_charge_progress"]}
 	# Swing, then the contact tick through the production release.
 	state.advance_ball_hold(state.charge_remaining_frames - 3.0, {}, {}, deps)
-	_world.boss_frame = int(state.get_draw_context().get("boss_hit_frame", 1))
 	context = _base_context(state, boss_pos, contact, Vector2.ZERO)
 	_world.charge_context = context
+	_world.boss_context = context
 	host.sync(context, Vector2.ZERO, clock + 100_000)
 	await _capture("%s_%s_swing" % [_tag, label])
-	_expect(_world.boss_frame == 2, "%s: swing pose in the last 0.1 s" % label)
+	_expect(_world.last_pose_key == "club_swing", "%s: swing pose in the last 0.1 s (%s)" % [label, _world.last_pose_key])
 	state.advance_ball_hold(10.0, {}, {}, deps)
 	state.impact_usec = clock + 200_000
 	_expect(round_state.get_hitstop_state().is_active(), "%s: production release requested the hitstop" % label)
-	_world.boss_frame = int(state.get_draw_context().get("boss_hit_frame", 3))
 	var impact_context := _base_context(state, boss_pos, contact, state.impact_velocity)
 	_world.charge_context = impact_context
+	_world.boss_context = impact_context
 	# The baseline must not sync: the first sync that sees the new serial starts the strike.
 	_renderer.clear_transient_canvas_items()
 	var impact_baseline: Image = await _capture("%s_%s_impact_baseline" % [_tag, label])
@@ -272,12 +278,11 @@ func _record_sequence() -> void:
 			state.update(1.0, {"current_stage": 1, "ball_active": true, "ball_pos": ball, "ball_vel": velocity, "boss_pos": boss_pos})
 		feedback.update(1.0 / 60.0, 1)
 		var shake: Vector2 = feedback.get_shake_offset()
-		var draw: Dictionary = state.get_draw_context()
-		_world.boss_frame = int(draw.get("boss_hit_frame", 0)) if bool(draw.get("boss_hit_active", false)) else 0
 		_world.ball_pos = ball
 		_world.shake = shake
 		var context := _base_context(state, boss_pos, ball, velocity)
 		_world.charge_context = context
+		_world.boss_context = context
 		host.sync(context, shake, now)
 		var image: Image = await _capture("", false)
 		image.save_jpg(dir.path_join("frame_%04d.jpg" % frame), 0.92)

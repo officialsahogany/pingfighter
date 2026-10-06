@@ -126,12 +126,12 @@ func _run() -> void:
 	bomb.update(Bomb.WINDUP_FRAMES * 0.5, context, {}, false)
 	var baseline: Image = await _capture(backdrop, renderer, canvas, context, {}, "%s_baseline" % _tag)
 	var windup: Image = await _capture(backdrop, renderer, canvas, context, bomb.get_draw_context(), "%s_windup" % _tag)
-	var hand_box := _changed_bbox(windup, baseline, _region(to_screen.call(bomb.windup_hand_position), GrenadeRenderer.GRENADE_DRAW_SIZE * render_scale * 1.6))
+	var hand_box := _changed_bbox(windup, baseline, _region(to_screen.call(host.layer.hand), GrenadeRenderer.GRENADE_DRAW_SIZE * render_scale * 1.6))
 	_expect(hand_box.size.x >= GrenadeRenderer.GRENADE_DRAW_SIZE * render_scale * 0.5 and hand_box.size.y >= GrenadeRenderer.GRENADE_DRAW_SIZE * render_scale * 0.5, "wind-up: the held bomb is visible at the boss hand (%s)" % str(hand_box))
 	var player_center: Vector2 = backdrop.player_pos + Vector2(50.0, 20.0)
 	var early_ring := _changed_bbox(windup, baseline, _region(to_screen.call(player_center), 40.0 * render_scale))
 	_expect(not early_ring.has_area(), "wind-up: no target ring on the player before the throw (%s)" % str(early_ring))
-	_receipt["windup"] = {"hand_game": str(bomb.windup_hand_position), "hand_bbox": str(hand_box), "progress": bomb.get_windup_progress()}
+	_receipt["windup"] = {"hand_game": str(host.layer.hand), "release_game": str(bomb.windup_hand_position), "hand_bbox": str(hand_box), "progress": bomb.get_windup_progress()}
 	bomb.update(Bomb.WINDUP_FRAMES * 0.5, context, {}, false)
 	_expect(bomb.bombs.size() == 1, "production bomb state threw on the 1334 field after the wind-up")
 	if bomb.bombs.is_empty():

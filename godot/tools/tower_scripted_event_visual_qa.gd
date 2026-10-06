@@ -778,15 +778,26 @@ class EncounterActorProbe:
 	var suppress := false
 	var forced_state := ""
 	var forced_frame := 0
+	var _forced_seen := ""
+	var _forced_pos := Vector2.ZERO
 	func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> void:
 		if suppress:
 			return
 		if not forced_state.is_empty():
+			if forced_state != _forced_seen:
+				# The bandit's high-frame renderer keeps its own movement and turn clocks, so a forced pose
+				# starts from rest at a pinned spot: a walk or twirl left over from the live rally, or the
+				# interpolated drift of the frozen boss, cannot stand in for it.
+				sanjeok_highframe_renderer.reset()
+				_forced_seen = forced_state
+				_forced_pos = context.get("boss_pos", Vector2.ZERO)
 			context = context.duplicate()
+			context["boss_pos"] = _forced_pos
 			for flag in ["boss_defeat_active", "boss_victory_active", "boss_whip_post_stun_active", "active_item_boss_stun_active", "boss_dash_active", "boss_hit_active", "boss_is_walking", "boss_patrol_guards_summon_active", "boss_arrest_rope_active", "stage1_pododaejang_arrest_rope_active"]:
 				context[flag] = false
 			var states := {"walk": "boss_is_walking", "attack": "boss_hit_active", "dash": "boss_dash_active", "stun": "active_item_boss_stun_active", "victory": "boss_victory_active", "defeat": "boss_defeat_active"}
 			if states.has(forced_state): context[states[forced_state]] = true
+			context["boss_dash_direction"] = 1
 			for frame_key in ["boss_sprite_frame", "boss_idle_frame", "boss_hit_frame", "boss_dash_frame", "active_item_boss_stun_frame", "boss_result_frame"]:
 				context[frame_key] = forced_frame
 		var selection: Dictionary = _select_sheet(context)
@@ -884,15 +895,18 @@ func _capture_encounter_combat() -> void:
 		var boss_pos: Vector2 = actor_probe.draw_state.get("pos", main.get("boss_pos"))
 		var sprite_rect := Rect2(Vector2(layout["game_offset"]) + (boss_pos + Vector2(-70.0, -90.0)) * field_scale, Vector2(240.0, 160.0) * field_scale)
 		changed = _count_changed_pixels(battle_image, absent_image, sprite_rect, 0.04)
-	if actor_probe.calls == 0 or changed < 150 or not actor_probe.texture_path.contains("sanjeok_boss_"):
+	if actor_probe.calls == 0 or changed < 150 or not actor_probe.texture_path.contains("_chibi_hf_"):
 		_fail("actual sanjeok sprite draw failed: calls=%d pixels=%d texture=%s state=%s" % [actor_probe.calls, changed, actor_probe.texture_path, str(actor_probe.draw_state)])
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUTPUT_DIR.path_join("sanjeok_cells")))
 	var cells_captured := 0
+	# Forced shared flags -> the high-frame pose they select (the renderer walks each pose on its
+	# own clocks, so the forced frame only seeds the shared counters).
+	var hf_pose := {"idle": "idle", "walk": "walk", "attack": "hit", "dash": "dash_right", "stun": "stun", "victory": "victory", "defeat": "defeat"}
 	for state in ["idle", "walk", "attack", "dash", "stun", "victory", "defeat"]:
 		actor_probe.forced_state = state
 		actor_probe.forced_frame = 3 if state == "attack" else 5
 		await _encounter_capture(main, "sanjeok_combat_%s.png" % state)
-		if not actor_probe.texture_path.contains("sanjeok_boss_%s_" % state):
+		if not actor_probe.texture_path.contains("sanjeok_%s_chibi_hf_" % hf_pose[state]):
 			_fail("production Sanjeok state capture selected wrong texture: %s %s" % [state, actor_probe.texture_path])
 		for frame_index in range(16 if state == "walk" else 8):
 			actor_probe.forced_frame = frame_index
@@ -925,7 +939,7 @@ func _capture_encounter_combat() -> void:
 	await _encounter_capture(main, "sanjeok_restored_scoreboard.png")
 	if header_probe.name != "산적":
 		_fail("restored live scoreboard lost encounter name")
-	if not actor_probe.texture_path.contains("sanjeok_boss_"):
+	if not actor_probe.texture_path.contains("_chibi_hf_"):
 		_fail("restored live encounter lost Sanjeok art")
 	if "--sanjeok-skill" in OS.get_cmdline_user_args():
 		scoreboard.reset()

@@ -662,6 +662,21 @@ their scoped aliases with boss resources. The existing Stage 1 renderer
 consumes its 256px cells (walk 4x4/16; other states 3x3/8). See the source
 records and visual receipts in `docs/art_candidates/sanjeok_club_combat_v1/`.
 
+2026-10-06 boss standard: the seven sheets above are replaced by the scowling
+bearded painted chibi in sixteen high-frame sheets (453 cells of 320px,
+`docs/sprites/tower_sanjeok.md`). `tower_sanjeok_combat_art.gd` now owns those
+paths as imported BPTC specs, all loaded at entry because the result reactions
+also play in battle, but only for the Sanjeok encounter: the boot prewarm
+controller passes the active event encounter from the cached Tower flow and
+`battle_resources.gd` leaves the sheets out of ordinary Pododaejang battles
+(contexts without that knowledge still load them). It projects only the
+identity, the walk aliases and the 152px body rect. While the identity is
+`sanjeok`, `stage1_boss_actor_renderer.gd` delegates pose choice and cell
+placement to `tower_sanjeok_highframe_renderer.gd`, which reads the club-strike
+and powder-bomb clocks the encounter states publish; ordinary Pododaejang keeps
+its grid path. The bomb FX host draws the held bomb on the drawn fist of each
+windup cell, and the thrown bomb starts from the cocked fist.
+
 ## Ember node modal top bar (2026-09-12 candidate)
 
 `ember_run_hud_projection.gd` is a prewarmed display adapter for the active

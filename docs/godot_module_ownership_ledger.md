@@ -856,6 +856,19 @@ character controllers, actual distance, special modes, 760 and rope recoil;
 - `battle_resources.gd`: stage-entry/result texture loading and alias cleanup.
 - `stage1_boss_actor_renderer.gd`: existing grids, draw and state priority;
   gameplay stays stage 1 / `podo`, with no roster/save migration.
+- 2026-10-06 boss standard (`docs/sprites/tower_sanjeok.md`):
+  `tower_sanjeok_highframe_renderer.gd` owns the bandit's sixteen high-frame
+  poses: declared grids, pose priority, loop/progress clocks, feet-anchored
+  placement (`place()`) and the per-cell fist points of the held bomb.
+  `stage1_boss_actor_renderer.gd` hands every pose to it while
+  `boss_sprite_identity` is `sanjeok`. `tower_sanjeok_combat_art.gd` now lists
+  the sixteen imported BPTC sheets and aliases only the walk slots, which
+  `victory_highlight_actor_resolver.gd` replays on the declared grid. They load
+  at stage entry only for the Sanjeok encounter: the boot prewarm controller
+  passes the active event encounter (cached Tower flow) and
+  `battle_resources.gd` leaves them out of ordinary Pododaejang battles. The combat and bomb states publish read-only swing, recovery
+  and throw clocks; `tower_sanjeok_bomb_fx_host.gd` draws the held bomb on the
+  drawn fist. Seal `tower_sanjeok_highframe_sprite_smoke.gd`.
 
 ## Tower settlement dashboard (2026-09-12 candidate)
 

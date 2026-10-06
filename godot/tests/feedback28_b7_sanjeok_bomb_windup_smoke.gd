@@ -67,18 +67,18 @@ func _prepare_throw_cancel() -> void:
 	# 준비 시작: 던지지 않고 throw_before 큐, 손 위치는 보스 오른손.
 	bomb.update(1.0, context, deps, false)
 	_expect(bomb.is_winding_up() and bomb.bombs.is_empty() and audio.log == ["throw_before"], "ready frame starts the wind-up with the throw_before cue only (%s)" % [audio.log])
-	_expect(bomb.windup_hand_position == Vector2(330.0 + 50.0 - 26.0, 55.0), "held bomb sits in the boss hand (%s)" % bomb.windup_hand_position)
+	_expect(bomb.windup_hand_position == Vector2(330.0 + 50.0, 25.0 + 20.0) + Bomb.RELEASE_HAND_OFFSET, "the release point is the drawn cocked fist (%s)" % bomb.windup_hand_position)
 	_expect(bomb.cooldown_remaining_frames == 0.0, "cooldown is not consumed until the throw")
 	# 준비를 시작한 프레임도 준비 시간에 든다(36 프레임 = 시작 프레임 + 35). 손은 보스를 따라간다.
 	_expect(bomb.windup_remaining_frames == 35.0, "the ready frame counts as the first wind-up frame")
 	context["boss_pos"] = Vector2(400.0, 25.0)
 	bomb.update(34.0, context, deps, false)
-	_expect(bomb.is_winding_up() and bomb.bombs.is_empty() and is_equal_approx(bomb.get_windup_progress(), 35.0 / 36.0) and bomb.windup_hand_position.x == 424.0, "wind-up holds through frame 35 and follows the boss")
+	_expect(bomb.is_winding_up() and bomb.bombs.is_empty() and is_equal_approx(bomb.get_windup_progress(), 35.0 / 36.0) and is_equal_approx(bomb.windup_hand_position.x, 450.0 + Bomb.RELEASE_HAND_OFFSET.x), "wind-up holds through frame 35 and follows the boss")
 	# 던지는 순간의 플레이어 위치가 표적.
 	context["player_pos"] = Vector2(600.0, 680.0)
 	bomb.update(1.0, context, deps, false)
 	_expect(not bomb.is_winding_up() and bomb.bombs.size() == 1 and audio.log == ["throw_before", "throw"], "frame 36 throws with the throw cue (%s)" % [audio.log])
-	_expect(bomb.bombs[0]["target_position"] == Vector2(650.0, 700.0) and bomb.bombs[0]["start_position"] == Vector2(424.0, 55.0), "target is the player centre at release, start is the current hand")
+	_expect(bomb.bombs[0]["target_position"] == Vector2(650.0, 700.0) and bomb.bombs[0]["start_position"] == Vector2(450.0, 45.0) + Bomb.RELEASE_HAND_OFFSET, "target is the player centre at release, start is the current hand")
 	_expect(bomb.cooldown_remaining_frames == Bomb.COOLDOWN_FRAMES and bomb.throw_remaining_frames == 24.0, "cooldown and throw animation start at release")
 	# 취소: 준비 중 보스 경직.
 	var stunned := Bomb.new()
@@ -108,10 +108,10 @@ func _prepare_throw_cancel() -> void:
 	# 코덱스 리뷰 P2: 정지 중에도 손의 폭탄은 움직이는 보스를 따라간다.
 	paused_context["boss_pos"] = Vector2(480.0, 25.0)
 	paused.update(20.0, paused_context, _deps(AudioProbe.new()), false)
-	_expect(paused.is_winding_up() and paused.windup_remaining_frames == 35.0 and paused.windup_hand_position == Vector2(480.0 + 24.0, 55.0), "paused wind-up still follows the boss hand (%s)" % paused.windup_hand_position)
+	_expect(paused.is_winding_up() and paused.windup_remaining_frames == 35.0 and paused.windup_hand_position == Vector2(480.0 + 50.0, 45.0) + Bomb.RELEASE_HAND_OFFSET, "paused wind-up still follows the boss hand (%s)" % paused.windup_hand_position)
 	paused_context.erase("active_item_boss_skill_cooldown_paused")
 	paused.update(35.0, paused_context, _deps(AudioProbe.new()), false)
-	_expect(paused.bombs.size() == 1 and paused.bombs[0]["start_position"] == Vector2(504.0, 55.0), "the frozen wind-up resumes and throws from the followed hand")
+	_expect(paused.bombs.size() == 1 and paused.bombs[0]["start_position"] == Vector2(530.0, 45.0) + Bomb.RELEASE_HAND_OFFSET, "the frozen wind-up resumes and throws from the followed hand")
 	# 정리: 서브 대기·라운드·스테이지 이탈이 준비를 지운다.
 	for boundary in ["serve", "stage", "reset"]:
 		var cleanup := Bomb.new()

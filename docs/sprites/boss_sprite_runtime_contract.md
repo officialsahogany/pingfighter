@@ -109,7 +109,8 @@ User decision 2026-10-05: the current battle sheets of Oktoseonja v4
 high-frame (`cb0ad4474`) are the boss standard. New bosses and boss redesigns
 ship this set, and older 8-frame or realistic-proportion boss sets are
 regenerated to it (first: floor 7 Mukseon, `docs/sprites/stage7_mukseon.md`;
-then floor 6 Dolmuji, `docs/sprites/stage6_dolmuji.md`).
+then floor 6 Dolmuji, `docs/sprites/stage6_dolmuji.md`; then the tower event
+bandit, `docs/sprites/tower_sanjeok.md`).
 The art rules (chibi proportions,
 frontal one-step anchor pose, readable face, body size range) live in
 `docs/art/art_direction.md` ("보스 캐릭터 기준"). The production recipe is §0

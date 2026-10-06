@@ -236,6 +236,20 @@ func is_swinging() -> bool:
 	return is_holding_ball() and charge_remaining_frames <= SWING_LEAD_FRAMES
 
 
+# Presentation clocks for the battle sprite: 0..1 through the last SWING_LEAD_FRAMES of the charge
+# (the club whips round), then 0..1 through the recovery after contact (-1 outside each).
+func get_swing_progress() -> float:
+	if not is_swinging():
+		return -1.0
+	return clampf(1.0 - charge_remaining_frames / SWING_LEAD_FRAMES, 0.0, 1.0)
+
+
+func get_recovery_progress() -> float:
+	if recovery_remaining_frames <= 0.0:
+		return -1.0
+	return clampf(1.0 - recovery_remaining_frames / RECOVERY_FRAMES, 0.0, 1.0)
+
+
 # 0 at the contact tick, 1 when the burst has faded; -1 when no gauge remains.
 # Recovery ticks on the effects path, so the burst holds its peak through the
 # hitstop freeze and then fades.
@@ -285,6 +299,8 @@ func get_draw_context() -> Dictionary:
 		"sanjeok_club_charge_progress": get_charge_progress(),
 		"sanjeok_club_charge_seconds": charge_total_frames / 60.0,
 		"sanjeok_club_swinging": is_swinging(),
+		"sanjeok_club_swing_progress": get_swing_progress(),
+		"sanjeok_club_recovery_progress": get_recovery_progress(),
 		"sanjeok_club_gauge_burst": get_gauge_burst(),
 		"sanjeok_club_impact_serial": impact_serial,
 		"sanjeok_club_impact_pos": impact_position,
@@ -300,7 +316,7 @@ func get_draw_context() -> Dictionary:
 	elif bomb_state.throw_remaining_frames > 0.0:
 		result["boss_dash_active"] = false
 		result["boss_hit_active"] = true
-		result["boss_hit_frame"] = mini(3, 1 + int((24.0 - bomb_state.throw_remaining_frames) / 8.0))
+		result["boss_hit_frame"] = mini(3, 1 + int((BombState.THROW_POSE_FRAMES - bomb_state.throw_remaining_frames) / 8.0))
 	if preparing or is_holding_ball() or recovery_remaining_frames > 0.0:
 		result["boss_dash_active"] = false
 		result["boss_hit_active"] = true

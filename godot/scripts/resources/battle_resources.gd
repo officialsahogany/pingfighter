@@ -692,11 +692,12 @@ func _get_result_texture_specs(character_type: String, current_stage: int, resul
 		if stage1_boss_variant == "gaksi":
 			boss_victory_specs.append(_texture_spec(["boss_victory_sheet"], GAKSITAL_BOSS_VICTORY_PATH))
 			boss_defeat_specs.append(_texture_spec(["boss_defeat_sheet"], GAKSITAL_BOSS_DEFEAT_PATH))
-		elif stage1_boss_variant == "podo":
+		elif stage1_boss_variant in ["podo", STAGE1_PODO_WITHOUT_SANJEOK]:
 			boss_victory_specs.append(_texture_spec(["boss_victory_sheet"], PODODAEJANG_BOSS_VICTORY_PATH))
 			boss_defeat_specs.append(_texture_spec(["boss_defeat_sheet"], PODODAEJANG_BOSS_DEFEAT_PATH))
-			boss_victory_specs.append(SanjeokCombatArt.texture_spec("victory"))
-			boss_defeat_specs.append(SanjeokCombatArt.texture_spec("defeat"))
+			if stage1_boss_variant == "podo":
+				boss_victory_specs.append(SanjeokCombatArt.texture_spec("victory"))
+				boss_defeat_specs.append(SanjeokCombatArt.texture_spec("defeat"))
 		elif stage1_boss_variant == "dalji":
 			boss_victory_specs.append(_imported_texture_spec(["boss_victory_sheet"], DALJI_BOSS_VICTORY_PATH))
 			boss_defeat_specs.append(_imported_texture_spec(["boss_defeat_sheet"], DALJI_BOSS_DEFEAT_PATH))
@@ -1293,6 +1294,7 @@ func _clear_smasher_player_fallback_textures() -> void:
 func _clear_boss_textures() -> void:
 	for key: String in SanjeokMapArt.PATHS:
 		_resource_cache.erase(key)
+	_event_encounter_marker = {}
 	for state: String in SanjeokCombatArt.PATHS:
 		_resource_cache.erase("sanjeok_%s_sheet" % state)
 	for key: String in SanjeokCombatArt.CHARGE_TEXTURES:
@@ -1385,6 +1387,8 @@ func _get_stage1_boss_texture_specs(include_result_sheets: bool, stage1_boss_var
 			return _get_stage1_gaksital_boss_texture_specs(include_result_sheets)
 		"podo":
 			return _get_stage1_pododaejang_boss_texture_specs(include_result_sheets)
+		STAGE1_PODO_WITHOUT_SANJEOK:
+			return _get_stage1_pododaejang_boss_texture_specs(include_result_sheets, false)
 	return _get_stage1_dalji_boss_texture_specs(include_result_sheets)
 
 
@@ -1434,7 +1438,9 @@ func _get_stage1_gaksital_boss_texture_specs(include_result_sheets: bool) -> Arr
 	return specs
 
 
-func _get_stage1_pododaejang_boss_texture_specs(include_result_sheets: bool) -> Array:
+# with_sanjeok: the Sanjeok event art rides on the Pododaejang specs because the encounter keeps
+# stage 1 / podo; an entry owner that knows no Sanjeok encounter is active leaves it out.
+func _get_stage1_pododaejang_boss_texture_specs(include_result_sheets: bool, with_sanjeok: bool = true) -> Array:
 	var specs := [
 		_texture_spec(["boss_walk_left_sheet", "boss_walk_right_sheet", "boss_sprite_sheet"], PODODAEJANG_BOSS_WALK_PATH),
 		_texture_spec(["boss_idle_sheet"], PODODAEJANG_BOSS_IDLE_PATH),
@@ -1443,7 +1449,8 @@ func _get_stage1_pododaejang_boss_texture_specs(include_result_sheets: bool) -> 
 		_texture_spec(["boss_stun_sheet"], PODODAEJANG_BOSS_STUN_PATH),
 		_texture_spec(["stage1_pojol_patrol_walk_sheet"], PODODAEJANG_POJOL_PATROL_WALK_PATH),
 	]
-	specs.append_array(SanjeokCombatArt.texture_specs(include_result_sheets))
+	if with_sanjeok:
+		specs.append_array(SanjeokCombatArt.texture_specs(include_result_sheets))
 	specs.append_array(SanjeokMapArt.texture_specs())
 	if include_result_sheets:
 		specs.append(_texture_spec(["boss_victory_sheet"], PODODAEJANG_BOSS_VICTORY_PATH))
@@ -1670,12 +1677,31 @@ func _get_current_stage(context: Dictionary) -> int:
 	return max(1, int(context.get("current_stage", 1)))
 
 
+# Ordinary Pododaejang battles skip the Sanjeok event art (sixteen high-frame sheets, about 45 MiB)
+# when the entry owner says which event encounter is active (event_encounter_known /
+# event_encounter_id from battle_boot_resource_prewarm_controller). Contexts that carry no marker
+# (result prewarm, other owners) reuse the last entry's marker; stage exit clears it, and with no
+# marker the art loads as before, so the Sanjeok fight never loses its sheets.
+const STAGE1_PODO_WITHOUT_SANJEOK := "podo_without_sanjeok"
+var _event_encounter_marker: Dictionary = {}
+
+
 func _get_stage1_boss_variant(context: Dictionary) -> String:
-	return _normalize_stage1_boss_variant(context.get("stage1_boss_variant", "dalji"))
+	var variant := _normalize_stage1_boss_variant(context.get("stage1_boss_variant", "dalji"))
+	if context.has("event_encounter_known"):
+		_event_encounter_marker = {
+			"event_encounter_known": context["event_encounter_known"],
+			"event_encounter_id": context.get("event_encounter_id", ""),
+		}
+	if variant == "podo" and SanjeokCombatArt.excludes_sanjeok(_event_encounter_marker):
+		return STAGE1_PODO_WITHOUT_SANJEOK
+	return variant
 
 
 func _normalize_stage1_boss_variant(value: Variant) -> String:
 	var normalized: String = str(value).strip_edges().to_lower()
+	if normalized == STAGE1_PODO_WITHOUT_SANJEOK:
+		return STAGE1_PODO_WITHOUT_SANJEOK
 	if normalized in ["gaksi", "gaksital", "talkwangdae", "talchum"]:
 		return "gaksi"
 	if normalized in ["podo", "pododaejang", "podo_daejang"]:

@@ -61,7 +61,7 @@ static func run(qa: SceneTree, main: Node2D, registry: Object) -> void:
 	bomb.windup_remaining_frames = 0.0
 	var without_windup: Image = await qa.call("_encounter_capture", main, "sanjeok_bomb_windup_reverse.png", SIZE)
 	bomb.windup_remaining_frames = saved_windup
-	var windup_pixels := int(qa.call("_count_changed_pixels", with_windup, without_windup, _region(bomb.windup_hand_position, 34.0), 0.06))
+	var windup_pixels := int(qa.call("_count_changed_pixels", with_windup, without_windup, _region(fx_host.layer.hand, 34.0), 0.06))
 	if windup_pixels < 100: qa.call("_fail", "wind-up held bomb pixels absent at the boss hand: %d" % windup_pixels)
 	var windup_ticks := 0
 	while bomb.bombs.is_empty() and windup_ticks < int(Bomb.WINDUP_FRAMES) + 2:

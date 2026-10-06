@@ -253,7 +253,7 @@ func prewarm_battle_core_resources(owner: Object, module_getter: Callable) -> vo
 	battle_core_resources_prewarmed = true
 	var resources: Object = _get_module(module_getter, "battle_resources")
 	if resources != null and resources.has_method("prewarm_core_textures"):
-		resources.prewarm_core_textures(_build_resource_context(owner))
+		resources.prewarm_core_textures(_build_resource_context(owner, module_getter))
 
 
 func prewarm_battle_player_resources(owner: Object, module_getter: Callable) -> void:
@@ -262,7 +262,7 @@ func prewarm_battle_player_resources(owner: Object, module_getter: Callable) -> 
 	battle_player_resources_prewarmed = true
 	var resources: Object = _get_module(module_getter, "battle_resources")
 	if resources != null and resources.has_method("prewarm_player_textures"):
-		resources.prewarm_player_textures(_build_resource_context(owner))
+		resources.prewarm_player_textures(_build_resource_context(owner, module_getter))
 
 
 func prewarm_battle_boss_resources(owner: Object, module_getter: Callable) -> void:
@@ -271,7 +271,7 @@ func prewarm_battle_boss_resources(owner: Object, module_getter: Callable) -> vo
 	battle_boss_resources_prewarmed = true
 	var resources: Object = _get_module(module_getter, "battle_resources")
 	if resources != null and resources.has_method("prewarm_boss_textures"):
-		resources.prewarm_boss_textures(_build_resource_context(owner))
+		resources.prewarm_boss_textures(_build_resource_context(owner, module_getter))
 
 
 func prewarm_battle_smasher_skill_icons(owner: Object, module_getter: Callable) -> void:
@@ -316,7 +316,7 @@ func finalize_battle_resource_cache(owner: Object, module_getter: Callable) -> v
 	battle_resource_cache_finalized = true
 	var resources: Object = _get_module(module_getter, "battle_resources")
 	if resources != null and resources.has_method("load_all"):
-		var textures: Variant = resources.load_all(_build_boot_transition_texture_context(owner))
+		var textures: Variant = resources.load_all(_build_boot_transition_texture_context(owner, module_getter))
 		if textures is Dictionary:
 			_sync_owner_battle_texture_cache(owner, textures)
 	_mark_battle_texture_resources_prewarmed()
@@ -332,7 +332,7 @@ func prewarm_battle_texture_resources_step(owner: Object, module_getter: Callabl
 		if resources == null:
 			battle_transition_texture_resources_prewarmed = true
 		else:
-			var context := _build_boot_transition_texture_context(owner)
+			var context := _build_boot_transition_texture_context(owner, module_getter)
 			var textures: Variant = {}
 			if resources.has_method("prewarm_transition_textures_step"):
 				if not bool(resources.prewarm_transition_textures_step(context)):
@@ -2662,8 +2662,8 @@ func _get_stage_clear_result_prewarm_key(owner: Object) -> String:
 	return "%s:%d" % [_get_result_victory_character_type(owner), _get_current_stage(owner)]
 
 
-func _build_resource_context(owner: Object) -> Dictionary:
-	return {
+func _build_resource_context(owner: Object, module_getter: Callable = Callable()) -> Dictionary:
+	var context := {
 		"selected_character_type": _get_selected_character_type(owner),
 		"current_stage": _get_current_stage(owner),
 		"stage1_boss_variant": _get_stage1_boss_variant(owner),
@@ -2671,9 +2671,20 @@ func _build_resource_context(owner: Object) -> Dictionary:
 		"include_all_characters": false,
 		"include_all_stages": false,
 	}
+	# The active Tower event encounter lets battle_resources leave encounter-only art (the Sanjeok
+	# sheets) out of ordinary Pododaejang battles. Only the shell cache is read: a flow that is not
+	# cached yet leaves the encounter unknown, and battle_resources then loads the art as before.
+	var source: Object = module_getter.get_object() if module_getter.is_valid() else null
+	if source != null and is_instance_valid(source) and source.has_method("_get_cached_module"):
+		var flow: Variant = source.call("_get_cached_module", TOWER_ASCENT_FLOW_OWNER_MODULE_KEY)
+		if typeof(flow) == TYPE_OBJECT and is_instance_valid(flow) and (flow as Object).has_method("get_event_combat_presentation_encounter"):
+			var encounter: Variant = (flow as Object).call("get_event_combat_presentation_encounter")
+			context["event_encounter_known"] = true
+			context["event_encounter_id"] = str((encounter as Dictionary).get("encounter_id", "")) if encounter is Dictionary else ""
+	return context
 
 
-func _build_boot_transition_texture_context(owner: Object) -> Dictionary:
-	var context := _build_resource_context(owner)
+func _build_boot_transition_texture_context(owner: Object, module_getter: Callable = Callable()) -> Dictionary:
+	var context := _build_resource_context(owner, module_getter)
 	context["include_result_sheets"] = false
 	return context

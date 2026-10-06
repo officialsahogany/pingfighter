@@ -16,6 +16,12 @@ const FLIGHT_FRAMES := 60.0
 # 순간의 플레이어 위치로 정한다(준비동작이 곧 텔). 보스 경직·곤봉과 겹치면 취소(짧은 재시도 대기), 쿨다운 정지면 준비도 멈춘다.
 const WINDUP_FRAMES := float(PlayerGrenade.GRENADE_THROW_WINDUP_MSEC) * 60.0 / 1000.0
 const WINDUP_CANCEL_RETRY_FRAMES := 2.0 * 60.0
+# The throw pose plays this long after release (the boss-hit frames 1-3 of the shared clip).
+const THROW_POSE_FRAMES := 24.0
+# Where the thrown bomb starts, from the paddle centre and the hitbox centre: the cocked empty fist of
+# the high-frame windup (TowerSanjeokHighframeRenderer.BOMB_HAND_POINTS, last cell), beside his head on
+# the viewer's right. While the windup plays, the FX host draws the held bomb on each cell's fist.
+const RELEASE_HAND_OFFSET := Vector2(23.0, -4.0)
 const ARC_HEIGHT := 120.0
 const EXPLOSION_RADIUS := PlayerGrenade.GRENADE_EXPLOSION_RADIUS * 0.70
 const STUN_FRAMES := 1.2 * 60.0
@@ -119,7 +125,7 @@ func get_windup_progress() -> float:
 
 func _hand_position(context: Dictionary) -> Vector2:
 	var boss_pos: Vector2 = context.get("boss_pos", Vector2(330.0, 25.0))
-	return boss_pos + Vector2(float(context.get("boss_paddle_width", 100.0)) * 0.5 - 26.0, 30.0)
+	return boss_pos + Vector2(float(context.get("boss_paddle_width", 100.0)) * 0.5, float(context.get("boss_hitbox_height", 40.0)) * 0.5) + RELEASE_HAND_OFFSET
 
 
 func _release(context: Dictionary, deps: Dictionary) -> void:
@@ -131,13 +137,22 @@ func _release(context: Dictionary, deps: Dictionary) -> void:
 	target.y = clampf(target.y, 0.0, float(context.get("height", 750.0)))
 	bombs.append({"start_position": start, "target_position": target, "position": start, "rotation_degrees": 0.0, "trail": []})
 	age_frames = 0.0
-	throw_remaining_frames = 24.0
+	throw_remaining_frames = THROW_POSE_FRAMES
 	_play_audio(deps, "play_throw")
 
 
 func get_draw_context() -> Dictionary:
 	return {"sanjeok_bombs": bombs, "sanjeok_bomb_explosions": explosion_zones, "sanjeok_bomb_fuse_ratio": clampf(age_frames / FUSE_FRAMES, 0.0, 1.0),
-		"sanjeok_bomb_windup": {"active": is_winding_up(), "progress": get_windup_progress(), "position": windup_hand_position}}
+		"sanjeok_bomb_windup": {"active": is_winding_up(), "progress": get_windup_progress(), "position": windup_hand_position},
+		"sanjeok_bomb_throw_progress": get_throw_progress()}
+
+
+# Presentation clock for the battle sprite's throw: 0..1 over the THROW_POSE_FRAMES after release,
+# -1 when no throw is playing.
+func get_throw_progress() -> float:
+	if throw_remaining_frames <= 0.0:
+		return -1.0
+	return clampf(1.0 - throw_remaining_frames / THROW_POSE_FRAMES, 0.0, 1.0)
 
 
 func get_hud_entry() -> Dictionary:
@@ -152,7 +167,7 @@ func get_hud_entry() -> Dictionary:
 		"cooldown_remaining": cooldown_remaining_frames / 60.0, "cooldown_total": 20.0,
 		"sort_remaining": cooldown_remaining_frames / 60.0, "cooldown_contract": "time",
 		"initial_ready_allowed": false, "ready": ready, "used": false, "status": status,
-		"flash": throw_remaining_frames / 24.0, "color": Color(0.90, 0.35, 0.12),
+		"flash": throw_remaining_frames / THROW_POSE_FRAMES, "color": Color(0.90, 0.35, 0.12),
 	}
 
 

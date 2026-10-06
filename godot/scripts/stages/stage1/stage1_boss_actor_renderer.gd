@@ -7,13 +7,16 @@ const ElectricStunVisual := preload("res://scripts/status/boss_electric_stun_vis
 const HitFlashVisual := preload("res://scripts/status/boss_hit_flash_visual.gd")
 const ElectrocutionFieldHost := preload("res://scripts/effects/boss_electrocution_field_fx_host.gd")
 const Stage1DaljiHighframeRenderer := preload("res://scripts/stages/stage1/stage1_dalji_highframe_renderer.gd")
+const SanjeokHighframeRenderer := preload("res://scripts/tower_ascent/tower_sanjeok_highframe_renderer.gd")
 const BossEnragedVisual := preload("res://scripts/status/boss_enraged_visual.gd")
 
 # Stage 1 Dalji draws every battle pose from the high-frame renderer
 # (stage1_dalji_highframe_renderer.gd, HF-D 2026-09-28): declared grids,
 # loop time / motion progress, one scale and one feet anchor under the
-# 96 x 112 visual centre. Gaksital and Pododaejang keep their own
-# sheet-local grids and the shared context counters.
+# 96 x 112 visual centre. The tower club bandit (boss_sprite_identity
+# "sanjeok" on the podo variant) does the same from his own high-frame
+# renderer, which also places his cells. Gaksital and Pododaejang keep
+# their own sheet-local grids and the shared context counters.
 const DEFAULT_BOSS_VISUAL_CENTER_Y_OFFSET := 25.0
 const DEFAULT_BOSS_DRAW_SIZE := Vector2(96.0, 112.0)
 const WALK_CELL_WIDTH := 344.0
@@ -53,6 +56,7 @@ var _unit_star_points := PackedVector2Array()
 var _question_size_cache: Dictionary = {}
 var boss_health_bar_renderer: Object = BossHealthBarRenderer.new()
 var dalji_highframe_renderer: Object = Stage1DaljiHighframeRenderer.new()
+var sanjeok_highframe_renderer: SanjeokHighframeRenderer = SanjeokHighframeRenderer.new()
 
 
 func prewarm_assets() -> void:
@@ -114,7 +118,13 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 		# feet anchor, and boss_visual_rect follows those feet so the shadow and
 		# the status overlays stay on the drawn body.
 		var sprite_rect: Rect2 = boss_visual_rect
-		if sheet_selection.has("source_rect"):
+		if str(sheet_selection.get("anchor", "")) == "sanjeok":
+			region = sheet_selection["source_rect"]
+			var placed: Dictionary = sanjeok_highframe_renderer.place(boss_visual_rect.get_center(), boss_draw_size)
+			sprite_rect = placed["sprite_rect"]
+			boss_visual_rect = placed["body_rect"]
+			stun_star_center = placed["stun_star_center"]
+		elif sheet_selection.has("source_rect"):
 			region = sheet_selection["source_rect"]
 			var feet: Vector2 = Stage1DaljiHighframeRenderer.feet_from_visual_center(boss_visual_rect.get_center())
 			sprite_rect = Stage1DaljiHighframeRenderer.cell_target_rect(feet + Vector2(0.0, float(sheet_selection.get("hop", 0.0))))
@@ -236,6 +246,8 @@ func _multiply_color(a: Color, b) -> Color:
 func _select_sheet(context: Dictionary) -> Dictionary:
 	if _is_gaksital_variant(context):
 		return _select_gaksital_sheet(context)
+	if str(context.get("boss_sprite_identity", "")) == "sanjeok":
+		return _select_sanjeok_sheet(context)
 	if _is_pododaejang_variant(context):
 		return _select_pododaejang_sheet(context)
 	return _select_dalji_sheet(context)
@@ -459,6 +471,19 @@ func _select_dalji_sheet(context: Dictionary) -> Dictionary:
 	var boss_pos: Vector2 = _as_vector2(context.get("boss_pos", Vector2.ZERO), Vector2.ZERO)
 	var boss_paddle_size: Vector2 = _as_vector2(context.get("boss_paddle_size", Vector2(110.0, 18.0)), Vector2(110.0, 18.0))
 	var selection: Dictionary = dalji_highframe_renderer.select(context, boss_pos.x + boss_paddle_size.x * 0.5)
+	if selection.is_empty():
+		return {"texture": null}
+	return selection
+
+
+func _select_sanjeok_sheet(context: Dictionary) -> Dictionary:
+	# The club bandit's high-frame renderer picks the pose (defeat > victory >
+	# stun > club strike > powder bomb > dash > ball contact > turn > walk >
+	# idle) from his own skill keys and clocks. A sheet that is not resident
+	# yet draws the fallback paddle; draw never loads.
+	var boss_pos: Vector2 = _as_vector2(context.get("boss_pos", Vector2.ZERO), Vector2.ZERO)
+	var boss_paddle_size: Vector2 = _as_vector2(context.get("boss_paddle_size", Vector2(110.0, 18.0)), Vector2(110.0, 18.0))
+	var selection: Dictionary = sanjeok_highframe_renderer.select(context, boss_pos.x + boss_paddle_size.x * 0.5)
 	if selection.is_empty():
 		return {"texture": null}
 	return selection

@@ -3,6 +3,7 @@ extends "res://scripts/core/battle_field_fx_host.gd"
 const ScreenClip := preload("res://scripts/effects/screen_clip_canvas_material.gd")
 const RingCache := preload("res://scripts/effects/impact_shockwave_texture_cache.gd")
 const Bomb := preload("res://scripts/tower_ascent/tower_sanjeok_bomb_state.gd")
+const Highframe := preload("res://scripts/tower_ascent/tower_sanjeok_highframe_renderer.gd")
 const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 # Boot default only. sync() resizes the clip to the context width (760 legacy / 1334 full bleed).
 const BOOT_FIELD_SIZE := Vector2(WidthPolicy.DEFAULT_PLAYFIELD_WIDTH, WidthPolicy.PLAYFIELD_HEIGHT)
@@ -18,6 +19,8 @@ class BombCanvas:
 	var fuse_ratio := 0.0
 	var shake := Vector2.ZERO
 	var windup: Dictionary = {}
+	# The drawn fist of the current high-frame windup cell (not the state's release point).
+	var hand := Vector2.ZERO
 	func _draw() -> void:
 		if ring != null:
 			for bomb: Dictionary in bombs:
@@ -27,7 +30,6 @@ class BombCanvas:
 		if bool(windup.get("active", false)):
 			# 피드백28 B7: 준비 중 보스 손의 폭탄(표적 링 없음)과 커지는 불씨 맥동.
 			var progress := clampf(float(windup.get("progress", 0.0)), 0.0, 1.0)
-			var hand: Vector2 = windup.get("position", Vector2.ZERO)
 			if ring != null:
 				var glow := Vector2.ONE * lerpf(28.0, 60.0, progress) / RingCache.RING_RADIUS_RATIO
 				draw_texture_rect(ring, Rect2(hand + shake - glow * 0.5, glow), false, Color(1.0, 0.55, 0.15, 0.20 + 0.45 * progress))
@@ -91,6 +93,8 @@ func sync(context: Dictionary, shake: Vector2) -> void:
 	layer.bombs = bombs
 	layer.explosions = explosions
 	layer.windup = windup if winding_up else {}
+	if winding_up:
+		layer.hand = Highframe.bomb_hand_point(context)
 	layer.fuse_ratio = float(context.get("sanjeok_bomb_fuse_ratio", 0.0))
 	layer.shake = shake
 	process_mode = Node.PROCESS_MODE_INHERIT
