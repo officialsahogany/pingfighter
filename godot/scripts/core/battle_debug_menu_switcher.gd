@@ -93,6 +93,9 @@ func _open_debug_menu(menu_key: String, owner: Object, module_getter: Callable) 
 			var lingpet_debug_picker := _get_module(module_getter, "lingpet_debug_picker")
 			if lingpet_debug_picker != null and lingpet_debug_picker.has_method("toggle"):
 				lingpet_debug_picker.call("toggle", owner)
+				# 열린 F7 슬라이더가 지금 걸린 덮어쓰기 값에서 시작하게 한다.
+				if lingpet_debug_picker.has_method("sync_stat_overrides_from_runtime"):
+					lingpet_debug_picker.call("sync_stat_overrides_from_runtime", _get_module(module_getter, "lingpet_egg_runtime"))
 
 
 func _close_debug_menu(menu_key: String, module_getter: Callable) -> void:

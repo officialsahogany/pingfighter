@@ -193,6 +193,24 @@ func toggle(owner: Object = null) -> void:
 		_prewarm_card_textures()
 
 
+# F7 을 열면 네 슬라이더는 지금 런타임에 걸려 있는 덮어쓰기 값을 보여 준다(2026-10-06). 늘 "기본"에서
+# 시작하면 걸린 값이 안 보이고, 스킬만 바꾸려고 적용해도 방어율·이동속도·기력·생명력 강제가 소리 없이 풀렸다.
+# 방어율/출현율 칸은 지금 고른 수호령의 이동 방식 채널을 읽는다(적용 때 라우팅과 같다). 메뉴 전환기가 toggle 뒤에
+# has_method 로 확인하고 부른다(toggle 인자 수는 그대로, GRT-048).
+func sync_stat_overrides_from_runtime(runtime: Object) -> void:
+	if not open or runtime == null:
+		return
+	var rate_getter := "get_debug_appearance_rate_override" if _is_flight_pet(_get_selected_pet_id()) else "get_debug_defense_rate_override"
+	if runtime.has_method(rate_getter):
+		selected_defense_rate_override = float(runtime.call(rate_getter))
+	if runtime.has_method("get_debug_move_speed_override"):
+		selected_move_speed_override = float(runtime.call("get_debug_move_speed_override"))
+	if runtime.has_method("get_debug_hit_gauge_gain_override"):
+		selected_hit_gauge_gain_override = float(runtime.call("get_debug_hit_gauge_gain_override"))
+	if runtime.has_method("get_debug_vitality_override"):
+		selected_vitality_override = float(runtime.call("get_debug_vitality_override"))
+
+
 func close() -> void:
 	open = false
 	hovered_index = -1

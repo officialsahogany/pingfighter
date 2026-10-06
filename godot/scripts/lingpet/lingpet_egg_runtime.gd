@@ -2725,7 +2725,10 @@ func reset_for_tests() -> void:
 
 
 func reset_round(deps: Dictionary = {}) -> void:
-	clear_debug_overrides()
+	# F7 디버그 덮어쓰기(방어율·출현율·이동속도·기력·생명력)는 여기서 지우지 않는다(2026-10-06, 사용자 "f7 수호령
+	# 디버그키에서 방어율 100%로 수정했는데 적용이제대로 안되고있는거같음"). reset_round 는 득점·서브 시작마다
+	# 돌아서, 지우면 F7 값이 첫 득점에서 사라진다. 해제는 F7 재적용(기본 = -1)·reset_for_tests 가 맡고,
+	# 생명력 덮어쓰기는 새 판·저장 불러오기(guardian_run_state)에서도 풀린다.
 	_invalidate_runtime_snapshot_cache()
 	_guardian_transition_state.reset()
 	# Round resets may cancel an unreleased portal item, but only a real stage
