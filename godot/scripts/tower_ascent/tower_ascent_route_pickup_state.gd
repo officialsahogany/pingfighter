@@ -10,6 +10,9 @@ const TowerAscentTuning := preload(
 const TowerAscentRouteMagnetState := preload(
 	"res://scripts/tower_ascent/tower_ascent_route_magnet_state.gd"
 )
+const TowerAscentRouteWindSway := preload(
+	"res://scripts/tower_ascent/tower_ascent_route_wind_sway.gd"
+)
 
 const KIND_GOLD := "gold"
 const KIND_MUHON := "muhon"
@@ -26,6 +29,10 @@ var _spawn_pool: Object = ActiveItemFieldSpawnPool.new()
 var _pickups: Array[Dictionary] = []
 var _roll_count := 0
 var _magnet: Object = TowerAscentRouteMagnetState.new()
+# 바람 부는 경로의 흔들림(사용자 2026-10-07). _pickups 의 position 은 자리(저장·검증 좌표) 그대로 두고, 공 접촉·그리기·
+# 자석 출발점에는 자리 + 흔들림을 넘긴다. 직선 통로 여유는 경로의 노드 목록으로 계산한다.
+var _sway: Object = TowerAscentRouteWindSway.new()
+var _sway_targets: Array[Dictionary] = []
 
 
 func prewarm_candidates(perf_logger: Object = null) -> void:
@@ -61,6 +68,8 @@ func begin(
 	# 두 배율은 곱으로 겹친다(삼라만상 ×4 × 낙성결 3성 ×2.2 = ×8.8). 불씨는 count_scale 만 받는다.
 	# magnet_orb_chance: 오색 영기 구슬 등장 확률(흐름이 튜닝 값을 넘긴다; 0 = 굴리지 않음).
 	_magnet.reset()
+	_sway.reset()
+	_sway_targets = targets
 	clear_route()
 	var eligible_candidates := _eligible_active_candidates(active_candidates)
 	if eligible_candidates.is_empty():
@@ -170,16 +179,22 @@ func clear_route() -> void:
 
 func reset() -> void:
 	clear_route()
+	_sway.reset()
 	_roll_count = 0
 	_magnet.reset()
 
 
 # 경로 위에서 공이 닿을 수 있는 픽업. 오색 영기 구슬에 끌려오는 중인 보너스는 비행 그림이 따로 그리므로 뺀다.
+# position 은 지금 보이는 자리(바람에 흔들린 위치)다: 공 접촉과 그리기가 같은 값을 읽는다. 자리 저장소(_pickups)는
+# 흔들림이 바꾸지 않는다.
 func get_pickups() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for pickup in _pickups:
 		if not bool(pickup.get("consumed", false)) and not _magnet.is_pulling(str(pickup.get("id", ""))):
-			result.append(pickup.duplicate(true))
+			var copy := pickup.duplicate(true)
+			if _sway.is_active():
+				copy["position"] = _live_position(pickup)
+			result.append(copy)
 	return result
 
 
@@ -189,7 +204,10 @@ func get_pickup(pickup_id: String) -> Dictionary:
 		return {}
 	for pickup in _pickups:
 		if str(pickup.get("id", "")) == pickup_id:
-			return pickup.duplicate(true)
+			var copy := pickup.duplicate(true)
+			if _sway.is_active():
+				copy["position"] = _live_position(pickup)
+			return copy
 	return {}
 
 
@@ -224,7 +242,10 @@ func start_magnet_pull(orb_position: Vector2, anchor: Vector2) -> int:
 			continue
 		if pulled.size() >= TowerAscentRouteMagnetState.MAX_FLIGHTS:
 			break
-		pulled.append(pickup.duplicate(true))
+		# 비행은 지금 보이는 자리(바람에 흔들린 위치)에서 출발한다.
+		var flight_source := pickup.duplicate(true)
+		flight_source["position"] = _live_position(pickup)
+		pulled.append(flight_source)
 	_magnet.begin(orb_position, TowerAscentTuning.ROUTE_MAGNET_ORB_DRAW_RADIUS, anchor, pulled)
 	_sync_orb_visual()
 	return pulled.size()
@@ -259,18 +280,60 @@ func get_magnet_debug_snapshot() -> Dictionary:
 	return _magnet.get_debug_snapshot()
 
 
-# 경로에 떠 있는(아직 안 맞은) 구슬을 표시 모델에 옮긴다. 픽업 수만큼 훑을 뿐 할당은 없다.
+# 경로에 떠 있는(아직 안 맞은) 구슬을 표시 모델에 옮긴다(바람이 불면 흔들린 위치). 픽업 수만큼 훑을 뿐 할당은 없다.
 func _sync_orb_visual() -> void:
 	for pickup in _pickups:
 		if bool(pickup.get("consumed", false)) or str(pickup.get("kind", "")) != KIND_MAGNET_ORB:
 			continue
 		_magnet.set_orb(
 			true,
-			_vector2(pickup.get("position", Vector2.ZERO)),
+			_live_position(pickup),
 			float(pickup.get("draw_radius", TowerAscentTuning.ROUTE_MAGNET_ORB_DRAW_RADIUS))
 		)
 		return
 	_magnet.set_orb(false)
+
+
+# 바람 부는 경로의 흔들림(사용자 2026-10-07): 흐름이 경로 틱마다 공 이동·자석 진행보다 먼저 부른다.
+# wind_model = 서브 런타임의 지금 바람, enabled = 실제 전투 소유자(픽스처는 거짓), targets = 이 경로의 노드.
+func advance_wind_sway(delta: float, wind_model: Dictionary, enabled: bool, targets: Array[Dictionary]) -> void:
+	_sway_targets = targets
+	_sway.advance(delta, wind_model, enabled)
+
+
+func is_wind_sway_active() -> bool:
+	return _sway.is_active()
+
+
+func get_wind_sway_debug_snapshot() -> Dictionary:
+	return _sway.get_debug_snapshot()
+
+
+# 지금 보이는 자리 = 자리 + 바람 흔들림(바람이 없거나 픽스처 흐름이면 자리 그대로).
+func _live_position(pickup: Dictionary) -> Vector2:
+	var seat := _vector2(pickup.get("position", Vector2.ZERO))
+	if not _sway.is_active():
+		return seat
+	var offset: Vector2 = _sway.offset_for(seat, str(pickup.get("id", "")), _sway_clearance_factor(seat))
+	return seat + offset
+
+
+# 직선 통로(발사 지점 -> 각 노드)에서 자리까지 남는 여유를 최대 변위로 나눈 값(0~1). 배치(_is_position_clear)와 같은
+# 통로·같은 최소 간격이라, 흔들리는 동안에도 노드로 곧장 쏜 공은 보너스를 건드리지 않는다.
+func _sway_clearance_factor(seat: Vector2) -> float:
+	var max_displacement := TowerAscentRouteWindSway.max_displacement_px(int(_sway.get_level()))
+	if max_displacement <= 0.0:
+		return 0.0
+	var clearance := INF
+	for target in _sway_targets:
+		clearance = minf(clearance, _distance_to_segment(
+			seat,
+			TowerAscentTuning.TEMP_ROUTE_PICKUP_ROUTE_ORIGIN,
+			_vector2(target.get("position", Vector2.ZERO))
+		))
+	if clearance == INF:
+		return 1.0
+	return clampf((clearance - TowerAscentTuning.TEMP_ROUTE_PICKUP_MIN_PATH_CENTER_GAP) / max_displacement, 0.0, 1.0)
 
 
 # 개수 배율 적용(반올림, 기본 개수 밑으로는 내려가지 않는다).

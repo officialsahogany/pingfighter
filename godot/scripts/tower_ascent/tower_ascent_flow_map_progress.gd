@@ -25,6 +25,8 @@ const SAMRA_MANSANG_LANE_ID := "route_scatter_count_bonus_pct"
 var _route_magnet_orb_chance_override := -1.0
 # 끌려온 보너스를 지급하는 동안만 Vector2(플레이어 자리), 평소엔 null(파열은 픽업 자리).
 var _route_magnet_feedback_position: Variant = null
+# 바람 부는 경로의 보너스 흔들림 덮어쓰기(테스트·QA 전용): -1 = 소유자 규칙, 0 = 끔, 1 = 켬.
+var _route_wind_sway_override := -1
 
 const REENTRY_PROGRESS_FIELDS: Array[String] = [
 	"active_phase_index",
@@ -743,6 +745,14 @@ func _enter_route_aim(finish_on_empty: bool = false) -> bool:
 
 func _update_route_serve(delta: float) -> void:
 	_route_pickup_feedback_state.advance(delta)
+	# 바람 부는 경로에서는 보너스가 바람 쪽으로 흔들린다(사용자 2026-10-07). 이번 틱의 위치를 공 이동·자석 진행보다 먼저
+	# 정해 공 접촉·그리기·자석 출발점이 같은 자리를 읽는다. 바람은 서브 런타임의 지금 값(진입 굴림·이어하기 복원값)이다.
+	_route_pickup_state.advance_wind_sway(
+		delta,
+		_route_serve_runtime.get_wind_model(),
+		_route_wind_sway_enabled(),
+		_route_aim_targets_cache
+	)
 	# 오색 영기 구슬의 끌림은 공 비행·노드 도착 섬광과 무관하게 같은 틱 시계로 돌고, 도착한 보너스는 이 틱에 지급된다.
 	# 끌림이 남아 있어도 경로는 평소처럼 섬광이 끝나는 틱에 정해진다(사용자 2026-10-05: 다 빨아들일 때까지 기다리지
 	# 않고 노드에 닿고 약 1초 뒤 넘어간다). 그때 아직 날아오던 보너스는 _resolve_route_target 이 한꺼번에 지급한다.
@@ -820,6 +830,27 @@ func is_route_magnet_active() -> bool:
 # 테스트·QA 전용: 다음 경로 진입부터 오색 영기 구슬 등장 확률을 덮어쓴다(음수 = 튜닝 값으로 복귀).
 func debug_set_route_magnet_orb_chance(chance: float) -> void:
 	_route_magnet_orb_chance_override = chance
+
+
+func is_route_wind_sway_active() -> bool:
+	return _route_pickup_state.is_wind_sway_active()
+
+
+func get_route_wind_sway_debug_snapshot() -> Dictionary:
+	return _route_pickup_state.get_wind_sway_debug_snapshot()
+
+
+# 테스트·QA 전용: 바람 흔들림 켜기 규칙 덮어쓰기(-1 = 소유자 규칙, 0 = 끔, 1 = 켬). 다음 경로 틱부터 적용된다.
+func debug_set_route_wind_sway_override(value: int) -> void:
+	_route_wind_sway_override = clampi(value, -1, 1)
+
+
+# 실제 전투 소유자(Node)에서만 흔든다. 소유자가 없거나 Node 가 아닌 픽스처 흐름은 바람이 불어도 보너스가 제자리라
+# 기존 시드 테스트의 조준(보너스 자리로 쏘기)이 그대로다(오색 영기 구슬 등장 확률과 같은 규칙).
+func _route_wind_sway_enabled() -> bool:
+	if _route_wind_sway_override >= 0:
+		return _route_wind_sway_override > 0
+	return _active_owner != null and _active_owner is Node
 
 
 func is_route_arrival_flash_active() -> bool:
