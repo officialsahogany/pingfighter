@@ -129,39 +129,46 @@ func _run() -> void:
 	_expect(bool(activation.get("activated", false)), "the production state must activate in real battle")
 	var body_center := player_pos + Vector2(paddle.x * 0.5, paddle.y - 60.0)
 
+	# 캡처 시각은 단계 상수에서 정한다(전진·후진 속도를 바꿔도 각 단계 한가운데를 찍는다).
+	var travel_at: float = MolewangVisionChosikState.DIG_SEC
+	var emerge_at: float = travel_at + MolewangVisionChosikState.TRAVEL_SEC
+	var return_at: float = emerge_at + MolewangVisionChosikState.EMERGE_SEC
+	var surface_at: float = return_at + MolewangVisionChosikState.RETURN_SEC
+	var idle_at: float = MolewangVisionChosikState.TRIP_TOTAL_SEC
 	var elapsed := 0.0
 	elapsed = _advance(state, config, deps, player_pos, elapsed, 0.17)
 	var dig_image: Image = await _capture(owner, "01_dig")
 	_expect(_changed_ratio(idle_image, dig_image, game_offset, render_scale, Rect2(body_center - Vector2(24.0, 30.0), Vector2(48.0, 40.0))) > 0.20, "the dig must sink the body into the ground")
 
-	elapsed = _advance(state, config, deps, player_pos, elapsed, 0.55)
+	elapsed = _advance(state, config, deps, player_pos, elapsed, travel_at + MolewangVisionChosikState.TRAVEL_SEC * 0.65)
 	var travel_image: Image = await _capture(owner, "02_travel")
-	_expect(str(state.get("phase")) == "travel", "the probe must be underground at 0.55 s")
+	_expect(str(state.get("phase")) == "travel", "the probe must be underground at %.2f s" % elapsed)
 	_expect(_changed_ratio(idle_image, travel_image, game_offset, render_scale, Rect2(body_center - Vector2(24.0, 30.0), Vector2(48.0, 40.0))) > 0.30, "the body must vanish while underground")
 	var head: Vector2 = state.get("tunnel_head")
 	_expect(_changed_ratio(idle_image, travel_image, game_offset, render_scale, Rect2(head - Vector2(40.0, 30.0), Vector2(80.0, 26.0))) > 0.20, "the tunnel head mound must be visible")
 
-	elapsed = _advance(state, config, deps, player_pos, elapsed, 1.02)
+	elapsed = _advance(state, config, deps, player_pos, elapsed, emerge_at + MolewangVisionChosikState.EMERGE_SEC * 0.55)
 	var emerge_image: Image = await _capture(owner, "03_emerge")
 	var emerge_ground: Vector2 = state.get("emerge_ground")
-	_expect(str(state.get("phase")) == "emerge", "the probe must be emerging at 1.02 s")
+	_expect(str(state.get("phase")) == "emerge", "the probe must be emerging at %.2f s" % elapsed)
 	_expect(bool(state.get("strike_hit")), "the real boss above must be struck")
 	_expect(_changed_ratio(idle_image, emerge_image, game_offset, render_scale, Rect2(emerge_ground + Vector2(-50.0, -90.0), Vector2(100.0, 80.0))) > 0.20, "the body must appear under the boss")
 
-	elapsed = _advance(state, config, deps, player_pos, elapsed, 1.45)
+	elapsed = _advance(state, config, deps, player_pos, elapsed, return_at + MolewangVisionChosikState.RETURN_SEC * 0.5)
 	await _capture(owner, "04_return")
 
-	elapsed = _advance(state, config, deps, player_pos, elapsed, 1.82)
+	elapsed = _advance(state, config, deps, player_pos, elapsed, surface_at + MolewangVisionChosikState.SURFACE_SEC * 0.5)
 	await _capture(owner, "05_surface")
 
-	elapsed = _advance(state, config, deps, player_pos, elapsed, 2.00)
+	# 바위는 TRIP_TOTAL_SEC + 0.3 까지 다 서 있다. 복귀 직후를 찍는다.
+	elapsed = _advance(state, config, deps, player_pos, elapsed, idle_at + 0.08)
 	var after_image: Image = await _capture(owner, "06_wall_after_return")
-	_expect(str(state.get("phase")) == "idle", "the trip must be over by 2.0 s")
+	_expect(str(state.get("phase")) == "idle", "the trip must be over by %.2f s" % elapsed)
 	# 대기 애니메이션 프레임이 달라 idle 과는 픽셀이 다를 수 있다. 몸이 사라졌던 땅속 캡처와 견줘
 	# 같은 자리에 몸이 다시 그려졌는지 본다.
 	_expect(_changed_ratio(travel_image, after_image, game_offset, render_scale, Rect2(body_center - Vector2(24.0, 30.0), Vector2(48.0, 40.0))) > 0.30, "the body must stand at its activation spot again")
 	var rocks: Array = state.get("rocks")
-	_expect(rocks.size() == 8, "the rock wall must still stand right after the return")
+	_expect(rocks.size() == MolewangVisionChosikState.ROCK_COUNT, "the rock wall must still stand right after the return")
 	var rock_visible := 0
 	for rock_value: Variant in rocks:
 		var rock: Dictionary = rock_value
@@ -169,7 +176,7 @@ func _run() -> void:
 		if _changed_ratio(idle_image, after_image, game_offset, render_scale, Rect2(rock_pos - Vector2(6.0, 6.0), Vector2(12.0, 12.0))) > 0.30:
 			rock_visible += 1
 	print("tunnel battle rocks=%d visible=%d" % [rocks.size(), rock_visible])
-	_expect(rock_visible >= 6, "the rock wall must be visible on the player row (%d)" % rock_visible)
+	_expect(rock_visible >= MolewangVisionChosikState.ROCK_COUNT - 2, "the rock wall must be visible on the player row (%d)" % rock_visible)
 	state.reset_round({})
 	await _finish(owner, before)
 

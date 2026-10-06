@@ -483,7 +483,7 @@ func _driver_setup() -> Dictionary:
 	}
 
 
-# 3. 단계 시계(합 1.90초)와 막기 가능·이동 잠금 구간.
+# 3. 단계 시계(합 1.67초, 땅속 전진·후진 0.50초 길의 1.3배 속도)와 막기 가능·이동 잠금 구간.
 func _verify_phase_clock_and_guard() -> void:
 	_legs += 1
 	var state: Object = MolewangVisionChosikState.new()
@@ -506,11 +506,19 @@ func _verify_phase_clock_and_guard() -> void:
 			_expect(bool(state.is_movement_locked()), "movement must stay locked in %s" % phase)
 		if phase == "idle":
 			break
+	# 사용자 2026-10-06 "전진속도, 후진속도 30%증가": 기본 0.50초 길을 1.3배 빠르게(0.385초) 간다.
+	var tunnel_sec := 0.50 / 1.3
+	_expect(is_equal_approx(float(MolewangVisionChosikState.TRAVEL_SEC), tunnel_sec), "travel must run 30 percent faster than the 0.50 s base")
+	_expect(is_equal_approx(float(MolewangVisionChosikState.RETURN_SEC), tunnel_sec), "return must run 30 percent faster than the 0.50 s base")
+	var emerge_at := 0.30 + tunnel_sec
+	var return_at := emerge_at + 0.40
+	var surface_at := return_at + tunnel_sec
+	var idle_at := surface_at + 0.20
 	_expect(absf(float(seen.get("travel", -1.0)) - 0.30) <= STEP * 1.5, "travel must start at 0.30 s")
-	_expect(absf(float(seen.get("emerge", -1.0)) - 0.80) <= STEP * 1.5, "emerge must start at 0.80 s")
-	_expect(absf(float(seen.get("return", -1.0)) - 1.20) <= STEP * 1.5, "return must start at 1.20 s")
-	_expect(absf(float(seen.get("surface", -1.0)) - 1.70) <= STEP * 1.5, "surface must start at 1.70 s")
-	_expect(absf(float(seen.get("idle", -1.0)) - 1.90) <= STEP * 1.5, "the trip must end at 1.90 s")
+	_expect(absf(float(seen.get("emerge", -1.0)) - emerge_at) <= STEP * 1.5, "emerge must start at %.3f s" % emerge_at)
+	_expect(absf(float(seen.get("return", -1.0)) - return_at) <= STEP * 1.5, "return must start at %.3f s" % return_at)
+	_expect(absf(float(seen.get("surface", -1.0)) - surface_at) <= STEP * 1.5, "surface must start at %.3f s" % surface_at)
+	_expect(absf(float(seen.get("idle", -1.0)) - idle_at) <= STEP * 1.5, "the trip must end at %.3f s" % idle_at)
 	for phase: String in ["travel", "emerge", "return"]:
 		_expect(guard_by_phase.get(phase, true) == false, "%s must not guard" % phase)
 	_expect(guard_by_phase.get("surface", false) == true, "surface must guard again")
@@ -526,7 +534,9 @@ func _verify_phase_clock_and_guard() -> void:
 	_tick(probe, config, probe_deps, 0.3)
 	var travel_ctx: Dictionary = probe.get_actor_draw_context()
 	_expect(bool(travel_ctx.get("molewang_tunnel_vision_hidden", false)), "travel must hide the body")
-	_tick(probe, config, probe_deps, 0.55)
+	# emerge 의 40% 지점(다 솟은 순간, 치솟기 창 0.13~0.65 의 가운데쯤). 지금까지 0.45 초 흘렀다.
+	var emerge_mid: float = MolewangVisionChosikState.DIG_SEC + MolewangVisionChosikState.TRAVEL_SEC + MolewangVisionChosikState.EMERGE_SEC * 0.4
+	_tick(probe, config, probe_deps, emerge_mid - 0.45)
 	var emerge_ctx: Dictionary = probe.get_actor_draw_context()
 	_expect(str(emerge_ctx.get("molewang_tunnel_vision_phase", "")) == "emerge", "probe must be in emerge")
 	var emerge_pos := emerge_ctx.get("molewang_tunnel_vision_player_pos", Vector2.ZERO) as Vector2
@@ -557,8 +567,10 @@ func _verify_strike_hit_miss_and_immunity() -> void:
 	var miss_config := _base_config()
 	var miss_deps := _base_deps(miss)
 	_activate_direct(miss, miss_config, miss_deps)
-	_tick(miss, miss_config, miss_deps, 0.81)
+	# emerge 에 막 들어선 순간(들이받는 박자 전)에 보스를 옮긴다.
+	_tick(miss, miss_config, miss_deps, MolewangVisionChosikState.DIG_SEC + MolewangVisionChosikState.TRAVEL_SEC + 0.01)
 	_expect(str(miss.get("phase")) == "emerge", "miss probe must be in emerge")
+	_expect(not bool(miss.get("strike_beat_done")), "miss probe must move the boss before the strike beat")
 	miss_config["boss_pos"] = Vector2(640.0, 25.0)
 	_tick(miss, miss_config, miss_deps, 0.5)
 	_expect(not bool(miss.get("strike_hit")), "a boss that left the column must not be struck")
@@ -584,7 +596,9 @@ func _verify_rock_wall_and_ball_hook() -> void:
 	var deps := _base_deps(state)
 	_activate_direct(state, config, deps)
 	var rocks: Array = state.get("rocks")
-	_expect(rocks.size() == 8, "the dig must throw eight rocks")
+	# 사용자 2026-10-06 "바위 생성량 30%증가": 원본 8개 × 1.3 = 10.4 → 10개.
+	_expect(MolewangVisionChosikState.ROCK_COUNT == 10, "the wall must be the original 8 rocks raised 30 percent (10)")
+	_expect(rocks.size() == MolewangVisionChosikState.ROCK_COUNT, "the dig must throw every rock of the wall")
 	_tick(state, config, deps, 0.6)
 	rocks = state.get("rocks")
 	var landed: Dictionary = {}
@@ -608,7 +622,7 @@ func _verify_rock_wall_and_ball_hook() -> void:
 	_expect(bool(fast.get("molewang_vision_reflected", false)), "a fast boss-hit ball must be caught by the sweep")
 	_expect((fast.get("ball_vel", Vector2.ZERO) as Vector2).y < 0.0, "the rock must send the ball back up")
 	_expect(is_equal_approx((fast.get("ball_vel", Vector2.ZERO) as Vector2).length(), 120.0), "the rock must keep ball speed")
-	_expect((state.get("rocks") as Array).size() == 7, "a struck rock must break")
+	_expect((state.get("rocks") as Array).size() == MolewangVisionChosikState.ROCK_COUNT - 1, "a struck rock must break")
 	# 실제 공 갱신 훅(ball_update_controller._apply_molewang_vision_chosik).
 	var second: Dictionary = (state.get("rocks") as Array)[0]
 	var second_pos := second.get("pos", Vector2.ZERO) as Vector2

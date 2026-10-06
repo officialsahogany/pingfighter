@@ -48,10 +48,13 @@ const PHASE_RETURN := "return"
 const PHASE_SURFACE := "surface"
 # 🔶 기본안. 원본(0.50/0.67/0.50/0.83)보다 짧다: 보스는 골문을 비워도 플레이어가
 # 늦게 받아치지만, 플레이어가 비운 2.5초는 실점으로 바로 이어진다.
+# 땅속 전진(travel)·후진(return) 속도는 기본 0.50초 길의 1.3배다(사용자 2026-10-06 "전진속도,
+# 후진속도 30%증가"). 같은 거리를 1/1.3 시간에 가므로 각 0.385초, 잠행 합은 1.90 → 1.67초.
+const TUNNEL_SPEED_MULTIPLIER := 1.3
 const DIG_SEC := 0.30
-const TRAVEL_SEC := 0.50
+const TRAVEL_SEC := 0.50 / TUNNEL_SPEED_MULTIPLIER
 const EMERGE_SEC := 0.40
-const RETURN_SEC := 0.50
+const RETURN_SEC := 0.50 / TUNNEL_SPEED_MULTIPLIER
 const SURFACE_SEC := 0.20
 const TRIP_TOTAL_SEC := DIG_SEC + TRAVEL_SEC + EMERGE_SEC + RETURN_SEC + SURFACE_SEC
 # emerge 안의 박자: 0~RISE 솟기, RISE~SINK 버티기, SINK~1 다시 가라앉기.
@@ -81,8 +84,9 @@ const MOUND_LIFE_SEC := 1.25
 const MAX_PARTICLES := 96
 # 바위벽: 원본 생성기(땅굴 버스트)를 내 골문 앞 띠로 돌린다. 원본은 보스 줄에 겹쳐 떨어지지만,
 # 내 줄에 두면 복귀한 몸 아랫단을 바위가 덮어 내 캐릭터가 안 보였다(실창 캡처 10/05). 패들 위 변에서
-# 130~160 앞(머리 위쪽)에 떨어뜨린다. 🔶 개수·띠·유지.
-const ROCK_COUNT := 8
+# 130~160 앞(머리 위쪽)에 떨어뜨린다. 🔶 띠·유지.
+# 개수는 원본 8개의 30% 증가(사용자 2026-10-06 "바위 생성량 30%증가") 10.4 를 반올림한 10개다.
+const ROCK_COUNT := 10
 const ROCK_BAND_NEAR := 130.0
 const ROCK_BAND_FAR := 160.0
 const ROCK_SIZE_SCALE := 0.5
