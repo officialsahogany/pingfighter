@@ -11,6 +11,7 @@ const CAPACITY := 65536
 # probe writes <name>.marker, then sleeps (no CPU, no reads) until <name>.ack.
 const MARKER_HANDSHAKE_ENV := "STUTTER_G_MARKER_HANDSHAKE"
 const MARKER_ACK_TIMEOUT_MSEC := 5000
+const TOWER_MAP_SEED_ENV := "STUTTER_G_TOWER_MAP_SEED"
 var _output := ""
 var _started := 0
 var _confirm := 0
@@ -108,6 +109,14 @@ func _run() -> void:
 	_previous = _confirm
 	process_frame.connect(_observe_frame)
 	screen.call("_confirm_selection")
+	# Entry budget fixture: the tower map seed picks the floor-1 opening boss, and
+	# each boss loads different sheets. Confirm rolls a fresh seed
+	# (GameSelectionState.request_tower_start_card_entry) and the battle reads it
+	# only after the scene change, so the runner's pin lands right here.
+	var pinned_seed := int(OS.get_environment(TOWER_MAP_SEED_ENV))
+	if pinned_seed > 0:
+		selection.call("debug_set_tower_map_seed", pinned_seed)
+		_boot_diagnostics["tower_map_seed_pinned"] = pinned_seed
 	if not bool(screen.get("auto_start_battle")):
 		await _finish("auto_start_battle_disabled", 1)
 

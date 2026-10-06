@@ -178,8 +178,10 @@ function Get-EntryLoadingSummary {
 function Get-EntryLoadingHistoryKey {
     param([Parameter(Mandatory = $true)][object]$Record)
     $fixture = $Record.fixture
-    return ('{0}|{1}|{2}|{3}|{4}|{5}' -f $Record.source, $fixture.character, $fixture.stage,
-        $fixture.renderer, $fixture.dwell_seconds, (@($Record.observer_flags) -join '+'))
+    # The tower map seed fixes the floor-1 opening boss, and read_mib follows the
+    # boss (different sheets), so pinned and rolled runs never compare.
+    return ('{0}|{1}|{2}|{3}|{4}|{5}|{6}' -f $Record.source, $fixture.character, $fixture.stage,
+        $fixture.renderer, $fixture.dwell_seconds, (@($Record.observer_flags) -join '+'), $fixture.tower_map_seed)
 }
 
 function Get-EntryLoadingPreviousRecord {
@@ -255,6 +257,9 @@ function Format-EntryLoadingVerdictLine {
     if (@($Summary.improved).Count -gt 0) { $parts.Add('improved=' + (@($Summary.improved) -join '+')) }
     $parts.Add('character=' + $Record.fixture.character)
     $parts.Add('renderer=' + $Record.fixture.renderer)
+    if (-not [string]::IsNullOrWhiteSpace([string]$Record.fixture.tower_map_seed)) {
+        $parts.Add('seed=' + $Record.fixture.tower_map_seed + '(' + $Record.fixture.opening_variant + ')')
+    }
     if (@($Record.observer_flags).Count -gt 0) { $parts.Add('observer=' + (@($Record.observer_flags) -join '+')) }
     if (-not [string]::IsNullOrWhiteSpace([string]$Record.head)) { $parts.Add('head=' + $Record.head) }
     if (-not [string]::IsNullOrWhiteSpace($OutputPath)) { $parts.Add('output=' + $OutputPath) }

@@ -165,6 +165,21 @@ try {
     if (-not $warnLine.Contains('read=825MiB/840MiB(98%)[WARN]')) { throw "warn line lacks the metric flag: $warnLine" }
     $suggestLine = Format-EntryLoadingVerdictLine -Summary $unbudgeted -Record $lineRecord -Previous $null
     if (-not $suggestLine.Contains('suggest=read<=840MiB,quiet_cpu<=24.2s,quiet_wall<=48.0s')) { throw "unbudgeted line lacks suggestions: $suggestLine" }
+    # A pinned tower seed fixes the floor-1 boss; rolled and pinned runs read
+    # different boss sheets, so neither may pick the other as its previous run.
+    $pinnedFixture = [ordered]@{ character = 'smasher'; stage = 1; renderer = 'headless'; dwell_seconds = 1; tower_map_seed = 460283828; opening_variant = 'podo' }
+    $pinned = [pscustomobject]@{ source = 'head-lane'; head = 'eeeeeeeee5'; fixture = [pscustomobject]$pinnedFixture; observer_flags = @() }
+    Assert-EntryLoadingEqual 'pinned seed skips rolled history' $null (Get-EntryLoadingPreviousRecord -HistoryPath $historyPath -Record $pinned)
+    [IO.File]::AppendAllLines($historyPath, [string[]]@(([ordered]@{ schema = 1; source = 'head-lane'; head = 'fffffffff6'; fixture = $pinnedFixture
+        observer_flags = @(); verdict = 'GREEN'; values = [ordered]@{ quiet_cpu_seconds = 20.0; read_mib = 910.0 } } | ConvertTo-Json -Depth 5 -Compress)))
+    Assert-EntryLoadingEqual 'same pinned seed compares' 'fffffffff6' (Get-EntryLoadingPreviousRecord -HistoryPath $historyPath -Record $pinned).head
+    Assert-EntryLoadingEqual 'rolled run skips pinned history' 'aaaaaaaaa1' (Get-EntryLoadingPreviousRecord -HistoryPath $historyPath -Record $current).head
+    $otherSeed = [pscustomobject]@{ source = 'head-lane'; head = 'x'; observer_flags = @()
+        fixture = [pscustomobject]@{ character = 'smasher'; stage = 1; renderer = 'headless'; dwell_seconds = 1; tower_map_seed = 14703256; opening_variant = 'dalji' } }
+    Assert-EntryLoadingEqual 'another seed splits history' $null (Get-EntryLoadingPreviousRecord -HistoryPath $historyPath -Record $otherSeed)
+    $pinnedLine = Format-EntryLoadingVerdictLine -Summary $green -Record $pinned -Previous $null
+    if (-not $pinnedLine.Contains('seed=460283828(podo)')) { throw "pinned verdict line lacks the seed: $pinnedLine" }
+    if ($line.Contains('seed=')) { throw "rolled verdict line names a seed: $line" }
     Write-Host "entry loading history and verdict line: ok"
 
     # Run-folder pruning deletes only marked runner folders, never the

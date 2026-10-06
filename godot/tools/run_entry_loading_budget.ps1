@@ -43,7 +43,16 @@ param(
     # Diagnostic: run Godot with --verbose and report which files the window
     # loaded and how large they are (read_set.tsv per leg). Verbose output
     # changes timing, so records carry the "verbose" observer flag.
-    [switch]$ReadSet
+    [switch]$ReadSet,
+    # Floor-1 opening boss pin (2026-10-07). The tower map seed picks the
+    # floor-1 boss and each boss loads different sheets (gaksi/dalji/podo legs
+    # read about 830/865/910 MiB), so an unpinned run mixed bosses leg by leg.
+    # 460283828 opens with Pododaejang, the heaviest entry. 0 restores the
+    # production random roll and skips the opening check.
+    [ValidateRange(0, 2147483647)][long]$TowerMapSeed = 460283828,
+    # A pinned leg whose log names another opening boss is invalid. Empty skips
+    # the boss check (the seed check stays).
+    [string]$ExpectOpeningVariant = 'podo'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -117,6 +126,7 @@ function Invoke-EntryLoadingLeg {
         other_io_mib_per_sec = $null; disk_idle_pct = $null; disk_queue = $null; contention = 'unknown'
         other_godot = @(); serious_errors = 0; error_samples = @(); top_substeps = @(); grouped_substeps = @(); output = $legRoot
         read_set_files = $null; read_set_mib = $null; read_set_by_kind = $null; read_set_top = @()
+        map_seed = $null; opening_variant = $null
     }
     $psi = New-Object Diagnostics.ProcessStartInfo
     $psi.FileName = $Godot
@@ -150,6 +160,7 @@ function Invoke-EntryLoadingLeg {
     # Per-step attribution (classification only; BattlePerf logging stays off).
     $psi.EnvironmentVariables['STUTTER_G_LOADING_DIAGNOSTICS'] = '1'
     $psi.EnvironmentVariables['PINGFIGHTER_BOOT_WARMUP_CLASSIFY'] = '1'
+    if ($TowerMapSeed -gt 0) { $psi.EnvironmentVariables['STUTTER_G_TOWER_MAP_SEED'] = [string]$TowerMapSeed }
 
     $child = New-Object Diagnostics.Process
     $child.StartInfo = $psi
@@ -281,6 +292,18 @@ function Invoke-EntryLoadingLeg {
         }
         if ($null -eq $before -or $null -eq $after) { $reasons.Add('window_not_captured') }
         if ($scriptErrors.Count -gt 0) { $reasons.Add("load_or_script_errors_$($scriptErrors.Count)") }
+        # The battle logs the floor-1 boss it built from the seed; a pinned leg
+        # that measured another boss (pin lost, or the seed table changed) is invalid.
+        $identity = [regex]::Match($text, 'floor1_identity map_seed=(\d+) opening_variant=([a-z_]+)')
+        if ($identity.Success) {
+            $leg.map_seed = [long]$identity.Groups[1].Value
+            $leg.opening_variant = $identity.Groups[2].Value
+        }
+        if ($TowerMapSeed -gt 0) {
+            if (-not $identity.Success) { $reasons.Add('opening_identity_missing') }
+            elseif ($leg.map_seed -ne $TowerMapSeed) { $reasons.Add("tower_seed_not_pinned_$($leg.map_seed)") }
+            elseif ($ExpectOpeningVariant -and $leg.opening_variant -ne $ExpectOpeningVariant) { $reasons.Add("opening_variant_$($leg.opening_variant)") }
+        }
         $leg.ok = $reasons.Count -eq 0
         $leg.reason = $reasons -join ','
     }
@@ -322,7 +345,8 @@ try {
         [void]$diskIdle.NextValue(); [void]$diskQueue.NextValue()
     }
     catch { $diskIdle = $null; $diskQueue = $null }
-    Write-Output ('ENTRY_LOADING_START legs={0} character={1} renderer={2} dwell={3} project={4} output={5}' -f $Legs, $Character, $renderer, $DwellSeconds, $ProjectPath, $OutputRoot)
+    Write-Output ('ENTRY_LOADING_START legs={0} character={1} renderer={2} dwell={3} seed={6} opening={7} project={4} output={5}' -f $Legs, $Character, $renderer, $DwellSeconds, $ProjectPath, $OutputRoot,
+        $(if ($TowerMapSeed -gt 0) { $TowerMapSeed } else { 'random' }), $(if ($TowerMapSeed -gt 0 -and $ExpectOpeningVariant) { $ExpectOpeningVariant } else { 'any' }))
     if ($observerFlags.Count -gt 0) {
         Write-Output ('ENTRY_LOADING_NOTE observer flags present in the project ({0}); results compare only with the same observer set' -f ($observerFlags -join '+'))
     }
@@ -330,7 +354,7 @@ try {
     for ($index = 1; $index -le $Legs; $index++) {
         $legResult = Invoke-EntryLoadingLeg -Index $index -Godot $godot -DiskIdle $diskIdle -DiskQueue $diskQueue
         $legResults.Add($legResult)
-        Write-Output ('ENTRY_LOADING_LEG {0}/{1} ok={2} cpu={3}(main={12},workers={13}) frames={14}(empty={15}) read={4} wall={5} step_work={6} other_cpu={7} other_io={8} disk_idle={9} contention={10}{11}' -f
+        Write-Output ('ENTRY_LOADING_LEG {0}/{1} ok={2} cpu={3}(main={12},workers={13}) frames={14}(empty={15}) read={4} wall={5} step_work={6} other_cpu={7} other_io={8} disk_idle={9} contention={10} opening={16}{11}' -f
             $index, $Legs, $legResult.ok,
             (Format-EntryLoadingNumber -Value $legResult.cpu_seconds -Suffix 's'),
             (Format-EntryLoadingNumber -Value $legResult.read_mib -Format '0' -Suffix 'MiB'),
@@ -345,7 +369,8 @@ try {
             (Format-EntryLoadingNumber -Value $legResult.main_cpu_seconds -Suffix 's'),
             (Format-EntryLoadingNumber -Value $legResult.worker_cpu_seconds -Suffix 's'),
             $(if ($null -eq $legResult.frames) { 'na' } else { $legResult.frames }),
-            $(if ($null -eq $legResult.empty_work_frames) { 'na' } else { $legResult.empty_work_frames }))
+            $(if ($null -eq $legResult.empty_work_frames) { 'na' } else { $legResult.empty_work_frames }),
+            $(if ([string]::IsNullOrEmpty($legResult.opening_variant)) { 'na' } else { $legResult.opening_variant }))
     }
     $engineErrors = @($legResults | Where-Object { $_.serious_errors -gt 0 })
     if ($engineErrors.Count -gt 0) {
@@ -362,7 +387,9 @@ try {
         source = $Source
         head = $Head
         project = $ProjectPath
-        fixture = [ordered]@{ character = $Character; stage = 1; league = 'champion'; dwell_seconds = $DwellSeconds; renderer = $renderer; user_data = 'fresh' }
+        fixture = [ordered]@{ character = $Character; stage = 1; league = 'champion'; dwell_seconds = $DwellSeconds; renderer = $renderer; user_data = 'fresh'
+            tower_map_seed = $(if ($TowerMapSeed -gt 0) { $TowerMapSeed } else { $null })
+            opening_variant = $(if ($TowerMapSeed -gt 0 -and $ExpectOpeningVariant) { $ExpectOpeningVariant } else { $null }) }
         observer_flags = $observerFlags
         verdict = $summary.verdict
         values = $summary.values
@@ -375,7 +402,8 @@ try {
                 frames = $_.frames; empty_work_frames = $_.empty_work_frames; read_mib = $_.read_mib
                 wall_seconds = $_.wall_seconds; step_work_seconds = $_.step_work_seconds; engine_errors = $_.serious_errors
                 other_cpu_pct = $_.other_cpu_pct
-                other_io_mib_per_sec = $_.other_io_mib_per_sec; disk_idle_pct = $_.disk_idle_pct; contention = $_.contention }
+                other_io_mib_per_sec = $_.other_io_mib_per_sec; disk_idle_pct = $_.disk_idle_pct; contention = $_.contention
+                map_seed = $_.map_seed; opening_variant = $_.opening_variant }
         })
         top_groups = $(if ($null -ne $representative) { @($representative.grouped_substeps) } else { @() })
         output = $OutputRoot
