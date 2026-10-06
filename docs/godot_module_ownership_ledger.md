@@ -13445,6 +13445,19 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
   `tests/viper_blade_fan_fx_smoke.gd` (ladder, profiles, lookup-only draw,
   runtime wiring) + `tools/run_blade_fan_fx_vulkan_qa.ps1` (pixel leg;
   evidence `docs/qa_evidence/blade_fan_fx_20260920/`).
+- MK-FX-1 (2026-10-06, Claude procedural FX lane, user "로프도 좀 허접하지않나"
+  then "업그레이드하자"):
+  - `viper_marshal_rope_fx_recipe.gd` owns the 무영발 / 연환무영각 wall-ride
+    drawing: braided rope with a gold hook dart, the wall bite, slack retract,
+    cling dust and mist, the dash shadow streak, and the phantom flame aura.
+  - It reads runtime fields only. `viper_skill_marshal_kick_runtime.gd` keeps
+    all gameplay and `marshal_web_lines`.
+  - `viper_skill_kick_effect_renderer.draw_marshal_effects` forwards to it
+    with the draw LOD.
+  - `viper_skill_runtime.prewarm_assets_step` step 8 bakes its five pieces.
+    The viper ladder grows by one step.
+  - Seals: `tests/viper_marshal_rope_fx_smoke.gd` and
+    `tools/run_viper_marshal_rope_vulkan_qa.ps1`.
 
 
 ## 2026-08-01 Viper Wall-Leap Night Raid

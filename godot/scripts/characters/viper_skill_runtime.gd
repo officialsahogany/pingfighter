@@ -40,6 +40,7 @@ const ViperSkillMarshalWindowRuntime := preload("res://scripts/characters/viper_
 const ViperSkillNerveCloneRuntime := preload("res://scripts/characters/viper_skill_nerve_clone_runtime.gd")
 const ViperSkillNerveStrikeRuntime := preload("res://scripts/characters/viper_skill_nerve_strike_runtime.gd")
 const ViperSkillKickEffectRenderer := preload("res://scripts/characters/viper_skill_kick_effect_renderer.gd")
+const ViperMarshalRopeFxRecipe := preload("res://scripts/characters/viper_marshal_rope_fx_recipe.gd")
 const ViperSkillParticleDrawer := preload("res://scripts/characters/viper_skill_particle_drawer.gd")
 const ViperSkillResetRuntime := preload("res://scripts/characters/viper_skill_reset_runtime.gd")
 const ViperSkillRuntimeActionRouter := preload("res://scripts/characters/viper_skill_runtime_action_router.gd")
@@ -354,6 +355,9 @@ func prewarm_assets_step() -> bool:
 			# BF-FX-1: 월영참/혈영참 부채꼴 검기 극좌표 조각 베이크(행 밴드 슬라이스).
 			if not bool(BladeFanTextureCache.prewarm_step()):
 				return false
+		8:
+			# 무영발·연환무영각 벽 타기 줄·갈고리 추·먼지 조각 베이크(2026-10-06).
+			ViperMarshalRopeFxRecipe.prewarm_textures()
 		_:
 			_asset_prewarm_step_index = 0
 			return true

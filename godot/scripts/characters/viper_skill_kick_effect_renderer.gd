@@ -5,6 +5,7 @@ const WideFloor := preload("res://scripts/stages/common/wide_floor_extension.gd"
 const ImpactFlareTextureCache := preload("res://scripts/effects/impact_flare_texture_cache.gd")
 const ImpactShockwaveTextureCache := preload("res://scripts/effects/impact_shockwave_texture_cache.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
+const ViperMarshalRopeFxRecipe := preload("res://scripts/characters/viper_marshal_rope_fx_recipe.gd")
 
 
 func draw_core_flip_effects(canvas: CanvasItem, shake_offset: Vector2, runtime: Object, phase0_frames: float, phase2_frames: float) -> void:
@@ -35,34 +36,13 @@ func draw_core_flip_effects(canvas: CanvasItem, shake_offset: Vector2, runtime: 
 		canvas.draw_line(center - dir * 18.0, center + dir * 62.0, Color(1.0, 0.92, 1.0, 0.84), 2.0, true)
 
 
-func draw_marshal_effects(canvas: CanvasItem, shake_offset: Vector2, runtime: Object) -> void:
-	if runtime.phantom_aura_active and runtime.marshal_active:
-		var aura_center: Vector2 = runtime.marshal_visual_pos + runtime.marshal_paddle_size * 0.5 + shake_offset
-		var pulse: float = 0.65 + 0.35 * sin(Time.get_ticks_msec() * 0.0045)
-		canvas.draw_circle(aura_center, 54.0 * pulse, Color(0.20, 0.02, 0.31, 0.33))
-		canvas.draw_arc(aura_center, 66.0 + 8.0 * pulse, 0.0, TAU, 48, Color(0.45, 0.08, 0.65, 0.55), 3.0, true)
-		for i in range(6):
-			var angle: float = TAU * float(i) / 6.0 + Time.get_ticks_msec() * 0.0025
-			var spiral_pos: Vector2 = aura_center + Vector2(cos(angle), sin(angle)) * (22.0 + 34.0 * pulse)
-			canvas.draw_circle(spiral_pos, 4.0, Color(0.55, 0.15, 0.78, 0.72))
-	for line_value in runtime.marshal_web_lines:
-		if not (line_value is Dictionary):
-			continue
-		var line: Dictionary = line_value
-		var from_pos: Vector2 = _get_vector2(line.get("from", Vector2.ZERO), Vector2.ZERO) + shake_offset
-		var to_pos: Vector2 = _get_vector2(line.get("to", Vector2.ZERO), Vector2.ZERO) + shake_offset
-		canvas.draw_line(from_pos, to_pos, Color(0.20, 0.02, 0.32, 0.28), 10.0, true)
-		canvas.draw_line(from_pos, to_pos, Color(0.35, 0.06, 0.52, 0.50), 6.0, true)
-		canvas.draw_line(from_pos, to_pos, Color(0.64, 0.22, 0.92, 0.92), 2.5, true)
-	if runtime.marshal_active and runtime.marshal_phase == 1:
-		var cling_center: Vector2 = runtime.marshal_wall_pos + runtime.marshal_paddle_size * 0.5 + shake_offset
-		var cling_pulse: float = 0.65 + 0.35 * sin(Time.get_ticks_msec() * 0.02)
-		canvas.draw_circle(cling_center, 35.0 * cling_pulse, Color(0.34, 0.05, 0.60, 0.32))
-	if runtime.marshal_active and runtime.marshal_phase == 2:
-		var charge_center: Vector2 = runtime.marshal_visual_pos + runtime.marshal_paddle_size * 0.5 + shake_offset
-		var start_center: Vector2 = runtime.marshal_charge_start_pos + runtime.marshal_paddle_size * 0.5 + shake_offset
-		canvas.draw_line(start_center, charge_center, Color(0.42, 0.08, 0.65, 0.75), 3.0, true)
-		canvas.draw_circle(charge_center, 28.0, Color(0.45, 0.05, 0.72, 0.30))
+var marshal_rope_recipe: Object = ViperMarshalRopeFxRecipe.new()
+
+
+# 무영발·연환무영각 벽 타기 연출(2026-10-06 재작업): 금 갈고리 추를 단 꼬인 줄·벽 붙기·돌진 잔상·연환무영각 기운은
+# viper_marshal_rope_fx_recipe.gd 가 그린다(텍스처는 viper_skill_runtime 프리웜이 굽는다).
+func draw_marshal_effects(canvas: CanvasItem, shake_offset: Vector2, runtime: Object, effect_lod_scale: float = 1.0) -> void:
+	marshal_rope_recipe.draw_marshal(canvas, shake_offset, runtime, effect_lod_scale)
 
 
 func draw_marshal_effect_stack(
@@ -76,7 +56,7 @@ func draw_marshal_effect_stack(
 	effect_lod_scale: float = 1.0,
 	letterbox_band: float = 0.0
 ) -> void:
-	draw_marshal_effects(canvas, shake_offset, runtime)
+	draw_marshal_effects(canvas, shake_offset, runtime, effect_lod_scale)
 	particle_drawer.draw_hit_particle_list(
 		canvas,
 		runtime.marshal_particles,

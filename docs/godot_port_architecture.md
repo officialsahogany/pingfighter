@@ -6391,6 +6391,43 @@ syncs the host every drawn frame, keeps an 18-frame FX tail open on
 directly from `reset()` and tail expiry (score/serve/round/reset/cancel all
 converge there, GRT-062). Draw visibility is not a cleanup owner.
 
+### Viper 무영발 / 연환무영각 wall-ride FX boundary (MK-FX-1)
+
+Reworked on 2026-10-06. The user found the rope cheap: three straight purple
+`draw_line` passes that appeared at full length, a flat cling circle, a 3px
+dash line, and a closed ring with six orbiting dots for the phantom aura.
+`viper_skill_marshal_kick_runtime.gd` keeps every gameplay field, including
+`marshal_web_lines`. `viper_marshal_rope_fx_recipe.gd` only reads them:
+
+- Jump and reclimb (phase 0/3): a braided dark-purple rope, tiled in
+  `BRAID_TILE` chunks, is thrown from the hand with a decaying wave. Its gold
+  hook dart bites the wall face above the cling spot, with stone chips, pale
+  dust, ink smoke and a glint. The taut rope then vibrates with shadow wisps
+  while she is pulled in.
+- Cling (phase 1): the slack rope winds back over `RETRACT_FRAMES`, with
+  contact dust and shadow mist. Phase 6 keeps only the mist.
+- Charge (phase 2): a tapered shadow streak from the wall.
+- Phantom aura: layered soft dark-violet glow with flame tongues rising
+  around the silhouette. No ring or dots.
+
+`viper_skill_kick_effect_renderer.draw_marshal_effects` forwards the draw LOD
+to the recipe. The recipe draws MIX on the playfield canvas in game
+coordinates plus shake. It uses one triangle array per strip, `draw_primitive`
+quads (GRT-066) and hash seeds from shake-free positions. It has no RNG, wall
+clock, `draw_set_transform`, or stroke primitives.
+
+Textures (braid, soft line, soft, dart, chip) are baked only in
+`viper_skill_runtime.prewarm_assets_step` step 8, about 7 ms. Before prewarm
+the recipe draws nothing (GRT-003/063).
+
+Regression guard:
+
+- `viper_marshal_rope_fx_smoke.gd`: boot route, beats and anchor, per-phase
+  production stack counts, LOD, source contract.
+- `viper_marshal_kick_port_smoke.gd` and `viper_marshal_render_budget_smoke.gd`.
+- Windowed `tools/run_viper_marshal_rope_vulkan_qa.ps1`: left and right walls,
+  phantom kick.
+
 ### Defeat continue projection and presentation boundary
 
 `defeat_chance_gems_continue_screen.gd` retains chance-gem counts, input,
