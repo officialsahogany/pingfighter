@@ -6,7 +6,7 @@ param(
 )
 
 # 초식 소켓 강화(선풍각 슬라이스) 실창 Vulkan 캡처. 실제 메인 씬을 세린으로 부팅해 제품 기둥 HUD 위에서
-# 보상 화면 입구·종파 선택·구슬 채우기(빛·차오름·섬광·hover·정적 LOD·넷째 구슬)·5단 완성 보상·HUD 색·초식구슬 툴팁(보상 화면·전투)을 23장 찍는다.
+# 보상 화면 입구·종파 선택(큰 그림·hover·정적 LOD)·구슬 채우기(빛·차오름·섬광·hover·정적 LOD·넷째 구슬)·5단 완성 보상·HUD 색·초식구슬 툴팁(보상 화면·전투)을 25장 찍는다.
 # 결과: <project>/.godot/codex_captures/chosik_socket_reward/<branch>/ (docs/chosik_socket_upgrade_design.md §10.5)
 
 $ErrorActionPreference = "Stop"
@@ -54,7 +54,7 @@ try {
         $exitCode -ne 0 `
         -or $seriousErrors.Count -gt 0 `
         -or -not $outputText.Contains("chosik_socket_reward_visual_qa: ok") `
-        -or -not $outputText.Contains("[ChosikRewardQA] captures=23")
+        -or -not $outputText.Contains("[ChosikRewardQA] captures=25")
     ) {
         Write-Host "Chosik socket reward visual QA log preserved for triage: $logPath"
         throw "$qaPath failed: exit=$exitCode serious_errors=$($seriousErrors.Count)"

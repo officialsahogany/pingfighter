@@ -476,6 +476,12 @@ func get_icon_path(skill_id: String) -> String:
 	return _get_static_path(skill_id)
 
 
+# 초식 소켓 강화 종파 선택 화면처럼 아이콘의 일부만 잘라 그리는 소비자. 보상 화면 시작 프리웜(prewarm_chosik_colorize)이
+# 먼저 읽어 두므로 그리기에서는 캐시만 돌려준다.
+func get_icon_texture(skill_id: String) -> Texture2D:
+	return _get_icon_source(skill_id).get("texture", null) as Texture2D
+
+
 func draw_icon(canvas: CanvasItem, skill_id: String, rect: Rect2, alpha: float = 1.0, active: bool = true, tint: Color = Color.WHITE) -> bool:
 	if canvas == null or skill_id == "":
 		return false

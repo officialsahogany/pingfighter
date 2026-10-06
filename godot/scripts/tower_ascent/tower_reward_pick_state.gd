@@ -33,6 +33,7 @@ const ChosikSocketLocalization := preload("res://scripts/characters/chosik_socke
 const ChosikSocketModel := preload("res://scripts/tower_ascent/tower_reward_pick_chosik_socket_model.gd")
 const ChosikSocketForgeLayout := preload("res://scripts/hud/chosik_socket_forge_layout.gd")
 const ChosikSocketForgeRenderer := preload("res://scripts/hud/chosik_socket_forge_renderer.gd")
+const ChosikSocketBranchPickRenderer := preload("res://scripts/hud/chosik_socket_branch_pick_renderer.gd")
 const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_flags.gd")
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
@@ -142,6 +143,10 @@ var _chosik_fill_ping_count := 0
 var _chosik_fill_pings_rung := 0
 var _chosik_fill_reveal_rung := false
 var _chosik_hover_card_index := -1
+# 고르는 카드(종파 선택·5단 완성)의 hover 0..1. update 에서 이 시간에 걸쳐 오르내린다(종파 선택 그림이 부드럽게 커짐,
+# 사용자 2026-10-06 "그림에 마우스 호버를 하면 그림이 약간 커지는 느낌").
+const CHOSIK_CARD_HOVER_EASE_SEC := 0.16
+var _chosik_card_hover_ease: Array[float] = []
 var _chosik_orb_slots: Array[Dictionary] = []
 var _chosik_orb_slots_frame := -1
 # 장착 초식구슬 전체(강화 못 하는 구슬 포함)를 감싸는 사각형. 표지 "◆ 초식 강화하기" 자리.
@@ -294,6 +299,7 @@ func _clear_inline_modal() -> void:
 	_chosik_skill_id = ""
 	_chosik_selected_index = -1
 	_chosik_hover_card_index = -1
+	_chosik_card_hover_ease.clear()
 	_chosik_hover_bead = -1
 	_finish_chosik_fill()
 
@@ -325,6 +331,7 @@ func update(delta: float) -> void:
 		_reset_auto_finish_hold()
 	_update_upgrade_success_presentation(delta)
 	_update_chosik_fill(delta)
+	_update_chosik_card_hover(delta)
 
 
 func handle_input(event: InputEvent, view_size: Vector2 = VIEW_SIZE) -> bool:
@@ -1972,7 +1979,9 @@ func _build_chosik_modal_model(view_size: Vector2 = VIEW_SIZE) -> Dictionary:
 			chrome_status = (chrome_status_value as Dictionary).duplicate(true)
 	var chosik := {
 		"phase": phase,
-		"view": "forge" if forge_view else "cards",
+		# 종파 선택은 무공 카드 틀이 아니라 큰 초식 그림 + 아래 설명 화면(사용자 2026-10-06, chosik_socket_branch_pick_renderer).
+		"view": "forge" if forge_view else ("branch" if phase == ChosikSocketModel.PHASE_BRANCH_PICK else "cards"),
+		"time_sec": float(Time.get_ticks_msec()) / 1000.0,
 		"notice": notice,
 		"skill_id": _chosik_skill_id,
 		"tier": tier,
@@ -2167,12 +2176,28 @@ func _build_chosik_cards(
 		var card := cards[index]
 		var pressed := _upgrade_pressed_action == "card:%d" % index
 		card["selected"] = selectable and index == _chosik_selected_index
+		card["pressed"] = selectable and pressed
+		# hover 는 update 가 CHOSIK_CARD_HOVER_EASE_SEC 에 걸쳐 올리고 내린 값(_update_chosik_card_hover).
 		card["hover_blend"] = (
-			1.0
-			if selectable and (index == _chosik_hover_card_index or pressed)
+			_chosik_card_hover_ease[index]
+			if selectable and index < _chosik_card_hover_ease.size()
 			else 0.0
 		)
 	return cards
+
+
+func _update_chosik_card_hover(delta: float) -> void:
+	if _mode != MODE_CHOSIK:
+		_chosik_card_hover_ease.clear()
+		return
+	var pressed_index := int(_upgrade_pressed_action.substr(5)) if _upgrade_pressed_action.begins_with("card:") else -1
+	var count := maxi(_chosik_card_hover_ease.size(), maxi(_chosik_hover_card_index, pressed_index) + 1)
+	if _chosik_card_hover_ease.size() < count:
+		_chosik_card_hover_ease.resize(count)
+	var step := clampf(maxf(0.0, delta) / CHOSIK_CARD_HOVER_EASE_SEC, 0.0, 1.0)
+	for index in range(count):
+		var target := 1.0 if index == _chosik_hover_card_index or index == pressed_index else 0.0
+		_chosik_card_hover_ease[index] = move_toward(_chosik_card_hover_ease[index], target, step)
 
 
 func _get_chosik_skill_name(skill_id: String) -> String:
@@ -3132,6 +3157,7 @@ func _prewarm_card_assets() -> void:
 	# 구슬 채우기 화면의 유리알·채움·금테 텍스처(그리기에서는 굽지 않는다, 한 번 구우면 다시 굽지 않음).
 	if ChosikSocketCatalog.is_enabled():
 		ChosikSocketForgeRenderer.prewarm()
+		ChosikSocketBranchPickRenderer.prewarm(_icon_renderer)
 	if _card_renderer != null and _card_renderer.has_method("prewarm_tower_reward_chosik_orb_overlay"):
 		_card_renderer.call("prewarm_tower_reward_chosik_orb_overlay")
 

@@ -206,6 +206,8 @@ static func build_skill_card(
 
 
 # 종파 선택 카드: 이름판은 종파 이름, 단 줄은 한 줄 성격, 그림은 5단까지 물든 미리보기.
+# 화면은 무공 카드 틀이 아니라 chosik_socket_branch_pick_renderer 가 branch_pick 으로 그린다(위 큰 그림, 아래 설명).
+# 그림에는 소켓 구슬을 박지 않는다(사용자 2026-10-06 "그림안에 박힌 구슬 4개는 없애줘").
 static func build_branch_card(
 	skill_id: String,
 	branch: String,
@@ -218,10 +220,23 @@ static func build_branch_card(
 		branch,
 		icon_path
 	)
+	choice.erase("chosik_sockets")
 	choice["level_text"] = ChosikSocketLocalization.branch_identity(branch)
-	var description := "\n".join(build_branch_summary_rows(branch))
+	var summary_rows := build_branch_summary_rows(branch)
+	var description := "\n".join(summary_rows)
 	choice["description"] = description
 	return {
+		"branch_pick": {
+			"branch": branch,
+			"icon_id": skill_id,
+			"name": ChosikSocketLocalization.branch_name(branch),
+			"identity": ChosikSocketLocalization.branch_identity(branch),
+			"rows": summary_rows,
+			"accent": ChosikSocketCatalog.get_socket_glow_color(branch),
+			"plate_color": ChosikSocketCatalog.get_branch_plate_color(branch),
+			"tint": ChosikSocketCatalog.get_icon_tint(branch, ChosikSocketCatalog.MAX_TIER),
+			"art_region": ChosikSocketCatalog.get_branch_art_region(skill_id, icon_path),
+		},
 		"choice": choice,
 		"role": "branch",
 		"base_level": ChosikSocketCatalog.MIN_TIER + 1,

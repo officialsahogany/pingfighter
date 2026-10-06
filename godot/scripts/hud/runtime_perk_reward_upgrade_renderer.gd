@@ -41,6 +41,8 @@ const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 
 # 초식 소켓 강화 2~5단은 카드 비교 대신 "구슬 채우기" 화면을 카드 띠 자리에 그린다(chosik_socket.view == "forge").
 const ChosikSocketForgeRenderer := preload("res://scripts/hud/chosik_socket_forge_renderer.gd")
+# 종파 선택(1단)은 무공 카드 틀 대신 큰 초식 그림 + 아래 설명 화면을 카드 자리에 그린다(chosik_socket.view == "branch").
+const ChosikSocketBranchPickRenderer := preload("res://scripts/hud/chosik_socket_branch_pick_renderer.gd")
 
 const CARD_ICON_DRAW_SCALE = ChoiceCards.CARD_ICON_DRAW_SCALE
 
@@ -104,6 +106,8 @@ var _last_tower_reward_upgrade_chrome_source := "none"
 
 var _chosik_forge: ChosikSocketForgeRenderer = null
 
+var _chosik_branch_pick: ChosikSocketBranchPickRenderer = null
+
 
 func _init(text: OverlayTextRenderer, labels: ChoiceLabels, cards: ChoiceCards, buttons: OverlayButtons, clock: PresentationClock) -> void:
 	_text = text
@@ -112,6 +116,7 @@ func _init(text: OverlayTextRenderer, labels: ChoiceLabels, cards: ChoiceCards, 
 	_buttons = buttons
 	_clock = clock
 	_chosik_forge = ChosikSocketForgeRenderer.new(text)
+	_chosik_branch_pick = ChosikSocketBranchPickRenderer.new(text)
 
 
 func get_last_chosik_forge_receipt() -> Dictionary:
@@ -140,6 +145,32 @@ func _draw_chosik_forge(canvas: CanvasItem, forge: Dictionary, layout: Dictionar
 			reduced_lod
 		)
 	_last_tower_reward_upgrade_draw_receipt["mode"] = "chosik_forge"
+	_last_tower_reward_upgrade_draw_receipt["normal_card_count"] = 0
+
+
+func get_last_chosik_branch_pick_receipt() -> Dictionary:
+	return _chosik_branch_pick.get_last_receipt() if _chosik_branch_pick != null else {}
+
+
+func _is_chosik_branch_pick_view(modal_model: Dictionary) -> bool:
+	return str(_get_dict(modal_model.get("chosik_socket", {})).get("view", "")) == "branch"
+
+
+# 종파 선택: 굽은 카드 띠를 덮고 카드 자리마다 위쪽 큰 초식 그림·아래 한지 설명을 그린다(무공 카드 틀 없음).
+func _draw_chosik_branch_pick(canvas: CanvasItem, modal_model: Dictionary, layout: Dictionary, icon_renderer: Object, reduced_lod: bool, cover_band: bool) -> void:
+	if cover_band:
+		_draw_tower_reward_upgrade_dynamic_card_band(canvas, _get_rect2(layout.get("card_band_rect", Rect2())), reduced_lod)
+	_chosik_branch_pick.draw(
+		canvas,
+		_get_array(modal_model.get("cards", [])),
+		_get_array(layout.get("card_rects", [])),
+		icon_renderer,
+		_cards._traditional_ornament_atlas_texture if _cards != null else null,
+		_cards._traditional_card_paper_texture if _cards != null else null,
+		reduced_lod,
+		float(_get_dict(modal_model.get("chosik_socket", {})).get("time_sec", 0.0))
+	)
+	_last_tower_reward_upgrade_draw_receipt["mode"] = "chosik_branch_pick"
 	_last_tower_reward_upgrade_draw_receipt["normal_card_count"] = 0
 
 
@@ -511,6 +542,8 @@ func draw_tower_reward_upgrade_modal(
 	var chosik_forge := _get_chosik_forge_model(modal_model)
 	if not chosik_forge.is_empty():
 		_draw_chosik_forge(canvas, chosik_forge, layout, icon_renderer, reduced_lod, true)
+	elif _is_chosik_branch_pick_view(modal_model):
+		_draw_chosik_branch_pick(canvas, modal_model, layout, icon_renderer, reduced_lod, false)
 	elif upgrade_success_active:
 		var display_card := _get_dict(upgrade_success.get("display_card", {}))
 		var target_rect := _get_rect2(upgrade_success.get(
@@ -704,6 +737,15 @@ func _draw_tower_reward_upgrade_approved_modal(
 		_draw_chosik_forge(
 			canvas,
 			chosik_forge,
+			layout,
+			icon_renderer,
+			reduced_lod,
+			not (upgrade_success_active or bool(layout.get("cover_baked_card_band", false)))
+		)
+	elif _is_chosik_branch_pick_view(modal_model):
+		_draw_chosik_branch_pick(
+			canvas,
+			modal_model,
 			layout,
 			icon_renderer,
 			reduced_lod,

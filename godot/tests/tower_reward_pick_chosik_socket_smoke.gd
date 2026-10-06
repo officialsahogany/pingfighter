@@ -25,6 +25,7 @@ const PerkFusionByproductCatalog := preload("res://scripts/characters/perk_fusio
 const ChosikSocketIconColorize := preload("res://scripts/characters/chosik_socket_icon_colorize.gd")
 const ChosikSocketForgeLayout := preload("res://scripts/hud/chosik_socket_forge_layout.gd")
 const ChosikSocketForgeRenderer := preload("res://scripts/hud/chosik_socket_forge_renderer.gd")
+const ChosikSocketBranchPickRenderer := preload("res://scripts/hud/chosik_socket_branch_pick_renderer.gd")
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 
 const BOSS_SLOT_ID := "floor_01_dalji"
@@ -206,6 +207,7 @@ func _run() -> void:
 	await _verify_orb_layer_draw_receipts()
 	await _verify_orb_tooltip_rows_follow_socket_state()
 	await _verify_forge_draw_receipt_geometry()
+	await _verify_branch_pick_draw_receipt()
 	PerkConversionFlags.debug_set_enabled(conversion_was_enabled)
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
 	if _failures.is_empty():
@@ -364,15 +366,26 @@ func _verify_orb_entry_hover_press_and_branch_pick() -> void:
 		var left := cards[0] as Dictionary
 		var right := cards[1] as Dictionary
 		var left_choice := left.get("choice", {}) as Dictionary
-		var left_sockets := left_choice.get("chosik_sockets", {}) as Dictionary
+		var left_panel := left.get("branch_pick", {}) as Dictionary
+		var right_panel := right.get("branch_pick", {}) as Dictionary
 		_expect(
 			str(left.get("chosik_branch", "")) == ChosikSocketCatalog.BRANCH_SEOMYEONG
 			and str(right.get("chosik_branch", "")) == ChosikSocketCatalog.BRANCH_YEOMAM
-			and str(left_choice.get("level_text", "")) == ChosikSocketLocalization.branch_identity(ChosikSocketCatalog.BRANCH_SEOMYEONG)
-			and int(left_sockets.get("lit", 0)) == ChosikSocketCatalog.SOCKET_COUNT
-			and (left_sockets.get("uvs", []) as Array).size() == ChosikSocketCatalog.SOCKET_COUNT
-			and (left_choice.get("icon_tint", Color.WHITE) as Color) != Color.WHITE,
-			"branch cards must preview the fully tinted tier-5 icon with all four sockets lit"
+			and str(chosik.get("view", "")) == "branch"
+			and str(left_panel.get("name", "")) == ChosikSocketLocalization.branch_name(ChosikSocketCatalog.BRANCH_SEOMYEONG)
+			and str(left_panel.get("identity", "")) == ChosikSocketLocalization.branch_identity(ChosikSocketCatalog.BRANCH_SEOMYEONG)
+			and (left_panel.get("rows", []) as Array) == ChosikSocketModel.build_branch_summary_rows(ChosikSocketCatalog.BRANCH_SEOMYEONG)
+			and str(right_panel.get("name", "")) == ChosikSocketLocalization.branch_name(ChosikSocketCatalog.BRANCH_YEOMAM)
+			and (left_panel.get("tint", Color.WHITE) as Color) == ChosikSocketCatalog.get_icon_tint(ChosikSocketCatalog.BRANCH_SEOMYEONG, ChosikSocketCatalog.MAX_TIER)
+			and (right_panel.get("accent", Color.WHITE) as Color) == ChosikSocketCatalog.get_socket_glow_color(ChosikSocketCatalog.BRANCH_YEOMAM)
+			and (left_panel.get("art_region", Rect2()) as Rect2).has_area(),
+			"branch cards must carry the big-art panel (name, identity, summary rows, tier-5 tint, branch colour, art crop)"
+		)
+		# 사용자 2026-10-06 "그림안에 박힌 구슬 4개는 없애줘": 종파 카드에는 소켓 구슬이 없다.
+		_expect(
+			not left_choice.has("chosik_sockets")
+			and not (right.get("choice", {}) as Dictionary).has("chosik_sockets"),
+			"branch cards must not carry socket orbs any more"
 		)
 	fx.flow.discount = 1
 	_expect(int(_inline_modal(fx).get("cost", -1)) == 3, "the chosik cost must follow the shared Muhon discount route")
@@ -382,13 +395,25 @@ func _verify_orb_entry_hover_press_and_branch_pick() -> void:
 	var layout := _inline_modal(fx).get("layout", {}) as Dictionary
 	var rects: Array = layout.get("card_rects", []) as Array
 	if rects.size() == 2:
+		# hover 는 0.16초에 걸쳐 오른다(그림이 부드럽게 커짐). 반쯤 지난 값 → 다 오른 값 → 떼면 내려감.
 		_move(fx, (rects[1] as Rect2).get_center())
+		fx.state.update(TowerRewardPickState.CHOSIK_CARD_HOVER_EASE_SEC * 0.5)
+		var half_cards: Array = _inline_modal(fx).get("cards", []) as Array
+		var half_blend := float((half_cards[1] as Dictionary).get("hover_blend", 0.0))
+		fx.state.update(0.2)
 		var hover_cards: Array = _inline_modal(fx).get("cards", []) as Array
 		_expect(
-			is_equal_approx(float((hover_cards[1] as Dictionary).get("hover_blend", 0.0)), 1.0)
+			half_blend > 0.3 and half_blend < 0.7
+			and is_equal_approx(float((hover_cards[1] as Dictionary).get("hover_blend", 0.0)), 1.0)
 			and is_equal_approx(float((hover_cards[0] as Dictionary).get("hover_blend", 1.0)), 0.0)
 			and not bool((hover_cards[1] as Dictionary).get("selected", true)),
-			"hovering a school card must lift only that card without selecting it"
+			"hovering a school card must ease only that card up (half %.2f) without selecting it" % half_blend
+		)
+		_move(fx, Vector2.ZERO)
+		fx.state.update(0.2)
+		_expect(
+			is_zero_approx(float(((_inline_modal(fx).get("cards", []) as Array)[1] as Dictionary).get("hover_blend", 1.0))),
+			"moving off a school card must ease it back down"
 		)
 		_tap(fx, (rects[0] as Rect2).get_center())
 	modal = _inline_modal(fx)
@@ -966,6 +991,141 @@ func _verify_forge_draw_receipt_geometry() -> void:
 	_expect(
 		bool(receipt.get("static_lod", false)) and (receipt.get("beads", []) as Array).size() == ChosikSocketCatalog.SOCKET_COUNT,
 		"the static HUD LOD must still draw all four orbs"
+	)
+	Engine.max_fps = previous_max_fps
+	BattleRenderQuality.reset_cache_for_test()
+	harness.queue_free()
+	_teardown(fx)
+
+
+# 종파 선택(사용자 2026-10-06 "위에 초식그림을 메인으로 좌, 우에 배열하고 하단에 설명", "그림안에 박힌 구슬 4개는 없애줘
+# 그림 주변에 원형이나 둘러싼게 없게", "호버를 하면 그림이 약간 커지는 느낌"). 실제 그리기 경로에서 무공 카드가 아니라
+# 카드 자리마다 큰 그림 + 아래 한지 설명이 그려지고, 그림은 둥근 금테 안쪽만 잘라 그린다. hover 하면 그 그림만 가운데를
+# 지키며 부드럽게 커지고, 누르면 덜 커지고, 떼면 돌아온다. 고르면 다른 쪽이 어두워진다. 정적 LOD 에서도 다 그린다.
+func _verify_branch_pick_draw_receipt() -> void:
+	var fx := _build_fixture("viper")
+	var slot := _find_orb_slot(fx, SKILL)
+	if slot.is_empty():
+		_expect(false, "the branch-pick draw fixture must find the shadow_step orb")
+		_teardown(fx)
+		return
+	_tap(fx, slot.get("center", Vector2.ZERO))
+	var harness := ModalHarness.new()
+	harness.state = fx.state
+	harness.view_size = fx.view_size
+	get_root().add_child(harness)
+	var upgrades: Object = fx.renderer.get("_reward_upgrades")
+	harness.queue_redraw()
+	await process_frame
+	var receipt: Dictionary = upgrades.get_last_chosik_branch_pick_receipt()
+	var modal := _inline_modal(fx)
+	var rects: Array = (modal.get("layout", {}) as Dictionary).get("card_rects", []) as Array
+	var panels: Array = receipt.get("panels", []) as Array
+	var draw_receipt: Dictionary = upgrades.get_last_tower_reward_upgrade_draw_receipt()
+	_expect(
+		harness.draw_count >= 1
+		and str((modal.get("chosik_socket", {}) as Dictionary).get("view", "")) == "branch"
+		and str(draw_receipt.get("mode", "")) == "chosik_branch_pick"
+		and int(draw_receipt.get("normal_card_count", -1)) == 0
+		and panels.size() == 2
+		and rects.size() == 2
+		and bool(receipt.get("textures_ready", false))
+		and ChosikSocketBranchPickRenderer.is_prewarmed(),
+		"the production draw must paint the branch-pick view on both card slots instead of Mugong cards (mode %s, panels %d)" % [str(draw_receipt.get("mode", "")), panels.size()]
+	)
+	for index in range(mini(panels.size(), rects.size())):
+		var panel := panels[index] as Dictionary
+		var rect := rects[index] as Rect2
+		var art: Rect2 = panel.get("art", Rect2())
+		var paper: Rect2 = panel.get("paper", Rect2())
+		var rows_rect: Rect2 = panel.get("rows_rect", Rect2())
+		var region: Rect2 = panel.get("art_region", Rect2())
+		_expect(
+			(panel.get("rect", Rect2()) as Rect2).is_equal_approx(rect)
+			and str(panel.get("art_source", "")) == "region_hd"
+			and rect.encloses(art)
+			and art.size.x >= rect.size.x * 0.5
+			and art.get_center().y < paper.position.y
+			and absf(region.get_center().x - 0.5) < 0.05
+			and region.size.x * 0.5 <= 0.445
+			and region.size.y * 0.5 <= 0.445
+			and rect.encloses(paper)
+			and paper.encloses(rows_rect)
+			and float(panel.get("rows_bottom", INF)) <= rows_rect.end.y + 0.5
+			and int(panel.get("row_count", 0)) >= 3
+			and is_zero_approx(float(panel.get("grow", -1.0))),
+			"branch panel %d must draw a big frameless art cut inside the round rim above the paper, rows inside the paper (receipt %s)" % [index, str(panel)]
+		)
+	if rects.size() == 2 and panels.size() == 2:
+		var art_point := (rects[0] as Rect2).position + (rects[0] as Rect2).size * Vector2(0.5, 0.28)
+		_move(fx, art_point)
+		fx.state.update(TowerRewardPickState.CHOSIK_CARD_HOVER_EASE_SEC * 0.4)
+		harness.queue_redraw()
+		await process_frame
+		var mid := (upgrades.get_last_chosik_branch_pick_receipt().get("panels", []) as Array)[0] as Dictionary
+		fx.state.update(0.2)
+		harness.queue_redraw()
+		await process_frame
+		var grown_panels: Array = upgrades.get_last_chosik_branch_pick_receipt().get("panels", []) as Array
+		var grown := grown_panels[0] as Dictionary
+		var other := grown_panels[1] as Dictionary
+		var base_art: Rect2 = grown.get("art_base", Rect2())
+		var grown_art: Rect2 = grown.get("art", Rect2())
+		_expect(
+			float(mid.get("grow", 0.0)) > 0.0
+			and float(mid.get("grow", 1.0)) < ChosikSocketBranchPickRenderer.ART_HOVER_GROWTH * 0.9
+			and is_equal_approx(float(grown.get("grow", 0.0)), ChosikSocketBranchPickRenderer.ART_HOVER_GROWTH)
+			and grown_art.size.x > base_art.size.x * 1.05
+			and grown_art.get_center().is_equal_approx(base_art.get_center())
+			and (rects[0] as Rect2).encloses(grown_art)
+			and is_zero_approx(float(other.get("grow", -1.0)))
+			and not bool(grown.get("selected", true)),
+			"hovering a school art must grow only that art smoothly about its centre (mid %.3f, end %.3f, other %.3f)" % [float(mid.get("grow", -1.0)), float(grown.get("grow", -1.0)), float(other.get("grow", -1.0))]
+		)
+		_press(fx, art_point, true)
+		harness.queue_redraw()
+		await process_frame
+		var pressed_panel := (upgrades.get_last_chosik_branch_pick_receipt().get("panels", []) as Array)[0] as Dictionary
+		_expect(
+			bool(pressed_panel.get("pressed", false))
+			and float(pressed_panel.get("grow", 1.0)) < float(grown.get("grow", 0.0)),
+			"pressing a school art must show a press state (grows less than the hover)"
+		)
+		_press(fx, Vector2.ZERO, false)
+		_move(fx, Vector2.ZERO)
+		fx.state.update(0.2)
+		harness.queue_redraw()
+		await process_frame
+		var rest := (upgrades.get_last_chosik_branch_pick_receipt().get("panels", []) as Array)[0] as Dictionary
+		_expect(
+			is_zero_approx(float(rest.get("grow", -1.0))) and int(fx.state.get("_chosik_selected_index")) == -1,
+			"leaving the art (and releasing away) must shrink it back without selecting"
+		)
+		_tap(fx, (rects[1] as Rect2).get_center())
+		fx.state.update(0.2)
+		harness.queue_redraw()
+		await process_frame
+		var picked_panels: Array = upgrades.get_last_chosik_branch_pick_receipt().get("panels", []) as Array
+		var unpicked := picked_panels[0] as Dictionary
+		var picked := picked_panels[1] as Dictionary
+		_expect(
+			bool(picked.get("selected", false))
+			and is_equal_approx(float(picked.get("dim", 0.0)), 1.0)
+			and float(unpicked.get("dim", 1.0)) < 1.0
+			and float(picked.get("aura_alpha", 0.0)) > float(unpicked.get("aura_alpha", 1.0))
+			and float(picked.get("underglow", 0.0)) > 0.0
+			and is_zero_approx(float(unpicked.get("underglow", -1.0))),
+			"picking a school must keep its art bright with a glow rising behind its paper while the other dims"
+		)
+	var previous_max_fps := int(Engine.max_fps)
+	Engine.max_fps = BattleRenderQuality.FPS_CAP_LOD_MAX_FPS
+	BattleRenderQuality.reset_cache_for_test()
+	harness.queue_redraw()
+	await process_frame
+	receipt = upgrades.get_last_chosik_branch_pick_receipt()
+	_expect(
+		bool(receipt.get("static_lod", false)) and (receipt.get("panels", []) as Array).size() == 2,
+		"the static HUD LOD must still draw both school panels"
 	)
 	Engine.max_fps = previous_max_fps
 	BattleRenderQuality.reset_cache_for_test()

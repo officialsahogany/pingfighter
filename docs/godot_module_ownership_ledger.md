@@ -14611,5 +14611,11 @@ D1 rev6 preserves the opt-in gate:
   (강화 모달 렌더러가 카드 띠 자리를 넘김, 유리알·채움·금테 텍스처는 보상 화면 시작 프리웜)와 `chosik_socket_forge_layout`
   (그리기·클릭 공용 배치, GRT-022)이 맡는다. 연출 시계·소리는 `tower_reward_pick_state` 의 `_chosik_fill_*` 가 소유하고
   무공 강화 성공 연출(카드 연소)은 쓰지 않는다.
+- 종파 선택(10/06, 사용자 "위에 초식그림을 메인으로 좌, 우에 배열하고 하단에 설명", "구슬 4개는 없애줘"): 모달 모델
+  `chosik_socket.view = "branch"` 이면 `chosik_socket_branch_pick_renderer` 가 카드 띠를 덮고 카드 자리마다 틀 없는 큰 그림 +
+  아래 한지 설명을 그린다(무공 카드 틀·소켓 구슬 없음, 카드 규격 UI-005 의 사용자 요청 예외). 클릭 판정은 모달 배치의
+  `card_rects` 그대로다. 그림 원본·잘린 밝기 사본·장식 텍스처는 선형 필터 `CanvasTexture` 로 감싸 보상 화면 시작 프리웜
+  (`prewarm(icon_renderer)`)에서 굽는다(이 캔버스 기본 필터는 가장 가까운 화소). 원본은 `runtime_perk_icon_renderer.get_icon_texture`.
+  hover 커짐 시계는 `tower_reward_pick_state._chosik_card_hover_ease`(update 에서 0.16초).
 - 씰: `chosik_socket_seonpunggak_smoke`, `tower_reward_pick_chosik_socket_smoke`. 실창: `tools/chosik_socket_reward_visual_qa.gd`.
   기획: `docs/chosik_socket_upgrade_design.md` §10.

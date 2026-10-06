@@ -44,8 +44,18 @@ const SKILLS := {
 				Vector2(0.245, 0.575),
 			],
 		},
+		# 종파 선택 화면의 틀 없는 큰 그림에 쓸 부분(아이콘 기준 비율 사각형). 둥근 금테(반지름 약 0.445 부터)가
+		# 들어오지 않게 가로·세로 반폭을 0.445 아래로 잡는다. 사각 끝에 걸친 금테·투명 모서리는 번짐 덮개가 덮는다.
+		"branch_art_region_by_icon": {
+			# 수채화 당혜: 발끝부터 잔상까지 가로로 길게.
+			"viper_shadow_step_skill_orb_watercolor_unified_v1.png": Rect2(0.08, 0.26, 0.84, 0.46),
+			# 푸른 화살 구슬: 화살 머리·그림자·표식이 위아래로 퍼져 거의 정사각.
+			"viper_shadow_step_skill_orb.png": Rect2(0.08, 0.09, 0.84, 0.82),
+		},
 	},
 }
+# 모르는 그림은 둥근 테 안에 드는 가운데 정사각형만 쓴다.
+const DEFAULT_BRANCH_ART_REGION := Rect2(0.19, 0.19, 0.62, 0.62)
 
 # 구슬(소켓)끼리 이 거리(아이콘 폭 대비)보다 가깝지 않게 서로 밀어낸다(사용자 2026-10-06 "구슬이 너무 가까이 붙어있는
 # 경우가 있음 이런건 없애줘"). 강화 화면 구슬의 금테 바깥 지름이 아이콘 폭의 0.16, 카드 소켓은 몸통 0.17 에 십자 가시 끝이
@@ -63,12 +73,14 @@ const BRANCHES := {
 		"tint": Color(0.06, 0.05, 0.10),
 		"highlight": Color(0.66, 0.58, 1.0),
 		"socket_glow": Color(0.72, 0.64, 1.0),
+		"plate": Color(0.25, 0.16, 0.40), # 종파 선택 화면 이름 붓띠
 	},
 	BRANCH_YEOMAM: {
 		"order": 1,
 		"tint": Color(0.84, 0.16, 0.08),
 		"highlight": Color(1.0, 0.72, 0.30),
 		"socket_glow": Color(1.0, 0.52, 0.18),
+		"plate": Color(0.43, 0.09, 0.07),
 	},
 }
 
@@ -152,6 +164,17 @@ static func get_socket_uvs(skill_id: String, icon_path: String = "") -> Array[Ve
 	for value: Variant in _spaced_uv_cache[cache_key] as Array:
 		result.append(value as Vector2)
 	return result
+
+
+# 종파 선택 화면에서 틀 없이 크게 그릴 아이콘 부분(비율 사각형). icon_path 의 파일 이름으로 고른다.
+static func get_branch_art_region(skill_id: String, icon_path: String = "") -> Rect2:
+	var by_icon: Dictionary = (SKILLS.get(skill_id, {}) as Dictionary).get("branch_art_region_by_icon", {})
+	var value: Variant = by_icon.get(icon_path.get_file(), null)
+	return value as Rect2 if value is Rect2 else DEFAULT_BRANCH_ART_REGION
+
+
+static func get_branch_plate_color(branch: String) -> Color:
+	return get_branch_data(branch).get("plate", Color(0.25, 0.18, 0.12))
 
 
 # 적어 둔 그대로의 좌표(밀어내기 전). 시험과 좌표 조정용.

@@ -207,8 +207,10 @@ func _run() -> void:
 	Engine.max_fps = previous_max_fps
 	BattleRenderQuality.reset_cache_for_test()
 
-	# 03~04: 종파 선택.
+	# 03~04: 종파 선택(위 큰 그림 + 아래 설명, 구슬·원판 없음, 사용자 2026-10-06). hover 는 0.16초에 걸쳐 커진다.
 	_tap(reward_state, center, view_size)
+	_move(reward_state, Vector2(4.0, 4.0), view_size)
+	reward_state.update(0.3)
 	await _capture(main_node, "03_branch_pick.png")
 	var modal := _modal(reward_state, view_size)
 	var layout: Dictionary = modal.get("layout", {})
@@ -219,8 +221,17 @@ func _run() -> void:
 	var pick_left := OS.get_cmdline_user_args().has("--branch=seomyeong")
 	var picked: Rect2 = rects[0] if pick_left else rects[1]
 	var other: Rect2 = rects[1] if pick_left else rects[0]
+	_move(reward_state, picked.position + picked.size * Vector2(0.5, 0.28), view_size)
+	reward_state.update(0.3)
+	await _capture(main_node, "03b_branch_hover_art.png")
+	Engine.max_fps = BattleRenderQuality.FPS_CAP_LOD_MAX_FPS
+	BattleRenderQuality.reset_cache_for_test()
+	await _capture(main_node, "03c_branch_static_lod.png")
+	Engine.max_fps = previous_max_fps
+	BattleRenderQuality.reset_cache_for_test()
 	_tap(reward_state, picked.get_center(), view_size)
 	_move(reward_state, other.get_center(), view_size)
+	reward_state.update(0.3)
 	await _capture(main_node, "04_branch_selected_other_hover.png")
 
 	# 05~07: 종파를 고르면 첫 구슬이 차오른다(빛이 흘러옴 → 차오름 → 섬광 → 다 찬 구슬과 다음 구슬).
