@@ -713,6 +713,12 @@ func _reload_battle_textures(owner: Object, registry: Object, stage_id: int) -> 
 		"include_all_characters": false,
 		"include_all_stages": false,
 	}
+	# A tower transition already knows the next battle's encounter. Name it, or battle_resources
+	# reuses the last entry's marker: an ordinary Pododaejang marker would then leave a following
+	# Sanjeok event fight without its sheets, and ordinary node battles would carry its art.
+	if not _tower_transition_encounter.is_empty():
+		context["event_encounter_known"] = true
+		context["event_encounter_id"] = str(_tower_transition_encounter.get("encounter_id", ""))
 	var textures: Variant = {}
 	if resources.has_method("prewarm_transition_textures_step"):
 		if not bool(resources.prewarm_transition_textures_step(context)):

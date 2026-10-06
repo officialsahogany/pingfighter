@@ -435,9 +435,18 @@ func _verify_stage1_transition_variant_parity(variant: String) -> void:
 		variant_prewarm_key != sibling_prewarm_key,
 		"Stage 1 transition prewarm key must differ between %s and its sibling" % variant
 	)
+	# A tower transition names its encounter (2026-10-07): an ordinary Pododaejang node keys the
+	# variant without the Sanjeok event art.
+	var key_variant := variant
+	if (
+		variant == "podo"
+		and bool(key_context.get("event_encounter_known", false))
+		and str(key_context.get("event_encounter_id", "")) != "sanjeok"
+	):
+		key_variant = "podo_without_sanjeok"
 	_expect(
-		variant_prewarm_key.find(":%s:" % variant) >= 0,
-		"Stage 1 transition prewarm key must include %s" % variant
+		variant_prewarm_key.find(":%s:" % key_variant) >= 0,
+		"Stage 1 transition prewarm key must include %s, got %s" % [key_variant, variant_prewarm_key]
 	)
 	_expect(
 		missing_variant_key.find(":dalji:") >= 0 and missing_variant_key != variant_prewarm_key,

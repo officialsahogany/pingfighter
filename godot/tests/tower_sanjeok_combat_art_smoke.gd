@@ -6,6 +6,7 @@ extends SceneTree
 const Art := preload("res://scripts/tower_ascent/tower_sanjeok_combat_art.gd")
 const Highframe := preload("res://scripts/tower_ascent/tower_sanjeok_highframe_renderer.gd")
 const Resources := preload("res://scripts/resources/battle_resources.gd")
+const SanjeokMapArt := preload("res://scripts/tower_ascent/tower_sanjeok_map_art.gd")
 const ActorContext := preload("res://scripts/core/battle_draw_actor_context.gd")
 const Renderer := preload("res://scripts/stages/stage1/stage1_boss_actor_renderer.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
@@ -78,13 +79,14 @@ func _run() -> void:
 	for state: String in Art.POSE_KEYS:
 		_expect(lean.get("sanjeok_%s_sheet" % state) is Texture2D, "stage entry without result sheets still loads: %s" % state)
 	_verify_encounter_gate()
+	_verify_fresh_run_and_transition_markers()
 	resources.call("_clear_boss_textures")
 	for key: String in Art.CHARGE_TEXTURES:
 		_expect(not textures.has(key), "stage exit clears charge bitmap alias: " + key)
 	for state: String in Art.POSE_KEYS:
 		_expect(not textures.has("sanjeok_%s_sheet" % state), "stage exit clears the sheet key: " + state)
 	if failures.is_empty():
-		print("tower_sanjeok_combat_art_smoke: ok states=16 aliases=3 regular_reverse=2 shrink=1 result_prewarm=2 encounter_gate=4")
+		print("tower_sanjeok_combat_art_smoke: ok states=16 aliases=3 regular_reverse=2 shrink=1 result_prewarm=2 encounter_gate=4 fresh_run=3 transition=3")
 		quit(0)
 	else:
 		for failure in failures: push_error(failure)
@@ -103,6 +105,39 @@ class FakeOwner:
 	var current_stage := 1
 	var selected_character_type := "smasher"
 	var stage1_boss_variant := "podo"
+
+
+# 캐릭터 선택이 건 새 판 시작 요청(이어하기·시작 카드가 소비한다)을 보여 주는 선택 상태.
+class FakeSelection:
+	extends RefCounted
+	var start_card_pending := false
+	func peek_tower_start_card_entry_request() -> bool:
+		return start_card_pending
+
+
+class FakeRunOwner:
+	extends FakeOwner
+	var selection := FakeSelection.new()
+	func get_node_or_null(path: Variant) -> Object:
+		return selection if str(path) == "/root/GameSelectionState" else null
+
+
+# 전환이 넘긴 텍스처 문맥만 받아 두는 battle_resources 대역(실제 읽기는 아래 진짜 Resources 로 잰다).
+class ContextRecorder:
+	extends RefCounted
+	var contexts: Array[Dictionary] = []
+	func prewarm_transition_textures_step(context: Dictionary) -> bool:
+		contexts.append(context.duplicate())
+		return true
+	func get_resource_cache() -> Dictionary:
+		return {}
+
+
+class FakeRegistry:
+	extends RefCounted
+	var resources: Object = null
+	func get_instance(key: String) -> Object:
+		return resources if key == "battle_resources" else null
 
 
 class FakeShell:
@@ -138,6 +173,7 @@ func _verify_encounter_gate() -> void:
 			if job_paths.has(path): found += 1
 		_expect(found == (sanjeok_paths.size() if bool(case[2]) else 0), "entry specs for %s should %s the Sanjeok sheets (%d)" % [case[0], "carry" if case[2] else "skip", found])
 		_expect(job_paths.has(str(Resources.PODODAEJANG_BOSS_IDLE_PATH)), "Pododaejang's own sheets still load for %s" % case[0])
+		_expect(job_paths.has(str(SanjeokMapArt.PATHS["sanjeok_map_outer_texture"])) == bool(case[2]), "entry specs for %s should %s the stockade backdrop" % [case[0], "carry" if case[2] else "skip"])
 	# 표지가 없는 결과 문맥은 마지막 진입 표지를 쓰고, 단계 종료가 그 표지를 지운다.
 	var marked := Resources.new()
 	marked.get_transition_texture_prewarm_jobs({"current_stage": 1, "stage1_boss_variant": "podo", "event_encounter_known": true, "event_encounter_id": ""})
@@ -167,6 +203,62 @@ func _verify_encounter_gate() -> void:
 	var boot_source := FileAccess.get_file_as_string("res://scripts/core/battle_boot_resource_prewarm_controller.gd")
 	_expect(boot_source.count("_build_resource_context(owner, module_getter)") == 4 and boot_source.count("_build_boot_transition_texture_context(owner, module_getter)") == 2, "every boot resource step should pass its module source to the context builder")
 	_expect(not boot_source.contains("_build_resource_context(owner))") and not boot_source.contains("_build_boot_transition_texture_context(owner))"), "no boot resource step should build its context without the module source")
+
+
+# 새 판 첫 전투(1층 관문 보스)는 탑 흐름이 아직 없어도 산적 조우가 아니다(2026-10-07 진입 예산: 포도대장
+# 첫판마다 산적 그림 약 50MiB). 탑 전환은 다음 전투의 조우를 표지로 넘겨, 앞 전투 표지를 이어 쓰지 않는다.
+func _verify_fresh_run_and_transition_markers() -> void:
+	var controller: Object = load("res://scripts/core/battle_boot_resource_prewarm_controller.gd").new()
+	var shell := FakeShell.new()
+	var owner := FakeRunOwner.new()
+	owner.selection.start_card_pending = true
+	var built: Dictionary = controller.call("_build_resource_context", owner, Callable(shell, "get_module"))
+	_expect(bool(built.get("event_encounter_known", false)) and str(built.get("event_encounter_id", "x")) == "", "a fresh run's first battle should be marked as no encounter before the flow exists")
+	owner.selection.start_card_pending = false
+	built = controller.call("_build_resource_context", owner, Callable(shell, "get_module"))
+	_expect(not built.has("event_encounter_known"), "without a pending start card (resume, debug entry) the encounter stays unknown")
+	owner.selection.start_card_pending = true
+	var flow := FakeFlow.new()
+	flow.encounter = {"encounter_id": "sanjeok"}
+	shell.flow = flow
+	built = controller.call("_build_resource_context", owner, Callable(shell, "get_module"))
+	_expect(str(built.get("event_encounter_id", "")) == "sanjeok", "a cached flow still names the encounter first")
+	# 실제 전환 단계(_reload_battle_textures)가 battle_resources 에 넘기는 문맥.
+	var driver: Object = load("res://scripts/core/battle_scene_match_event_driver.gd").new()
+	var recorder := ContextRecorder.new()
+	var registry := FakeRegistry.new()
+	registry.resources = recorder
+	var transitions := [
+		["sanjeok event", {"stage": 1, "variant": "podo", "encounter_id": "sanjeok"}, true, "sanjeok"],
+		["ordinary node", {"stage": 1, "variant": "podo", "boss_slot_id": "floor_02_podo"}, true, ""],
+		["demo transition", {}, false, ""],
+	]
+	for case: Array in transitions:
+		driver.set("_tower_transition_encounter", case[1])
+		recorder.contexts.clear()
+		driver.call("_reload_battle_textures", FakeOwner.new(), registry, 1)
+		var sent: Dictionary = recorder.contexts[0] if not recorder.contexts.is_empty() else {}
+		_expect(sent.has("event_encounter_known") == bool(case[2]) and str(sent.get("event_encounter_id", "")) == str(case[3]), "transition context for %s: %s" % [case[0], sent])
+	# 진짜 Resources: 보통 포도대장 진입 표지 뒤 산적 전환 문맥이 산적 시트를 다시 싣는다(표지 없는 옛 문맥은 못 싣는다).
+	driver.set("_tower_transition_encounter", transitions[0][1])
+	recorder.contexts.clear()
+	driver.call("_reload_battle_textures", FakeOwner.new(), registry, 1)
+	var sanjeok_context: Dictionary = recorder.contexts[0]
+	var stale := Resources.new()
+	stale.get_transition_texture_prewarm_jobs({"current_stage": 1, "stage1_boss_variant": "podo", "selected_character_type": "smasher", "event_encounter_known": true, "event_encounter_id": ""})
+	var unmarked := sanjeok_context.duplicate()
+	unmarked.erase("event_encounter_known")
+	unmarked.erase("event_encounter_id")
+	_expect(_job_has(stale, unmarked, str(Art.PATHS["idle"])) == false, "control: an unmarked context after an ordinary entry reuses its marker and skips the Sanjeok sheets")
+	_expect(_job_has(stale, sanjeok_context, str(Art.PATHS["idle"])), "the Sanjeok transition context should load the Sanjeok sheets after an ordinary entry")
+	_expect(_job_has(stale, sanjeok_context, str(SanjeokMapArt.PATHS["sanjeok_map_outer_texture"])), "the Sanjeok transition context should load the stockade backdrop")
+
+
+func _job_has(resources: Object, context: Dictionary, path: String) -> bool:
+	for job: Dictionary in resources.get_transition_texture_prewarm_jobs(context):
+		if str(job.get("path", "")) == path:
+			return true
+	return false
 
 
 func _result_has_sanjeok(resources: Object) -> bool:

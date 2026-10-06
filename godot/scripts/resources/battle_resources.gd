@@ -1451,7 +1451,8 @@ func _get_stage1_pododaejang_boss_texture_specs(include_result_sheets: bool, wit
 	]
 	if with_sanjeok:
 		specs.append_array(SanjeokCombatArt.texture_specs(include_result_sheets))
-	specs.append_array(SanjeokMapArt.texture_specs())
+		# The stockade backdrop (SanjeokMapArt.apply/draw) only draws in the Sanjeok encounter too.
+		specs.append_array(SanjeokMapArt.texture_specs())
 	if include_result_sheets:
 		specs.append(_texture_spec(["boss_victory_sheet"], PODODAEJANG_BOSS_VICTORY_PATH))
 		specs.append(_texture_spec(["boss_defeat_sheet"], PODODAEJANG_BOSS_DEFEAT_PATH))

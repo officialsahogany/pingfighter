@@ -2681,7 +2681,26 @@ func _build_resource_context(owner: Object, module_getter: Callable = Callable()
 			var encounter: Variant = (flow as Object).call("get_event_combat_presentation_encounter")
 			context["event_encounter_known"] = true
 			context["event_encounter_id"] = str((encounter as Dictionary).get("encounter_id", "")) if encounter is Dictionary else ""
+	# A fresh run's first battle is the floor-1 gate boss, never a scripted event combat. The flow
+	# owner is first built after these boot steps, so this entry used to fall back to "unknown" and
+	# load the Sanjeok event art (about 50 MiB) on every Pododaejang opening. The start-card request
+	# names that entry: character select sets it, a resume consumes it, the start card consumes it
+	# only after boot warmup.
+	if not context.has("event_encounter_known") and _is_fresh_tower_run_entry(owner):
+		context["event_encounter_known"] = true
+		context["event_encounter_id"] = ""
 	return context
+
+
+func _is_fresh_tower_run_entry(owner: Object) -> bool:
+	if owner == null or not is_instance_valid(owner) or not owner.has_method("get_node_or_null"):
+		return false
+	var selection: Object = owner.call("get_node_or_null", "/root/GameSelectionState")
+	return (
+		selection != null
+		and selection.has_method("peek_tower_start_card_entry_request")
+		and bool(selection.call("peek_tower_start_card_entry_request"))
+	)
 
 
 func _build_boot_transition_texture_context(owner: Object, module_getter: Callable = Callable()) -> Dictionary:
