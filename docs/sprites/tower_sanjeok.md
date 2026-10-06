@@ -19,7 +19,7 @@
 | `walk` | `sanjeok_walk_chibi_hf_v1_4x6.png` | 4, 6, 24 | 1.0초 반복 (두 걸음 팔자걸음, 좌우 공용 정면 걸음) |
 | `hit` (공 받아치기) | `sanjeok_hit_chibi_hf_v1_4x5.png` | 4, 5, 20 | 공유 공 접촉 진행도 (방망이를 어깨에서 내려 앞을 낮게 후려치고 다시 멤) |
 | `club_ready` | `sanjeok_club_ready_chibi_hf_v1_3x4.png` | 3, 4, 12 | 방망이강타 준비(공이 30프레임 안) 0.5초 한 번 (방망이를 들고 타격 자세로 주저앉음) |
-| `club_charge` | `sanjeok_club_charge_chibi_hf_v1_5x8.png` | 5, 8, 39 | 공을 잡고 응축하는 1~3초 동안 1.71초 반복 (젖힌 방망이를 부들부들 버팀) |
+| `club_charge` | `sanjeok_club_charge_chibi_hf_v1_5x8.png` | 5, 8, 39 | 공을 잡고 응축하는 0.7~2초 동안 1.71초 반복 (젖힌 방망이를 부들부들 버팀) |
 | `club_swing` | `sanjeok_club_swing_chibi_hf_v1_4x5.png` | 4, 5, 19 | 마지막 0.1초 휘두름 진행도(0~3칸) + 맞힌 칸(4칸, 히트스톱 동안 멈춤) + 회복 0.5초(4~18칸, 방망이를 다시 어깨에) |
 | `bomb_throw` | `sanjeok_bomb_throw_chibi_hf_v1_4x6.png` | 4, 6, 23 | 화약탄 준비 0.6초(0~12칸, 빈 손이 머리 옆으로 올라가 젖힘) + 던지기 24프레임(13칸부터 팔을 앞아래로 내리꽂고 돌아옴) |
 | `dash_left` | `sanjeok_dash_left_chibi_hf_v1_4x5.png` | 4, 5, 20 | 돌진 진행도 (기울기 5 / 왼쪽으로 미끄러진 웅크림 11 / 일어서기 4) |

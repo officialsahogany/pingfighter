@@ -647,6 +647,8 @@ seeds its layout RNG from the serial and tears itself down when idle; Stage 1
 actor cleanup retires it. Both cue calls go through `has_method`, so the strike
 stays silent until the listening-approved cues land in `stage1_boss_skill_audio.gd`.
 See `docs/sanjeok_club_strike.md` for behavior and validation evidence.
+2026-10-06 retune (user): the rolled hold is now 0.7–2 s (42–120 frames); the
+swing lead, release tick and impact feel are unchanged.
 
 ## Sanjeok encounter combat art (2026-09-12)
 

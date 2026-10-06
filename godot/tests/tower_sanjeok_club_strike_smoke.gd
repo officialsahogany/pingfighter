@@ -184,7 +184,7 @@ func _run() -> void:
 	var ai_result := ai.update(1.0 / 60.0, Vector2(500, 25), 20.0, ai_context)
 	_expect(ai_result["boss_pos"] == context["boss_pos"] and ai_result["boss_vel"] == 0.0 and not ai.boss_dash_active, "production AI routing pins boss and cancels dash")
 	var total := sanjeok.charge_total_frames
-	_expect(total >= State.CHARGE_MIN_FRAMES and total <= State.CHARGE_MAX_FRAMES and sanjeok.charge_remaining_frames == total, "contact rolls a 1..3 s charge (%.2f frames)" % total)
+	_expect(total >= State.CHARGE_MIN_FRAMES and total <= State.CHARGE_MAX_FRAMES and sanjeok.charge_remaining_frames == total, "contact rolls a 0.7..2 s charge (%.2f frames)" % total)
 	_expect(sanjeok.get_charge_progress() == 0.0 and is_equal_approx(float(sanjeok.get_draw_context()["sanjeok_club_charge_seconds"]), total / 60.0), "gauge starts empty with the rolled length")
 	effects.update(0.5, frame, effect_deps)
 	_expect(sanjeok.charge_remaining_frames == total, "effects cannot advance ball-owned charge clock")
@@ -288,7 +288,7 @@ func _run() -> void:
 	var skill: Dictionary = hud_context["sanjeok_boss_skill_hud_skills"][0]
 	_expect(skill["id"] == State.SKILL_ID and skill["cooldown_total"] == 30.0 and skill["trigger_type"] == "on_boss_hit", "one dedicated hit skill HUD")
 	var tooltip: Dictionary = hud.call("_get_tooltip_info", skill)
-	_expect(tooltip.get("name") == "방망이강타" and str(tooltip.get("description", "")).contains("1~3초") and str(tooltip.get("description", "")).contains("게이지"), "dedicated tooltip names the 1~3 s charge and the gauge")
+	_expect(tooltip.get("name") == "방망이강타" and str(tooltip.get("description", "")).contains("0.7~2초") and str(tooltip.get("description", "")).contains("게이지"), "dedicated tooltip names the 0.7~2 s charge and the gauge")
 	registry.flow.encounter_id = ""
 	_expect(not ball_builder.build_update_deps(registry, context).has("tower_sanjeok_combat_state"), "same-stage cache reverses to Podo")
 	_expect(not effects_builder.build_deps(registry, 1, "smasher", "podo").has("tower_sanjeok_combat_state"), "effects cache reverses to Podo")
@@ -306,7 +306,7 @@ func _run() -> void:
 		_expect(bool(decoded.get("ok", false)), "read-only live-session save compatibility: " + str(decoded.get("reason", "ok")))
 		print("sanjeok_save_compat_probe: ok=%s read_only=1" % decoded.get("ok", false))
 	if failures.is_empty():
-		print("tower_sanjeok_club_strike_smoke: ok assertions=%d disconnected=3 cooldown=30 vertical=1 boost=1.5 guard_restore=1 cache_reverse=2 charge_seconds=1..3 swing_frame=2 pinned_ball=1 pinned_boss=1 release_frame=3 hitstop=8 cancel=1 baseline=ordinary_return presentation=1" % assertions)
+		print("tower_sanjeok_club_strike_smoke: ok assertions=%d disconnected=3 cooldown=30 vertical=1 boost=1.5 guard_restore=1 cache_reverse=2 charge_seconds=0.7..2 swing_frame=2 pinned_ball=1 pinned_boss=1 release_frame=3 hitstop=8 cancel=1 baseline=ordinary_return presentation=1" % assertions)
 		quit(0)
 	else:
 		for failure in failures: push_error(failure)
@@ -410,6 +410,8 @@ func _verify_gauge_burst(state: Object, effects: Object, frame: Dictionary, effe
 
 
 func _verify_charge_roll() -> void:
+	# 사용자 2026-10-06: 1~3초에서 0.7~2초로 줄였다.
+	_expect(is_equal_approx(State.CHARGE_MIN_FRAMES, 42.0) and is_equal_approx(State.CHARGE_MAX_FRAMES, 120.0), "the charge spans 0.7..2 s (42..120 frames)")
 	var roller := _new_state()
 	roller.seed_charge_rng(7)
 	var low := INF
@@ -420,8 +422,10 @@ func _verify_charge_roll() -> void:
 		low = minf(low, roll)
 		high = maxf(high, roll)
 		total += roll
-	_expect(low >= State.CHARGE_MIN_FRAMES and high <= State.CHARGE_MAX_FRAMES, "rolls stay within 1..3 s")
-	_expect(low < 66.0 and high > 174.0 and absf(total / 600.0 - 120.0) < 6.0, "rolls cover the whole 1..3 s span (%.1f..%.1f mean %.1f)" % [low, high, total / 600.0])
+	_expect(low >= State.CHARGE_MIN_FRAMES and high <= State.CHARGE_MAX_FRAMES, "rolls stay within 0.7..2 s")
+	var slack := (State.CHARGE_MAX_FRAMES - State.CHARGE_MIN_FRAMES) * 0.05
+	var mean := (State.CHARGE_MIN_FRAMES + State.CHARGE_MAX_FRAMES) * 0.5
+	_expect(low < State.CHARGE_MIN_FRAMES + slack and high > State.CHARGE_MAX_FRAMES - slack and absf(total / 600.0 - mean) < slack, "rolls cover the whole 0.7..2 s span (%.1f..%.1f mean %.1f)" % [low, high, total / 600.0])
 	var isolated := _new_state()
 	isolated.cooldown_remaining_frames = 0.0
 	seed(424242)

@@ -7,9 +7,10 @@ const ShortHitstopState := preload("res://scripts/core/short_hitstop_state.gd")
 const SKILL_ID := "sanjeok_club_strike"
 const COOLDOWN_FRAMES := 30.0 * 60.0
 const PREPARE_LEAD_FRAMES := 30.0
-# 사용자 2026-09-27: 기를 모으는 시간은 잡을 때마다 1~3초 사이에서 새로 정하고, 산적 발밑 게이지로 보여 준다.
-const CHARGE_MIN_FRAMES := 60.0
-const CHARGE_MAX_FRAMES := 180.0
+# 사용자 2026-09-27: 기를 모으는 시간은 잡을 때마다 무작위로 새로 정하고, 산적 발밑 게이지로 보여 준다.
+# 사용자 2026-10-06: 그 범위를 1~3초에서 0.7~2초로 줄였다.
+const CHARGE_MIN_FRAMES := 42.0
+const CHARGE_MAX_FRAMES := 120.0
 # 응축의 마지막 0.1초는 방망이를 뒤로 젖히는 스윙 자세(공격 시트 2번)와 휘두르는 소리다.
 const SWING_LEAD_FRAMES := 6.0
 const RECOVERY_FRAMES := 30.0
@@ -125,7 +126,7 @@ func _update_club(fps_scale: float, context: Dictionary) -> Dictionary:
 		return {}
 	var arrival_frames := (position.y - contact_y) / approach_speed
 	preparing = arrival_frames <= PREPARE_LEAD_FRAMES
-	# The actual downswing belongs to release, after the one-second contact hold.
+	# The actual downswing belongs to release, after the rolled contact hold.
 	prepare_frame = 0
 	return {}
 

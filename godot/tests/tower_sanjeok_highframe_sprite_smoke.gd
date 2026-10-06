@@ -174,7 +174,7 @@ func _verify_priority() -> void:
 	_expect(_key(renderer, {"boss_dash_active": true, "boss_dash_direction": -1}) == "dash_left", "a left dash should use the left sheet")
 
 
-# 방망이강타: 실제 상태의 준비(공이 30프레임 안) → 잡고 응축(1~3초) → 마지막 0.1초 휘두름 → 회복 0.5초.
+# 방망이강타: 실제 상태의 준비(공이 30프레임 안) → 잡고 응축(0.7~2초) → 마지막 0.1초 휘두름 → 회복 0.5초.
 func _verify_club_strike() -> void:
 	var renderer := Highframe.new()
 	var contact_cell := int(Highframe.CLUB_SWING_CONTACT_CELL)
