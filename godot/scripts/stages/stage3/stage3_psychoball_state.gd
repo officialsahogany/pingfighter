@@ -19,6 +19,9 @@ const TRAIL_MIN_ALPHA := 10.0 / 255.0
 const HITSTOP_SEC := 0.12
 const MAX_OVERDRIVE_TRAILS := 15
 const MAX_NEUTRALIZE_PARTICLES := 60
+# 연출 전용(판정 무관): 환몽 배경이 끝난 뒤 걷히는 프레임, 순간이동 표시 프레임.
+const REALM_FADE_FRAMES := 20.0
+const TELEPORT_FX_FRAMES := 18.0
 
 var psycho_cooldown := COOLDOWN_SEC
 var overdrive_active := false
@@ -28,6 +31,12 @@ var psycho_bg_timer := 0.0
 var overdrive_trails: Array = []
 var psycho_neutralize_particles: Array = []
 var psychoball_hitstop_timer := 0.0
+# 연출 전용 시계·자리(stage3_psychoball_realm_fx_recipe 가 읽는다). 게임 난수·판정에는 쓰지 않는다.
+var realm_clock_frames := 0.0
+var realm_fade_frames := 0.0
+var teleport_from := Vector2.ZERO
+var teleport_to := Vector2.ZERO
+var teleport_age_frames := -1.0
 
 var _rng: RandomNumberGenerator
 
@@ -49,6 +58,9 @@ func reset_effects() -> void:
 	overdrive_trails.clear()
 	psycho_neutralize_particles.clear()
 	psychoball_hitstop_timer = 0.0
+	realm_clock_frames = 0.0
+	realm_fade_frames = 0.0
+	teleport_age_frames = -1.0
 
 
 func update_cooldown(delta: float) -> void:
@@ -74,6 +86,9 @@ func activate(context: Dictionary) -> void:
 	psycho_bg_timer = 0.0
 	psychoball_hitstop_timer = HITSTOP_SEC
 	overdrive_trails.clear()
+	realm_clock_frames = 0.0
+	realm_fade_frames = 0.0
+	teleport_age_frames = -1.0
 
 
 func consume_parried() -> void:
@@ -98,6 +113,19 @@ func update_hitstop(delta: float) -> void:
 	psychoball_hitstop_timer = max(0.0, psychoball_hitstop_timer - delta)
 
 
+# 연출 시계: 환몽이 켜져 있거나 걷히는 동안 흐르고, 순간이동 표시는 TELEPORT_FX_FRAMES 뒤 끝난다(히트스톱 중에도 부른다).
+func update_presentation(delta: float) -> void:
+	var step := delta * 60.0
+	if overdrive_active or realm_fade_frames > 0.0:
+		realm_clock_frames += step
+	if not overdrive_active:
+		realm_fade_frames = maxf(0.0, realm_fade_frames - step)
+	if teleport_age_frames >= 0.0:
+		teleport_age_frames += step
+		if teleport_age_frames > TELEPORT_FX_FRAMES:
+			teleport_age_frames = -1.0
+
+
 func update(delta: float, context: Dictionary, deps: Dictionary, result: Dictionary) -> void:
 	if not overdrive_active:
 		return
@@ -110,6 +138,7 @@ func update(delta: float, context: Dictionary, deps: Dictionary, result: Diction
 		overdrive_active = false
 		overdrive_trails.clear()
 		psycho_bg_timer = 0.0
+		realm_fade_frames = REALM_FADE_FRAMES
 		_play_audio(deps, "stop_stage3_psychoball_loop")
 		return
 	psycho_bg_timer += delta * 60.0
@@ -117,7 +146,11 @@ func update(delta: float, context: Dictionary, deps: Dictionary, result: Diction
 	var curve: float = sin(float(Time.get_ticks_msec()) / 80.0) * 3.0
 	ball_vel.x += curve * _rng.randf_range(0.5, 1.2) * delta * 60.0
 	if _rng.randf() < 0.01 * delta * 60.0:
+		var teleport_origin := ball_pos
 		ball_pos = Vector2(Geometry.authored_x(_rng.randf_range(50.0, WIDTH - 50.0), Geometry.width(context)), _rng.randf_range(150.0, HEIGHT - 150.0))
+		teleport_from = teleport_origin
+		teleport_to = ball_pos
+		teleport_age_frames = 0.0
 	result["ball_vel"] = ball_vel
 	result["ball_pos"] = ball_pos
 	var boss_pos: Vector2 = _as_vector2(context.get("boss_pos", Geometry.boss_origin(context)), Geometry.boss_origin(context))
@@ -168,6 +201,11 @@ func get_actor_draw_context(copy_arrays: bool = false) -> Dictionary:
 		"stage3_psychoball_hitstop_ratio": psychoball_hitstop_timer / max(0.001, HITSTOP_SEC),
 		"stage3_overdrive_trails": StageActorDrawContextArrays.snapshot(overdrive_trails, copy_arrays, true),
 		"stage3_psychoball_neutralize_particles": StageActorDrawContextArrays.snapshot(psycho_neutralize_particles, copy_arrays, true),
+		"stage3_psychoball_realm_clock": realm_clock_frames,
+		"stage3_psychoball_realm_fade": realm_fade_frames / REALM_FADE_FRAMES,
+		"stage3_psychoball_teleport_from": teleport_from,
+		"stage3_psychoball_teleport_to": teleport_to,
+		"stage3_psychoball_teleport_age": teleport_age_frames,
 	}
 
 
@@ -183,6 +221,7 @@ func _neutralize_with_smoke(ball_pos: Vector2, context: Dictionary, deps: Dictio
 	overdrive_trails.clear()
 	psycho_bg_timer = 0.0
 	psychoball_hitstop_timer = 0.0
+	realm_fade_frames = REALM_FADE_FRAMES
 	_play_audio(deps, "stop_stage3_psychoball_loop")
 	_play_neutralize_audio(deps)
 

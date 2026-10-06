@@ -227,8 +227,9 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 	_draw_overdrive_trails(canvas, context, pose)
 	if not bool(context.get("boss_soul_snapshot", false)):
 		_draw_ground_shadow(canvas, center + Vector2(0.0, 36.0), Vector2(72.0, 11.0))
-	if ready_glow or overdrive_active:
-		_draw_ready_aura(canvas, center, DEFAULT_DRAW_SIZE, overdrive_active)
+	# 환구전이 동안은 얇은 보라 원 대신 환몽 배경이 보스 뒤에 자홍빛을 깐다(stage3_psychoball_realm_fx_recipe).
+	if ready_glow and not overdrive_active:
+		_draw_ready_aura(canvas, center, DEFAULT_DRAW_SIZE)
 
 	var flash_token: Variant = HitFlashVisual.begin_body_flash(canvas, context)
 	var drawn: bool = _draw_pose(canvas, pose, feet, ElectricStunVisual.body_modulate(context), BossEnragedVisual.glow_modulate(context))
@@ -412,12 +413,10 @@ func _draw_ground_shadow(canvas: CanvasItem, center: Vector2, size: Vector2) -> 
 	canvas.draw_colored_polygon(points, Color(0.10, 0.03, 0.08, 0.26))
 
 
-func _draw_ready_aura(canvas: CanvasItem, center: Vector2, draw_size: Vector2, overdrive_active: bool) -> void:
+func _draw_ready_aura(canvas: CanvasItem, center: Vector2, draw_size: Vector2) -> void:
 	var now: float = float(Time.get_ticks_msec())
 	var pulse: float = 0.5 + 0.5 * sin(now * 0.014)
 	var color := Color(1.0, 0.22, 0.58, 0.18 + pulse * 0.10)
-	if overdrive_active:
-		color = Color(0.78, 0.10, 1.0, 0.22 + pulse * 0.12)
 	var radius: float = max(draw_size.x, draw_size.y) * (0.42 + pulse * 0.04)
 	canvas.draw_arc(center, radius, 0.0, TAU, _get_lod_count(READY_AURA_OUTER_SEGMENTS, READY_AURA_OUTER_SEGMENTS_LOD, READY_AURA_OUTER_SEGMENTS_SEVERE_LOD), color, 3.0, true)
 	if not _is_severe_lod_active():

@@ -65,6 +65,7 @@ func update(host: Object, delta: float, context: Dictionary, deps: Dictionary, r
 	if _psychoball_state.is_hitstop_active():
 		_psychoball_state.update_hitstop(clamped_delta)
 		_psychoball_state.update_neutralize_particles(clamped_delta)
+		_psychoball_state.update_presentation(clamped_delta)
 		_psychoball_state.sync_audio(deps)
 		host.status = _resolve_status(false)
 		return result
@@ -94,6 +95,7 @@ func update(host: Object, delta: float, context: Dictionary, deps: Dictionary, r
 	_handoff_coordinator.apply_tail_hit_event(tail_hit_event, deps, context)
 	_psychoball_state.update(clamped_delta, context, deps, result)
 	_psychoball_state.update_neutralize_particles(clamped_delta)
+	_psychoball_state.update_presentation(clamped_delta)
 	_prism_burst_state.update(clamped_delta)
 	if not boss_skill_cooldown_paused:
 		_scheduler.try_activate_skills(

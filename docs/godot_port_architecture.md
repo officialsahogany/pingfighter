@@ -5574,6 +5574,42 @@ state without resetting the cooldown, while full reset restores 70 seconds.
 Do not restore smoke queries, motion, particle payload construction, or raw
 Psychoball state in the facade.
 
+### Stage 3 Psychoball realm presentation boundary (2026-10-07)
+
+Reworked at the user's request. The flat full-field magenta/purple rect that
+flipped every 0.6 s is now the "환몽" realm. The user wanted to keep the idea of
+the floor being swapped out for another background.
+
+- `stage3_psychoball_realm_fx_recipe.gd` draws the realm immediately in the
+  skill-effect pass. That is directly over the floor art and under the player,
+  boss and ball. Every quad is clipped to the field rect. Layers:
+  - an opaque night gradient that still replaces the floor
+  - two FastNoiseLite ink-marbling layers rotating inside a UV window
+  - twinkling stars
+  - the original 35-frame beat (15 bright frames) as a magenta bloom
+  - a pink broken-heart moon from the skill card that splits and leaks sparkles
+    on the beat
+  - rising heart motes, an ink veil, an edge vignette and a boss underglow
+- The realm sweeps in with an ink front from the boss and fades out over 20
+  frames after the skill ends.
+- The 0.12 s hitstop flash is a pink bloom with plum ink splashes at the ball.
+- A gameplay teleport shows a violet puff where the ball left, a curved wisp,
+  and a rose flare where it landed.
+- `stage3_psychoball_state.gd` publishes presentation-only fields:
+  `realm_clock_frames`, `realm_fade_frames`, and the teleport from/to/age. They
+  tick in `update_presentation`, which the coordinator calls on both the
+  hitstop and normal paths. They never consume the shared RNG. The teleport
+  spot is recorded after the existing rolls.
+- During the skill, the boss's stroke ready-ring yields to the realm glow.
+- The recipe bakes its textures only in the renderer's prewarm step 2 (five
+  sliced steps). It uses no RNG, wall clock or stroke primitives.
+
+Regression guard:
+
+- `stage3_psychoball_realm_fx_smoke.gd`
+- `stage3_psychoball_parity_smoke.gd`
+- `tools/run_stage3_psychoball_realm_vulkan_qa.ps1`
+
 ### Stage 3 Kuromi Tail Whip state boundary
 
 `stage3_tail_whip_state.gd` owns Tail Whip targeting, 5-10-second cooldown,

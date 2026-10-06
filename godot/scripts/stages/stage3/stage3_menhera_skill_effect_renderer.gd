@@ -1,5 +1,6 @@
 extends RefCounted
 const Geometry := preload("res://scripts/stages/stage3/stage3_playfield_geometry.gd")
+const PsychoballRealm := preload("res://scripts/stages/stage3/stage3_psychoball_realm_fx_recipe.gd")
 
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 const CommonStarpointVisualHost := preload("res://scripts/effects/common_starpoint_visual_host.gd")
@@ -57,6 +58,8 @@ var tail_draw_points: Array[Vector2] = []
 var _prewarm_assets_done := false
 var _prewarm_step_index := 0
 var _active_quality_scale: float = 1.0
+# 환구전이 환몽 배경·발동 섬광·순간이동(2026-10-07): 그림은 stage3_psychoball_realm_fx_recipe.gd.
+var psychoball_realm: Object = PsychoballRealm.new()
 
 
 func prewarm_assets() -> void:
@@ -72,12 +75,16 @@ func prewarm_assets_step() -> bool:
 			_get_curse_smoke_texture()
 		1:
 			CommonStarpointVisualHost.prewarm_assets()
+		2:
+			# 환구전이 환몽 조각(밤하늘 잡음·하트·먹 덩이)을 한 장씩 굽는다.
+			if not PsychoballRealm.prewarm_step():
+				return false
 		_:
 			_prewarm_assets_done = true
 			_prewarm_step_index = 0
 			return true
 	_prewarm_step_index += 1
-	if _prewarm_step_index > 1:
+	if _prewarm_step_index > 2:
 		_prewarm_assets_done = true
 		_prewarm_step_index = 0
 		return true
@@ -106,26 +113,19 @@ func clear_transient_canvas_items() -> void:
 	CommonStarpointVisualHost.hide_all_existing_hosts()
 
 
+# 환구전이 동안 바닥을 '환몽' 밤하늘로 통째로 갈아 끼운다(원본 0.6초 박자는 자홍 맥박으로). 끝난 뒤 0.33초 걷힌다.
 func _draw_psychoball_field(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> void:
-	if not bool(context.get("stage3_emotional_overdrive_active", false)):
-		return
-	var timer: int = int(floor(float(context.get("stage3_psycho_bg_timer", 0.0))))
-	var color := Color(255.0 / 255.0, 100.0 / 255.0, 255.0 / 255.0, 1.0)
-	if timer % 35 >= 15:
-		color = Color(100.0 / 255.0, 0.0, 150.0 / 255.0, 1.0)
-	canvas.draw_rect(Rect2(shake_offset, Vector2(Geometry.width(context), HEIGHT)), color)
+	var field := Rect2(shake_offset, Vector2(Geometry.width(context), HEIGHT))
+	psychoball_realm.draw_realm(canvas, context, field, _active_quality_scale)
 
 
+# 발동 순간(히트스톱): 공에서 분홍 빛이 터지고 먹이 사방으로 튄다.
 func _draw_psychoball_hitstop_flash(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> void:
 	if not bool(context.get("stage3_psychoball_hitstop_active", false)):
 		return
-	var ratio: float = clamp(float(context.get("stage3_psychoball_hitstop_ratio", 0.0)), 0.0, 1.0)
-	var alpha: float = 0.32 * ratio
-	canvas.draw_rect(Rect2(shake_offset, Vector2(Geometry.width(context), HEIGHT)), Color(1.0, 0.86, 1.0, alpha))
+	var field := Rect2(shake_offset, Vector2(Geometry.width(context), HEIGHT))
 	var ball_pos: Vector2 = _as_vector2(context.get("ball_pos", Vector2(Geometry.width(context) * 0.5, HEIGHT * 0.5)), Vector2(Geometry.width(context) * 0.5, HEIGHT * 0.5)) + shake_offset
-	var radius: float = 34.0 + (1.0 - ratio) * 58.0
-	canvas.draw_arc(ball_pos, radius, 0.0, TAU, _get_lod_segment_count(48), Color(1.0, 0.92, 1.0, 0.86 * ratio), 4.0, true)
-	canvas.draw_arc(ball_pos, radius * 0.62, 0.0, TAU, _get_lod_segment_count(40), Color(1.0, 0.22, 0.86, 0.70 * ratio), 2.0, true)
+	psychoball_realm.draw_activation_flash(canvas, context, field, ball_pos)
 
 
 func _draw_psychoball_neutralize_particles(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> void:
@@ -146,7 +146,7 @@ func _draw_psychoball_neutralize_particles(canvas: CanvasItem, context: Dictiona
 			float(particle.get("color_b", 220)) / 255.0,
 			alpha
 		)
-		canvas.draw_circle(pos, size, color)
+		psychoball_realm.draw_neutralize_particle(canvas, pos, size, color)
 
 
 func _draw_tears(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> void:

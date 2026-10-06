@@ -6691,6 +6691,11 @@ This section is intentionally long; use search to find the nearest owner.
   RNG without construction-time consumption. The facade retains boss-gauge
   reset-before-feedback ordering, compatibility accessors, early-hitstop
   return, and cross-skill order.
+  - Since 2026-10-07 it also owns the presentation-only realm clock, fade-out
+    frames and teleport from/to/age.
+  - These tick in `update_presentation` on both coordinator paths.
+  - They are published as `stage3_psychoball_realm_*` and
+    `stage3_psychoball_teleport_*` keys and never consume the RNG.
 - `scripts/stages/stage3/stage3_tail_whip_state.gd`
   Owns Kuromi Tail Whip's mutable lifecycle: target tracking, cooldown/attack/
   curve clocks, redirected ball result and speed cap, one-hit collision gate,
@@ -6724,6 +6729,20 @@ This section is intentionally long; use search to find the nearest owner.
   psycho-field overlay, tear drops, curse chest/smoke/explosion, reverse
   curse marker, cached-texture pink curse smoke, Kuromi spit trail,
   Python-coordinate Kuromi tail-whip curve, and prism hit sparks.
+  - Since 2026-10-07 it delegates the psycho field, the activation flash and the
+    neutralize sparks to `stage3_psychoball_realm_fx_recipe.gd`.
+  - Its prewarm step 2 bakes the realm textures.
+- `scripts/stages/stage3/stage3_psychoball_realm_fx_recipe.gd`
+  - Owns the 환구전이 "환몽" realm drawing: night gradient, ink-marbling
+    layers, stars, the beat bloom on the original 35/15-frame rhythm, the
+    broken-heart moon, heart motes, veil, vignette, boss underglow, the ink
+    front from the boss, the fade-out, the activation flash and teleport
+    markers.
+  - It clips everything to the field rect.
+  - It reads only draw-context keys. It never touches gameplay RNG or the wall
+    clock.
+  - Seals: `tests/stage3_psychoball_realm_fx_smoke.gd` and
+    `tools/run_stage3_psychoball_realm_vulkan_qa.ps1`.
 - `scripts/stages/stage3/stage3_curse_control_input_proxy.gd`
   Owns the Stage 3 curse-smoke input projection used by player-control
   deps: while the Menhera curse reverse timer is active it swaps horizontal
