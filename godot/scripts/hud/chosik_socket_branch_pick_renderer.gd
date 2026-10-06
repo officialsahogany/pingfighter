@@ -41,17 +41,11 @@ const SPARK_TEXTURE_SIZE := 32
 const TORN_TEXTURE_SIZE := Vector2i(256, 32)
 const BRUSH_TEXTURE_SIZE := Vector2i(256, 64)
 
-# 그림 사본의 긴 변 상한(화소). 4K 에서도 늘어나 보이지 않게 원본 잘린 부분을 거의 그대로 둔다.
-const MAX_ART_EDGE := 1280
-
 static var _fade: Texture2D = null
 static var _aura: Texture2D = null
 static var _spark: Texture2D = null
 static var _torn: Texture2D = null
 static var _brush: Texture2D = null
-# 초식 → {source(WeakRef), region(Rect2 비율), art(CanvasTexture, 원본·선형 필터), luminance(CanvasTexture, 잘린 부분 밝기 사본)}.
-# 이 화면을 그리는 캔버스는 가장 가까운 화소 필터를 써서, 물들이기 밝기 사본(256px)을 크게 늘리면 계단이 진다(2026-10-06 실창).
-static var _art_entries: Dictionary = {}
 
 var _text: OverlayTextRenderer
 var _last_receipt: Dictionary = {}
@@ -75,10 +69,11 @@ static func clear_for_tests() -> void:
 	_spark = null
 	_torn = null
 	_brush = null
-	_art_entries.clear()
 
 
-# 보상 화면 시작 때 부른다(그리기에서는 굽지 않음). 장식 다섯 장 합쳐 약 4만 2천 화소 + 초식마다 그림 사본 한 장.
+# 보상 화면 시작 때 부른다(그리기에서는 굽지 않음). 장식 다섯 장 합쳐 약 4만 2천 화소.
+# 그림은 물들이기 모듈이 한 번 해독해 굽는 선형 필터 원본·원본 해상도 밝기 사본(draw_hd_region)을 쓴다.
+# 전투 진입 HUD 로더가 이미 구웠으면 다시 굽지 않는다.
 static func prewarm(icon_renderer: Object = null) -> void:
 	if not is_prewarmed():
 		_fade = _bake_la(FADE_TEXTURE_SIZE, "fade")
@@ -86,69 +81,10 @@ static func prewarm(icon_renderer: Object = null) -> void:
 		_spark = _bake_la(Vector2i(SPARK_TEXTURE_SIZE, SPARK_TEXTURE_SIZE), "spark")
 		_torn = _bake_la(TORN_TEXTURE_SIZE, "torn")
 		_brush = _bake_la(BRUSH_TEXTURE_SIZE, "brush")
-	prewarm_art(icon_renderer)
-
-
-# 종파 선택 그림: 원본을 선형 필터로 감싸고, 그릴 부분만 원본 해상도로 잘라 밝기 사본을 굽는다(물들이기 = 원본 × (1 - 세기)
-# + 밝기 × 종파 색 × 세기, chosik_socket_icon_colorize 와 같은 식). 같은 텍스처·같은 부분이면 다시 굽지 않는다.
-static func prewarm_art(icon_renderer: Object) -> int:
 	if icon_renderer == null or not icon_renderer.has_method("get_icon_texture"):
-		return 0
-	var ready := 0
+		return
 	for skill_id: String in ChosikSocketCatalog.get_supported_skill_ids():
-		var texture := icon_renderer.call("get_icon_texture", skill_id) as Texture2D
-		if texture == null:
-			continue
-		var icon_path := str(icon_renderer.call("get_icon_path", skill_id)) if icon_renderer.has_method("get_icon_path") else ""
-		var region_uv := ChosikSocketCatalog.get_branch_art_region(skill_id, icon_path)
-		if not _peek_art_entry(skill_id, texture, region_uv).is_empty():
-			ready += 1
-			continue
-		var image: Image = texture.get_image()
-		if image == null or image.is_empty():
-			continue
-		if image.is_compressed() and image.decompress() != OK:
-			continue
-		var image_size := Vector2(image.get_size())
-		var crop := Rect2i(Vector2i((region_uv.position * image_size).round()), Vector2i((region_uv.size * image_size).round()))
-		crop = crop.intersection(Rect2i(Vector2i.ZERO, image.get_size()))
-		if not crop.has_area():
-			continue
-		var luminance := image.get_region(crop)
-		var longest := maxi(luminance.get_width(), luminance.get_height())
-		if longest > MAX_ART_EDGE:
-			var ratio := float(MAX_ART_EDGE) / float(longest)
-			luminance.resize(
-				maxi(1, int(round(float(luminance.get_width()) * ratio))),
-				maxi(1, int(round(float(luminance.get_height()) * ratio))),
-				Image.INTERPOLATE_BILINEAR
-			)
-		luminance.convert(Image.FORMAT_LA8)
-		var art_texture := CanvasTexture.new()
-		art_texture.diffuse_texture = texture
-		art_texture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		var luminance_texture := CanvasTexture.new()
-		luminance_texture.diffuse_texture = ImageTexture.create_from_image(luminance)
-		luminance_texture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		_art_entries[skill_id] = {
-			"source": weakref(texture),
-			"region": region_uv,
-			"art": art_texture,
-			"luminance": luminance_texture,
-		}
-		ready += 1
-	return ready
-
-
-# 그리기 전용 조회(만들지 않음). 원본이 바뀌었거나 잘라 둔 부분이 다르면 빈 값.
-static func _peek_art_entry(skill_id: String, texture: Texture2D, region_uv: Rect2) -> Dictionary:
-	var entry: Dictionary = _art_entries.get(skill_id, {})
-	if entry.is_empty() or texture == null:
-		return {}
-	var source_ref: WeakRef = entry.get("source", null)
-	if source_ref == null or source_ref.get_ref() != texture or not (entry.get("region", Rect2()) as Rect2).is_equal_approx(region_uv):
-		return {}
-	return entry
+		ChosikSocketIconColorize.prewarm_texture(icon_renderer.call("get_icon_texture", skill_id) as Texture2D)
 
 
 # 한 카드 자리의 배치. 그리는 쪽과 시험이 같이 쓴다. grow = 그림 커짐(0 = 기본), lift = 그림을 위로 올리는 화소.
@@ -326,17 +262,7 @@ func _draw_art(canvas: CanvasItem, icon_renderer: Object, panel: Dictionary, art
 	if icon_renderer != null and icon_renderer.has_method("get_icon_texture") and not icon_id.is_empty():
 		texture = icon_renderer.call("get_icon_texture", icon_id) as Texture2D
 	var source := "none"
-	var entry := _peek_art_entry(icon_id, texture, region_uv)
-	if not entry.is_empty():
-		var size := Vector2(texture.get_size())
-		canvas.draw_texture_rect_region(entry["art"] as Texture2D, art, Rect2(region_uv.position * size, region_uv.size * size), modulate)
-		if ChosikSocketIconColorize.is_colorize_tint(tint):
-			canvas.draw_texture_rect(entry["luminance"] as Texture2D, art, false, Color(
-				modulate.r * tint.r,
-				modulate.g * tint.g,
-				modulate.b * tint.b,
-				modulate.a * clampf(tint.a, 0.0, 1.0)
-			))
+	if texture != null and ChosikSocketIconColorize.draw_hd_region(canvas, texture, art, region_uv, modulate, tint):
 		source = "region_hd"
 		_draw_fade(canvas, art)
 	elif texture != null:

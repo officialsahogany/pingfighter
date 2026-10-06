@@ -531,10 +531,8 @@
 - hover: 그림이 0.16초에 걸쳐 7% 커지고(가운데 고정) 빛무리가 짙어진다. 누르는 동안은 덜 커진다. 시계는 상태의
   `_chosik_card_hover_ease`(update 에서 오르내림, 5단 완성 카드 들림도 같이 부드러워짐).
 - 선택: 고른 쪽은 빛무리가 짙고 한지 뒤에서 종파 색 빛이 올라온다. 다른 쪽 그림은 0.55 로 어두워진다(외곽선 상자 없음).
-- 선명도: 이 캔버스는 가장 가까운 화소 필터라 크게 늘린 텍스처에 계단이 진다. 그림 원본, 잘린 부분의 밝기 사본, 장식
-  텍스처를 선형 필터 `CanvasTexture` 로 감싸 보상 화면 시작 프리웜(`prewarm(icon_renderer)`)에서 한 번 굽는다.
-  남은 한계: 수채화 당혜 아이콘 임포트가 `size_limit=256` 이라(전투 HUD 구슬용) 큰 그림은 부드럽게 퍼져 보인다.
-  선명하게 하려면 그 아이콘 임포트 한도를 올리거나 종파별 전용 그림(시안처럼 보랏빛·불꽃 당혜)을 따로 그려야 한다.
+- 선명도: 이 캔버스는 가장 가까운 화소 필터라 크게 늘린 텍스처에 계단이 진다. 장식 텍스처는 선형 필터 `CanvasTexture` 로
+  감싸 보상 화면 시작 프리웜(`prewarm(icon_renderer)`)에서 한 번 굽는다. 그림은 §10.11 의 원본 해상도 사본으로 그린다.
 - 코드: `chosik_socket_branch_pick_renderer.gd`(새 파일, 배치 `panel_layout`·그리기·프리웜),
   `runtime_perk_reward_upgrade_renderer`(`chosik_socket.view == "branch"` 분기), `runtime_perk_icon_renderer.get_icon_texture`,
   `tower_reward_pick_chosik_socket_model.build_branch_card`(`branch_pick`), 카탈로그 붓띠 색·그림 부분.
@@ -543,3 +541,21 @@
   아이콘 통째 그림 2, 선택 대비 없음 1 실패.
   실창 캡처(2020x1246, 수채화 아이콘으로 덮어 찍음, 두 종파) `03_branch_pick`·`03b_branch_hover_art`·`03c_branch_static_lod`·
   `04_branch_selected_other_hover`.
+
+### 10.11 큰 그림 선명도: 아이콘 해상도 (2026-10-07)
+
+§10.10 의 큰 그림이 흐릿했다(수채화 당혜 아이콘 임포트 `process/size_limit=256`, 전투 HUD 구슬용). 사용자 결정: "해상도
+올리는걸로"(종파별 전용 그림 대신).
+
+- 임포트: `viper_shadow_step_skill_orb_watercolor_unified_v1.png.import` 를 `size_limit=0`(원본 1254px)·`mipmaps/generate=true` 로
+  바꿨다(BPTC 2.1MB, 이전 65KB). 이 아이콘과 임포트 파일은 다른 세션의 미커밋 자산이라 설정만 바꾸고 커밋하지 않았다. 자산이
+  착지할 때 이 설정이 같이 들어가야 한다(HEAD 의 선풍각 아이콘은 256px 원본인 푸른 화살 구슬이라 영향 없음).
+- 물들이기(`chosik_socket_icon_colorize.prewarm_texture`): 한 번 해독해서 HUD 용 256 밝기 사본과 함께 원본 해상도(상한 1280)
+  밝기 사본(`luminance_hd`, 밉맵)·선형 필터 원본(`art_linear`)을 굽는다. 종파 선택 그림과 구슬 채우기 원판은 `draw_hd_region` 으로
+  그린다(원판도 계단이 사라짐). 전투 HUD 는 256 사본 그대로라 구슬 모습이 같다(실창 화소 평균 차이 약 1/255).
+  `get_image()` 가 텍스처 자신의 이미지를 복사 없이 돌려주는 렌더러(헤드리스 등)가 있어, 해독·축소는 복사본에서 한다
+  (전에는 제자리에서 줄여 텍스처 이미지가 256×128 로 바뀌었다).
+- 비용: 고해상도 해독이 전투 진입 HUD 로더(또는 보상 화면 시작)에서 한 번, 헤드리스 실측 17~19ms(해독 11ms).
+- 검증: `tower_reward_pick_chosik_socket_smoke`(큰 원본은 256 사본 + 원본 해상도 선형 사본, 작은 원본은 사본 공유, 프리웜이
+  텍스처 이미지를 바꾸지 않음, 구슬 채우기 원판 `icon_source == "hd"`). 반증: 큰 사본 안 구움 1, 원판이 큰 사본 안 씀 1, 제자리
+  변형 1 실패. 보상 화면·HUD 회귀 시험 11개 통과. 실창(수채화 아이콘) 종파 선택 그림·구슬 채우기 원판 선명, HUD 구슬 같음.

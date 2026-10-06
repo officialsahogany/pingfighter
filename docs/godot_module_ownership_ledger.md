@@ -14594,6 +14594,8 @@ D1 rev6 preserves the opt-in gate:
 - `scripts/characters/chosik_socket_icon_colorize.gd`: 아이콘 물들이기(밝기 사본 프리웜 캐시 + 그리기 도우미). 굽는 곳은
   `battle_resources._normalize_skill_icon`(HUD 아이콘 로더)과 `runtime_perk_icon_renderer.prewarm_chosik_colorize`
   (보상 화면 시작)이고, 그리는 곳은 `smasher_skill_orb_slot_renderer`(즉시·보존 경로)와 `runtime_perk_icon_renderer.draw_icon`.
+  같은 해독에서 큰 그림용 원본 해상도 사본(`luminance_hd`)·선형 필터 원본(`art_linear`)도 굽고, 종파 선택 그림·구슬 채우기
+  원판이 `draw_hd_region` 으로 그린다(10/07, 전투 HUD 는 256 사본 그대로). 해독·축소는 `get_image()` 복사본에서 한다.
 - `scripts/tower_ascent/tower_reward_pick_state.gd`: 보상 화면 MODE_CHOSIK(초식구슬 입구 입력, 종파 선택·비교·완성
   보상 모달 입력, 결제·되돌림, 완성 보상 굴림). 구슬 자리는 `skill_orb_tooltip_hover_state.get_skill_orb_slots`
   한 곳에서 받는다(GRT-022). 카드 모델은 `tower_reward_pick_chosik_socket_model.gd`.
@@ -14614,8 +14616,8 @@ D1 rev6 preserves the opt-in gate:
 - 종파 선택(10/06, 사용자 "위에 초식그림을 메인으로 좌, 우에 배열하고 하단에 설명", "구슬 4개는 없애줘"): 모달 모델
   `chosik_socket.view = "branch"` 이면 `chosik_socket_branch_pick_renderer` 가 카드 띠를 덮고 카드 자리마다 틀 없는 큰 그림 +
   아래 한지 설명을 그린다(무공 카드 틀·소켓 구슬 없음, 카드 규격 UI-005 의 사용자 요청 예외). 클릭 판정은 모달 배치의
-  `card_rects` 그대로다. 그림 원본·잘린 밝기 사본·장식 텍스처는 선형 필터 `CanvasTexture` 로 감싸 보상 화면 시작 프리웜
-  (`prewarm(icon_renderer)`)에서 굽는다(이 캔버스 기본 필터는 가장 가까운 화소). 원본은 `runtime_perk_icon_renderer.get_icon_texture`.
+  `card_rects` 그대로다. 장식 텍스처는 선형 필터 `CanvasTexture` 로 감싸 보상 화면 시작 프리웜(`prewarm(icon_renderer)`)에서
+  굽고(이 캔버스 기본 필터는 가장 가까운 화소), 그림은 물들이기 모듈의 `draw_hd_region`(원본은 `runtime_perk_icon_renderer.get_icon_texture`).
   hover 커짐 시계는 `tower_reward_pick_state._chosik_card_hover_ease`(update 에서 0.16초).
 - 씰: `chosik_socket_seonpunggak_smoke`, `tower_reward_pick_chosik_socket_smoke`. 실창: `tools/chosik_socket_reward_visual_qa.gd`.
   기획: `docs/chosik_socket_upgrade_design.md` §10.

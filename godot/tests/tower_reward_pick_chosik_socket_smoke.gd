@@ -254,6 +254,33 @@ func _verify_icon_colorize_tint_contract() -> void:
 		ChosikSocketIconColorize.peek_luminance(ImageTexture.create_from_image(image)) == null,
 		"another texture instance must not borrow the baked copy"
 	)
+	# 큰 그림(종파 선택 그림·구슬 채우기 원판)용 사본(사용자 2026-10-06 "해상도 올리는걸로"): 256 보다 큰 원본은 같은 해독에서
+	# HUD 사본(256)과 따로 원본 해상도 사본을 굽고, 둘 다 선형 필터로 감싼다. 작은 원본은 HUD 사본을 같이 쓴다.
+	var big := Image.create(600, 300, false, Image.FORMAT_RGBA8)
+	big.fill(Color(0.8, 0.3, 0.2, 1.0))
+	var big_texture := ImageTexture.create_from_image(big)
+	ChosikSocketIconColorize.prewarm_texture(big_texture)
+	var big_hd := ChosikSocketIconColorize.peek_hd(big_texture)
+	var small_hd := ChosikSocketIconColorize.peek_hd(texture)
+	_expect(
+		ChosikSocketIconColorize.peek_luminance(big_texture) != null
+		and ChosikSocketIconColorize.peek_luminance(big_texture).get_size() == Vector2(256.0, 128.0)
+		and not big_hd.is_empty()
+		and (big_hd.get("luminance_hd") as Texture2D).get_size() == Vector2(600.0, 300.0)
+		and (big_hd.get("art_linear") as CanvasTexture).texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		and (big_hd.get("luminance_hd") as CanvasTexture).texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		and not small_hd.is_empty()
+		and (small_hd.get("luminance_hd") as Texture2D).get_size() == texture.get_size(),
+		"a large icon must bake a 256 HUD copy plus a full-resolution linear-filtered copy for the big views"
+	)
+	# 헤드리스 렌더러는 get_image 가 텍스처의 이미지를 복사 없이 돌려준다. 프리웜이 그 이미지를 줄이거나 바꾸면 안 된다.
+	var after_image := big_texture.get_image()
+	_expect(
+		after_image != null
+		and after_image.get_size() == Vector2i(600, 300)
+		and after_image.get_format() == Image.FORMAT_RGBA8,
+		"baking the copies must not shrink or convert the texture's own image (got %s)" % (str(after_image.get_size()) if after_image != null else "null")
+	)
 	ChosikSocketIconColorize.clear_for_tests()
 
 
@@ -929,10 +956,11 @@ func _verify_forge_draw_receipt_geometry() -> void:
 		and _bead_centers_match(receipt, centers)
 		and bool(receipt.get("textures_ready", false))
 		and ChosikSocketForgeRenderer.is_prewarmed()
+		and str(receipt.get("icon_source", "")) == "hd"
 		and str(upgrades.get_last_tower_reward_upgrade_draw_receipt().get("mode", "")) == "chosik_forge"
 		and int(upgrades.get_last_tower_reward_upgrade_draw_receipt().get("normal_card_count", -1)) == 0
 		and str(receipt.get("preview_title", "")) == ChosikSocketLocalization.text("forge_next", {"tier": 3}),
-		"the production draw must paint the forge (no compare cards) with orbs exactly on the hit-test centers (receipt %s)" % str(receipt.get("beads", []))
+		"the production draw must paint the forge (no compare cards) with the linear-filtered full-resolution icon and orbs exactly on the hit-test centers (icon %s, receipt %s)" % [str(receipt.get("icon_source", "")), str(receipt.get("beads", []))]
 	)
 	if centers.size() == ChosikSocketCatalog.SOCKET_COUNT:
 		_move(fx, centers[2])

@@ -8,6 +8,7 @@ extends RefCounted
 # 정적 HUD LOD·고주사율 LOD 에서는 맥동·불꽃 입자를 멈추고 차오름·섬광만 그린다(UI-004).
 
 const ChosikSocketForgeLayout := preload("res://scripts/hud/chosik_socket_forge_layout.gd")
+const ChosikSocketIconColorize := preload("res://scripts/characters/chosik_socket_icon_colorize.gd")
 const OverlayTextRenderer := preload("res://scripts/hud/runtime_perk_overlay_text_renderer.gd")
 const RuntimePerkTraditionalChrome := preload("res://scripts/hud/runtime_perk_traditional_chrome.gd")
 
@@ -24,6 +25,7 @@ const FILL_ROWS_STEP_SEC := 0.07
 const FILL_ROWS_FADE_SEC := 0.16
 
 const REFERENCE_BAND_HEIGHT := 654.0 # 승인 크롬 원본의 카드 띠 높이(배율 기준)
+const FULL_ICON_REGION := Rect2(0.0, 0.0, 1.0, 1.0)
 const BEAD_TEXTURE_SIZE := 96
 const DISC_TEXTURE_SIZE := 64
 const SPARK_COUNT := 8
@@ -116,7 +118,7 @@ func draw(
 	canvas.draw_circle(center, medallion_radius + 8.0 * scale, Color(44.0 / 255.0, 31.0 / 255.0, 20.0 / 255.0, 0.96))
 	canvas.draw_circle(center, medallion_radius + 1.5, Color(17.0 / 255.0, 25.0 / 255.0, 30.0 / 255.0, 0.97))
 	var tint_strength := _resolve_tint_strength(forge, filling, elapsed)
-	_draw_icon(canvas, icon_renderer, str(forge.get("icon_id", forge.get("skill_id", ""))), icon_rect, forge.get("tint_rgb", Color.WHITE), tint_strength)
+	var icon_source := _draw_icon(canvas, icon_renderer, str(forge.get("icon_id", forge.get("skill_id", ""))), icon_rect, forge.get("tint_rgb", Color.WHITE), tint_strength)
 	RuntimePerkTraditionalChrome.draw_medallion_finish(canvas, center, medallion_radius, false, 1.0)
 	canvas.draw_arc(center, medallion_radius + 3.0 * scale, 0.0, TAU, 96, GOLD_RIM, 3.0 * scale, true)
 	canvas.draw_arc(center, medallion_radius - 3.0 * scale, 0.0, TAU, 96, Color(accent.r, accent.g, accent.b, 0.42), 1.6 * scale, true)
@@ -175,6 +177,7 @@ func draw(
 		"medallion_center": center,
 		"medallion_radius": medallion_radius,
 		"icon_rect": icon_rect,
+		"icon_source": icon_source,
 		"beads": bead_receipts,
 		"filling_index": filling_index,
 		"fill_level": fill_level,
@@ -195,15 +198,27 @@ func _resolve_tint_strength(forge: Dictionary, filling: bool, elapsed: float) ->
 	return lerpf(from, to, _smooth(FILL_FLASH_SEC, FILL_TINT_END_SEC, elapsed))
 
 
-# 초식 아이콘. 색이 있을 때만 6번째 인자를 넘긴다(덕 타이핑 대역 객체의 인자 수, GRT-048).
-func _draw_icon(canvas: CanvasItem, icon_renderer: Object, icon_id: String, rect: Rect2, tint_rgb: Variant, strength: float) -> void:
-	if icon_renderer == null or not icon_renderer.has_method("draw_icon") or icon_id.is_empty():
-		return
+# 초식 아이콘. 큰 원판이라 물들이기 모듈이 구운 선형 필터 원본·원본 해상도 밝기 사본으로 그린다(보상 모달 캔버스는
+# 가장 가까운 화소 필터라 아이콘을 크게 늘리면 계단이 진다). 프리웜 전·대역 객체는 아이콘 렌더러 경로로 그린다.
+# 그 경로에서는 색이 있을 때만 6번째 인자를 넘긴다(덕 타이핑 대역 객체의 인자 수, GRT-048).
+func _draw_icon(canvas: CanvasItem, icon_renderer: Object, icon_id: String, rect: Rect2, tint_rgb: Variant, strength: float) -> String:
+	if icon_renderer == null or icon_id.is_empty():
+		return "none"
+	var tint := Color.WHITE
 	if strength > 0.0 and tint_rgb is Color:
 		var rgb: Color = tint_rgb
-		icon_renderer.draw_icon(canvas, icon_id, rect, 1.0, true, Color(rgb.r, rgb.g, rgb.b, strength))
+		tint = Color(rgb.r, rgb.g, rgb.b, strength)
+	if icon_renderer.has_method("get_icon_texture"):
+		var texture := icon_renderer.call("get_icon_texture", icon_id) as Texture2D
+		if texture != null and ChosikSocketIconColorize.draw_hd_region(canvas, texture, rect, FULL_ICON_REGION, Color.WHITE, tint):
+			return "hd"
+	if not icon_renderer.has_method("draw_icon"):
+		return "none"
+	if tint != Color.WHITE:
+		icon_renderer.draw_icon(canvas, icon_id, rect, 1.0, true, tint)
 	else:
 		icon_renderer.draw_icon(canvas, icon_id, rect, 1.0, true)
+	return "icon_renderer"
 
 
 # 구슬 한 알: 그림자 → 뒤쪽 빛 → 금테 → 유리알 → (채움·하이라이트).
