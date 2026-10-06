@@ -115,6 +115,8 @@ class RejectRecordStore:
 
 func _initialize() -> void:
 	Flags.debug_set_vertical_slice_enabled(true)
+	# 재클리어 선택(하산/더 오른다)·신선계 길을 시험한다: 신선계 깃발(기본 꺼짐, 2026-10-07)을 켠다.
+	Flags.debug_set_immortal_realm_enabled(true)
 	_build_fixtures()
 	var selected := OS.get_environment("S0A_REVERSE_CASE")
 	if selected.is_empty() or selected == "phase": _verify_phases()
@@ -124,6 +126,7 @@ func _initialize() -> void:
 	for path in _paths:
 		if FileAccess.file_exists(path): DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	Flags.debug_clear_vertical_slice_override()
+	Flags.debug_clear_immortal_realm_override()
 	_expect(_checks > 20, "seal must execute nonempty assertions")
 	print("S0A_VALIDATOR ember=%s checks=%d failures=%d phases=%d" % [OS.get_environment("TOWER_ASCENT_EMBER_RULES"), _checks, _failures.size(), _fixtures.size()])
 	for failure in _failures: push_error(failure)

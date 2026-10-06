@@ -73,6 +73,8 @@ func _init() -> void:
 
 func _run() -> void:
 	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(true)
+	# 재클리어 선택(하산/더 오른다)·신선계 길을 시험한다: 신선계 깃발(기본 꺼짐, 2026-10-07)을 켠다.
+	TowerAscentFeatureFlags.debug_set_immortal_realm_enabled(true)
 	_save_path = "user://tower_ascent_ending_choice_confirm_%d.cfg" % Time.get_ticks_usec()
 	_cleanup()
 	_seed_fake_ending_record()
@@ -84,6 +86,7 @@ func _run() -> void:
 	_verify_localization()
 	_cleanup()
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
+	TowerAscentFeatureFlags.debug_clear_immortal_realm_override()
 	for failure in _failures:
 		push_error(failure)
 	if _failures.is_empty():

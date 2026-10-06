@@ -35,6 +35,8 @@ func _initialize() -> void:
 
 func _run() -> void:
 	Flags.debug_set_vertical_slice_enabled(true)
+	# 재클리어 선택(하산/더 오른다)·신선계 길을 시험한다: 신선계 깃발(기본 꺼짐, 2026-10-07)을 켠다.
+	Flags.debug_set_immortal_realm_enabled(true)
 	PerkFlags.debug_set_enabled(true)
 	_service = root.get_node("TowerRunSaveCoordinator")
 	_expect(_service.set_save_path(_path("initial")), "redirect autoload before any live fixture action")
@@ -59,6 +61,7 @@ func _run() -> void:
 	_expect(not _points.is_empty(), "at least one production point executed")
 	_expect(_live_signature() == _live_before, "real user primary backup and tombstone unchanged")
 	Flags.debug_clear_vertical_slice_override()
+	Flags.debug_clear_immortal_realm_override()
 	PerkFlags.debug_set_enabled(false)
 	print("S3_CHECKS assertions=%d failures=%s points=%s reverse=%s drop_site=%s private_root=%s performance_accepted=false" %
 		[_checks, _failures, _points, _reverse, _drop_site, _private_root])

@@ -46,6 +46,8 @@ func _init() -> void:
 	# Preserve this seven-point/gem economy fixture; ember rules have a separate seal.
 	OS.set_environment("TOWER_ASCENT_EMBER_RULES", "0")
 	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(true)
+	# 재클리어 선택(하산/더 오른다)·신선계 길을 시험한다: 신선계 깃발(기본 꺼짐, 2026-10-07)을 켠다.
+	TowerAscentFeatureFlags.debug_set_immortal_realm_enabled(true)
 	var medal_path := "user://tower_ascent_true_ending_medal_%d.cfg" % Time.get_ticks_usec()
 	var defeated_path := "user://tower_ascent_true_ending_defeated_%d.cfg" % Time.get_ticks_usec()
 	var locked_path := "user://tower_ascent_true_ending_locked_%d.cfg" % Time.get_ticks_usec()
@@ -57,6 +59,7 @@ func _init() -> void:
 	for path in [medal_path, defeated_path, locked_path]:
 		_cleanup(path)
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
+	TowerAscentFeatureFlags.debug_clear_immortal_realm_override()
 	if _failures.is_empty():
 		print("tower_ascent_true_ending_smoke: ok")
 		quit(0)

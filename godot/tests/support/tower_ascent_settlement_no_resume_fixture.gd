@@ -94,6 +94,8 @@ func _menu() -> Node:
 
 func _run() -> void:
 	Flags.debug_set_vertical_slice_enabled(true)
+	# 재클리어 선택(하산/더 오른다)·신선계 길을 시험한다: 신선계 깃발(기본 꺼짐, 2026-10-07)을 켠다.
+	Flags.debug_set_immortal_realm_enabled(true)
 	Language.set_test_locale_override("ko")
 	_service = root.get_node("TowerRunSaveCoordinator")
 	_expect(_s11_reverse in ["", "confirm_only", "skip_only", "defeat_only", "blocking", "no_wait", "order", "menu", "boundary", "no_budget"], "known S11 counterproof")

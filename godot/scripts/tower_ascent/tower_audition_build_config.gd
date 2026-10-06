@@ -30,8 +30,9 @@ static func is_linear_floor(floor_number: int) -> bool:
 	return is_enabled() and TEMP_AUDITION_LINEAR_FLOORS.has(floor_number)
 
 
+# 지금 빌드의 마지막 층(오디션 7층, 표준 9층) 수문장 승리가 엔딩 판정으로 간다.
 static func is_terminal_floor(floor_number: int) -> bool:
-	return is_enabled() and floor_number == TEMP_AUDITION_CLEAR_FLOOR
+	return floor_number == get_clear_floor()
 
 
 static func debug_set_enabled(enabled: bool) -> void:

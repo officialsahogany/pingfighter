@@ -9,6 +9,9 @@ const TowerAscentRecordStore := preload(
 const TowerAuditionBuildConfig := preload(
 	"res://scripts/tower_ascent/tower_audition_build_config.gd"
 )
+const TowerAscentFeatureFlags := preload(
+	"res://scripts/tower_ascent/tower_ascent_feature_flags.gd"
+)
 
 const JUDGMENT_NONE := ""
 const JUDGMENT_STANDARD_CLEAR := "standard_clear"
@@ -86,7 +89,9 @@ func resolve_floor_nine(
 
 	_resolution_id = normalized_resolution_id
 	_clear_floor = maxi(1, clear_floor)
-	if bool(record_store.call("has_fake_ending_clear")):
+	# 재클리어의 하산/더 오른다 선택은 신선계가 열려 있을 때만 연다. 닫혀 있으면(기본, 사용자 2026-10-07)
+	# 다시 깬 판도 첫 클리어처럼 기록 → 가짜 끝 예고 → 정산으로 끝나 "더 오른다"가 보이지 않는다.
+	if bool(record_store.call("has_fake_ending_clear")) and TowerAscentFeatureFlags.is_immortal_realm_enabled():
 		_judgment = JUDGMENT_CHOICE_REQUIRED
 		_choice_required = true
 		_reset_choice_interaction()

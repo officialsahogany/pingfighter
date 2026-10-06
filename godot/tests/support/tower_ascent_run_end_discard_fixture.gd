@@ -87,6 +87,8 @@ func _initialize() -> void:
 
 func _run() -> void:
 	Flags.debug_set_vertical_slice_enabled(true)
+	# 재클리어 선택(하산/더 오른다)·신선계 길을 시험한다: 신선계 깃발(기본 꺼짐, 2026-10-07)을 켠다.
+	Flags.debug_set_immortal_realm_enabled(true)
 	Language.set_test_locale_override("ko")
 	var original := root.get_node("TowerRunSaveCoordinator")
 	root.remove_child(original)
@@ -123,6 +125,7 @@ func _run() -> void:
 	print("S6_CHECKS mode=%s assertions=%d failures=%s ember=%s reverse=%s" % [_mode, _checks, JSON.stringify(_failures), OS.get_environment("TOWER_ASCENT_EMBER_RULES"), _reverse])
 	print("S6_CHILD_DONE mode=%s failures=%d" % [_mode, _failures.size()])
 	Flags.debug_clear_vertical_slice_override()
+	Flags.debug_clear_immortal_realm_override()
 	Language.set_test_locale_override("")
 	quit(0 if _failures.is_empty() else 1)
 

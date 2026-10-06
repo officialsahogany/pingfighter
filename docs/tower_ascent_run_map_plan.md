@@ -491,6 +491,13 @@
   - **재클리어 런부터**: 9층 승리 시 판정 시점에 **선택 모달** — "하산한다
     (STANDARD_CLEAR 결산 확정)" / "더 오른다(비가역, FAKE_ENDING_PRESENTATION
     비종결, 10층 진입)". 선택 결과는 스냅샷에 저장한다.
+  - **임시 운영 (2026-10-07 사용자 결정)**: 신선계(10~12층)의 11층 4천왕 연전·12층
+    진엔딩이 생산 경로에 배선되기 전까지 `TowerAscentFeatureFlags.is_immortal_realm_enabled()`
+    는 기본 꺼짐이다(환경 변수 `TOWER_ASCENT_IMMORTAL_REALM=on` 으로만 켠다). 꺼져 있으면
+    재클리어도 첫 클리어처럼 STANDARD_CLEAR 기록 → 티저 → 결산으로 끝나고 선택 모달과
+    "더 오른다"는 나오지 않는다. 끝 층 판정은 `TowerAuditionBuildConfig.is_terminal_floor`
+    (표준 9층, 오디션 7층)이며 9층 수문장 승리 복귀가 이 판정으로 엔딩을 연다
+    (씰 `tower_standard_clear_floor_terminal_smoke`).
   - 무패(보석 무손실) 진엔딩 클리어는 돌입 조건이 아니라 **기록·도감의 훈장**.
   - 인장 수집형 돌입 조건은 고리그용 후속 확장 카드로 보류.
 - 런 종료(클리어·패배)에만 결산 화면. 가짜 엔딩 연출은 결산이 아니다.
