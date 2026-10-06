@@ -1766,6 +1766,16 @@ This section is intentionally long; use search to find the nearest owner.
   exposes a narrow stage-intro pause / resume pair for the opening ball-spawn
   animation so that intro modules can block serve advancement without owning
   serve release logic.
+  Tower enraged battles also take their opening transformation clock from
+  here (user 2026-10-07): the ball-spawn intro arms it
+  (`arm_enraged_transformation`, the boss draws calm through the intro) and
+  starts it at the gameplay handoff (`begin_enraged_transformation`, also on
+  the no-handoff finish path), which holds the serve with the restart-notice
+  hold under presenter `boss_enraged_transformation` for
+  `ENRAGED_TRANSFORMATION_DURATION`. The arm clears on serve and on round /
+  game resets. The draw contexts, the effects context and the boss-AI
+  context read the arm, the progress (0..1, else -1) and the active flag;
+  the boss AI stands still and the serve prompt hides while it runs.
   Ball placement, ball velocity construction, and serve/reset orchestration
   are owned by `ball_round_controller.gd` and applied through
   `battle_scene_ball_update_driver.gd`; scoring side effects flow through
@@ -5676,6 +5686,29 @@ This section is intentionally long; use search to find the nearest owner.
   a pulsing alpha a little above the original additive red +60~90.
   Calm battles keep one body draw. Oktoseonja takes the flush in every
   motion, not only stun.
+  The tower opening transformation holds the enraged look until its burst:
+  `is_active` is false while the draw context says armed or the progress is
+  below the burst point, and `body_modulate` / `glow_modulate` then return
+  the transformation's violet charge tint and glow (identity outside the
+  tremble window). `draw_aura` also calls the transformation drawer in the
+  same slot, so both boss overlay call sites draw it.
+- `scripts/status/boss_enraged_transformation_visual.gd`
+  Owns the tower enraged opening transformation look (user 2026-10-07).
+  From the progress the draw contexts publish it gives the calm hold, the
+  boss tremble offset (added to the boss draw position by
+  `battle_draw_actor_context.gd`, never to collision), the violet charge
+  tint and glow, gathering dark wisps, crackles and a core squeeze, then the
+  burst: a flash that covers the look switch, a smoke-puff ring, dark flame
+  rays, embers and a fading haze. Particles hash progress and slot only;
+  textures are the baked ember pieces (peek only) drawn as four-point quads.
+- `scripts/status/boss_enraged_transformation_cues.gd`
+  Owns the transformation's sound and screen-shake edges. The effects update
+  controller keeps one instance and calls it right after the feedback reset
+  with the effects-context progress and the real audio (the serve wait
+  nulls the loop-audio copy). It plays the charge sound once at the tremble
+  start, the burst sound and one decaying shake at the burst, and pushes a
+  small deterministic rumble late in the tremble. Fixed pitches, no global
+  RNG; catch-up ticks cannot repeat a cue.
 - `scripts/stages/stage2/stage2_boss_variant_skill_state.gd`
   Owns Stage 2 boss-variant dispatch while preserving
   `stage2_boss_skill_state.gd` as the unchanged Cheongringwi implementation.

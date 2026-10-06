@@ -22,6 +22,9 @@ func finish_intro(intro: Object, owner: Object, registry: Object, target_pos: Ve
 				round_state.prepare_serve_after_intro()
 			elif round_state.has_method("reset_round_wait"):
 				round_state.reset_round_wait()
+			# 핸드오프 없이 끝난 인트로도 무장해 둔 탑 분노 변신을 시작한다.
+			if round_state.has_method("begin_enraged_transformation"):
+				round_state.begin_enraged_transformation()
 		intro._sync_serve_input(registry)
 	_flush_post_intro_runtime_perk_effects(owner, registry)
 	intro.serve_handoff_done = false

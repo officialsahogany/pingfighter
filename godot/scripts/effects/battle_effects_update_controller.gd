@@ -2,9 +2,13 @@ extends RefCounted
 
 const GameplayLoopAudioCleanup := preload("res://scripts/audio/gameplay_loop_audio_cleanup.gd")
 const ScoringFeelExperiment := preload("res://scripts/core/scoring_feel_experiment.gd")
+const BossEnragedTransformationCues := preload("res://scripts/status/boss_enraged_transformation_cues.gd")
 
 const GAUGE_MAX := 500.0
 const STAGE1_BUTTERFLY_GAUGE_GAIN := 200.0
+
+# 탑 분노 전투 시작 변신의 소리·화면 흔들림(진행도 경계 검출 상태라 컨트롤러가 하나를 들고 있다).
+var enraged_transformation_cues: Object = BossEnragedTransformationCues.new()
 
 
 func update(delta: float, context: Dictionary, deps: Dictionary) -> Dictionary:
@@ -32,6 +36,9 @@ func update(delta: float, context: Dictionary, deps: Dictionary) -> Dictionary:
 	_update_score_concede_breach(delta, feedback, deps)
 	# 즉살 연출 시계(2026-10-05): 파단과 같은 자리(feedback 리셋 직후, hitstop 게이트 위)라 득점판 중에도 정확히 한 번 돈다.
 	_update_instant_kill(delta, feedback, deps)
+	# 탑 분노 전투 시작 변신(2026-10-07): 떨림·폭발 소리와 화면 흔들림. 파단·즉살과 같은 자리(feedback 리셋 직후, hitstop
+	# 게이트 위)라 프레임마다 돈다. 변신은 서브 대기 중이라 반복음 정리로 비운 effect_deps 가 아니라 원래 audio 를 준다.
+	enraged_transformation_cues.update(float(context.get("boss_enraged_transformation_progress", -1.0)), feedback, deps.get("audio", null))
 	# 득점의 손맛 실험(B): 무너짐 판정·연출 시계. 파단과 같은 자리(feedback 리셋 직후, hitstop 게이트 위)라
 	# 결정적 셰이크가 프레임당 한 번만 밀린다. 게이트가 닫힌 프레임에는 게임플레이 판정만 쉰다.
 	_update_scoring_feel(delta, context, effect_deps, bool(context.get("short_hitstop_active", false)))

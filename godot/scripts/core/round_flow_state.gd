@@ -9,6 +9,11 @@ const SERVE_BANNER_DURATION := 0.85
 const ROUND_RESTART_NOTICE_DURATION := 1.0
 const DEUCE_ENTRY_ANNOUNCEMENT_DURATION := 1.55
 const DEUCE_ENTRY_DISMISS_LOCK_DURATION := 1.0
+# 탑 분노 전투 시작 변신(사용자 2026-10-07): 공 생성 인트로가 분노 전투를 무장하면 보스는 평상 모습으로 나타나고,
+# 인트로가 경기를 넘기는 순간 이 발표자로 재시작 보류를 걸어 서브를 막은 채 떨다가 어둠이 터지며 분노 모습이 된다.
+# 연출 구간은 boss_enraged_transformation_visual.gd 가 이 길이의 진행도로 나눈다.
+const ENRAGED_TRANSFORMATION_PRESENTER := "boss_enraged_transformation"
+const ENRAGED_TRANSFORMATION_DURATION := 2.7
 
 var round_start_time_msec := 0
 var serve_timer := 0.0
@@ -20,6 +25,8 @@ var round_restart_notice_timer := 0.0
 # 재시작 알림을 다른 연출이 직접 그릴 때의 발표자(예: 반전결 "foul_whistle"). 비어 있으면 일반 "재시작!" 알림이 그려진다.
 var round_restart_notice_presenter := ""
 var round_restart_notice_duration := ROUND_RESTART_NOTICE_DURATION
+# 공 생성 인트로가 분노 전투에 건 변신 무장. 인트로가 경기를 넘길 때 변신 보류로 바뀌고, 서브·리셋이 지운다.
+var _enraged_transformation_armed := false
 var deuce_entry_announcement_timer := 0.0
 var deuce_entry_announcement_elapsed := 0.0
 var deuce_entry_goal := MatchScoreState.DEUCE_GOAL_BASE
@@ -79,6 +86,7 @@ func reset_round_wait() -> void:
 	deuce_entry_announcement_timer = 0.0
 	deuce_entry_announcement_elapsed = 0.0
 	deuce_entry_goal = MatchScoreState.DEUCE_GOAL_BASE
+	_enraged_transformation_armed = false
 	_deuce_entry_announcement_active = false
 	_deuce_entry_announcement_pending = false
 
@@ -157,6 +165,7 @@ func begin_serve(start_time_msec: int) -> void:
 	deuce_entry_announcement_elapsed = 0.0
 	_deuce_entry_announcement_active = false
 	_deuce_entry_announcement_pending = false
+	_enraged_transformation_armed = false
 	round_start_time_msec = start_time_msec
 
 
@@ -258,6 +267,37 @@ func get_round_restart_notice_duration() -> float:
 
 func get_round_restart_notice_presenter() -> String:
 	return round_restart_notice_presenter
+
+
+# 공 생성 인트로가 시작할 때 부른다: 분노 전투면 무장한다(보스는 인트로 내내 평상 모습). 분노가 아니면 해제한다.
+func arm_enraged_transformation(enraged: bool) -> void:
+	_enraged_transformation_armed = enraged
+
+
+# 인트로가 경기를 넘길 때 부른다: 무장돼 있으면 변신 보류(서브 막기)를 건다. 반환값 = 변신을 시작했는지. 한 번만 시작한다.
+func begin_enraged_transformation() -> bool:
+	var armed := _enraged_transformation_armed
+	_enraged_transformation_armed = false
+	if not armed:
+		return false
+	hold_round_restart_notice(ENRAGED_TRANSFORMATION_PRESENTER, ENRAGED_TRANSFORMATION_DURATION)
+	return true
+
+
+func is_enraged_transformation_armed() -> bool:
+	return _enraged_transformation_armed
+
+
+# 변신 보류가 걸려 있는가(다른 발표자가 보류를 덮으면 끝난 것으로 본다).
+func is_enraged_transformation_active() -> bool:
+	return round_restart_notice_timer > 0.0 and round_restart_notice_presenter == ENRAGED_TRANSFORMATION_PRESENTER
+
+
+# 변신 진행도 0~1. 변신 중이 아니면 -1.
+func get_enraged_transformation_progress() -> float:
+	if not is_enraged_transformation_active():
+		return -1.0
+	return clampf(1.0 - round_restart_notice_timer / maxf(0.001, round_restart_notice_duration), 0.0, 1.0)
 
 
 func is_serve_banner_active() -> bool:

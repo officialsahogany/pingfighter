@@ -335,6 +335,9 @@ func _complete_gameplay_handoff(owner: Object, registry: Object) -> void:
 			round_state.prepare_serve_after_intro()
 		elif round_state.has_method("reset_round_wait"):
 			round_state.reset_round_wait()
+		# 탑 분노 전투: 인트로가 무장해 둔 변신을 이 순간 시작한다(서브는 변신이 끝날 때까지 막힌다).
+		if round_state.has_method("begin_enraged_transformation"):
+			round_state.begin_enraged_transformation()
 	_sync_serve_input(registry)
 
 

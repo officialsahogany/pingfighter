@@ -185,6 +185,8 @@ func _build_base_context(owner: Object, registry: Object, current_stage: int, ch
 		"lingpet_sand_prison_cage_left": float(_get_owner_value(owner, "lingpet_sand_prison_cage_left", 0.0)),
 		"lingpet_sand_prison_cage_right": float(_get_owner_value(owner, "lingpet_sand_prison_cage_right", 760.0)),
 		"waiting_for_serve": _is_waiting_for_serve(round_state),
+		# 탑 분노 전투 시작 변신(round_flow_state) 동안 보스는 제자리에 서서 떤다.
+		"boss_enraged_transformation_active": _is_enraged_transformation_active(round_state),
 		"player_serves": _does_player_serve(round_state),
 		"boss_serve_timer": _get_round_snapshot_float(round_state, "serve_timer", 0.0),
 		"boss_serve_target_delay": _get_round_snapshot_float(round_state, "serve_delay", 1.0),
@@ -525,6 +527,12 @@ func _is_waiting_for_serve(round_state: Object) -> bool:
 	if round_state == null or not round_state.has_method("is_waiting_for_serve"):
 		return true
 	return bool(round_state.is_waiting_for_serve())
+
+
+func _is_enraged_transformation_active(round_state: Object) -> bool:
+	if round_state == null or not round_state.has_method("is_enraged_transformation_active"):
+		return false
+	return bool(round_state.is_enraged_transformation_active())
 
 
 func _does_player_serve(round_state: Object) -> bool:

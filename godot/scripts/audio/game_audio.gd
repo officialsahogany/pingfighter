@@ -3380,6 +3380,18 @@ func play_soul_burst_dash() -> void:
 		play_dash_start(false)
 
 
+# 탑 분노 전투 시작 변신(boss_enraged_transformation_cues.gd): 떨기 시작할 때 기 모으는 소리, 어둠이 터질 때 폭발음.
+# 둘 다 모든 전투가 미리 만드는 소리를 낮은 고정 음높이로 낸다(전역 난수를 쓰지 않는다).
+func play_boss_enraged_transformation_charge() -> void:
+	if not _play_with_pitch(poseidon_charge_sfx, 0.80):
+		_play_with_pitch(dash_charge_sfx, 0.82)
+
+
+func play_boss_enraged_transformation_burst() -> void:
+	if not _play_with_pitch(ragnarok_boom_sfx, 0.84):
+		_play_with_pitch(soul_burst_dash_sfx, 0.88)
+
+
 func play_dash_spirit_delete() -> void:
 	_play_with_pitch(dash_spirit_delete_sfx, randf_range(0.98, 1.02))
 

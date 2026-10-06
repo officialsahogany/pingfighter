@@ -30,6 +30,8 @@ func build_context(owner: Object, registry: Object, character_type: String, dash
 		"stage_boss_variant": str(_get_owner_value(owner, "stage_boss_variant", "")),
 		"ai_mode": str(_get_owner_value(owner, "ai_mode", "champion")),
 		"enraged_boss_active": bool(_get_owner_value(owner, "enraged_boss_active", false)),
+		# 탑 분노 전투 시작 변신 진행도(round_flow_state, 아니면 -1): 효과 경로가 떨림·폭발 소리와 화면 흔들림을 낸다.
+		"boss_enraged_transformation_progress": _get_enraged_transformation_progress(round_state),
 		"boss_skill_cooldown_tick_scale": _get_boss_skill_cooldown_tick_scale(owner),
 		"selected_character_type": character_type,
 		"width": PlayfieldWidthPolicy.get_width(owner),
@@ -90,6 +92,12 @@ func build_context(owner: Object, registry: Object, character_type: String, dash
 		"blacksmith_umbrella_gauge_max": int(_get_owner_value(owner, "blacksmith_umbrella_gauge_max", 5)),
 		"blacksmith_umbrella_gauge_gain": float(_get_owner_value(owner, "blacksmith_umbrella_gauge_gain", 60.0)),
 	}
+
+
+func _get_enraged_transformation_progress(round_state: Object) -> float:
+	if round_state == null or not round_state.has_method("get_enraged_transformation_progress"):
+		return -1.0
+	return float(round_state.get_enraged_transformation_progress())
 
 
 func _is_waiting_for_serve(round_state: Object) -> bool:

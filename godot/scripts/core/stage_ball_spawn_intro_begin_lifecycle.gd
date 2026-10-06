@@ -42,6 +42,9 @@ func begin_intro(intro: Object, owner: Object, registry: Object, config: Diction
 
 	if round_state != null and round_state.has_method("pause_serve_for_intro"):
 		round_state.pause_serve_for_intro()
+	# 탑 분노 전투 시작 변신: 분노 전투면 보스는 인트로 동안 평상 모습이고, 인트로가 경기를 넘기면 변신한다.
+	if round_state != null and round_state.has_method("arm_enraged_transformation"):
+		round_state.arm_enraged_transformation(bool(BattleSceneOwnerReader.get_value(owner, "enraged_boss_active", false)))
 	intro._sync_serve_input(registry)
 	return true
 

@@ -12,8 +12,11 @@ extends RefCounted
 # 3) 원본 가산 틴트처럼 어두운 몸도 붉게 달아오르게 하는 몸통 덧칠 - draw_body_region 이 몸통 프레임을
 #    바탕 modulate 로 그린 뒤, 분노면 같은 자리에 glow_modulate 덧칠 색으로 한 번 더 그린다
 #    (사용자 2026-10-04 "보강혀라").
+# 4) 탑 분노 전투 시작 변신(사용자 2026-10-07): 공 생성 인트로 동안과 변신이 터지기 전에는 평상 모습으로 그리고
+#    (is_active), 떨림 동안 몸통 틴트·덧칠은 변신 모듈의 검보라 물듦을 쓰며, draw_aura 가 같은 자리에서 변신 연출도 그린다.
 
 const Pieces := preload("res://scripts/hud/ember_presentation_texture_cache.gd")
+const Transformation := preload("res://scripts/status/boss_enraged_transformation_visual.gd")
 
 # 원본 sin(timer * 0.08) 맥동(60fps 기준 약 0.76Hz).
 const PULSE_HZ := 0.764
@@ -52,20 +55,24 @@ static func is_active(context: Dictionary) -> bool:
 		bool(context.get("enraged_boss_active", false))
 		and not bool(context.get("boss_soul_snapshot", false))
 		and not bool(context.get("boss_soul_ascension_hidden", false))
+		and not Transformation.is_look_held(context)
 	)
 
 
-# 보스 렌더러가 몸통 modulate 에 곱하는 검붉은·보랏빛 맥동 틴트. 분노가 아니거나 숨김·혼 승천 스냅샷이면 흰색(항등).
+# 보스 렌더러가 몸통 modulate 에 곱하는 검붉은·보랏빛 맥동 틴트. 분노가 아니거나 숨김·혼 승천 스냅샷이면 흰색(항등),
+# 시작 변신이 터지기 전이면 변신 모듈의 떨림 물듦(떨림 밖은 흰색).
 static func body_modulate(context: Dictionary, time_sec: float = -1.0) -> Color:
 	if not is_active(context):
-		return Color.WHITE
+		return Transformation.charge_body_modulate(context)
 	return Color.WHITE.lerp(BODY_TINT_PEAK, _pulse_strength(time_sec))
 
 
-# 몸통 덧칠 색: 배율(GLOW_GAIN)과 맥동 알파. 분노가 아니거나 숨김·혼 승천 스냅샷이면 알파 0(덧칠 안 함).
+# 몸통 덧칠 색: 배율(GLOW_GAIN)과 맥동 알파. 분노가 아니거나 숨김·혼 승천 스냅샷이면 알파 0(덧칠 안 함),
+# 시작 변신이 터지기 전이면 변신 모듈의 보랏빛 스며듦(떨림 밖은 알파 0).
 static func glow_modulate(context: Dictionary, time_sec: float = -1.0) -> Color:
 	if not is_active(context):
-		return Color(GLOW_GAIN.r, GLOW_GAIN.g, GLOW_GAIN.b, 0.0)
+		var charge_glow := Transformation.charge_glow_modulate(context)
+		return charge_glow if charge_glow.a > 0.0 else Color(GLOW_GAIN.r, GLOW_GAIN.g, GLOW_GAIN.b, 0.0)
 	return Color(GLOW_GAIN.r, GLOW_GAIN.g, GLOW_GAIN.b, GLOW_ALPHA_PEAK * _pulse_strength(time_sec))
 
 
@@ -111,6 +118,8 @@ static func draw_aura(
 			for index in range(PARTICLE_SLOTS):
 				drawn += _draw_flame_particle(canvas, dot, glow, origin, boss_paddle_size.x, t, float(index))
 	debug_last_quad_count = drawn
+	# 탑 분노 전투 시작 변신 연출(떨림 기운·어둠 폭발): 오라와 같은 자리·층에서 그린다. 변신 중이 아니면 그리지 않는다.
+	Transformation.draw(canvas, context, boss_pos, boss_paddle_size, boss_hitbox_height, shake_offset)
 	return drawn
 
 

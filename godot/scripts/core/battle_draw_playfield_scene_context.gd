@@ -77,6 +77,9 @@ func build(owner: Object, shake_offset: Vector2, registry) -> Dictionary:
 		"stage1_boss_variant": str(_get_owner_value(owner, "stage1_boss_variant", "dalji")),
 		"stage_boss_variant": str(_get_owner_value(owner, "stage_boss_variant", "")),
 		"enraged_boss_active": bool(_get_owner_value(owner, "enraged_boss_active", false)),
+		# 탑 분노 전투 시작 변신(round_flow_state): 인트로 동안 무장(보스 평상 모습), 인트로 뒤 진행도 0~1(아니면 -1).
+		"boss_enraged_transformation_armed": _is_enraged_transformation_armed(registry),
+		"boss_enraged_transformation_progress": _get_enraged_transformation_progress(registry),
 		# 경화수월 반전(스테이지3 앨리스): 직접 부착 노드 호스트(총기·오딘의 눈)가 자기 반전을 걸 때 읽는다.
 		"stage3_alice_mirror_active": bool(_get_owner_value(owner, "stage3_alice_mirror_active", false)),
 		"weather_type": str(_get_owner_value(owner, "weather_type", "")),
@@ -319,6 +322,25 @@ func _get_mount_rider_seated_payload(registry) -> Dictionary:
 
 # Non-instantiating peek (hot-path lazy init trap: the draw path must never
 # cold-instantiate the lingpet runtime).
+# 그리기 경로라 조회만 한다(GRT-003): 라운드 흐름 상태는 전투 부팅이 만든다.
+func _is_enraged_transformation_armed(registry) -> bool:
+	var round_state: Object = _peek_round_flow_state(registry)
+	return round_state != null and round_state.has_method("is_enraged_transformation_armed") and bool(round_state.is_enraged_transformation_armed())
+
+
+func _get_enraged_transformation_progress(registry) -> float:
+	var round_state: Object = _peek_round_flow_state(registry)
+	if round_state == null or not round_state.has_method("get_enraged_transformation_progress"):
+		return -1.0
+	return float(round_state.get_enraged_transformation_progress())
+
+
+func _peek_round_flow_state(registry) -> Object:
+	if registry == null or not registry.has_method("get_cached_instance"):
+		return null
+	return registry.get_cached_instance("round_flow_state")
+
+
 func _get_mount_rider_lift(registry) -> float:
 	if registry == null or not registry.has_method("get_cached_instance"):
 		return 0.0

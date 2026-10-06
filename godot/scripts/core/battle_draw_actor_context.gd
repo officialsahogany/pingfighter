@@ -3,6 +3,7 @@ extends RefCounted
 const MonkeyCombatArt := preload("res://scripts/tower_ascent/tower_monkey_combat_art.gd")
 
 const BattleContextReader := preload("res://scripts/core/battle_context_reader.gd")
+const BossEnragedTransformationVisual := preload("res://scripts/status/boss_enraged_transformation_visual.gd")
 const ResultContext := preload("res://scripts/core/battle_draw_actor_result_context.gd")
 const BattleDrawActorCustomizationContext := preload("res://scripts/core/battle_draw_actor_customization_context.gd")
 const BattleDrawActorCommandoContext := preload("res://scripts/core/battle_draw_actor_commando_context.gd")
@@ -116,6 +117,8 @@ func build(context: Dictionary, deps: Dictionary, perf_logger: Object = null) ->
 	# 최종 승리 파워로스 비트: 보스 렌더 위치에 진동 오프셋을 컨텍스트 레벨에서
 	# 일괄 적용한다(스테이지 렌더러 무관).
 	boss_draw_pos += _get_vector2(combined_result_context, "boss_power_loss_shake_offset", Vector2.ZERO)
+	# 탑 분노 전투 시작 변신: 떨림 구간에 보스를 부들부들 떤다(그리기 위치만, 판정 위치는 그대로).
+	boss_draw_pos += BossEnragedTransformationVisual.tremble_offset(float(context.get("boss_enraged_transformation_progress", -1.0)))
 	combined_result_context["stage1_boss_variant"] = str(context.get("stage1_boss_variant", "dalji"))
 	var result_state_active: bool = ResultContext.has_result_state(combined_result_context)
 	_perf_end(perf_logger, "context.actor.textures.base", texture_sample_start)
@@ -475,6 +478,9 @@ func build(context: Dictionary, deps: Dictionary, perf_logger: Object = null) ->
 		"stage_boss_variant": str(context.get("stage_boss_variant", "")),
 		# 탑 분노 전투 표시(기획서 결정 1): 보스 렌더러와 상태 오버레이가 읽는다.
 		"enraged_boss_active": bool(context.get("enraged_boss_active", false)),
+		# 탑 분노 전투 시작 변신: 터지기 전에는 평상 모습으로 그리고, 진행도로 떨림·변신 연출을 그린다.
+		"boss_enraged_transformation_armed": bool(context.get("boss_enraged_transformation_armed", false)),
+		"boss_enraged_transformation_progress": float(context.get("boss_enraged_transformation_progress", -1.0)),
 		"stage3_alice_mirror_active": bool(context.get("stage3_alice_mirror_active", false)),
 		"shake_offset": _get_vector2(context, "shake_offset", Vector2.ZERO),
 		"width": float(context.get("width", 760.0)),

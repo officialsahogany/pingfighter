@@ -430,6 +430,13 @@ func _update_motion(delta: float, boss_pos: Vector2, boss_vel: float, context: D
 		# 프레임에 끝난 접근의 래치가 다음 접근으로 샌다(킥 이벤트 만료와 같은 이유).
 		_clear_boss_dash_roll_opportunity()
 
+	# 탑 분노 전투 시작 변신(round_flow_state): 떨다가 어둠이 터지는 동안 보스는 제자리에 선다.
+	if bool(context.get("boss_enraged_transformation_active", false)):
+		return {
+			"boss_pos": boss_pos,
+			"boss_vel": 0.0,
+		}
+
 	if bool(context.get("active_item_stopwatch_freeze_active", false)):
 		return {
 			"boss_pos": boss_pos,

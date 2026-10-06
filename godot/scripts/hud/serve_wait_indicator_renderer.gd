@@ -31,6 +31,9 @@ func draw(canvas: CanvasItem, width: float, height: float, context: Dictionary, 
 	if int(context.get("current_stage", 1)) == TUTORIAL_STAGE:
 		return
 
+	# 탑 분노 전투 시작 변신 동안에는 서브 안내를 그리지 않는다(서브도 막혀 있다). 변신이 끝나면 평소처럼 나온다.
+	if bool(round_state.is_enraged_transformation_active() if round_state.has_method("is_enraged_transformation_active") else false):
+		return
 	var player_serves: bool = round_state.does_player_serve()
 	var snapshot: Dictionary = round_state.get_snapshot()
 	var serve_timer: float = float(snapshot.get("serve_timer", 0.0))
