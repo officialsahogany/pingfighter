@@ -174,7 +174,6 @@ const SWING_BURST_BOOST := 1.95
 const SWING_TOTAL_TRAVEL := 383.0
 const SWING_COOLDOWN_FRAMES := 30
 const SWING_RECOVERY_FRAMES := 30
-const SWING_INPUT_BUFFER_SECONDS := 10.0 / 60.0
 # Swing pose relaxes back to the guard pose instead of snapping (original
 # blacksmith_umbrella_swing_recover_* damp per 60 fps frame).
 const SWING_RECOVER_DAMP := 0.72
@@ -225,7 +224,6 @@ var _runtime_perk_modal_pause_started_msec := -1
 var _swing_sequence_elapsed := -1.0
 var _swing_sequence_direction := 0
 var _swing_motion_step := 0.0
-var _swing_input_buffer := 0.0
 var _swing_recover_pre := 0.0
 var _swing_recover_main := 0.0
 var _swing_visual_direction := 0
@@ -348,7 +346,6 @@ func _clear_swing_sequence() -> void:
 	_swing_sequence_elapsed = -1.0
 	_swing_sequence_direction = 0
 	_swing_motion_step = 0.0
-	_swing_input_buffer = 0.0
 	_swing_recover_pre = 0.0
 	_swing_recover_main = 0.0
 	_swing_visual_direction = 0
@@ -399,29 +396,26 @@ func update_input(
 
 	var swing_direction: int = int(input_snapshot.get("blacksmith_swing_direction", 0))
 	# Original parity: the swing reads the HELD action (space_pressed_raw) with one
-	# exclusive horizontal direction, and a 10-frame buffer keeps a swing chord
-	# from being misread as a fold request (↑) on the beats right after it.
+	# exclusive horizontal direction.
 	var swing_input_now: bool = swing_direction != 0 and (
 		bool(input_snapshot.get("action_pressed", false))
 		or bool(input_snapshot.get("action_just_pressed", false))
 	)
-	if swing_input_now:
-		_swing_input_buffer = SWING_INPUT_BUFFER_SECONDS
 	var skill_edge_started := false
 	if bool(input_snapshot.get("up_just_pressed", false)):
 		if umbrella_open or umbrella_retracting:
 			# Original parity: manual fold input is ignored until the deploy
 			# animation finishes (anim_timer == 0 gate in pingfighter.py).
 			# Accepting it mid-open would snap the fold timer to a mismatched
-			# ratio and visibly teleport the shield pose. The fold also waits out
-			# a swing chord, the swing itself, and its cooldown / post-lag
-			# (request_blacksmith_umbrella_close refuses during rolling stun).
-			if (
-				is_guard_ready()
-				and not swing_input_now
-				and _swing_input_buffer <= 0.0
-				and not is_swing_sequence_active()
-			):
+			# ratio and visibly teleport the shield pose.
+			# 환격전 (user 2026-10-06 "벼락방패는 스윙하는 동안 혹은 스윙이 끝나고 난 뒤에도
+			# 즉시 벼락방패를 접을 수 있게"): the original also refused the fold during a held
+			# swing chord, a 10-frame chord buffer, the swing, and its cooldown / post-lag
+			# (request_blacksmith_umbrella_close refused during rolling stun). Now ↑ folds
+			# through all of them. Only a ↑ on the frame a held chord starts a NEW swing still
+			# counts as that swing (a diagonal pad stick reads → and ↑ together).
+			if is_guard_ready() and not (swing_input_now and not is_swing_sequence_active()):
+				_call_off_swing_before_lunge()
 				_start_close(deps)
 		else:
 			# No shield gauge in 환격전 (user 2026-10-04): the deploy is never
@@ -788,8 +782,6 @@ func _tick_timers(delta: float) -> void:
 		if _swing_sequence_elapsed >= get_swing_sequence_seconds():
 			_swing_sequence_elapsed = -1.0
 			_swing_sequence_direction = 0
-	if _swing_input_buffer > 0.0:
-		_swing_input_buffer = max(0.0, _swing_input_buffer - delta)
 	if umbrella_damage_flash_timer > 0.0:
 		umbrella_damage_flash_timer = max(0.0, umbrella_damage_flash_timer - delta)
 	if umbrella_hit_pulse_timer > 0.0:
@@ -856,9 +848,26 @@ func is_swing_sequence_active() -> bool:
 	return _swing_sequence_elapsed >= 0.0
 
 
+# The windup backstep runs until the forward ramp toward the dash begins (original frame
+# 24 of the 30-frame delay, SWING_DASH_WINDUP_SHARE).
+static func get_swing_lunge_start_seconds() -> float:
+	return float(SWING_DASH_DELAY_FRAMES) * SWING_DASH_WINDUP_SHARE / ORIGINAL_FPS
+
+
+# A fold before the lunge calls the swing off: 벼리 stays where the backstep left her and
+# no dash or post-lag follows. Once the lunge has started, the fold leaves the dash, the
+# slide, and the post-lag running. The pose blends relax back to the guard pose either way.
+func _call_off_swing_before_lunge() -> void:
+	if is_swing_sequence_active() and _swing_sequence_elapsed < get_swing_lunge_start_seconds():
+		_swing_sequence_elapsed = -1.0
+		_swing_sequence_direction = 0
+		_swing_motion_step = 0.0
+
+
 func is_swing_recovery_locked() -> bool:
 	# Original parity: after the slide the swing leaves the same 0.5s post-lag as
-	# a dash (rolling_stun_timer) — no steering, dashing, swinging, or folding.
+	# a dash (rolling_stun_timer) — no steering, dashing, or swinging. Folding is
+	# allowed (환격전, user 2026-10-06).
 	return (
 		_swing_sequence_elapsed >= get_swing_recovery_start_seconds()
 		and _swing_sequence_elapsed < get_swing_sequence_seconds()

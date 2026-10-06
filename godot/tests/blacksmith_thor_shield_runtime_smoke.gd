@@ -814,37 +814,116 @@ func _verify_swing_sequence_carries_player_through_controller() -> void:
 
 
 func _verify_swing_level_trigger_and_sequence_gates() -> void:
-	var state: Object = BlacksmithThorShieldState.new()
+	# 환격전 (user 2026-10-06 "벼락방패는 스윙하는 동안 혹은 스윙이 끝나고 난 뒤에도 즉시 벼락방패를 접을 수
+	# 있게"): ↑ folds at once during the swing, with the chord still held, through the cooldown /
+	# post-lag, and right after the chord is released (the original refused all of them). Only ↑ on
+	# the frame a held chord starts a NEW swing still counts as that swing.
 	var pos := Vector2(302.5, 700.0)
-	state.update_input(0.0, _up_input(), 1000, 75.0, pos, _default_config(), {})
-	state.update_input(0.80, _idle_input(), 1800, 75.0, pos, _default_config(), {})
 	var chord := {"up_just_pressed": false, "action_just_pressed": false, "action_pressed": true, "blacksmith_swing_direction": 1}
-	state.update_input(0.0, chord, 1900, 75.0, pos, _default_config(), {})
-	_expect(bool(state.get_snapshot().get("blacksmith_umbrella_swing_active", false)), "Held attack + direction should start the swing (original space_pressed_raw level trigger)")
 	var chord_with_up := chord.duplicate()
 	chord_with_up["up_just_pressed"] = true
+	var state: Object = _ready_guard_state(pos)
+	state.update_input(0.0, chord, 1900, 75.0, pos, _default_config(), {})
+	_expect(bool(state.get_snapshot().get("blacksmith_umbrella_swing_active", false)), "Held attack + direction should start the swing (original space_pressed_raw level trigger)")
 	state.update_input(0.0, chord_with_up, 1900, 75.0, pos, _default_config(), {})
-	_expect(not bool(state.get_snapshot().get("blacksmith_umbrella_retracting", true)), "↑ during a held swing chord must not fold the shield")
-	state.update_input(0.20, _idle_input(), 2100, 75.0, pos, _default_config(), {})
-	state.update_input(0.0, _up_input(), 2100, 75.0, pos, _default_config(), {})
-	_expect(not bool(state.get_snapshot().get("blacksmith_umbrella_retracting", true)), "↑ during the swing sequence must not fold the shield")
-	state.update_input(1.00, _idle_input(), 3100, 75.0, pos, _default_config(), {})
-	_expect(not bool(state.get_snapshot().get("blacksmith_umbrella_swing_active", true)) and bool(state.is_swing_sequence_active()), "At 1.2s the visual swing is over but the cooldown / post-lag still runs")
-	state.update_input(0.0, chord, 3100, 75.0, pos, _default_config(), {})
-	_expect(not bool(state.get_snapshot().get("blacksmith_umbrella_swing_active", true)), "A held chord must not restart the swing before the post-lag ends")
-	state.update_input(0.36, chord, 3460, 75.0, pos, _default_config(), {})
-	_expect(bool(state.get_snapshot().get("blacksmith_umbrella_swing_active", false)), "A still-held chord should swing again once the 1.55s sequence ends")
-	# Release the chord just before this sequence ends, then press ↑ inside the
-	# 10-frame buffer (refused) and after it (accepted).
-	state.update_input(1.52, _idle_input(), 5000, 75.0, pos, _default_config(), {})
-	state.update_input(0.0, chord, 5000, 75.0, pos, _default_config(), {})
-	state.update_input(0.05, _idle_input(), 5050, 75.0, pos, _default_config(), {})
-	_expect(not bool(state.is_swing_sequence_active()), "Buffer leg: the sequence should have ended")
-	state.update_input(0.0, _up_input(), 5050, 75.0, pos, _default_config(), {})
-	_expect(not bool(state.get_snapshot().get("blacksmith_umbrella_retracting", true)), "↑ inside the 10-frame swing-chord buffer must not fold the shield")
-	state.update_input(0.20, _idle_input(), 5250, 75.0, pos, _default_config(), {})
-	state.update_input(0.0, _up_input(), 5250, 75.0, pos, _default_config(), {})
-	_expect(bool(state.get_snapshot().get("blacksmith_umbrella_retracting", false)), "↑ after the buffer and sequence should fold the shield")
+	_expect(bool(state.get_snapshot().get("blacksmith_umbrella_retracting", false)), "↑ while the swing chord is still held should fold the shield at once")
+	_expect(not bool(state.get_snapshot().get("blacksmith_umbrella_swing_active", true)), "The fold should end the visual swing")
+	var diagonal: Object = _ready_guard_state(pos)
+	diagonal.update_input(0.0, chord_with_up, 1900, 75.0, pos, _default_config(), {})
+	_expect(bool(diagonal.get_snapshot().get("blacksmith_umbrella_swing_active", false)) and not bool(diagonal.get_snapshot().get("blacksmith_umbrella_retracting", true)), "↑ on the frame a held chord starts a swing should count as that swing (a diagonal pad stick reads → and ↑ together)")
+	# Windup fold: the swing never lunged, so it is called off (no dash, no post-lag).
+	var windup: Object = _ready_guard_state(pos)
+	windup.update_input(0.0, chord, 1900, 75.0, pos, _default_config(), {})
+	windup.update_input(0.20, _idle_input(), 2100, 75.0, pos, _default_config(), {})
+	windup.consume_swing_motion_step()
+	windup.update_input(0.0, _up_input(), 2100, 75.0, pos, _default_config(), {})
+	_expect(bool(windup.get_snapshot().get("blacksmith_umbrella_retracting", false)), "↑ during the swing windup should fold the shield at once")
+	_expect(not bool(windup.is_swing_sequence_active()), "A fold before the lunge should call the swing off")
+	var windup_travel := 0.0
+	var windup_locked := false
+	for _frame in range(100):
+		windup.update_input(1.0 / 60.0, _idle_input(), 2200, 75.0, pos, _default_config(), {})
+		windup_travel += float(windup.consume_swing_motion_step())
+		windup_locked = windup_locked or bool(windup.is_swing_recovery_locked())
+	_expect(absf(windup_travel) < 0.01, "A swing folded in its windup must not lunge afterwards, moved %.1f" % windup_travel)
+	_expect(not windup_locked, "A swing folded in its windup must leave no post-lag")
+	# Lunge fold: the shield folds at once and 벼리 keeps the dash she already started.
+	var lunge: Object = _ready_guard_state(pos)
+	lunge.update_input(0.0, chord, 1900, 75.0, pos, _default_config(), {})
+	lunge.update_input(0.60, _idle_input(), 2500, 75.0, pos, _default_config(), {})
+	lunge.consume_swing_motion_step()
+	lunge.update_input(0.0, _up_input(), 2500, 75.0, pos, _default_config(), {})
+	_expect(bool(lunge.get_snapshot().get("blacksmith_umbrella_retracting", false)), "↑ during the lunge should fold the shield at once")
+	_expect(bool(lunge.is_swing_sequence_active()), "A fold during the lunge keeps the dash 벼리 already started")
+	lunge.update_input(1.0 / 60.0, _idle_input(), 2520, 75.0, pos, _default_config(), {})
+	_expect(float(lunge.consume_swing_motion_step()) > 0.5, "The lunge should keep carrying 벼리 after the fold")
+	# Cooldown / post-lag fold.
+	var lag: Object = _ready_guard_state(pos)
+	lag.update_input(0.0, chord, 1900, 75.0, pos, _default_config(), {})
+	lag.update_input(1.20, _idle_input(), 3100, 75.0, pos, _default_config(), {})
+	_expect(not bool(lag.get_snapshot().get("blacksmith_umbrella_swing_active", true)) and bool(lag.is_swing_sequence_active()), "Fixture: at 1.2s the visual swing is over but the post-lag still runs")
+	lag.update_input(0.0, _up_input(), 3100, 75.0, pos, _default_config(), {})
+	_expect(bool(lag.get_snapshot().get("blacksmith_umbrella_retracting", false)), "↑ right after the swing (cooldown / post-lag) should fold the shield at once")
+	# Released chord: ↑ a few frames later folds (the original's 10-frame chord buffer is gone).
+	var released: Object = _ready_guard_state(pos)
+	released.update_input(0.0, chord, 1900, 75.0, pos, _default_config(), {})
+	released.update_input(1.52, _idle_input(), 3420, 75.0, pos, _default_config(), {})
+	released.update_input(0.0, chord, 3420, 75.0, pos, _default_config(), {})
+	released.update_input(0.05, _idle_input(), 3470, 75.0, pos, _default_config(), {})
+	_expect(not bool(released.is_swing_sequence_active()), "Fixture: the sequence should have ended")
+	released.update_input(0.0, _up_input(), 3470, 75.0, pos, _default_config(), {})
+	_expect(bool(released.get_snapshot().get("blacksmith_umbrella_retracting", false)), "↑ a few frames after releasing the swing chord should fold the shield at once")
+	# The swing re-trigger gates are unchanged.
+	var gates: Object = _ready_guard_state(pos)
+	gates.update_input(0.0, chord, 1900, 75.0, pos, _default_config(), {})
+	gates.update_input(1.20, _idle_input(), 3100, 75.0, pos, _default_config(), {})
+	gates.update_input(0.0, chord, 3100, 75.0, pos, _default_config(), {})
+	_expect(not bool(gates.get_snapshot().get("blacksmith_umbrella_swing_active", true)), "A held chord must not restart the swing before the post-lag ends")
+	gates.update_input(0.36, chord, 3460, 75.0, pos, _default_config(), {})
+	_expect(bool(gates.get_snapshot().get("blacksmith_umbrella_swing_active", false)), "A still-held chord should swing again once the 1.55s sequence ends")
+	_verify_swing_fold_through_controller()
+
+
+func _ready_guard_state(pos: Vector2) -> Object:
+	var state: Object = BlacksmithThorShieldState.new()
+	state.update_input(0.0, _up_input(), 1000, 75.0, pos, _default_config(), {})
+	state.update_input(0.80, _idle_input(), 1800, 75.0, pos, _default_config(), {})
+	return state
+
+
+func _verify_swing_fold_through_controller() -> void:
+	# Production path: ↑ through the real controller folds mid-swing. A windup fold stops 벼리 where
+	# the backstep left her; a lunge fold lets the dash and slide finish under the folding shield.
+	var controller: Object = BlacksmithPlayerController.new()
+	var reader: InputReaderStub = InputReaderStub.new()
+	var config: Dictionary = _swing_controller_config()
+	var delta: float = 1.0 / 72.0
+	for fold_at: float in [0.2, 0.6]:
+		var shield: Object = BlacksmithThorShieldState.new()
+		var deps := {"input_reader": reader, "blacksmith_thor_shield_state": shield, "movement_state": PlayerMovementState.new()}
+		var start := Vector2(200.0, 700.0)
+		var result: Dictionary = _deploy_guard_through_controller(controller, reader, deps, config, start)
+		var guard_pos: Vector2 = result.get("player_pos", start)
+		reader.snapshot = _controller_input(1, true, false)
+		result = controller.update(delta, 100, guard_pos, float(result.get("player_speed", 0.0)), config, deps)
+		reader.snapshot = _controller_input(0, false, false)
+		var elapsed := delta
+		while elapsed < fold_at:
+			result = controller.update(delta, 101, result.get("player_pos", guard_pos), float(result.get("player_speed", 0.0)), config, deps)
+			elapsed += delta
+		reader.snapshot = _controller_input(0, false, true)
+		result = controller.update(delta, 102, result.get("player_pos", guard_pos), float(result.get("player_speed", 0.0)), config, deps)
+		_expect(bool(shield.get_snapshot().get("blacksmith_umbrella_retracting", false)), "↑ through the real controller should fold the shield %.1fs into the swing" % fold_at)
+		var fold_x: float = (result.get("player_pos", guard_pos) as Vector2).x
+		reader.snapshot = _controller_input(0, false, false)
+		for _frame in range(90):
+			result = controller.update(delta, 103, result.get("player_pos", guard_pos), float(result.get("player_speed", 0.0)), config, deps)
+		var moved: float = (result.get("player_pos", guard_pos) as Vector2).x - fold_x
+		if fold_at < BlacksmithThorShieldState.get_swing_lunge_start_seconds():
+			_expect(absf(moved) < 0.5, "A windup fold must call the lunge off through the controller, moved %.1f" % moved)
+		else:
+			_expect(moved > 50.0, "A lunge fold keeps 벼리's dash through the controller, moved %.1f" % moved)
+		_expect(bool(shield.is_folded()), "The fold %.1fs into the swing should finish within 90 frames" % fold_at)
 
 
 func _verify_guard_turn_brakes_before_reversing() -> void:
