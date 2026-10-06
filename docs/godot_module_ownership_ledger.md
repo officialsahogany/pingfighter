@@ -1347,36 +1347,31 @@ Current implementation target: Godot **환격전**.
   (GRT-036 컨테이너, 합성기 시계 락스텝, 실제 흐름 1회·도착/넘어감 무재생, 실 GameAudio, 생산 호출 경로). 실화면
   `tools/run_tower_route_magnet_orb_vulkan_qa.ps1`(실제 main.tscn 승리 → 경로 → 구슬 → 시점별 캡처·지급 단언).
 
-### 바람 부는 경로의 보너스 흔들림 (2026-10-07)
+### 경로 보너스 움직임: 기본 살랑임·바람 밀림과 벽 반사 (2026-10-07)
 
-- `tower_ascent/tower_ascent_route_wind_sway.gd`(신규, 경로 픽업 상태가 소유): 흔들림 시계, 켜질 때와 꺼질 때의 0.8 s
-  감쇠, 순수 흔들림 식. 서브 런타임의 경로 바람(`get_wind_model()`, 40% 확률로 왼쪽·오른쪽, 세기 1~3)이 불면 보너스
-  (금화·무혼·불씨·아이템 꾸러미·오색 영기 구슬)가 자리를 중심으로 바람 쪽으로 기울며 흔들린다(사용자 2026-10-07
-  "바람부는 경로에서 바람 방향으로 흔들리게"). 세기별 폭 6/10/14 px(바람 쪽 최대 0.88배), 주기 2.8/2.5/2.2 s, 세로
-  살랑임은 폭의 18%. 돌풍 물결은 바람 방향으로 220 px/s 로 지나가고, 보너스마다 박자는 픽업 id 해시에서 파생한다
-  (게임플레이 RNG 를 읽지도 쓰지도 않는다).
-- `tower_ascent/tower_ascent_route_pickup_state.gd`: 자리(`_pickups` 의 `position`, 배치 검증·저장 좌표)는 흔들림이
+- `tower_ascent/tower_ascent_route_wind_sway.gd`(신규, 경로 픽업 상태가 소유): 움직임 시계, 켜질 때와 꺼질 때의 0.8 s
+  감쇠, 순수 움직임 식. 경로 보너스(금화·무혼·불씨·아이템 꾸러미·오색 영기 구슬)는 모든 경로에서 제자리에 살랑인다
+  (사용자 2026-10-07 "제자리에서 흔들리는거 이쁜데 이걸 기본으로"): 바람이 없으면 폭 8 px(좌우 최대 0.65배)·주기
+  2.7~3.3 s 로 좌우 대칭이고 보너스마다 박자가 다르다. 서브 런타임의 경로 바람(`get_wind_model()`, 40% 확률로 왼쪽·오른쪽,
+  세기 1~3)이 불면 바람 쪽으로 기우는 흔들림(세기별 폭 6/10/14 px, 주기 2.8/2.5/2.2 s, 돌풍 물결 220 px/s)이 얹히고,
+  보너스 전체가 바람에 밀려 계속 움직인다("바람불면 아예 전체적으로 계속 이동", "벽에 부딪히면 다시 반사"). 바람은 일정한
+  가속도(세기별 10/16/24 px/s²)처럼 민다: 자리에서 멈춘 채 시작해 바람 쪽 벽(그림 반지름 + 흔들림 상한만큼 안쪽)으로
+  빨라지고, 벽에서 탄성 반사로 튕겨 나와 자기 자리에서 멈췄다가 다시 밀린다. 위치는 자리·벽·시간의 닫힌 식이라 상태 적분이
+  없고, 보너스마다 박자는 픽업 id 해시에서 파생한다(게임플레이 RNG 를 읽지도 쓰지도 않는다). 바람이 바뀌면 지금 밀림을
+  0.8 s 에 자리로 되돌린 뒤 새 바람이 자리에서 다시 민다(실제 경로의 바람은 진입 때 굴린 값 그대로라 시험·디버그 경로).
+- `tower_ascent/tower_ascent_route_pickup_state.gd`: 자리(`_pickups` 의 `position`, 배치 검증·저장 좌표)는 움직임이
   바꾸지 않는다. `get_pickups`·`get_pickup`·자석 비행 출발점·구슬 표시가 같은 `_live_position` 을 읽는다(보이는 자리 =
-  맞는 자리). 발사 지점 → 노드 직선 통로 가까운 보너스는 통로 여유(배치 최소 간격 38 px 를 뺀 거리)를 최대 변위로 나눈
-  비율만큼만 흔들려, 노드로 곧장 쏜 공이 보너스를 건드리지 않는다는 배치 규칙이 흔들리는 동안에도 지켜진다.
+  맞는 자리). 기본 살랑임은 발사 지점 → 노드 직선 통로의 여유(배치 최소 간격 38 px 를 뺀 거리) 안에서만 흔들려, 노드로
+  곧장 쏜 공이 보너스를 건드리지 않는다는 배치 규칙이 바람 없는 경로에서는 그대로다. 바람이 불면 보너스가 통로를
+  가로질러 밀리므로 그 보장은 없다(곧게 쏜 공이 지나가는 보너스를 주울 수 있다).
 - `tower_ascent/tower_ascent_flow_map_progress.gd`: `_update_route_serve` 첫머리(자석 끌림·서브 런타임 갱신보다 먼저)에서
-  `advance_wind_sway(delta, 서브 바람, 켜짐, 조준 대상)` 를 부른다. 켜짐 = 실제 전투 소유자(`Node`)일 때만이고 픽스처
-  흐름은 제자리다. 덮어쓰기 `debug_set_route_wind_sway_override(-1/0/1)`, 조회 `is_route_wind_sway_active`·
-  `get_route_wind_sway_debug_snapshot`.
-- 씰: `tests/tower_route_wind_sway_smoke.gd`(켜짐 규칙·고요한 바람, 바람 쪽 기울기와 세기 비례, 감쇠·한 틱 이동 상한,
-  돌풍 이동, 120 시드 × 두 방향 통로 보장, 실제 흐름에서 보이는 자리로 맞고 자리로 쏘면 빗나감, 자리 저장소 불변과
-  저장 경로(있을 때), 구슬·자석 비행 출발점, 생산 배선 순서와 바람 변화 추종).
-
-### 사운드작업3 수호령 소환·귀환 큐 (2026-09-12)
-
-- `audio/lingpet_combat_audio.gd`: `guardian_summon`(guardian_summon_cast.wav)·
-  `guardian_stow`(guardian_stow_return.wav) 아이템 페이즈 플레이어, step 3 프리웜.
-- `audio/game_audio.gd`: `play_lingpet_guardian_summon_transition` /
-  `play_lingpet_guardian_stow_transition` 구현(둘은 서로를 끊고 재생). 디스패처
-  훅(`lingpet/lingpet_audio_dispatcher.gd`)은 이전부터 존재, 오너만 비어 있었다.
-- 발화는 `lingpet/lingpet_guardian_duration_lifecycle_coordinator.gd` 한 곳:
-  `set_stowed` 비강제 전이(영혼소환술 토글)와 `advance` 의 지속 풀 소진 강제 수납.
-  초식 제거의 강제 수납(이미 수납된 상태)은 큐 없음.
+  `advance_wind_sway(delta, 서브 바람, 켜짐, 조준 대상, 플레이필드 폭)` 를 부른다. 벽 = `PlayfieldWidthPolicy.get_width`
+  (넓은 판 1334). 켜짐 = 실제 전투 소유자(`Node`)일 때만이고 픽스처 흐름은 제자리다. 덮어쓰기
+  `debug_set_route_wind_sway_override(-1/0/1)`, 조회 `is_route_wind_sway_active`·`get_route_wind_sway_debug_snapshot`.
+- 씰: `tests/tower_route_wind_sway_smoke.gd`(켜짐 규칙, 기본 살랑임 대칭·폭·박자 어긋남, 120 시드 기본 살랑임 통로 보장,
+  바람 밀림이 닫힌 식과 0.001 px 안·세기 비례, 벽 탄성 반사·자리 복귀·몸통이 벽을 넘지 않음, 감쇠·틱당 이동 상한,
+  돌풍 이동, 실제 흐름에서 밀려간 자리로 맞고 자리로 쏘면 빗나감, 자리 저장소 불변과 저장 경로(있을 때), 구슬·자석 비행
+  출발점, 생산 배선(지금 바람·지금 폭·순서), 넓은 판 벽).
 
 ### 사운드작업2 패배 스팅어·층 소개 큐 (2026-09-12)
 

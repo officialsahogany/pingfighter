@@ -29,8 +29,9 @@ var _spawn_pool: Object = ActiveItemFieldSpawnPool.new()
 var _pickups: Array[Dictionary] = []
 var _roll_count := 0
 var _magnet: Object = TowerAscentRouteMagnetState.new()
-# 바람 부는 경로의 흔들림(사용자 2026-10-07). _pickups 의 position 은 자리(저장·검증 좌표) 그대로 두고, 공 접촉·그리기·
-# 자석 출발점에는 자리 + 흔들림을 넘긴다. 직선 통로 여유는 경로의 노드 목록으로 계산한다.
+# 경로 보너스 움직임(사용자 2026-10-07: 늘 제자리에 살랑이고, 바람이 불면 밀려 계속 움직이며 벽에서 튕긴다).
+# _pickups 의 position 은 자리(저장·검증 좌표) 그대로 두고, 공 접촉·그리기·자석 출발점에는 자리 + 움직임을 넘긴다.
+# 기본 살랑임의 직선 통로 여유는 경로의 노드 목록으로 계산한다.
 var _sway: Object = TowerAscentRouteWindSway.new()
 var _sway_targets: Array[Dictionary] = []
 
@@ -185,7 +186,7 @@ func reset() -> void:
 
 
 # 경로 위에서 공이 닿을 수 있는 픽업. 오색 영기 구슬에 끌려오는 중인 보너스는 비행 그림이 따로 그리므로 뺀다.
-# position 은 지금 보이는 자리(바람에 흔들린 위치)다: 공 접촉과 그리기가 같은 값을 읽는다. 자리 저장소(_pickups)는
+# position 은 지금 보이는 자리(살랑임·바람 밀림이 반영된 위치)다: 공 접촉과 그리기가 같은 값을 읽는다. 자리 저장소(_pickups)는
 # 흔들림이 바꾸지 않는다.
 func get_pickups() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
@@ -242,7 +243,7 @@ func start_magnet_pull(orb_position: Vector2, anchor: Vector2) -> int:
 			continue
 		if pulled.size() >= TowerAscentRouteMagnetState.MAX_FLIGHTS:
 			break
-		# 비행은 지금 보이는 자리(바람에 흔들린 위치)에서 출발한다.
+		# 비행은 지금 보이는 자리(살랑임·바람 밀림이 반영된 위치)에서 출발한다.
 		var flight_source := pickup.duplicate(true)
 		flight_source["position"] = _live_position(pickup)
 		pulled.append(flight_source)
@@ -280,7 +281,7 @@ func get_magnet_debug_snapshot() -> Dictionary:
 	return _magnet.get_debug_snapshot()
 
 
-# 경로에 떠 있는(아직 안 맞은) 구슬을 표시 모델에 옮긴다(바람이 불면 흔들린 위치). 픽업 수만큼 훑을 뿐 할당은 없다.
+# 경로에 떠 있는(아직 안 맞은) 구슬을 표시 모델에 옮긴다(살랑임·바람 밀림이 반영된 위치). 픽업 수만큼 훑을 뿐 할당은 없다.
 func _sync_orb_visual() -> void:
 	for pickup in _pickups:
 		if bool(pickup.get("consumed", false)) or str(pickup.get("kind", "")) != KIND_MAGNET_ORB:
@@ -294,11 +295,18 @@ func _sync_orb_visual() -> void:
 	_magnet.set_orb(false)
 
 
-# 바람 부는 경로의 흔들림(사용자 2026-10-07): 흐름이 경로 틱마다 공 이동·자석 진행보다 먼저 부른다.
-# wind_model = 서브 런타임의 지금 바람, enabled = 실제 전투 소유자(픽스처는 거짓), targets = 이 경로의 노드.
-func advance_wind_sway(delta: float, wind_model: Dictionary, enabled: bool, targets: Array[Dictionary]) -> void:
+# 경로 보너스 움직임(사용자 2026-10-07): 흐름이 경로 틱마다 공 이동·자석 진행보다 먼저 부른다.
+# wind_model = 서브 런타임의 지금 바람, enabled = 실제 전투 소유자(픽스처는 거짓), targets = 이 경로의 노드,
+# width = 지금 플레이필드 폭(바람 밀림이 튕기는 벽).
+func advance_wind_sway(
+	delta: float,
+	wind_model: Dictionary,
+	enabled: bool,
+	targets: Array[Dictionary],
+	width: float = 0.0
+) -> void:
 	_sway_targets = targets
-	_sway.advance(delta, wind_model, enabled)
+	_sway.advance(delta, wind_model, enabled, width)
 
 
 func is_wind_sway_active() -> bool:
@@ -309,21 +317,23 @@ func get_wind_sway_debug_snapshot() -> Dictionary:
 	return _sway.get_debug_snapshot()
 
 
-# 지금 보이는 자리 = 자리 + 바람 흔들림(바람이 없거나 픽스처 흐름이면 자리 그대로).
+# 지금 보이는 자리 = 자리 + 살랑임(+ 바람이 불면 밀림). 픽스처 흐름이면 자리 그대로.
 func _live_position(pickup: Dictionary) -> Vector2:
 	var seat := _vector2(pickup.get("position", Vector2.ZERO))
 	if not _sway.is_active():
 		return seat
-	var offset: Vector2 = _sway.offset_for(seat, str(pickup.get("id", "")), _sway_clearance_factor(seat))
+	var offset: Vector2 = _sway.offset_for(
+		seat,
+		str(pickup.get("id", "")),
+		float(pickup.get("draw_radius", TowerAscentTuning.TEMP_ROUTE_PICKUP_DRAW_RADIUS)),
+		_sway_corridor_clearance(seat)
+	)
 	return seat + offset
 
 
-# 직선 통로(발사 지점 -> 각 노드)에서 자리까지 남는 여유를 최대 변위로 나눈 값(0~1). 배치(_is_position_clear)와 같은
-# 통로·같은 최소 간격이라, 흔들리는 동안에도 노드로 곧장 쏜 공은 보너스를 건드리지 않는다.
-func _sway_clearance_factor(seat: Vector2) -> float:
-	var max_displacement := TowerAscentRouteWindSway.max_displacement_px(int(_sway.get_level()))
-	if max_displacement <= 0.0:
-		return 0.0
+# 직선 통로(발사 지점 -> 각 노드)에서 자리까지 배치 최소 간격을 빼고 남는 거리(px, 노드가 없으면 INF). 배치
+# (_is_position_clear)와 같은 통로·같은 최소 간격이라, 기본 살랑임 동안에도 노드로 곧장 쏜 공은 보너스를 건드리지 않는다.
+func _sway_corridor_clearance(seat: Vector2) -> float:
 	var clearance := INF
 	for target in _sway_targets:
 		clearance = minf(clearance, _distance_to_segment(
@@ -332,8 +342,8 @@ func _sway_clearance_factor(seat: Vector2) -> float:
 			_vector2(target.get("position", Vector2.ZERO))
 		))
 	if clearance == INF:
-		return 1.0
-	return clampf((clearance - TowerAscentTuning.TEMP_ROUTE_PICKUP_MIN_PATH_CENTER_GAP) / max_displacement, 0.0, 1.0)
+		return INF
+	return clearance - TowerAscentTuning.TEMP_ROUTE_PICKUP_MIN_PATH_CENTER_GAP
 
 
 # 개수 배율 적용(반올림, 기본 개수 밑으로는 내려가지 않는다).

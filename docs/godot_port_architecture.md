@@ -6768,17 +6768,22 @@ flight (a refused bag returns to its seat). The orb plays its own synthesized
 `tower_route_magnet_orb` cue through `game_ui_feedback_audio.gd`. The collision
 host draws it on two shaderless additive `CanvasItemMaterial` layers around a
 MIX orb-shader layer (`battle_pso.step33`).
-On windy routes (2026-10-07) the route bonuses sway downwind.
-`tower_ascent_route_wind_sway.gd`, owned by the pickup state, keeps the sway
-clock, a 0.8s ease-in and ease-out, and the pure offset formula: 6/10/14px lean
-scale and 2.8/2.5/2.2s period by wind strength, gusts travelling downwind at
-220px/s, per-bonus phase from the pickup id hash and no gameplay RNG. Seats in
-`_pickups` stay the placement-validated (and saved) coordinates; contact,
-drawing, magnet flight starts and the orb visual all read the same swayed
-position, and a bonus near a straight launch corridor sways only by its spare
-clearance, so the corridor guarantee holds. Map progression advances it at the
-head of `_update_route_serve` from the serve runtime's wind model; only a real
-battle owner (or the debug override) sways.
+Route bonuses move (2026-10-07). On every route they sway gently in place
+(symmetric, 8px scale, 2.7-3.3s per bonus); on windy routes a downwind-leaning
+sway rides on top and the whole field drifts with the wind and bounces off the
+downwind wall. `tower_ascent_route_wind_sway.gd`, owned by the pickup state,
+keeps the clock, a 0.8s ease-in and ease-out, and closed-form motion: wind is a
+constant acceleration (10/16/24px/s^2 by strength) from rest at the seat to the
+wall (inset by the bonus radius and the sway bound) with an elastic bounce back
+to the seat, so no state is integrated; phases come from the pickup id hash and
+no gameplay RNG is touched. Seats in `_pickups` stay the placement-validated
+(and saved) coordinates; contact, drawing, magnet flight starts and the orb
+visual all read the same moved position. The calm sway stays inside each
+bonus's straight-corridor clearance, so that placement guarantee holds on calm
+routes; drifting bonuses cross the corridors by design. Map progression
+advances it at the head of `_update_route_serve` from the serve runtime's wind
+model and the live playfield width; only a real battle owner (or the debug
+override) moves the bonuses.
 The 반전결 (`foul_whistle`) activation presentation (2026-10-05) replaces the
 primitive referee and the overlapping generic restart notice. The state's
 single clock keeps running after the delayed round reset is consumed, so the

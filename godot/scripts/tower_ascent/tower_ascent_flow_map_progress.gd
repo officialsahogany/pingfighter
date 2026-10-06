@@ -745,13 +745,15 @@ func _enter_route_aim(finish_on_empty: bool = false) -> bool:
 
 func _update_route_serve(delta: float) -> void:
 	_route_pickup_feedback_state.advance(delta)
-	# 바람 부는 경로에서는 보너스가 바람 쪽으로 흔들린다(사용자 2026-10-07). 이번 틱의 위치를 공 이동·자석 진행보다 먼저
-	# 정해 공 접촉·그리기·자석 출발점이 같은 자리를 읽는다. 바람은 서브 런타임의 지금 값(진입 굴림·이어하기 복원값)이다.
+	# 경로 보너스는 늘 제자리에 살랑이고, 바람이 불면 바람에 밀려 계속 움직이며 바람 쪽 벽에서 튕긴다(사용자 2026-10-07).
+	# 이번 틱의 위치를 공 이동·자석 진행보다 먼저 정해 공 접촉·그리기·자석 출발점이 같은 자리를 읽는다. 바람은 서브
+	# 런타임의 지금 값(진입 굴림·이어하기 복원값), 벽은 지금 플레이필드 폭이다.
 	_route_pickup_state.advance_wind_sway(
 		delta,
 		_route_serve_runtime.get_wind_model(),
 		_route_wind_sway_enabled(),
-		_route_aim_targets_cache
+		_route_aim_targets_cache,
+		PlayfieldWidthPolicy.get_width(_active_owner)
 	)
 	# 오색 영기 구슬의 끌림은 공 비행·노드 도착 섬광과 무관하게 같은 틱 시계로 돌고, 도착한 보너스는 이 틱에 지급된다.
 	# 끌림이 남아 있어도 경로는 평소처럼 섬광이 끝나는 틱에 정해진다(사용자 2026-10-05: 다 빨아들일 때까지 기다리지
