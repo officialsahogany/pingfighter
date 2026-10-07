@@ -133,6 +133,11 @@ Motion set (boss-specific cast sheets are added per skill):
 | match lost (loot phase) | sit down after `SCOREBOARD_TOTAL_DURATION + 0.05`, then a sulk or cry loop | |
 | continue portal | 8 cells of the laugh loop, 4x2 at 384 px | defeat-continue projection contract |
 
+A boss whose victory sheet is not yet a portal declares that sheet's
+`(columns, rows, frames)` in `BattleBossSpritePaths.CONTINUE_VICTORY_SHEET_GRIDS`
+(Stage 1 Pododaejang's 3x3 jump until his redo); the continue screen otherwise
+cuts the stage grid, which split his body down the middle.
+
 Packing and runtime:
 
 - Frames come only from AutoSprite native RGBA (the turbo clip re-exported at

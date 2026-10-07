@@ -65,6 +65,14 @@ const PODODAEJANG_BOSS_STUN_PATH := "res://assets/sprites/stage1/pododaejang/pod
 const PODODAEJANG_BOSS_VICTORY_PATH := "res://assets/sprites/stage1/pododaejang/pododaejang_boss_victory_8f_autosprite_v1_pro.png"
 const PODODAEJANG_BOSS_DEFEAT_PATH := "res://assets/sprites/stage1/pododaejang/pododaejang_boss_defeat_8f_autosprite_v1_pro.png"
 const PODODAEJANG_POJOL_PATROL_WALK_PATH := "res://assets/sprites/stage1/pojol/pojol_patrol_walk_8f_autosprite_v1_pro.png"
+# Pododaejang has no continue portal sheet yet, so the continue screen plays his
+# victory jump on its own 3x3 grid (eight frames, the ninth cell is empty).
+const PODODAEJANG_BOSS_VICTORY_GRID := Vector3i(3, 3, 8)
+# Victory sheets that are not on the continue screen's stage grid (a 4x2 portal
+# on Stage 1), keyed by path: (columns, rows, frames).
+const CONTINUE_VICTORY_SHEET_GRIDS := {
+	PODODAEJANG_BOSS_VICTORY_PATH: PODODAEJANG_BOSS_VICTORY_GRID,
+}
 
 # Stage 2 boss body art is the accepted alligator-general sheet set (restored
 # 2026-09-12 by user decision). The Cheongringwi v10 4x2 sheets stay on disk

@@ -17,19 +17,27 @@ const IMPACT_BEAM_DURATION_SEC := 0.50
 const IMPACT_CHROMA_DURATION_SEC := 0.34
 
 
-static func get_boss_victory_source_rect(texture_size: Vector2, stage_id: int, frame_index: int) -> Rect2:
+# declared_grid (columns, rows, frames) comes from the sheet's own path
+# declaration; zero keeps the stage grid below.
+static func get_boss_victory_source_rect(texture_size: Vector2, stage_id: int, frame_index: int, declared_grid: Vector3i = Vector3i.ZERO) -> Rect2:
 	if texture_size.x <= 0.0 or texture_size.y <= 0.0:
 		return Rect2()
 	var columns := 4
 	var rows := 2
-	if stage_id == 2:
+	var frame_count := 0
+	if declared_grid.x > 0 and declared_grid.y > 0 and declared_grid.z > 0:
+		columns = declared_grid.x
+		rows = declared_grid.y
+		frame_count = mini(declared_grid.z, columns * rows)
+	elif stage_id == 2:
 		# Alligator-general victory hop sheet: 64 frames on an 8x8 grid.
 		columns = 8
 		rows = 8
 	elif stage_id >= 4 and texture_size.x <= texture_size.y * 1.05:
 		columns = 1
 		rows = 1
-	var frame_count := maxi(1, columns * rows)
+	if frame_count <= 0:
+		frame_count = maxi(1, columns * rows)
 	var frame := posmod(frame_index, frame_count)
 	var cell_size := Vector2(texture_size.x / float(columns), texture_size.y / float(rows))
 	@warning_ignore("integer_division")

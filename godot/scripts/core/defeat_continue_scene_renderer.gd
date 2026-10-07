@@ -4,6 +4,8 @@ const ProjectResourceLoader := preload("res://scripts/resources/project_resource
 const BattleCoreTexturePaths := preload("res://scripts/resources/battle_core_texture_paths.gd")
 const ImpactFlareTextureCache := preload("res://scripts/effects/impact_flare_texture_cache.gd")
 const DefeatContinueVisualProjection := preload("res://scripts/core/defeat_continue_visual_projection.gd")
+const BattleBossSpritePaths := preload("res://scripts/resources/battle_boss_sprite_paths.gd")
+const SmasherPixelTextures := preload("res://scripts/resources/smasher_pixel_textures.gd")
 
 const DEFEAT_CONTINUE_BACKDROP_TEXTURE_PATH := BattleCoreTexturePaths.DEFEAT_CONTINUE_BACKDROP_TEXTURE_PATH
 
@@ -159,8 +161,18 @@ static func get_boss_victory_source_rect(texture: Texture2D, stage_id: int, fram
 	return DefeatContinueVisualProjection.get_boss_victory_source_rect(
 		texture.get_size(),
 		stage_id,
-		frame_index
+		frame_index,
+		get_boss_victory_declared_grid(texture)
 	)
+
+
+# A victory sheet that is not a continue portal (Pododaejang's 3x3 jump)
+# declares its own grid by path in BattleBossSpritePaths.
+static func get_boss_victory_declared_grid(texture: Texture2D) -> Vector3i:
+	if texture == null:
+		return Vector3i.ZERO
+	var grid: Variant = BattleBossSpritePaths.CONTINUE_VICTORY_SHEET_GRIDS.get(SmasherPixelTextures.source_path(texture), Vector3i.ZERO)
+	return grid if grid is Vector3i else Vector3i.ZERO
 
 
 static func _draw_backdrop_vignette_bands(canvas: CanvasItem, view_size: Vector2) -> void:

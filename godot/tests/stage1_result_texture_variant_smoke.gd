@@ -8,6 +8,13 @@ const FramePrewarm := preload("res://scripts/core/battle_result_prewarm_frame_co
 const Scoreboard := preload("res://scripts/hud/scoreboard_state.gd")
 const ActorContext := preload("res://scripts/core/battle_draw_actor_context.gd")
 const BossRenderer := preload("res://scripts/stages/stage1/stage1_boss_actor_renderer.gd")
+const ContinueScene := preload("res://scripts/core/defeat_continue_scene_renderer.gd")
+const ContinueProjection := preload("res://scripts/core/defeat_continue_visual_projection.gd")
+
+class ModuleRegistry extends RefCounted:
+	var resources: Object
+	func get_instance(key: String) -> Object:
+		return resources if key == "battle_resources" else null
 
 class BattleOwner extends Node:
 	var stage1_boss_variant := "podo"
@@ -153,8 +160,54 @@ func _verify_variant(variant: String, reverse: bool) -> void:
 		_receipts.append(row)
 		_cases.append({"variant": variant, "side": side, "actor": actor})
 		print("[P2VariantSeal] " + JSON.stringify(row))
+	_verify_continue_portal(variant)
 	owner.queue_free()
 	await process_frame
+
+# The continue screen reads boss_victory_sheet from this cache. Pododaejang's
+# sheet is his 3x3 jump, so it must play whole cells on its declared grid; the
+# Stage 1 4x2 cut splits his body down the middle.
+func _verify_continue_portal(variant: String) -> void:
+	var registry := ModuleRegistry.new()
+	registry.resources = _resources
+	var texture: Texture2D = ContinueScene._get_cached_boss_victory_texture(registry)
+	_expect(texture != null, variant + " continue screen must find the cached victory sheet")
+	if texture == null:
+		return
+	var image := Image.load_from_file(ProjectSettings.globalize_path(_path(texture)))
+	_expect(image != null and not image.is_empty() and Vector2(image.get_size()) == texture.get_size(), variant + " continue sheet source must match the drawn texture")
+	if image == null or image.is_empty():
+		return
+	var declared := ContinueScene.get_boss_victory_declared_grid(texture)
+	_expect(declared == (Vector3i(3, 3, 8) if variant == "podo" else Vector3i.ZERO), variant + " continue sheet must declare its own grid only when it is not a 4x2 portal")
+	var split_frames := 0
+	var stage_grid_split_frames := 0
+	for frame in range(8):
+		var rect := ContinueScene.get_boss_victory_source_rect(texture, 1, frame)
+		if variant == "podo":
+			_expect(rect == Rect2(Vector2(frame % 3, floori(frame / 3.0)) * 256.0, Vector2(256.0, 256.0)), "podo continue frame %d must be his jump cell %d" % [frame, frame])
+		_expect(_body_alpha(image, rect) > 1000, "%s continue frame %d must show a body" % [variant, frame])
+		split_frames += int(_side_edge_alpha(image, rect) > 0)
+		stage_grid_split_frames += int(_side_edge_alpha(image, ContinueProjection.get_boss_victory_source_rect(texture.get_size(), 1, frame)) > 0)
+	_expect(split_frames == 0, "%s continue frames must not cut through the body (%d split)" % [variant, split_frames])
+	if variant == "podo":
+		_expect(ContinueScene.get_boss_victory_source_rect(texture, 1, 8) == ContinueScene.get_boss_victory_source_rect(texture, 1, 0), "podo continue loop must skip the empty ninth cell")
+		_expect(stage_grid_split_frames > 0, "the Stage 1 4x2 cut through his 3x3 jump must be visible to the split check")
+
+func _side_edge_alpha(image: Image, rect: Rect2) -> int:
+	var count := 0
+	var left := int(rect.position.x)
+	var right := int(rect.end.x) - 1
+	for y in range(int(rect.position.y), int(rect.end.y)):
+		count += int(image.get_pixel(left, y).a > 0.035) + int(image.get_pixel(right, y).a > 0.035)
+	return count
+
+func _body_alpha(image: Image, rect: Rect2) -> int:
+	var count := 0
+	for y in range(int(rect.position.y), int(rect.end.y), 2):
+		for x in range(int(rect.position.x), int(rect.end.x), 2):
+			count += int(image.get_pixel(x, y).a > 0.035)
+	return count
 
 func _path(value: Variant) -> String:
 	return (value as Texture2D).resource_path if value is Texture2D else ""
