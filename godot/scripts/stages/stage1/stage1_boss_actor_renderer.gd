@@ -9,6 +9,7 @@ const ElectrocutionFieldHost := preload("res://scripts/effects/boss_electrocutio
 const Stage1DaljiHighframeRenderer := preload("res://scripts/stages/stage1/stage1_dalji_highframe_renderer.gd")
 const SanjeokHighframeRenderer := preload("res://scripts/tower_ascent/tower_sanjeok_highframe_renderer.gd")
 const Stage1GaksitalHighframeRenderer := preload("res://scripts/stages/stage1/stage1_gaksital_highframe_renderer.gd")
+const Stage1PododaejangHighframeRenderer := preload("res://scripts/stages/stage1/stage1_pododaejang_highframe_renderer.gd")
 const BossEnragedVisual := preload("res://scripts/status/boss_enraged_visual.gd")
 
 # Stage 1 Dalji draws every battle pose from the high-frame renderer
@@ -16,20 +17,15 @@ const BossEnragedVisual := preload("res://scripts/status/boss_enraged_visual.gd"
 # loop time / motion progress, one scale and one feet anchor under the
 # 96 x 112 visual centre. The tower club bandit (boss_sprite_identity
 # "sanjeok" on the podo variant) does the same from his own high-frame
-# renderer, which also places his cells, and so does Gaksital (the gaksi
-# variant, stage1_gaksital_highframe_renderer.gd, 2026-10-07). Pododaejang
-# keeps his own sheet-local grids and the shared context counters.
+# renderer, which also places his cells, and so do Gaksital (the gaksi
+# variant, stage1_gaksital_highframe_renderer.gd, 2026-10-07) and Pododaejang
+# (the podo variant, stage1_pododaejang_highframe_renderer.gd, 2026-10-08).
 const DEFAULT_BOSS_VISUAL_CENTER_Y_OFFSET := 25.0
 const DEFAULT_BOSS_DRAW_SIZE := Vector2(96.0, 112.0)
 const WALK_CELL_WIDTH := 344.0
 const WALK_CELL_HEIGHT := 384.0
 const STATIC_FRAME_COUNT := 8
 const STATIC_GRID_COLS := 4
-const PODODAEJANG_CELL_SIZE := 256.0
-const PODODAEJANG_STATIC_FRAME_COUNT := 8
-const PODODAEJANG_STATIC_GRID_COLS := 3
-const PODODAEJANG_WALK_FRAME_COUNT := 16
-const PODODAEJANG_WALK_GRID_COLS := 4
 const GROUND_SHADOW_ALPHAS := [0.075, 0.12]
 const GROUND_SHADOW_SEGMENTS := 12
 const SPIDER_WAVE_SEGMENTS := 20
@@ -53,6 +49,7 @@ var boss_health_bar_renderer: Object = BossHealthBarRenderer.new()
 var dalji_highframe_renderer: Object = Stage1DaljiHighframeRenderer.new()
 var sanjeok_highframe_renderer: SanjeokHighframeRenderer = SanjeokHighframeRenderer.new()
 var gaksital_highframe_renderer: Stage1GaksitalHighframeRenderer = Stage1GaksitalHighframeRenderer.new()
+var pododaejang_highframe_renderer: Stage1PododaejangHighframeRenderer = Stage1PododaejangHighframeRenderer.new()
 
 
 func prewarm_assets() -> void:
@@ -126,6 +123,12 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 			sprite_rect = gaksital_placed["sprite_rect"]
 			boss_visual_rect = gaksital_placed["body_rect"]
 			stun_star_center = gaksital_placed["stun_star_center"]
+		elif str(sheet_selection.get("anchor", "")) == "pododaejang":
+			region = sheet_selection["source_rect"]
+			var pododaejang_placed: Dictionary = pododaejang_highframe_renderer.place(boss_visual_rect.get_center(), boss_draw_size)
+			sprite_rect = pododaejang_placed["sprite_rect"]
+			boss_visual_rect = pododaejang_placed["body_rect"]
+			stun_star_center = pododaejang_placed["stun_star_center"]
 		elif sheet_selection.has("source_rect"):
 			region = sheet_selection["source_rect"]
 			var feet: Vector2 = Stage1DaljiHighframeRenderer.feet_from_visual_center(boss_visual_rect.get_center())
@@ -256,87 +259,16 @@ func _select_sheet(context: Dictionary) -> Dictionary:
 
 
 func _select_pododaejang_sheet(context: Dictionary) -> Dictionary:
-	# Priority: defeat > victory > stun > dash > arrest-rope/ball-contact
-	# attack > walk > idle. Pododaejang uses a single front-facing walk sheet
-	# for both directions; the 8-frame AutoSprite sheets are 3x3 with cell 8
-	# unused, so stop at frame 7.
-	if bool(context.get("boss_defeat_active", false)):
-		var defeat_sheet: Variant = context.get("boss_defeat_sheet", null)
-		if defeat_sheet is Texture2D:
-			return _pododaejang_static_selection(defeat_sheet, int(context.get("boss_result_frame", 0)))
-
-	if bool(context.get("boss_victory_active", false)):
-		var victory_sheet: Variant = context.get("boss_victory_sheet", null)
-		if victory_sheet is Texture2D:
-			return _pododaejang_static_selection(victory_sheet, int(context.get("boss_result_frame", 0)))
-
-	if bool(context.get("boss_whip_post_stun_active", false)):
-		var post_stun_sheet: Variant = context.get("boss_stun_sheet", null)
-		if post_stun_sheet is Texture2D:
-			return _pododaejang_static_selection(post_stun_sheet, int(context.get("boss_whip_post_stun_frame", 0)))
-
-	if bool(context.get("active_item_boss_stun_active", false)):
-		var item_stun_sheet: Variant = context.get("boss_stun_sheet", null)
-		if item_stun_sheet is Texture2D:
-			return _pododaejang_static_selection(item_stun_sheet, int(context.get("active_item_boss_stun_frame", 0)))
-
-	if bool(context.get("boss_dash_active", false)):
-		var dash_sheet: Variant = context.get("boss_dash_sheet", null)
-		if dash_sheet is Texture2D:
-			return _pododaejang_static_selection(dash_sheet, int(context.get("boss_dash_frame", 0)))
-
-	if _is_pododaejang_arrest_rope_sheet_active(context):
-		var rope_sheet: Variant = context.get("boss_attack_sheet", null)
-		if not (rope_sheet is Texture2D):
-			rope_sheet = context.get("boss_hit_sprite_sheet", null)
-		if rope_sheet is Texture2D:
-			return _pododaejang_static_selection(rope_sheet, _get_pododaejang_arrest_rope_frame(context))
-
-	if bool(context.get("boss_patrol_guards_summon_active", false)):
-		# ED reuses the accepted attack atlas as a skill-specific beckoning clip;
-		# no approval-pending bitmap is promoted into production.
-		var summon_sheet: Variant = context.get("boss_attack_sheet", null)
-		if not (summon_sheet is Texture2D):
-			summon_sheet = context.get("boss_hit_sprite_sheet", null)
-		if summon_sheet is Texture2D:
-			return _pododaejang_static_selection(summon_sheet, int(context.get("boss_patrol_guards_summon_frame", 0)))
-
-	if bool(context.get("boss_hit_active", false)):
-		var hit_sheet: Variant = context.get("boss_attack_sheet", null)
-		if not (hit_sheet is Texture2D):
-			hit_sheet = context.get("boss_hit_sprite_sheet", null)
-		if hit_sheet is Texture2D:
-			return _pododaejang_static_selection(hit_sheet, int(context.get("boss_hit_frame", 0)))
-
-	if bool(context.get("boss_is_walking", false)):
-		var walk_sheet: Variant = context.get("boss_walk_right_sheet", null)
-		if not (walk_sheet is Texture2D):
-			walk_sheet = context.get("boss_walk_left_sheet", null)
-		if walk_sheet is Texture2D:
-			return {
-				"texture": walk_sheet,
-				"frame": int(context.get("boss_sprite_frame", 0)),
-				"cell_width": PODODAEJANG_CELL_SIZE,
-				"cell_height": PODODAEJANG_CELL_SIZE,
-				"grid_cols": PODODAEJANG_WALK_GRID_COLS,
-				"frame_count": PODODAEJANG_WALK_FRAME_COUNT,
-			}
-
-	var idle_sheet: Variant = context.get("boss_idle_sheet", null)
-	if idle_sheet is Texture2D:
-		return _pododaejang_static_selection(idle_sheet, int(context.get("boss_idle_frame", 0)))
-
-	var legacy_sheet: Variant = context.get("boss_sprite_sheet", null)
-	if legacy_sheet is Texture2D:
-		return {
-			"texture": legacy_sheet,
-			"frame": int(context.get("boss_sprite_frame", 0)),
-			"cell_width": PODODAEJANG_CELL_SIZE,
-			"cell_height": PODODAEJANG_CELL_SIZE,
-			"grid_cols": PODODAEJANG_WALK_GRID_COLS,
-			"frame_count": PODODAEJANG_WALK_FRAME_COUNT,
-		}
-	return {"texture": null}
+	# The chief constable's high-frame renderer picks the pose (defeat > victory >
+	# stun > dash > arrest rope throw / haul > guard summon > ball contact > turn >
+	# walk > idle) from the skill progress keys and its own clocks. A sheet that is
+	# not resident yet draws the fallback paddle; draw never loads.
+	var boss_pos: Vector2 = _as_vector2(context.get("boss_pos", Vector2.ZERO), Vector2.ZERO)
+	var boss_paddle_size: Vector2 = _as_vector2(context.get("boss_paddle_size", Vector2(110.0, 18.0)), Vector2(110.0, 18.0))
+	var selection: Dictionary = pododaejang_highframe_renderer.select(context, boss_pos.x + boss_paddle_size.x * 0.5)
+	if selection.is_empty():
+		return {"texture": null}
+	return selection
 
 
 func _select_gaksital_sheet(context: Dictionary) -> Dictionary:
@@ -350,32 +282,6 @@ func _select_gaksital_sheet(context: Dictionary) -> Dictionary:
 	if selection.is_empty():
 		return {"texture": null}
 	return selection
-
-
-func _pododaejang_static_selection(texture: Texture2D, frame: int) -> Dictionary:
-	return {
-		"texture": texture,
-		"frame": frame,
-		"cell_width": PODODAEJANG_CELL_SIZE,
-		"cell_height": PODODAEJANG_CELL_SIZE,
-		"grid_cols": PODODAEJANG_STATIC_GRID_COLS,
-		"frame_count": PODODAEJANG_STATIC_FRAME_COUNT,
-	}
-
-
-func _is_pododaejang_arrest_rope_sheet_active(context: Dictionary) -> bool:
-	return (
-		bool(context.get("boss_arrest_rope_active", false))
-		or bool(context.get("stage1_pododaejang_arrest_rope_active", false))
-	)
-
-
-func _get_pododaejang_arrest_rope_frame(context: Dictionary) -> int:
-	if context.has("boss_arrest_rope_frame"):
-		return int(context.get("boss_arrest_rope_frame", 0))
-	if context.has("stage1_pododaejang_arrest_rope_frame"):
-		return int(context.get("stage1_pododaejang_arrest_rope_frame", 0))
-	return int(context.get("boss_hit_frame", 0))
 
 
 func _select_dalji_sheet(context: Dictionary) -> Dictionary:

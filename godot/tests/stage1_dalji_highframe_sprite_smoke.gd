@@ -473,12 +473,10 @@ func _verify_variant_isolation() -> void:
 		context["stage1_boss_variant"] = variant
 		context["boss_idle_sheet"] = static_texture
 		var selection: Dictionary = actor._select_sheet(context)
-		if variant == "gaksital":
-			# 2026-10-07: the mask dancer draws from his own high-frame renderer, never Dalji's.
-			_expect(selection.get("texture") != static_texture and str(selection.get("anchor", "gaksital")) == "gaksital", "gaksital should draw from its own high-frame renderer")
-			continue
-		_expect(selection.get("texture") == static_texture, "%s should keep its own sheet selection" % variant)
-		_expect(not selection.has("source_rect"), "%s should keep the legacy grid path" % variant)
+		# The mask dancer (2026-10-07) and the chief constable (2026-10-08) draw from their own
+		# high-frame renderers, never Dalji's.
+		var own_anchor := "gaksital" if variant == "gaksital" else "pododaejang"
+		_expect(selection.get("texture") != static_texture and str(selection.get("anchor", own_anchor)) == own_anchor, "%s should draw from its own high-frame renderer" % variant)
 	_expect(is_equal_approx(float(dalji.get("time_sec")), before), "variant draws should not advance the Dalji clocks")
 	var dalji_selection: Dictionary = actor._select_sheet(_dalji_context())
 	_expect(dalji_selection.has("source_rect") and str(dalji_selection.get("key", "")) == "idle", "Dalji should draw from the high-frame renderer")

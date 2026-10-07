@@ -899,6 +899,7 @@ func _test_dalji_declared_walk_grid() -> void:
 	var left_sheet := _make_test_texture(Vector2i(grid.x * 16, grid.y * 16), Color(0.1, 0.2, 0.9, 1.0))
 	var slot: Dictionary = {}
 	var walk := _resolver_actor_context()
+	walk["current_stage"] = 1
 	walk["stage1_boss_variant"] = "dalji"
 	walk["boss_is_walking"] = true
 	walk["boss_facing"] = 1
@@ -939,15 +940,15 @@ func _test_dalji_declared_walk_grid() -> void:
 	_expect(slot.get("boss_texture", null) == null, "Dalji dash must fail closed to a silhouette")
 	_expect(str(slot.get("boss_resolution", "")) == "silhouette_unsupported_pose", "Dalji dash must report an unsupported-pose silhouette")
 	_expect((slot.get("boss_dest", Rect2()) as Rect2).size == Vector2(DaljiHighframe.CELL_DRAW_SIZE, DaljiHighframe.CELL_DRAW_SIZE), "the silhouette keeps her battle box")
-	# Pododaejang keeps the shared 16-frame / 4-column contract.
+	# Pododaejang (2026-10-08) replays his frontal walk on its own declared grid (4 x 7, 26 cells):
+	# shared step 5 of 16 -> cell 8 -> column 0, row 2 of the 96x128 fixture.
 	var podo := walk.duplicate()
 	podo["boss_dash_active"] = false
 	podo["stage1_boss_variant"] = "podo"
 	podo["boss_sprite_frame"] = 5
 	VictoryHighlightActorResolver.resolve_into(podo, slot)
-	_expect(slot.get("boss_texture", null) == right_sheet, "Pododaejang keeps the shared walk path")
-	# The 96x128 fixture sheet cut by the shared 4 columns x 4 rows contract: frame 5 = column 1, row 1.
-	_expect((slot.get("boss_src", Rect2()) as Rect2) == Rect2(24.0, 32.0, 24.0, 32.0), "Pododaejang must keep the shared 4x4 walk slicing, got %s" % str(slot.get("boss_src", Rect2())))
+	var podo_cell := Vector2(96.0 / 4.0, 128.0 / 7.0)
+	_expect(slot.get("boss_texture", null) == right_sheet and (slot.get("boss_src", Rect2()) as Rect2).is_equal_approx(Rect2(Vector2(0.0, 2.0) * podo_cell, podo_cell)), "Pododaejang must replay his own walk grid, got %s" % str(slot.get("boss_src", Rect2())))
 	# Gaksital (2026-10-07) replays his frontal walk on its own declared grid (4 x 6, 21 cells):
 	# shared step 5 of 16 -> cell 6 -> column 2, row 1 of the 96x128 fixture.
 	var gaksital := podo.duplicate()
@@ -959,12 +960,11 @@ func _test_dalji_declared_walk_grid() -> void:
 	left_sheet = null
 
 
-# Stage 1 Dalji and Gaksital have their own high-frame replay branches; the
-# shared-contract legs use Pododaejang, the Stage 1 variant that stays on the shared path.
+# Every Stage 1 boss (Dalji, Gaksital, Pododaejang, the tower bandit) has its own high-frame replay
+# branch; the shared-contract legs use Stage 2, which stays on the shared path.
 func _resolver_actor_context() -> Dictionary:
 	return {
-		"current_stage": 1,
-		"stage1_boss_variant": "podo",
+		"current_stage": 2,
 		"player_pos": Vector2(300.0, 690.0),
 		"player_paddle_size": Vector2(155.0, 50.0),
 		"player_paddle_scale": 1.0,

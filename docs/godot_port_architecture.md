@@ -693,6 +693,21 @@ thrown fans now start from the fan drawn on the release cell
 (`Stage1GaksitalFanThrowSkillState.RELEASE_FAN_OFFSET`, 38px left and 20px
 below the old paddle-bottom start, which sat on the drawn mask).
 
+2026-10-08 boss standard, Stage 1 Pododaejang: the 2026-06 sheets (eight-cell 3x3
+and a sixteen-cell 4x4 walk at 256px) are replaced by the painted chibi chief
+constable in fifteen high-frame sheets (411 cells of 320px plus a 4x2 continue
+portal, `docs/sprites/stage1_pododaejang.md`). `battle_boss_sprite_paths.gd` and
+`battle_resources.gd` load them as imported BPTC at stage entry (the shared boss
+keys plus `boss_pododaejang_*`). For the `podo` variant `stage1_boss_actor_renderer.gd`
+delegates pose choice and cell placement to `stage1_pododaejang_highframe_renderer.gd`,
+which reads the arrest-rope throw progress and bound phase and the guard-summon
+progress the skill states publish; ball contact is an open-palm push instead of the
+rope swing. Gameplay and skill timing are unchanged. The rope now leaves the fists
+drawn on the throw clip's release cell (`ROPE_HAND_OFFSET`) at 0.65 of the throw
+(`ROPE_RELEASE_PROGRESS`) instead of growing from the paddle bottom from the start;
+the bind still resolves at the end of the throw. The continue screen's per-path grid
+declaration (`CONTINUE_VICTORY_SHEET_GRIDS`, 545eb0d70) is empty again.
+
 ## Ember node modal top bar (2026-09-12 candidate)
 
 `ember_run_hud_projection.gd` is a prewarmed display adapter for the active

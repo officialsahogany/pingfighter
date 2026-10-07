@@ -1,8 +1,38 @@
 extends SceneTree
 
+# 1층 포도대장 자원 연결 씰 (2026-10-08 칠한 치비 고프레임, docs/sprites/stage1_pododaejang.md).
+# 단계 진입이 올리는 시트가 선언 격자의 임포트된 BPTC 이고, 공용 키·포도대장 전용 키·결과 키·포졸 시트가
+# 맞는지, 그리기 문맥의 크기·시각 중심이 렌더러와 같은지 본다. 렌더러의 자세 선택은
+# stage1_pododaejang_highframe_sprite_smoke 가 본다.
+
 const BattleDrawActorContext := preload("res://scripts/core/battle_draw_actor_context.gd")
 const BattleResources := preload("res://scripts/resources/battle_resources.gd")
-const Stage1BossActorRenderer := preload("res://scripts/stages/stage1/stage1_boss_actor_renderer.gd")
+const BattleBossSpritePaths := preload("res://scripts/resources/battle_boss_sprite_paths.gd")
+const Highframe := preload("res://scripts/stages/stage1/stage1_pododaejang_highframe_renderer.gd")
+const DefeatContinueVisualProjection := preload("res://scripts/core/defeat_continue_visual_projection.gd")
+
+# context key -> renderer pose whose sheet it carries.
+const KEYED_POSES := {
+	"boss_walk_left_sheet": "walk",
+	"boss_walk_right_sheet": "walk",
+	"boss_sprite_sheet": "walk",
+	"boss_idle_sheet": "idle",
+	"boss_attack_sheet": "hit",
+	"boss_hit_sprite_sheet": "hit",
+	"boss_dash_sheet": "dash_right",
+	"boss_pododaejang_dash_left_sheet": "dash_left",
+	"boss_turn_sheet": "turn",
+	"boss_stun_sheet": "stun",
+	"boss_pododaejang_rope_throw_sheet": "rope_throw",
+	"boss_pododaejang_rope_haul_sheet": "rope_haul",
+	"boss_pododaejang_summon_sheet": "summon",
+	"boss_pododaejang_victory_reaction_sheet": "victory",
+	"boss_pododaejang_victory_loop_sheet": "victory_loop",
+	"boss_pododaejang_defeat_reaction_sheet": "defeat",
+	"boss_pododaejang_defeat_slump_sheet": "defeat_slump",
+	"boss_pododaejang_defeat_loop_sheet": "defeat_loop",
+	"boss_defeat_sheet": "defeat",
+}
 
 var _failures: Array[String] = []
 
@@ -38,13 +68,13 @@ func _init() -> void:
 
 
 func _run() -> void:
-	_verify_asset_import_siblings_exist()
-	_verify_texture_loading_and_aliases()
-	_verify_renderer_priority_and_grid()
+	_verify_import_settings()
+	_verify_texture_loading_and_keys()
+	_verify_other_variants_drop_pododaejang_keys()
 	_verify_draw_context_size_and_pojol_sheet()
 
 	if _failures.is_empty():
-		print("stage1_pododaejang_sprite_smoke: ok")
+		print("stage1_pododaejang_sprite_smoke: ok keys=%d" % KEYED_POSES.size())
 		quit(0)
 	else:
 		for failure in _failures:
@@ -52,21 +82,17 @@ func _run() -> void:
 		quit(1)
 
 
-func _verify_asset_import_siblings_exist() -> void:
-	for path in [
-		"res://assets/sprites/stage1/pododaejang/pododaejang_boss_walk_16f_autosprite_v1_pro.png.import",
-		"res://assets/sprites/stage1/pododaejang/pododaejang_boss_idle_8f_autosprite_v1_pro.png.import",
-		"res://assets/sprites/stage1/pododaejang/pododaejang_boss_attack_8f_autosprite_v1_pro.png.import",
-		"res://assets/sprites/stage1/pododaejang/pododaejang_boss_dash_8f_autosprite_v1_pro.png.import",
-		"res://assets/sprites/stage1/pododaejang/pododaejang_boss_stun_8f_autosprite_v1_pro.png.import",
-		"res://assets/sprites/stage1/pododaejang/pododaejang_boss_victory_8f_autosprite_v1_pro.png.import",
-		"res://assets/sprites/stage1/pododaejang/pododaejang_boss_defeat_8f_autosprite_v1_pro.png.import",
-		"res://assets/sprites/stage1/pojol/pojol_patrol_walk_8f_autosprite_v1_pro.png.import",
-	]:
-		_expect(FileAccess.file_exists(path), "Pododaejang sprite asset should have export-safe import metadata: %s" % path)
+func _verify_import_settings() -> void:
+	var paths: Array = Highframe.POSE_PATHS.values()
+	paths.append(BattleBossSpritePaths.PODODAEJANG_BOSS_VICTORY_PATH)
+	for path_value in paths:
+		var path := str(path_value)
+		var settings := FileAccess.get_file_as_string(path + ".import")
+		_expect(settings.contains("compress/mode=2") and settings.contains("mipmaps/generate=false"), "%s should import as BPTC VRAM without mipmaps" % path.get_file())
+	_expect(FileAccess.file_exists(BattleBossSpritePaths.PODODAEJANG_POJOL_PATROL_WALK_PATH + ".import"), "the patrol guards' sheet should keep its import metadata")
 
 
-func _verify_texture_loading_and_aliases() -> void:
+func _verify_texture_loading_and_keys() -> void:
 	var resources: Object = BattleResources.new()
 	var textures: Dictionary = resources.load_all({
 		"selected_character_type": "smasher",
@@ -76,108 +102,54 @@ func _verify_texture_loading_and_aliases() -> void:
 		"include_all_characters": false,
 		"include_all_stages": false,
 	})
-	_expect(_texture_size(textures, "boss_walk_right_sheet") == Vector2(1024.0, 1024.0), "Pododaejang walk sheet should load as 1024x1024")
-	_expect(textures.get("boss_walk_left_sheet", null) == textures.get("boss_walk_right_sheet", null), "Pododaejang left/right walk keys should share the front-facing sheet")
-	_expect(textures.get("boss_sprite_sheet", null) == textures.get("boss_walk_right_sheet", null), "Pododaejang legacy walk alias should share the front-facing sheet")
-	_expect(_texture_size(textures, "boss_idle_sheet") == Vector2(768.0, 768.0), "Pododaejang idle sheet should load as 768x768")
-	_expect(_texture_size(textures, "boss_attack_sheet") == Vector2(768.0, 768.0), "Pododaejang arrest-rope attack sheet should load as 768x768")
-	_expect(textures.get("boss_hit_sprite_sheet", null) == textures.get("boss_attack_sheet", null), "Pododaejang legacy hit alias should be attack, not stun")
-	_expect(_texture_size(textures, "boss_stun_sheet") == Vector2(768.0, 768.0), "Pododaejang stun sheet should load separately")
-	_expect(_texture_size(textures, "boss_victory_sheet") == Vector2(768.0, 768.0), "Pododaejang victory result sheet should load")
-	_expect(_texture_size(textures, "boss_defeat_sheet") == Vector2(768.0, 768.0), "Pododaejang defeat result sheet should load")
-	_expect(_texture_size(textures, "stage1_pojol_patrol_walk_sheet") == Vector2(768.0, 768.0), "Pojol patrol walk sheet should load with Pododaejang resources")
-	_expect(not textures.has("boss_whip_sheet"), "Pododaejang resources should not load Dalji whip")
-	_expect(not textures.has("boss_fan_throw_sheet"), "Pododaejang resources should not load Gaksital fan throw")
+	for key_value in KEYED_POSES:
+		var key := str(key_value)
+		var pose := str(KEYED_POSES[key])
+		var texture: Variant = textures.get(key, null)
+		var grid: Vector3i = Highframe.MOTION_GRIDS[pose]
+		_expect(texture is Texture2D and (texture as Texture2D).resource_path == str(Highframe.POSE_PATHS[pose]), "%s should carry the %s high-frame sheet" % [key, pose])
+		_expect(texture is Texture2D and (texture as Texture2D).get_size() == Vector2(grid.x, grid.y) * 320.0, "%s should be the declared %dx%d grid of 320px cells" % [key, grid.x, grid.y])
+		_expect(not (texture is ImageTexture), "%s should be the imported BPTC texture, not a decoded PNG" % key)
+	_expect(textures.get("boss_walk_left_sheet") == textures.get("boss_walk_right_sheet"), "one frontal walk should serve both directions")
+	var attack: Texture2D = textures.get("boss_attack_sheet", null)
+	_expect(attack != null and attack.get_width() != attack.get_height(), "the ball-contact atlas should stay non-square (the shared contact clock keeps 8 steps)")
+	var portal: Texture2D = textures.get("boss_victory_sheet", null)
+	_expect(portal != null and portal.resource_path == BattleBossSpritePaths.PODODAEJANG_BOSS_VICTORY_PATH and portal.get_size() == Vector2(4.0 * 384.0, 2.0 * 384.0), "the continue portal should be the 4x2 laugh sheet of 384px cells")
+	if portal != null:
+		var cell := portal.get_size() / Vector2(4.0, 2.0)
+		_expect(DefeatContinueVisualProjection.get_boss_victory_source_rect(portal.get_size(), 1, 7) == Rect2(Vector2(3.0, 1.0) * cell, cell), "the continue screen should slice the portal as its 4x2 grid")
+	var pojol: Texture2D = textures.get("stage1_pojol_patrol_walk_sheet", null)
+	_expect(pojol != null and pojol.get_size() == Vector2(768.0, 768.0), "the patrol guards' walk sheet should load with Pododaejang resources")
+	_expect(not textures.has("boss_whip_sheet") and not textures.has("boss_fan_throw_sheet"), "Pododaejang resources should not load Dalji or Gaksital sheets")
 
 
-func _verify_renderer_priority_and_grid() -> void:
-	var renderer: Object = Stage1BossActorRenderer.new()
-	var walk_texture: Texture2D = _make_texture(1024, 1024)
-	var static_texture: Texture2D = _make_texture(768, 768)
-	var context := {
-		"stage1_boss_variant": "podo",
-		"boss_walk_left_sheet": walk_texture,
-		"boss_walk_right_sheet": walk_texture,
-		"boss_sprite_sheet": walk_texture,
-		"boss_idle_sheet": static_texture,
-		"boss_attack_sheet": static_texture,
-		"boss_hit_sprite_sheet": static_texture,
-		"boss_dash_sheet": static_texture,
-		"boss_stun_sheet": static_texture,
-		"boss_victory_sheet": static_texture,
-		"boss_defeat_sheet": static_texture,
-		"boss_is_walking": true,
-		"boss_sprite_frame": 15,
-	}
-	var selected_walk: Dictionary = renderer._select_sheet(context)
-	_expect(selected_walk.get("texture", null) == walk_texture, "Pododaejang walk should use the front-facing walk texture")
-	_expect(int(selected_walk.get("frame_count", 0)) == 16, "Pododaejang walk should keep 16 frames")
-	_expect(int(selected_walk.get("grid_cols", 0)) == 4, "Pododaejang walk should use the 4x4 grid")
-	_expect(renderer._get_cell_region(15, 256.0, 256.0, 4, 16) == Rect2(768.0, 768.0, 256.0, 256.0), "Pododaejang walk frame 15 should slice the final 4x4 cell")
-
-	var attack_context: Dictionary = context.duplicate(true)
-	attack_context["boss_is_walking"] = false
-	attack_context["boss_hit_active"] = true
-	attack_context["boss_hit_frame"] = 7
-	var selected_attack: Dictionary = renderer._select_sheet(attack_context)
-	_expect(selected_attack.get("texture", null) == static_texture, "Pododaejang ball-contact should use the attack sheet")
-	_expect(int(selected_attack.get("frame_count", 0)) == 8, "Pododaejang attack should stop at 8 used frames")
-	_expect(int(selected_attack.get("grid_cols", 0)) == 3, "Pododaejang attack should use the 3x3 grid")
-	_expect(renderer._get_cell_region(7, 256.0, 256.0, 3, 8) == Rect2(256.0, 512.0, 256.0, 256.0), "Pododaejang attack frame 7 should avoid the unused cell 8")
-
-	var priority_context: Dictionary = attack_context.duplicate(true)
-	priority_context["boss_victory_active"] = true
-	priority_context["boss_defeat_active"] = true
-	var selected_priority: Dictionary = renderer._select_sheet(priority_context)
-	_expect(selected_priority.get("texture", null) == static_texture, "Pododaejang defeat should outrank victory and attack")
-
-	var rope_context: Dictionary = context.duplicate(true)
-	rope_context["boss_is_walking"] = false
-	rope_context["stage1_pododaejang_arrest_rope_active"] = true
-	rope_context["stage1_pododaejang_arrest_rope_frame"] = 6
-	var selected_rope: Dictionary = renderer._select_sheet(rope_context)
-	_expect(selected_rope.get("texture", null) == static_texture, "Pododaejang arrest-rope animation should use the attack sheet")
-	_expect(int(selected_rope.get("frame", -1)) == 6, "Pododaejang arrest-rope should read its forwarded frame")
+func _verify_other_variants_drop_pododaejang_keys() -> void:
+	var resources: Object = BattleResources.new()
+	resources.load_all({"selected_character_type": "smasher", "current_stage": 1, "stage1_boss_variant": "podo", "include_result_sheets": true, "include_all_characters": false, "include_all_stages": false})
+	var gaksi: Dictionary = resources.load_all({"selected_character_type": "smasher", "current_stage": 1, "stage1_boss_variant": "gaksi", "include_result_sheets": true, "include_all_characters": false, "include_all_stages": false})
+	for key_value in KEYED_POSES:
+		var key := str(key_value)
+		if key.begins_with("boss_pododaejang_"):
+			_expect(not gaksi.has(key), "a Gaksital stage entry should clear %s" % key)
 
 
 func _verify_draw_context_size_and_pojol_sheet() -> void:
 	var context_builder: Object = BattleDrawActorContext.new()
-	var walk_texture: Texture2D = _make_texture(1024, 1024)
-	var static_texture: Texture2D = _make_texture(768, 768)
-	var pojol_texture: Texture2D = _make_texture(768, 768)
+	var pojol_texture: Texture2D = ImageTexture.create_from_image(Image.create(768, 768, false, Image.FORMAT_RGBA8))
 	var actor_context: Dictionary = context_builder.build(
 		{
 			"current_stage": 1,
 			"stage1_boss_variant": "pododaejang",
-			"textures": {
-				"boss_walk_left_sheet": walk_texture,
-				"boss_walk_right_sheet": walk_texture,
-				"boss_sprite_sheet": walk_texture,
-				"boss_attack_sheet": static_texture,
-				"boss_hit_sprite_sheet": static_texture,
-				"stage1_pojol_patrol_walk_sheet": pojol_texture,
-			},
+			"textures": {"stage1_pojol_patrol_walk_sheet": pojol_texture},
 		},
 		{"scoreboard_state": FakeScoreboardState.new(0.4, "player")}
 	)
 	_expect(actor_context.get("stage1_boss_variant", "") == "podo", "Pododaejang draw context should normalize the variant")
-	_expect(actor_context.get("boss_sprite_draw_size", Vector2.ZERO) == Vector2(115.2, 134.4), "Pododaejang draw size should stay at Dalji +20%")
-	_expect(float(actor_context.get("boss_visual_center_y_offset", 0.0)) == 30.0, "Pododaejang visual center should use the larger body offset")
+	# 렌더러는 이 문맥 크기를 배율 1 로, 이 시각 중심을 발선 기준으로 읽는다.
+	_expect(actor_context.get("boss_sprite_draw_size", Vector2.ZERO) == Highframe.DRAW_SIZE, "the draw context size should be the renderer's scale-1 size")
+	_expect(is_equal_approx(float(actor_context.get("boss_visual_center_y_offset", 0.0)), Highframe.VISUAL_CENTER_Y_OFFSET), "the draw context's visual centre should be the one the renderer stands the feet under")
 	_expect(actor_context.get("stage1_pojol_patrol_walk_sheet", null) == pojol_texture, "Pododaejang draw context should expose the pojol patrol sheet")
 	_expect(bool(actor_context.get("boss_defeat_active", false)), "player scoring should activate Pododaejang defeat result context")
-
-
-func _make_texture(width: int, height: int) -> Texture2D:
-	var image := Image.create(width, height, false, Image.FORMAT_RGBA8)
-	image.fill(Color.WHITE)
-	return ImageTexture.create_from_image(image)
-
-
-func _texture_size(textures: Dictionary, key: String) -> Vector2:
-	var texture: Variant = textures.get(key, null)
-	if texture is Texture2D:
-		return texture.get_size()
-	return Vector2.ZERO
 
 
 func _expect(condition: bool, message: String) -> void:

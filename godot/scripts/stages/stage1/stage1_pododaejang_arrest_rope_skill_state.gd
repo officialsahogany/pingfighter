@@ -20,6 +20,13 @@ const PLAYER_SPEED_MULTIPLIER := 0.5
 const BOSS_SPEED_MULTIPLIER := 0.70
 const SMOKE_OPACITY_THRESHOLD := 0.05
 const ATTACK_FRAME_COUNT := 8
+# The throw clip (Stage1PododaejangHighframeRenderer "rope_throw") whirls the rope over his gat and
+# flings it before ROPE_RELEASE_PROGRESS; the rope leaves his fists there and reaches the target as
+# the throw ends. Presentation only: the bind still resolves at the end of THROWING_FRAMES.
+const ROPE_RELEASE_PROGRESS := 0.65
+# His drawn fists (Stage1PododaejangHighframeRenderer.ROPE_HAND_POINT) from the paddle centre at
+# hitbox mid-height; the flying and binding rope start here.
+const ROPE_HAND_OFFSET := Vector2(0.5, 57.3)
 
 var phase := PHASE_IDLE
 var timer_frames := 0.0
@@ -118,6 +125,7 @@ func get_draw_context() -> Dictionary:
 	if phase == PHASE_THROWING:
 		throw_progress = clampf(1.0 - timer_frames / THROWING_FRAMES, 0.0, 1.0)
 	var attack_frame: int = clampi(int(floor(throw_progress * float(ATTACK_FRAME_COUNT))), 0, ATTACK_FRAME_COUNT - 1)
+	var flight_progress: float = clampf((throw_progress - ROPE_RELEASE_PROGRESS) / (1.0 - ROPE_RELEASE_PROGRESS), 0.0, 1.0)
 	return {
 		# A resolved miss is gameplay truth, but it is not a captured/bound visual.
 		# This prevents the old one-frame false bind without changing hit geometry.
@@ -128,6 +136,7 @@ func get_draw_context() -> Dictionary:
 		"stage1_pododaejang_arrest_rope_origin": origin_pos,
 		"stage1_pododaejang_arrest_rope_target": visual_target_pos,
 		"stage1_pododaejang_arrest_rope_throw_progress": throw_progress,
+		"stage1_pododaejang_arrest_rope_flight_progress": flight_progress,
 		"stage1_pododaejang_arrest_rope_bound_ratio": clampf(timer_frames / BOUND_FRAMES, 0.0, 1.0) if phase == PHASE_BOUND else 0.0,
 		"stage1_pododaejang_arrest_rope_broken": rope_broken,
 		"stage1_pododaejang_arrest_rope_break_pos": rope_break_pos,
@@ -177,7 +186,7 @@ func _sync_origin_to_boss(context: Dictionary) -> void:
 	var boss_pos: Vector2 = _get_vector2(context, "boss_pos", Vector2.ZERO)
 	var boss_size: Vector2 = _get_vector2(context, "boss_paddle_size", Vector2(100.0, 40.0))
 	var boss_height: float = maxf(1.0, float(context.get("boss_hitbox_height", boss_size.y)))
-	origin_pos = Vector2(boss_pos.x + boss_size.x * 0.5, boss_pos.y + boss_height)
+	origin_pos = Vector2(boss_pos.x + boss_size.x * 0.5, boss_pos.y + boss_height * 0.5) + ROPE_HAND_OFFSET
 
 
 func _resolve_throw(context: Dictionary, deps: Dictionary) -> void:

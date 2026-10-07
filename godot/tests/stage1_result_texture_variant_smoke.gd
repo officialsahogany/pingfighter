@@ -115,10 +115,10 @@ func _verify_variant(variant: String, reverse: bool) -> void:
 	_expect(loaded, variant + " loading barrier must finish")
 	var expected_victory: String = Resources.PODODAEJANG_BOSS_VICTORY_PATH if variant == "podo" else Resources.GAKSITAL_BOSS_VICTORY_PATH
 	var expected_defeat: String = Resources.PODODAEJANG_BOSS_DEFEAT_PATH if variant == "podo" else Resources.GAKSITAL_BOSS_DEFEAT_PATH
-	if variant == "gaksi":
-		# Stage entry makes his battle reaction sheets resident (the high-frame renderer plays them
-		# in battle); the result prewarm brings the portal and the defeat reaction.
-		ProjectLoader.load_imported_texture(Resources.GAKSITAL_BOSS_VICTORY_REACTION_PATH)
+	# Stage entry makes the battle reaction sheets resident (the high-frame renderers play them in
+	# battle); the result prewarm brings the portal and the defeat reaction.
+	var expected_reaction: String = Resources.PODODAEJANG_BOSS_VICTORY_REACTION_PATH if variant == "podo" else Resources.GAKSITAL_BOSS_VICTORY_REACTION_PATH
+	ProjectLoader.load_imported_texture(expected_reaction)
 	for side in ["player", "boss"]:
 		_scoreboard = Scoreboard.new()
 		var event: Object = MissingVariantScore.new() if reverse else ScoreEvent.new()
@@ -145,13 +145,11 @@ func _verify_variant(variant: String, reverse: bool) -> void:
 		var selection: Dictionary = sheet_selector._select_sheet(actor)
 		var selected_path := _path(selection.get("texture"))
 		var expected_path := expected_defeat if side == "player" else expected_victory
-		if variant == "gaksi" and side == "boss":
-			expected_path = Resources.GAKSITAL_BOSS_VICTORY_REACTION_PATH
+		if side == "boss":
+			expected_path = expected_reaction
 		_expect(selected_path == expected_path, "%s/%s renderer must select this boss's result sheet" % [variant, side])
-		if variant == "gaksi":
-			_expect(str(selection.get("anchor", "")) == "gaksital" and str(selection.get("key", "")) == ("defeat" if side == "player" else "victory"), "gaksi results must play the mask dancer's high-frame reactions")
-		else:
-			_expect(int(selection.get("grid_cols", 0)) == 3 and int(selection.get("frame_count", 0)) == 8, "variant result grid must be 3 columns / 8 frames")
+		var expected_anchor := "pododaejang" if variant == "podo" else "gaksital"
+		_expect(str(selection.get("anchor", "")) == expected_anchor and str(selection.get("key", "")) == ("defeat" if side == "player" else "victory"), "%s results must play the boss's high-frame reactions" % variant)
 		_expect(_path(actor.get("boss_victory_sheet")) == expected_victory and _path(actor.get("boss_defeat_sheet")) == expected_defeat, "draw must restore both variant cache keys")
 		var row := {"variant": variant, "side": side, "threaded": receipt.get("threaded_requests"),
 			"jobs": receipt.get("jobs", []).size(), "pre_draw_paths": pre_draw_paths,
@@ -164,9 +162,9 @@ func _verify_variant(variant: String, reverse: bool) -> void:
 	owner.queue_free()
 	await process_frame
 
-# The continue screen reads boss_victory_sheet from this cache. Pododaejang's
-# sheet is his 3x3 jump, so it must play whole cells on its declared grid; the
-# Stage 1 4x2 cut splits his body down the middle.
+# The continue screen reads boss_victory_sheet from this cache and cuts Stage 1 sheets as a 4x2
+# portal. Both bosses ship 4x2 laugh portals, so every cut holds a whole body (Pododaejang's
+# 2026-06 3x3 jump split down the middle before his redo).
 func _verify_continue_portal(variant: String) -> void:
 	var registry := ModuleRegistry.new()
 	registry.resources = _resources
@@ -179,20 +177,15 @@ func _verify_continue_portal(variant: String) -> void:
 	if image == null or image.is_empty():
 		return
 	var declared := ContinueScene.get_boss_victory_declared_grid(texture)
-	_expect(declared == (Vector3i(3, 3, 8) if variant == "podo" else Vector3i.ZERO), variant + " continue sheet must declare its own grid only when it is not a 4x2 portal")
+	_expect(declared == Vector3i.ZERO, variant + " continue portal is a 4x2 sheet and must not declare another grid")
+	_expect(texture.get_size() == Vector2(4.0 * 384.0, 2.0 * 384.0), variant + " continue portal must be the 4x2 sheet of 384 px cells")
 	var split_frames := 0
-	var stage_grid_split_frames := 0
 	for frame in range(8):
 		var rect := ContinueScene.get_boss_victory_source_rect(texture, 1, frame)
-		if variant == "podo":
-			_expect(rect == Rect2(Vector2(frame % 3, floori(frame / 3.0)) * 256.0, Vector2(256.0, 256.0)), "podo continue frame %d must be his jump cell %d" % [frame, frame])
+		_expect(rect == ContinueProjection.get_boss_victory_source_rect(texture.get_size(), 1, frame), "%s continue frame %d must be the stage 4x2 cell" % [variant, frame])
 		_expect(_body_alpha(image, rect) > 1000, "%s continue frame %d must show a body" % [variant, frame])
 		split_frames += int(_side_edge_alpha(image, rect) > 0)
-		stage_grid_split_frames += int(_side_edge_alpha(image, ContinueProjection.get_boss_victory_source_rect(texture.get_size(), 1, frame)) > 0)
 	_expect(split_frames == 0, "%s continue frames must not cut through the body (%d split)" % [variant, split_frames])
-	if variant == "podo":
-		_expect(ContinueScene.get_boss_victory_source_rect(texture, 1, 8) == ContinueScene.get_boss_victory_source_rect(texture, 1, 0), "podo continue loop must skip the empty ninth cell")
-		_expect(stage_grid_split_frames > 0, "the Stage 1 4x2 cut through his 3x3 jump must be visible to the split check")
 
 func _side_edge_alpha(image: Image, rect: Rect2) -> int:
 	var count := 0

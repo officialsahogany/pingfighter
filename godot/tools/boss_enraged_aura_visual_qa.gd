@@ -112,7 +112,7 @@ func capture_case(spec: Dictionary) -> Array:
 	}
 	if str(spec.get("stage1_variant", "")) == "podo":
 		canvas.context["boss_dash_active"] = true
-		canvas.context["boss_dash_sheet"] = load("res://assets/sprites/stage1/pododaejang/pododaejang_boss_dash_8f_autosprite_v1_pro.png")
+		canvas.context["boss_dash_sheet"] = load("res://assets/sprites/stage1/pododaejang/pododaejang_dash_right_chibi_hf_v1_4x6.png")
 		canvas.context["boss_dash_frame"] = 1
 	root.add_child(canvas)
 	for _i in range(8):

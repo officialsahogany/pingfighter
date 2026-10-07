@@ -97,8 +97,11 @@ func _verify_other_variants_drop_gaksital_keys() -> void:
 	var podo: Dictionary = resources.load_all({"selected_character_type": "smasher", "current_stage": 1, "stage1_boss_variant": "podo", "include_result_sheets": true, "include_all_characters": false, "include_all_stages": false})
 	for key_value in KEYED_POSES:
 		var key := str(key_value)
-		if key.begins_with("boss_gaksital_") or key == "boss_turn_sheet" or key == "boss_fan_throw_sheet":
+		if key.begins_with("boss_gaksital_") or key == "boss_fan_throw_sheet":
 			_expect(not podo.has(key), "a Pododaejang stage entry should clear %s" % key)
+	# 포도대장도 2026-10-08 부터 자기 회전 시트를 싣는다: 공용 키에 각시탈 회전이 남으면 안 된다.
+	var podo_turn: Variant = podo.get("boss_turn_sheet", null)
+	_expect(not (podo_turn is Texture2D) or (podo_turn as Texture2D).resource_path != str(Highframe.POSE_PATHS["turn"]), "a Pododaejang stage entry should replace Gaksital's turn sheet")
 
 
 func _expect(condition: bool, message: String) -> void:

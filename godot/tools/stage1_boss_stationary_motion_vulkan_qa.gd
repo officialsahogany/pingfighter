@@ -147,7 +147,7 @@ func _build_fixture(mode: String) -> Dictionary:
 			context.merge(state.get_draw_context(), true)
 			return {"context": context, "title": "FAN WIND 1.2 s"}
 		"patrol_summon":
-			var texture := _load_texture("res://assets/sprites/stage1/pododaejang/pododaejang_boss_attack_8f_autosprite_v1_pro.png")
+			var texture := _load_imported(BattleBossSpritePaths.PODODAEJANG_BOSS_SUMMON_PATH)
 			if texture == null:
 				return {}
 			var state := Stage1PododaejangPatrolGuardsSkillState.new()
@@ -160,7 +160,7 @@ func _build_fixture(mode: String) -> Dictionary:
 			context.merge(state.get_draw_context(), true)
 			return {"context": context, "title": "PATROL SUMMON 1.0 s"}
 		"arrest_rope_throw":
-			var texture := _load_texture("res://assets/sprites/stage1/pododaejang/pododaejang_boss_attack_8f_autosprite_v1_pro.png")
+			var texture := _load_imported(BattleBossSpritePaths.PODODAEJANG_BOSS_ROPE_THROW_PATH)
 			if texture == null:
 				return {}
 			var state := Stage1PododaejangArrestRopeSkillState.new()

@@ -881,6 +881,22 @@ character controllers, actual distance, special modes, 760 and rope recoil;
   `victory_highlight_actor_resolver.gd` replays his walk on the declared grid.
   Seals `stage1_gaksital_highframe_sprite_smoke.gd` and
   `stage1_gaksital_sprite_smoke.gd`.
+- 2026-10-08 boss standard (`docs/sprites/stage1_pododaejang.md`):
+  `scripts/stages/stage1/stage1_pododaejang_highframe_renderer.gd` owns the Stage 1
+  Pododaejang (`podo`) fifteen high-frame poses: declared grids, pose priority,
+  loop/progress clocks (arrest-rope throw and haul, guard summon) and feet-anchored
+  placement (`place()`). `stage1_boss_actor_renderer.gd` hands every Pododaejang pose
+  to it (the tower bandit on the podo variant keeps his own renderer); the old 3x3/4x4
+  Pododaejang grid path is gone. `battle_boss_sprite_paths.gd` owns the paths and
+  `battle_resources.gd` loads the fifteen imported BPTC sheets and the 4x2 continue
+  portal at stage entry and clears the `boss_pododaejang_*` keys with boss resources.
+  `stage1_pododaejang_arrest_rope_skill_state.gd` starts the rope from the drawn fists
+  and publishes the flight progress after the throw clip's release;
+  `stage1_pododaejang_skill_renderer.gd` draws the rope only from there.
+  `stage1_pododaejang_patrol_guards_skill_state.gd` publishes the summon progress.
+  `victory_highlight_actor_resolver.gd` replays his walk on the declared grid.
+  Seals `stage1_pododaejang_highframe_sprite_smoke.gd` and
+  `stage1_pododaejang_sprite_smoke.gd`.
 
 ## Tower settlement dashboard (2026-09-12 candidate)
 

@@ -358,7 +358,7 @@ func _verify_results() -> void:
 	_expect(_key(clocked, lost_ctx) == "defeat" and _frame(clocked, lost_ctx) == 0, "a new result restarts the renderer clock")
 
 
-# 1층 보스 렌더러: gaksi 변형이면 각시탈 렌더러가 고르고 배치하며, 포도대장은 자기 격자 그대로다.
+# 1층 보스 렌더러: gaksi 변형이면 각시탈 렌더러가 고르고 배치하며, 포도대장은 자기 고프레임 렌더러로 간다.
 func _verify_boss_renderer_delegation() -> void:
 	var actor := Stage1BossActorRenderer.new()
 	var gaksital: Object = actor.get("gaksital_highframe_renderer")
@@ -372,7 +372,7 @@ func _verify_boss_renderer_delegation() -> void:
 	podo["stage1_boss_variant"] = "podo"
 	podo["boss_idle_sheet"] = static_texture
 	var podo_selection: Dictionary = actor._select_sheet(podo)
-	_expect(podo_selection.get("texture") == static_texture and not podo_selection.has("anchor") and not podo_selection.has("source_rect"), "ordinary Pododaejang keeps its own grid path")
+	_expect(podo_selection.get("texture") != static_texture and str(podo_selection.get("anchor", "pododaejang")) == "pododaejang", "Pododaejang draws from his own high-frame renderer (2026-10-08)")
 	_expect(is_equal_approx(float(gaksital.get("time_sec")), before), "Pododaejang draws should not advance the mask dancer's clocks")
 	var source := FileAccess.get_file_as_string(BOSS_RENDERER_PATH)
 	_expect(source.contains("var gaksital_placed: Dictionary = gaksital_highframe_renderer.place(boss_visual_rect.get_center(), boss_draw_size)"), "the boss renderer should place the mask dancer's cell from his renderer")

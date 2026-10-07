@@ -296,10 +296,11 @@ func _verify_body_glow_sources() -> void:
 			_expect(source.contains(str(needle)), "%s should draw its boss body through the enraged glow (%s)" % [path, str(needle)])
 
 
-# 실제 그리기 콜백 경로: 1층(포도대장 돌진 시트, 컨텍스트 텍스처)과 옥토선자(대기·기절 모두).
+# 실제 그리기 콜백 경로: 1층(포도대장 돌진 시트, 2026-10-08 부터 고프레임 렌더러가 미리 올린 시트)과 옥토선자(대기·기절 모두).
 func _verify_body_glow_routes() -> void:
 	var texture := ImageTexture.create_from_image(Image.create(16, 16, false, Image.FORMAT_RGBA8))
 	var stage1: Object = Stage1BossActorRenderer.new()
+	(stage1.get("pododaejang_highframe_renderer") as Object).prewarm_assets()
 	for enraged in [true, false]:
 		var stage1_context := _enraged_context({"enraged_boss_active": enraged, "current_stage": 1, "stage1_boss_variant": "podo", "boss_pos": BOSS_POS, "boss_paddle_size": BOSS_PADDLE, "boss_hitbox_height": BOSS_HITBOX, "boss_dash_active": true, "boss_dash_sheet": texture, "boss_dash_frame": 0})
 		var passes: int = await _count_glow_passes(stage1, stage1_context)

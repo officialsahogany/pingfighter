@@ -81,10 +81,17 @@ func _draw_arrest_rope(canvas: CanvasItem, context: Dictionary, shake_offset: Ve
 		context.get("stage1_pododaejang_arrest_rope_target", Vector2.ZERO),
 		Vector2.ZERO
 	) + shake_offset
-	var progress: float = clampf(float(context.get("stage1_pododaejang_arrest_rope_throw_progress", 0.0)), 0.0, 1.0)
+	# The rope leaves his fists on the throw clip's release (flight progress 0) and reaches the target
+	# as the throw ends; before that the sheet whirls it over his gat.
+	var progress: float = clampf(float(context.get(
+		"stage1_pododaejang_arrest_rope_flight_progress",
+		context.get("stage1_pododaejang_arrest_rope_throw_progress", 0.0)
+	)), 0.0, 1.0)
 	var end_pos: Vector2 = target
 	var alpha := 1.0
 	if phase == "throwing":
+		if progress <= 0.0:
+			return
 		# A weighted rope accelerates out of the hand instead of travelling at a
 		# constant/ease-out rate. The curve below adds a gravity-like belly.
 		end_pos = origin.lerp(target, progress * progress)

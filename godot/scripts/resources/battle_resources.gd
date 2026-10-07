@@ -251,9 +251,18 @@ const PODODAEJANG_BOSS_WALK_PATH := BattleBossSpritePaths.PODODAEJANG_BOSS_WALK_
 const PODODAEJANG_BOSS_IDLE_PATH := BattleBossSpritePaths.PODODAEJANG_BOSS_IDLE_PATH
 const PODODAEJANG_BOSS_ATTACK_PATH := BattleBossSpritePaths.PODODAEJANG_BOSS_ATTACK_PATH
 const PODODAEJANG_BOSS_DASH_PATH := BattleBossSpritePaths.PODODAEJANG_BOSS_DASH_PATH
+const PODODAEJANG_BOSS_DASH_LEFT_PATH := BattleBossSpritePaths.PODODAEJANG_BOSS_DASH_LEFT_PATH
+const PODODAEJANG_BOSS_TURN_PATH := BattleBossSpritePaths.PODODAEJANG_BOSS_TURN_PATH
 const PODODAEJANG_BOSS_STUN_PATH := BattleBossSpritePaths.PODODAEJANG_BOSS_STUN_PATH
 const PODODAEJANG_BOSS_VICTORY_PATH := BattleBossSpritePaths.PODODAEJANG_BOSS_VICTORY_PATH
+const PODODAEJANG_BOSS_VICTORY_REACTION_PATH := BattleBossSpritePaths.PODODAEJANG_BOSS_VICTORY_REACTION_PATH
+const PODODAEJANG_BOSS_VICTORY_LOOP_PATH := BattleBossSpritePaths.PODODAEJANG_BOSS_VICTORY_LOOP_PATH
 const PODODAEJANG_BOSS_DEFEAT_PATH := BattleBossSpritePaths.PODODAEJANG_BOSS_DEFEAT_PATH
+const PODODAEJANG_BOSS_DEFEAT_SLUMP_PATH := BattleBossSpritePaths.PODODAEJANG_BOSS_DEFEAT_SLUMP_PATH
+const PODODAEJANG_BOSS_DEFEAT_LOOP_PATH := BattleBossSpritePaths.PODODAEJANG_BOSS_DEFEAT_LOOP_PATH
+const PODODAEJANG_BOSS_ROPE_THROW_PATH := BattleBossSpritePaths.PODODAEJANG_BOSS_ROPE_THROW_PATH
+const PODODAEJANG_BOSS_ROPE_HAUL_PATH := BattleBossSpritePaths.PODODAEJANG_BOSS_ROPE_HAUL_PATH
+const PODODAEJANG_BOSS_SUMMON_PATH := BattleBossSpritePaths.PODODAEJANG_BOSS_SUMMON_PATH
 const PODODAEJANG_POJOL_PATROL_WALK_PATH := BattleBossSpritePaths.PODODAEJANG_POJOL_PATROL_WALK_PATH
 const STAGE2_BOSS_WALK_LEFT_PATH := BattleBossSpritePaths.STAGE2_BOSS_WALK_LEFT_PATH
 const STAGE2_BOSS_WALK_RIGHT_PATH := BattleBossSpritePaths.STAGE2_BOSS_WALK_RIGHT_PATH
@@ -701,8 +710,8 @@ func _get_result_texture_specs(character_type: String, current_stage: int, resul
 			boss_victory_specs.append(_imported_texture_spec(["boss_victory_sheet"], GAKSITAL_BOSS_VICTORY_PATH))
 			boss_defeat_specs.append(_imported_texture_spec(["boss_defeat_sheet"], GAKSITAL_BOSS_DEFEAT_PATH))
 		elif stage1_boss_variant in ["podo", STAGE1_PODO_WITHOUT_SANJEOK]:
-			boss_victory_specs.append(_texture_spec(["boss_victory_sheet"], PODODAEJANG_BOSS_VICTORY_PATH))
-			boss_defeat_specs.append(_texture_spec(["boss_defeat_sheet"], PODODAEJANG_BOSS_DEFEAT_PATH))
+			boss_victory_specs.append(_imported_texture_spec(["boss_victory_sheet"], PODODAEJANG_BOSS_VICTORY_PATH))
+			boss_defeat_specs.append(_imported_texture_spec(["boss_defeat_sheet"], PODODAEJANG_BOSS_DEFEAT_PATH))
 			if stage1_boss_variant == "podo":
 				boss_victory_specs.append(SanjeokCombatArt.texture_spec("victory"))
 				boss_defeat_specs.append(SanjeokCombatArt.texture_spec("defeat"))
@@ -1341,6 +1350,15 @@ func _clear_boss_textures() -> void:
 		"boss_gaksital_defeat_reaction_sheet",
 		"boss_gaksital_defeat_slump_sheet",
 		"boss_gaksital_defeat_loop_sheet",
+		"boss_pododaejang_dash_left_sheet",
+		"boss_pododaejang_rope_throw_sheet",
+		"boss_pododaejang_rope_haul_sheet",
+		"boss_pododaejang_summon_sheet",
+		"boss_pododaejang_victory_reaction_sheet",
+		"boss_pododaejang_victory_loop_sheet",
+		"boss_pododaejang_defeat_reaction_sheet",
+		"boss_pododaejang_defeat_slump_sheet",
+		"boss_pododaejang_defeat_loop_sheet",
 		"boss_texture",
 	]:
 		_resource_cache.erase(key)
@@ -1466,15 +1484,28 @@ func _get_stage1_gaksital_boss_texture_specs(include_result_sheets: bool) -> Arr
 	return specs
 
 
+# Pododaejang's high-frame renderer reads every battle sheet from the shared loader cache by path;
+# these specs make them resident at stage entry, the result reactions too (he plays them in
+# battle). Imported BPTC first, as for Gaksital. The patrol guards keep their own sheet.
 # with_sanjeok: the Sanjeok event art rides on the Pododaejang specs because the encounter keeps
 # stage 1 / podo; an entry owner that knows no Sanjeok encounter is active leaves it out.
 func _get_stage1_pododaejang_boss_texture_specs(include_result_sheets: bool, with_sanjeok: bool = true) -> Array:
 	var specs := [
-		_texture_spec(["boss_walk_left_sheet", "boss_walk_right_sheet", "boss_sprite_sheet"], PODODAEJANG_BOSS_WALK_PATH),
-		_texture_spec(["boss_idle_sheet"], PODODAEJANG_BOSS_IDLE_PATH),
-		_texture_spec(["boss_attack_sheet", "boss_hit_sprite_sheet"], PODODAEJANG_BOSS_ATTACK_PATH),
-		_texture_spec(["boss_dash_sheet"], PODODAEJANG_BOSS_DASH_PATH),
-		_texture_spec(["boss_stun_sheet"], PODODAEJANG_BOSS_STUN_PATH),
+		_imported_texture_spec(["boss_walk_left_sheet", "boss_walk_right_sheet", "boss_sprite_sheet"], PODODAEJANG_BOSS_WALK_PATH),
+		_imported_texture_spec(["boss_idle_sheet"], PODODAEJANG_BOSS_IDLE_PATH),
+		_imported_texture_spec(["boss_attack_sheet", "boss_hit_sprite_sheet"], PODODAEJANG_BOSS_ATTACK_PATH),
+		_imported_texture_spec(["boss_dash_sheet"], PODODAEJANG_BOSS_DASH_PATH),
+		_imported_texture_spec(["boss_pododaejang_dash_left_sheet"], PODODAEJANG_BOSS_DASH_LEFT_PATH),
+		_imported_texture_spec(["boss_turn_sheet"], PODODAEJANG_BOSS_TURN_PATH),
+		_imported_texture_spec(["boss_stun_sheet"], PODODAEJANG_BOSS_STUN_PATH),
+		_imported_texture_spec(["boss_pododaejang_rope_throw_sheet"], PODODAEJANG_BOSS_ROPE_THROW_PATH),
+		_imported_texture_spec(["boss_pododaejang_rope_haul_sheet"], PODODAEJANG_BOSS_ROPE_HAUL_PATH),
+		_imported_texture_spec(["boss_pododaejang_summon_sheet"], PODODAEJANG_BOSS_SUMMON_PATH),
+		_imported_texture_spec(["boss_pododaejang_victory_reaction_sheet"], PODODAEJANG_BOSS_VICTORY_REACTION_PATH),
+		_imported_texture_spec(["boss_pododaejang_victory_loop_sheet"], PODODAEJANG_BOSS_VICTORY_LOOP_PATH),
+		_imported_texture_spec(["boss_pododaejang_defeat_reaction_sheet"], PODODAEJANG_BOSS_DEFEAT_PATH),
+		_imported_texture_spec(["boss_pododaejang_defeat_slump_sheet"], PODODAEJANG_BOSS_DEFEAT_SLUMP_PATH),
+		_imported_texture_spec(["boss_pododaejang_defeat_loop_sheet"], PODODAEJANG_BOSS_DEFEAT_LOOP_PATH),
 		_texture_spec(["stage1_pojol_patrol_walk_sheet"], PODODAEJANG_POJOL_PATROL_WALK_PATH),
 	]
 	if with_sanjeok:
@@ -1482,8 +1513,8 @@ func _get_stage1_pododaejang_boss_texture_specs(include_result_sheets: bool, wit
 		# The stockade backdrop (SanjeokMapArt.apply/draw) only draws in the Sanjeok encounter too.
 		specs.append_array(SanjeokMapArt.texture_specs())
 	if include_result_sheets:
-		specs.append(_texture_spec(["boss_victory_sheet"], PODODAEJANG_BOSS_VICTORY_PATH))
-		specs.append(_texture_spec(["boss_defeat_sheet"], PODODAEJANG_BOSS_DEFEAT_PATH))
+		specs.append(_imported_texture_spec(["boss_victory_sheet"], PODODAEJANG_BOSS_VICTORY_PATH))
+		specs.append(_imported_texture_spec(["boss_defeat_sheet"], PODODAEJANG_BOSS_DEFEAT_PATH))
 	return specs
 
 

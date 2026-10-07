@@ -55,24 +55,35 @@ const GAKSITAL_BOSS_FAN_WIND_PATH := "res://assets/sprites/stage1/gaksital/gaksi
 const GAKSITAL_FAN_PROJECTILE_PATH := "res://assets/sprites/stage1/gaksital/gaksital_fan_projectile_imagegen_v1.png"
 const GAKSITAL_FAN_WIND_SHEET_PATH := "res://assets/sprites/stage1/gaksital/gaksital_fan_wind_vortex_16f_autosprite_v1.png"
 
-# Stage 1 boss variant = Pododaejang. The walk is one front-facing sheet used
-# for both horizontal movement directions; do not runtime-mirror it.
-const PODODAEJANG_BOSS_WALK_PATH := "res://assets/sprites/stage1/pododaejang/pododaejang_boss_walk_16f_autosprite_v1_pro.png"
-const PODODAEJANG_BOSS_IDLE_PATH := "res://assets/sprites/stage1/pododaejang/pododaejang_boss_idle_8f_autosprite_v1_pro.png"
-const PODODAEJANG_BOSS_ATTACK_PATH := "res://assets/sprites/stage1/pododaejang/pododaejang_boss_attack_8f_autosprite_v1_pro.png"
-const PODODAEJANG_BOSS_DASH_PATH := "res://assets/sprites/stage1/pododaejang/pododaejang_boss_dash_8f_autosprite_v1_pro.png"
-const PODODAEJANG_BOSS_STUN_PATH := "res://assets/sprites/stage1/pododaejang/pododaejang_boss_stun_8f_autosprite_v1_pro.png"
-const PODODAEJANG_BOSS_VICTORY_PATH := "res://assets/sprites/stage1/pododaejang/pododaejang_boss_victory_8f_autosprite_v1_pro.png"
-const PODODAEJANG_BOSS_DEFEAT_PATH := "res://assets/sprites/stage1/pododaejang/pododaejang_boss_defeat_8f_autosprite_v1_pro.png"
+# Stage 1 boss variant = Pododaejang, the painted chibi chief constable in
+# high-frame sheets (2026-10-08, docs/sprites/stage1_pododaejang.md). Grids
+# (columns x rows, frames) are declared in stage1_pododaejang_highframe_renderer
+# MOTION_GRIDS and the file names; 320 px cells, one feet point per cell. One
+# frontal walk serves both directions; never a runtime flip.
+const PODODAEJANG_BOSS_WALK_PATH := "res://assets/sprites/stage1/pododaejang/pododaejang_walk_chibi_hf_v1_4x7.png"
+const PODODAEJANG_BOSS_IDLE_PATH := "res://assets/sprites/stage1/pododaejang/pododaejang_idle_chibi_hf_v1_4x5.png"
+# Ball contact (the open-palm push). It feeds boss_attack_sheet, so it stays
+# non-square: a square atlas would switch the shared contact clock to 16 x 0.045 s.
+const PODODAEJANG_BOSS_ATTACK_PATH := "res://assets/sprites/stage1/pododaejang/pododaejang_hit_chibi_hf_v1_4x7.png"
+const PODODAEJANG_BOSS_DASH_PATH := "res://assets/sprites/stage1/pododaejang/pododaejang_dash_right_chibi_hf_v1_4x6.png"
+const PODODAEJANG_BOSS_DASH_LEFT_PATH := "res://assets/sprites/stage1/pododaejang/pododaejang_dash_left_chibi_hf_v1_4x4.png"
+const PODODAEJANG_BOSS_TURN_PATH := "res://assets/sprites/stage1/pododaejang/pododaejang_turn_chibi_hf_v1_5x5.png"
+const PODODAEJANG_BOSS_STUN_PATH := "res://assets/sprites/stage1/pododaejang/pododaejang_stun_chibi_hf_v1_6x8.png"
+# Continue-screen silhouette: Stage 1 slices boss_victory_sheet as a 4x2 grid.
+const PODODAEJANG_BOSS_VICTORY_PATH := "res://assets/sprites/stage1/pododaejang/pododaejang_victory_portal_chibi_hf_v1_4x2.png"
+const PODODAEJANG_BOSS_VICTORY_REACTION_PATH := "res://assets/sprites/stage1/pododaejang/pododaejang_victory_chibi_hf_v1_4x7.png"
+const PODODAEJANG_BOSS_VICTORY_LOOP_PATH := "res://assets/sprites/stage1/pododaejang/pododaejang_victory_loop_chibi_hf_v1_6x7.png"
+const PODODAEJANG_BOSS_DEFEAT_PATH := "res://assets/sprites/stage1/pododaejang/pododaejang_defeat_chibi_hf_v1_4x6.png"
+const PODODAEJANG_BOSS_DEFEAT_SLUMP_PATH := "res://assets/sprites/stage1/pododaejang/pododaejang_defeat_slump_chibi_hf_v1_4x6.png"
+const PODODAEJANG_BOSS_DEFEAT_LOOP_PATH := "res://assets/sprites/stage1/pododaejang/pododaejang_defeat_loop_chibi_hf_v1_4x5.png"
+const PODODAEJANG_BOSS_ROPE_THROW_PATH := "res://assets/sprites/stage1/pododaejang/pododaejang_rope_throw_chibi_hf_v1_4x7.png"
+const PODODAEJANG_BOSS_ROPE_HAUL_PATH := "res://assets/sprites/stage1/pododaejang/pododaejang_rope_haul_chibi_hf_v1_4x8.png"
+const PODODAEJANG_BOSS_SUMMON_PATH := "res://assets/sprites/stage1/pododaejang/pododaejang_summon_chibi_hf_v1_5x7.png"
 const PODODAEJANG_POJOL_PATROL_WALK_PATH := "res://assets/sprites/stage1/pojol/pojol_patrol_walk_8f_autosprite_v1_pro.png"
-# Pododaejang has no continue portal sheet yet, so the continue screen plays his
-# victory jump on its own 3x3 grid (eight frames, the ninth cell is empty).
-const PODODAEJANG_BOSS_VICTORY_GRID := Vector3i(3, 3, 8)
 # Victory sheets that are not on the continue screen's stage grid (a 4x2 portal
-# on Stage 1), keyed by path: (columns, rows, frames).
-const CONTINUE_VICTORY_SHEET_GRIDS := {
-	PODODAEJANG_BOSS_VICTORY_PATH: PODODAEJANG_BOSS_VICTORY_GRID,
-}
+# on Stage 1), keyed by path: (columns, rows, frames). None today: Pododaejang's
+# 3x3 jump needed one until his 2026-10-08 redo shipped a 4x2 portal.
+const CONTINUE_VICTORY_SHEET_GRIDS := {}
 
 # Stage 2 boss body art is the accepted alligator-general sheet set (restored
 # 2026-09-12 by user decision). The Cheongringwi v10 4x2 sheets stay on disk

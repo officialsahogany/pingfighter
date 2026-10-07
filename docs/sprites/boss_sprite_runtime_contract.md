@@ -111,7 +111,8 @@ ship this set, and older 8-frame or realistic-proportion boss sets are
 regenerated to it (first: floor 7 Mukseon, `docs/sprites/stage7_mukseon.md`;
 then floor 6 Dolmuji, `docs/sprites/stage6_dolmuji.md`; then the tower event
 bandit, `docs/sprites/tower_sanjeok.md`; then the Stage 1 Gaksital mask
-dancer, `docs/sprites/stage1_gaksital.md`).
+dancer, `docs/sprites/stage1_gaksital.md`; then the Stage 1 Pododaejang
+chief constable, `docs/sprites/stage1_pododaejang.md`).
 The art rules (chibi proportions,
 frontal one-step anchor pose, readable face, body size range) live in
 `docs/art/art_direction.md` ("보스 캐릭터 기준"). The production recipe is §0
@@ -134,9 +135,10 @@ Motion set (boss-specific cast sheets are added per skill):
 | continue portal | 8 cells of the laugh loop, 4x2 at 384 px | defeat-continue projection contract |
 
 A boss whose victory sheet is not yet a portal declares that sheet's
-`(columns, rows, frames)` in `BattleBossSpritePaths.CONTINUE_VICTORY_SHEET_GRIDS`
-(Stage 1 Pododaejang's 3x3 jump until his redo); the continue screen otherwise
-cuts the stage grid, which split his body down the middle.
+`(columns, rows, frames)` in `BattleBossSpritePaths.CONTINUE_VICTORY_SHEET_GRIDS`;
+the continue screen otherwise cuts the stage grid. None needs it today: Stage 1
+Pododaejang's 3x3 jump did (the stage cut split his body down the middle) until
+his 2026-10-08 redo shipped a 4x2 portal.
 
 Packing and runtime:
 

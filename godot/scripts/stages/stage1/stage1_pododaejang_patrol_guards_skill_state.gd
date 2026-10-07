@@ -163,6 +163,7 @@ func get_draw_context() -> Dictionary:
 		"stage1_pododaejang_patrol_guards_exit_side": exit_side,
 		"boss_patrol_guards_summon_active": phase == PHASE_SUMMONING,
 		"boss_patrol_guards_summon_frame": get_boss_motion_frame_index(),
+		"boss_patrol_guards_summon_progress": get_boss_motion_progress(),
 	}
 
 
@@ -177,6 +178,13 @@ func get_boss_motion_frame_index() -> int:
 		return BOSS_MOTION_FRAME_COUNT - 1
 	var progress: float = clampf(1.0 - summon_motion_timer / SUMMON_MOTION_FRAMES, 0.0, 0.999)
 	return int(progress * float(BOSS_MOTION_FRAME_COUNT))
+
+
+# How far the 1 s summoning call has run (Stage1PododaejangHighframeRenderer walks the call by it).
+func get_boss_motion_progress() -> float:
+	if phase != PHASE_SUMMONING or summon_motion_timer <= 0.0:
+		return 1.0
+	return clampf(1.0 - summon_motion_timer / SUMMON_MOTION_FRAMES, 0.0, 1.0)
 
 
 func is_active() -> bool:

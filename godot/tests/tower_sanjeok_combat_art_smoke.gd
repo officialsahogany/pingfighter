@@ -62,7 +62,7 @@ func _run() -> void:
 		_expect(normal.get("boss_sprite_sheet") == textures.get("boss_sprite_sheet"), "ordinary/unknown encounter preserves Pododaejang")
 		_expect(normal.get("boss_sprite_identity", "") == "", "ordinary encounter has no skin")
 		var podo: Dictionary = renderer.call("_select_sheet", normal)
-		_expect(podo.get("texture") == textures.get("boss_idle_sheet") and not podo.has("anchor") and not podo.has("source_rect"), "ordinary encounter keeps the Pododaejang grid path")
+		_expect(str(podo.get("anchor", "pododaejang")) == "pododaejang" and podo.get("texture") != textures.get("sanjeok_idle_sheet"), "ordinary encounter draws Pododaejang from his own high-frame renderer")
 	source["event_encounter_id"] = "sanjeok"
 	source["boss_paddle_shrink_scale"] = 0.5
 	_expect(builder.build(source, {}).get("boss_sprite_draw_size") == Art.DRAW_SIZE * 0.5, "visual shrink remains composed")

@@ -359,7 +359,7 @@ func _verify_boss_renderer_delegation() -> void:
 	podo.erase("boss_sprite_identity")
 	podo["boss_idle_sheet"] = static_texture
 	var podo_selection: Dictionary = actor._select_sheet(podo)
-	_expect(podo_selection.get("texture") == static_texture and not podo_selection.has("anchor") and not podo_selection.has("source_rect"), "ordinary Pododaejang keeps its own grid path")
+	_expect(podo_selection.get("texture") != static_texture and str(podo_selection.get("anchor", "pododaejang")) == "pododaejang", "ordinary Pododaejang draws from his own high-frame renderer (2026-10-08)")
 	_expect(is_equal_approx(float(sanjeok.get("time_sec")), before), "Pododaejang draws should not advance the bandit's clocks")
 	var source := FileAccess.get_file_as_string(BOSS_RENDERER_PATH)
 	_expect(source.contains("var placed: Dictionary = sanjeok_highframe_renderer.place(boss_visual_rect.get_center(), boss_draw_size)"), "the boss renderer should place the bandit's cell from his renderer")
