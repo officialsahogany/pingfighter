@@ -36,11 +36,11 @@ def calibrate(clean, contended):
                                                for state in ("CONTENDED", "NON_CONTENDED", "UNOBSERVED")}}
     complete = all(thresholds[a] is not None and axes[a]["contended_observed_windows"] == len(cohorts["contended"])
                    for a in CONTENTION_AXES) and bool(cohorts["contended"])
-    # New axes add to the fixed legacy gate. A clean legacy CPU exceedance
+    # New axes add to the fixed CPU-seconds/second gate. A clean CPU exceedance
     # cannot be hidden by fitting larger new-axis thresholds.
     separable = counts["clean"]["CONTENDED"] == 0 and counts["contended"]["CONTENDED"] > 0
     status = "CALIBRATED" if complete and separable else "INSEPARABLE" if complete else "UNOBSERVED"
-    return {"schema": 1, "status": status, "comparison": ">=", "thresholds": thresholds,
+    return {"schema": 2, "status": status, "comparison": ">=", "thresholds": thresholds,
             "scope": "all BattlePerf windows, including meta/low-n; no outlier removal",
             "rule": "nextafter(clean axis maximum, +infinity); missing clean coverage has no threshold",
             "axes": axes, "cohorts": counts,

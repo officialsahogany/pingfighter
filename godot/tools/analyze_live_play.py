@@ -40,8 +40,8 @@ SAMPLE_RE = re.compile(r"^\[BattlePerf-Samples\]\s+stage=(\d+)\s+char=(\S+)[^|]*
 LABEL_RE = re.compile(r"([A-Za-z0-9_.]+)\s+avg=(\d+(?:\.\d+)?)us\s+max=(\d+)us\s+n=(\d+)")
 COUNTER_RE = re.compile(r"([A-Za-z0-9_.]+)\s+sum=(-?\d+)\s+max=(-?\d+)\s+n=(\d+)")
 WALL_RE = re.compile(r"wall=(\d+(?:\.\d+)?)")
-CONTENTION_AXES = ("external_cpu_peak_pct", "disk_bytes_sec", "gpu_engine_pct")
-LEGACY_CONTENTION_THRESHOLD = 25.0
+CONTENTION_AXES = ("external_cpu_peak_cores", "disk_bytes_sec", "gpu_engine_pct")
+CONTENTION_CPU_CORES = 4.0
 RETAINED = "draw.pillar.retained."
 
 
@@ -73,12 +73,14 @@ class Window:
     counters: dict[str, CounterSample] = field(default_factory=dict)
     wall: float | None = None
     external_cpu_pct: float | None = None
+    external_cpu_cores: float | None = None
+    logical_processors: list[int] = field(default_factory=list)
     cpu_coverage_seconds: float = 0.0
     contention_axes: dict = field(default_factory=dict)
     contention_thresholds: dict = field(default_factory=dict)
 
     def contention_triggers(self):
-        legacy = ["external_cpu_pct"] if self.external_cpu_pct is not None and self.external_cpu_pct >= LEGACY_CONTENTION_THRESHOLD else []
+        legacy = ["external_cpu_cores"] if self.external_cpu_cores is not None and self.external_cpu_cores >= CONTENTION_CPU_CORES else []
         return legacy + [axis for axis in CONTENTION_AXES if self.contention_axes.get(axis) is not None
                 and self.contention_thresholds.get(axis) is not None
                 and self.contention_axes[axis] >= self.contention_thresholds[axis]]
@@ -92,7 +94,7 @@ class Window:
     def contention(self):
         if self.contention_triggers():
             return "CONTENDED"
-        if self.external_cpu_pct is not None:
+        if self.external_cpu_cores is not None:
             return "NON_CONTENDED"
         if all(self.contention_axes.get(axis) is not None and self.contention_thresholds.get(axis) is not None
                for axis in CONTENTION_AXES):
@@ -264,6 +266,22 @@ def boot_summary(markers):
             "observed_boots": observed, "boots": boots}
 
 
+def normalize_cpu_units(item, inherited_count=None):
+    count = item.get("logical_processors", inherited_count)
+    if count is not None and (type(count) is not int or count < 1):
+        raise ValueError("invalid logical processor count")
+    item["logical_processors"] = count
+    for cores, pct in (("external_cpu_cores", "external_cpu_pct"),
+                       ("external_cpu_peak_cores", "external_cpu_peak_pct")):
+        if cores not in item:
+            value = item.get(pct)
+            item[cores] = value * count / 100 if value is not None and count is not None else None
+        value = item[cores]
+        if value is not None and (type(value) not in (int, float) or not math.isfinite(value) or value < 0):
+            raise ValueError("invalid CPU seconds per second")
+    item["cpu_units_status"] = "observed" if item["external_cpu_cores"] is not None else "unobserved_missing_cpu_units"
+
+
 def read_contention(log_path):
     # Baseline copies must not accidentally consume the current run's sidecar.
     path = log_path.with_name("baseline.contention.jsonl" if log_path.name == "baseline.log" else "contention.jsonl")
@@ -282,6 +300,7 @@ def read_contention(log_path):
             for item in [row, *row.get("cpu_subsamples", []), *row.get("device_samples", [])]:
                 if not isinstance(item, dict):
                     raise ValueError("invalid sub-sample object")
+                normalize_cpu_units(item, row.get("logical_processors"))
                 for key in (*CONTENTION_AXES, "disk_read_bytes_sec", "disk_write_bytes_sec", "external_cpu_pct"):
                     value = item.get(key)
                     if value is not None and (type(value) not in (int, float) or not math.isfinite(value) or value < 0):
@@ -306,7 +325,7 @@ def read_contention_policy(path):
         return {"status": "UNOBSERVED", "thresholds": dict.fromkeys(CONTENTION_AXES), "source": None}
     raw = Path(path).read_bytes()
     data = json.loads(raw.decode("utf-8-sig"))
-    if not isinstance(data, dict) or data.get("schema") != 1 or data.get("comparison") != ">=":
+    if not isinstance(data, dict) or data.get("schema") not in (1, 2) or data.get("comparison") != ">=":
         raise ParseError("invalid contention calibration schema/comparison")
     thresholds = data.get("thresholds")
     if not isinstance(thresholds, dict):
@@ -323,11 +342,11 @@ def align_contention_axes(windows, samples, thresholds):
     intervals = {axis: [] for axis in CONTENTION_AXES}
     for row in samples:
         for sample in row.get("cpu_subsamples", [row]):
-            key = "external_cpu_pct" if "cpu_subsamples" in row else "external_cpu_peak_pct"
+            key = "external_cpu_cores" if "cpu_subsamples" in row else "external_cpu_peak_cores"
             value = sample.get(key)
             if "cpu_subsamples" in row and sample["wall"] - sample["start_wall"] > 0.4:
                 value = None
-            intervals["external_cpu_peak_pct"].append((sample["start_wall"], sample["wall"], value))
+            intervals["external_cpu_peak_cores"].append((sample["start_wall"], sample["wall"], value))
         for sample in row.get("device_samples", [row]):
             disk = sample.get("disk_bytes_sec")
             if "device_samples" in row:
@@ -357,13 +376,14 @@ def align_contention_axes(windows, samples, thresholds):
                     peaks.append(value)
                 index += 1
             if coverage >= 2 - 1e-6:
-                w.contention_axes[axis] = max(peaks) if axis == "external_cpu_peak_pct" else weighted / coverage
+                w.contention_axes[axis] = max(peaks) if axis == "external_cpu_peak_cores" else weighted / coverage
 
 
 def align_contention(windows, samples):
     starts = [s["start_wall"] for s in samples]
     for w in windows:
         w.external_cpu_pct, w.cpu_coverage_seconds = None, 0.0
+        w.external_cpu_cores, w.logical_processors = None, []
         if w.wall is None:
             continue
         # A sample line is the end of its two-second observation window. Use
@@ -371,15 +391,23 @@ def align_contention(windows, samples):
         begin, end = w.wall - 2.0, w.wall
         index = max(0, bisect_right(starts, begin) - 1)
         weighted = 0.0
+        core_weighted, core_coverage = 0.0, 0.0
         while index < len(samples) and samples[index]["start_wall"] < end:
             sample = samples[index]
             overlap = max(0.0, min(end, sample["wall"]) - max(begin, sample["start_wall"]))
             if sample["external_cpu_pct"] is not None:
                 w.cpu_coverage_seconds += overlap
                 weighted += overlap * sample["external_cpu_pct"]
+            if sample.get("external_cpu_cores") is not None:
+                core_coverage += overlap
+                core_weighted += overlap * sample["external_cpu_cores"]
+            if overlap > 0 and sample.get("logical_processors") is not None:
+                w.logical_processors = sorted(set(w.logical_processors + [sample["logical_processors"]]))
             index += 1
         if w.cpu_coverage_seconds >= 2.0 - 1e-6:
             w.external_cpu_pct = weighted / w.cpu_coverage_seconds
+        if core_coverage >= 2.0 - 1e-6:
+            w.external_cpu_cores = core_weighted / core_coverage
 
 
 def label_summary(windows, label):
@@ -721,9 +749,10 @@ def analyze(log, policy, baseline=None):
               "canonical_by_stage": [{"stage": k, **canonical_pair(v)} for k, v in sorted(stages.items())],
               "canonical_by_character": [{"stage": s, "character": c, **canonical_pair(v)} for (s, c), v in sorted(groups.items())],
               "contention": {"source": log["contention"]["source"], "calibration": log["contention"]["calibration"],
-                             "legacy_threshold_pct": LEGACY_CONTENTION_THRESHOLD,
+                             "cpu_threshold_cores": CONTENTION_CPU_CORES,
                              "windows": [{"line": w.line, "session": w.session, "stage": w.stage, "character": w.character,
                                           "wall": w.wall, "external_cpu_pct": w.external_cpu_pct,
+                                          "external_cpu_cores": w.external_cpu_cores, "logical_processors": w.logical_processors,
                                           "coverage_seconds": w.cpu_coverage_seconds, "status": w.contention(),
                                           **w.reported_contention_axes(), "triggers": w.contention_triggers(),
                                           "canonical": w.exclusion() is None} for w in windows]},
@@ -741,10 +770,10 @@ def analyze(log, policy, baseline=None):
     result["method"]["contention"] = (
         "wall is UTC Unix window-end seconds. Align [wall-2, wall] to sidecar intervals; CPU takes the maximum "
         "over overlapping 200ms sub-samples, disk/GPU use duration-weighted averages; require full 2-second coverage per axis. "
-        "Legacy external_cpu_pct >=25% always marks CONTENDED. A calibration file adds any observed CPU 200ms peak/disk Bps/GPU "
-        "engine sum >= its threshold. Missing calibration/axes fall back to legacy CPU; uncalibrated axes display UNOBSERVED. "
-        "Below-threshold legacy CPU admits NON_CONTENDED unless a calibrated axis exceeds its limit; "
-        "without legacy CPU, NON_CONTENDED requires all three calibrated axes observed below their limits. "
+        "external_cpu_cores >=4.0 always marks CONTENDED. Legacy percent requires recorded logical_processors for conversion; missing count is UNOBSERVED. A calibration file adds any observed CPU 200ms peak cores/disk Bps/GPU "
+        "engine sum >= its threshold. Legacy percent-only CPU calibration is ignored; disk/GPU thresholds remain valid. "
+        "Below-threshold CPU cores admits NON_CONTENDED unless a calibrated axis exceeds its limit; "
+        "without CPU cores, NON_CONTENDED requires all three calibrated axes observed below their limits. "
         "With at least one aligned window, policy uses NON_CONTENDED only (CONTENTION=VERIFIED); "
         "score receipts use the next same-session sample and first-prewarm never substitutes a later window. "
         "No classifiable windows falls back to ALL policy windows/receipts (CONTENTION=UNVERIFIED), "
@@ -787,7 +816,7 @@ def table(title, rows, keys):
 
 def render_text(report):
     calibration_source = report["contention"]["calibration"]["source"]
-    calibration_path = calibration_source["path"] if calibration_source else "UNOBSERVED (legacy external_cpu_pct >=25% default)"
+    calibration_path = calibration_source["path"] if calibration_source else "UNOBSERVED (external_cpu_cores >=4.0 default)"
     lines = [f"Live play report: {report['source']['path']}", f"SHA256 {report['source']['sha256']}",
              f"Contention calibration file: {calibration_path}",
              "Costs: us. Averages: unweighted observed windows except retained HUD. Missing: UNOBSERVED.",
@@ -816,7 +845,7 @@ def render_text(report):
     lines.append("Contention source: " + json.dumps(report["contention"]["source"]))
     lines.append("Contention calibration: " + json.dumps(report["contention"]["calibration"], ensure_ascii=False))
     lines += table("간섭 세 축 / 외부 CPU% (2초 창)", [{**r, "외부 CPU%": r["external_cpu_pct"]} for r in report["contention"]["windows"]],
-                   ("line", "session", "stage", "character", "wall", "외부 CPU%", *CONTENTION_AXES, "triggers", "status", "canonical"))
+                   ("line", "session", "stage", "character", "wall", "external_cpu_cores", "logical_processors", "외부 CPU%", *CONTENTION_AXES, "triggers", "status", "canonical"))
     lines += table("리테인드 HUD 계수", report["retained_hud_by_stage"],
                    ("stage", "windows", "inline_windows", "inline_n", "inline_sum", "inline_max", "inline_per_frame",
                     "static_windows", "static_n", "static_sum", "static_max", "static_per_frame",

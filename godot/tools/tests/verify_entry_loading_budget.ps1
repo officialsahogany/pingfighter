@@ -37,10 +37,12 @@ Assert-EntryLoadingEqual 'empty median' $null (Get-EntryLoadingMedian @())
 Assert-EntryLoadingEqual 'null-skipping median' 5.0 (Get-EntryLoadingMedian @($null, 5, [double]::NaN))
 Write-Host "entry loading median: ok"
 
-Assert-EntryLoadingEqual 'quiet' 'quiet' (Get-EntryLoadingContentionClass -OtherCpuPct 5 -OtherIoMibPerSec 2)
-Assert-EntryLoadingEqual 'cpu contended' 'contended' (Get-EntryLoadingContentionClass -OtherCpuPct 50 -OtherIoMibPerSec 2)
-Assert-EntryLoadingEqual 'io contended' 'contended' (Get-EntryLoadingContentionClass -OtherCpuPct 5 -OtherIoMibPerSec 50)
-Assert-EntryLoadingEqual 'unknown' 'unknown' (Get-EntryLoadingContentionClass -OtherCpuPct $null -OtherIoMibPerSec 2)
+Assert-EntryLoadingEqual 'quiet boundary' 'quiet' (Get-EntryLoadingContentionClass -OtherCpuCores 1.6 -OtherIoMibPerSec 2)
+Assert-EntryLoadingEqual 'cpu contended boundary' 'contended' (Get-EntryLoadingContentionClass -OtherCpuCores 1.6001 -OtherIoMibPerSec 2)
+Assert-EntryLoadingEqual 'io contended' 'contended' (Get-EntryLoadingContentionClass -OtherCpuCores 0.8 -OtherIoMibPerSec 50)
+Assert-EntryLoadingEqual 'unknown' 'unknown' (Get-EntryLoadingContentionClass -OtherCpuCores $null -OtherIoMibPerSec 2)
+Assert-EntryLoadingEqual '32 CPUs old 7.5 percent was quiet' $true ((2.4 / 32 * 100) -le 10)
+Assert-EntryLoadingEqual '32 CPUs 2.4 cores is contended' 'contended' (Get-EntryLoadingContentionClass -OtherCpuCores 2.4 -OtherIoMibPerSec 2)
 Write-Host "entry loading contention class: ok"
 
 Assert-EntryLoadingEqual 'half headroom' 107.5 (Get-EntryLoadingWarnThreshold -Budget 115 -Baseline 100)
@@ -261,6 +263,8 @@ Assert-EntryLoadingEqual 'window cpu' 2.0 $window.cpu_seconds
 Assert-EntryLoadingEqual 'window read' 100.0 $window.read_mib
 Assert-EntryLoadingEqual 'window seconds' 10.0 $window.window_seconds
 Assert-EntryLoadingEqual 'window other cpu' 11.25 $window.other_cpu_pct
+Assert-EntryLoadingEqual 'window other cores' 1.8 $window.other_cpu_cores
+Assert-EntryLoadingEqual 'logical count recorded' ([Environment]::ProcessorCount) $window.logical_processors
 Assert-EntryLoadingEqual 'window other io rate' 20.0 $window.other_io_mib_per_sec
 Assert-EntryLoadingEqual 'no thread split without main thread samples' $null $window.main_cpu_seconds
 $split = Get-EntryLoadingWindowMetrics -Before $before -After $after -OtherIoBytes 0 -MainThreadBefore100ns 5000000 -MainThreadAfter100ns 17000000

@@ -52,7 +52,10 @@ param(
     [ValidateRange(0, 2147483647)][long]$TowerMapSeed = 460283828,
     # A pinned leg whose log names another opening boss is invalid. Empty skips
     # the boss check (the seed check stays).
-    [string]$ExpectOpeningVariant = 'podo'
+    [string]$ExpectOpeningVariant = 'podo',
+    [string]$MeasureCpuSet = 'inherit',
+    # Additional experiment admission checks; never replaces the standard guard.
+    [scriptblock]$MeasurementGuard
 )
 
 $ErrorActionPreference = 'Stop'
@@ -60,6 +63,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'resolve_godot_exe.ps1')
 . (Join-Path $PSScriptRoot 'godot_output_classifier.ps1')
 . (Join-Path $PSScriptRoot 'entry_loading_budget_core.ps1')
+. (Join-Path $PSScriptRoot 'measurement_cpu.ps1')
 
 $caller = [Diagnostics.Process]::GetCurrentProcess()
 $originalPriority = $caller.PriorityClass
@@ -127,6 +131,8 @@ function Invoke-EntryLoadingLeg {
         other_godot = @(); serious_errors = 0; error_samples = @(); top_substeps = @(); grouped_substeps = @(); output = $legRoot
         read_set_files = $null; read_set_mib = $null; read_set_by_kind = $null; read_set_top = @()
         map_seed = $null; opening_variant = $null
+        other_cpu_cores = $null; logical_processors = $null; cpu_set = $null
+        requested_cpu_set = $MeasureCpuSet; launcher_parent_affinity = $null; applied_affinity = $null
     }
     $psi = New-Object Diagnostics.ProcessStartInfo
     $psi.FileName = $Godot
@@ -168,15 +174,26 @@ function Invoke-EntryLoadingLeg {
     $started = $false
     $before = $null; $after = $null; $ioBefore = $null; $ioAfter = $null
     $mainThreadId = 0; $mainBefore = [long]-1; $mainAfter = [long]-1
+    $cpuBefore = $null; $cpuAfter = $null
     try {
+        Assert-MeasurementLaneFree -OperationName 'Entry loading launch'
+        if ($MeasurementGuard) { & $MeasurementGuard -EngineIds @() }
+        $parentMask = [MeasurementCpuNative]::Mask($PID)
+        $mask = Resolve-MeasureCpuMask -MeasureCpuSet $MeasureCpuSet -ParentMask $parentMask -LogicalProcessors ([MeasurementCpuNative]::Count()) -Playing (@(Get-MeasurementPlayProcesses).Count -gt 0)
+        $leg.launcher_parent_affinity = '0x{0:X}' -f $parentMask
         [void]$child.Start()
         $started = $true
         $script:ActiveChild = $child
+        $leg.applied_affinity = Set-MeasurementOwnedAffinity -Process $child -ExpectedParentId $PID -Mask $mask -MeasureCpuSet $MeasureCpuSet
         $stdout = $child.StandardOutput.ReadToEndAsync()
         $stderr = $child.StandardError.ReadToEndAsync()
         $isConsoleWrapper = [IO.Path]::GetFileNameWithoutExtension($Godot) -match '_console$'
         $enginePid = Get-EntryLoadingEnginePid -Child $child -IsConsoleWrapper $isConsoleWrapper
         if ($enginePid -le 0) { throw 'Could not identify the engine process' }
+        if ($enginePid -ne $child.Id) {
+            $engine = Get-Process -Id $enginePid -ErrorAction Stop
+            $leg.applied_affinity = Set-MeasurementOwnedAffinity -Process $engine -ExpectedParentId $child.Id -Mask $mask -MeasureCpuSet $MeasureCpuSet
+        }
         $handle = [EntryLoadingCounters]::Open($enginePid)
         if ($handle -eq [IntPtr]::Zero) { throw "OpenProcess failed for engine PID $enginePid" }
         $script:ActiveEngineHandle = $handle
@@ -186,7 +203,14 @@ function Invoke-EntryLoadingLeg {
         $warmupMarker = Join-Path $legRoot 'warmup.marker'
         $deadline = [DateTime]::UtcNow.AddSeconds($LegTimeoutSec)
         $lastProgress = [DateTime]::UtcNow
+        $lastGuard = [DateTime]::MinValue
         while (-not $child.HasExited) {
+            if (([DateTime]::UtcNow - $lastGuard).TotalSeconds -ge 1) {
+                Assert-MeasurementLaneFree -OperationName 'Entry loading running'
+                if ($MeasurementGuard) { & $MeasurementGuard -EngineIds @($child.Id, $enginePid) }
+                if ([MeasurementCpuNative]::Mask($enginePid) -ne $mask) { throw 'Measurement engine affinity changed during run' }
+                $lastGuard = [DateTime]::UtcNow
+            }
             if ($null -eq $before -and [IO.File]::Exists($confirmMarker)) {
                 # The probe sleeps until the ack: no CPU or reads are lost or added.
                 $ioBefore = [EntryLoadingCounters]::OtherIo($excluded)
@@ -196,11 +220,13 @@ function Invoke-EntryLoadingLeg {
                     if ($mainThreadId -ne 0) { $mainBefore = [EntryLoadingCounters]::ThreadCpu100ns($enginePid, $mainThreadId) }
                 }
                 catch { $mainThreadId = 0 }
+                $cpuBefore = Get-MeasurementCpuPoint -ProcessId $enginePid
                 $before = [EntryLoadingCounters]::Snapshot($handle)
                 [IO.File]::WriteAllText((Join-Path $legRoot 'confirm.ack'), 'ack')
             }
             if ($null -ne $before -and $null -eq $after -and [IO.File]::Exists($warmupMarker)) {
                 $after = [EntryLoadingCounters]::Snapshot($handle)
+                $cpuAfter = Get-MeasurementCpuPoint -ProcessId $enginePid
                 if ($mainThreadId -ne 0) {
                     try { $mainAfter = [EntryLoadingCounters]::ThreadCpu100ns($enginePid, $mainThreadId) } catch { $mainAfter = [long]-1 }
                 }
@@ -274,12 +300,13 @@ function Invoke-EntryLoadingLeg {
         if ($null -ne $before -and $null -ne $after) {
             $otherIo = [EntryLoadingCounters]::OtherIoDelta($ioBefore, $ioAfter)
             $window = Get-EntryLoadingWindowMetrics -Before $before -After $after -OtherIoBytes $otherIo `
-                -MainThreadBefore100ns $mainBefore -MainThreadAfter100ns $mainAfter
+                -MainThreadBefore100ns $mainBefore -MainThreadAfter100ns $mainAfter -LogicalProcessors ([MeasurementCpuNative]::Count())
             foreach ($name in @('window_seconds', 'cpu_seconds', 'main_cpu_seconds', 'worker_cpu_seconds', 'read_mib', 'read_ops',
-                    'write_mib', 'other_cpu_pct', 'other_io_mib', 'other_io_mib_per_sec')) {
+                    'write_mib', 'other_cpu_pct', 'other_cpu_cores', 'logical_processors', 'other_io_mib', 'other_io_mib_per_sec')) {
                 $leg[$name] = $window.$name
             }
-            $leg.contention = Get-EntryLoadingContentionClass -OtherCpuPct $leg.other_cpu_pct -OtherIoMibPerSec $leg.other_io_mib_per_sec
+            $leg.contention = Get-EntryLoadingContentionClass -OtherCpuCores $leg.other_cpu_cores -OtherIoMibPerSec $leg.other_io_mib_per_sec
+            $leg.cpu_set = Get-MeasurementCpuSplit -Before $cpuBefore -After $cpuAfter
         }
         $reasons = [Collections.Generic.List[string]]::new()
         if (-not [string]::IsNullOrEmpty($leg.reason)) { $reasons.Add($leg.reason) }
@@ -331,6 +358,7 @@ try {
     if ($caller.PriorityClass -ne 'BelowNormal') { throw 'BelowNormal verification failed' }
     $budget = Read-EntryLoadingBudget -Path $BudgetPath
     Initialize-EntryLoadingCounters
+    Initialize-MeasurementCpu
     New-Item -ItemType Directory -Force -Path $OutputRoot | Out-Null
     [IO.File]::WriteAllText((Join-Path $OutputRoot $script:EntryLoadingRunMarker), $runToken)
     $godot = Resolve-GodotConsolePath -GodotExe $GodotExe
@@ -354,6 +382,7 @@ try {
     for ($index = 1; $index -le $Legs; $index++) {
         $legResult = Invoke-EntryLoadingLeg -Index $index -Godot $godot -DiskIdle $diskIdle -DiskQueue $diskQueue
         $legResults.Add($legResult)
+        Write-Output ('ENTRY_LOADING_CPU cores={0} logical_processors={1} requested={2} applied={3} parent={4} split={5}' -f $legResult.other_cpu_cores, $legResult.logical_processors, $MeasureCpuSet, $legResult.applied_affinity, $legResult.launcher_parent_affinity, ($legResult.cpu_set | ConvertTo-Json -Compress))
         Write-Output ('ENTRY_LOADING_LEG {0}/{1} ok={2} cpu={3}(main={12},workers={13}) frames={14}(empty={15}) read={4} wall={5} step_work={6} other_cpu={7} other_io={8} disk_idle={9} contention={10} opening={16}{11}' -f
             $index, $Legs, $legResult.ok,
             (Format-EntryLoadingNumber -Value $legResult.cpu_seconds -Suffix 's'),
@@ -383,13 +412,15 @@ try {
     $representative = if ($okLegs.Count -gt 0) { $okLegs[[int][Math]::Floor(($okLegs.Count - 1) / 2)] } else { $null }
     $record = [ordered]@{
         schema = 1
+        contention_definition = 'cpu_cores_v1'
         utc = [DateTime]::UtcNow.ToString('o')
         source = $Source
         head = $Head
         project = $ProjectPath
         fixture = [ordered]@{ character = $Character; stage = 1; league = 'champion'; dwell_seconds = $DwellSeconds; renderer = $renderer; user_data = 'fresh'
             tower_map_seed = $(if ($TowerMapSeed -gt 0) { $TowerMapSeed } else { $null })
-            opening_variant = $(if ($TowerMapSeed -gt 0 -and $ExpectOpeningVariant) { $ExpectOpeningVariant } else { $null }) }
+            opening_variant = $(if ($TowerMapSeed -gt 0 -and $ExpectOpeningVariant) { $ExpectOpeningVariant } else { $null })
+            measure_cpu_set = $MeasureCpuSet; applied_affinity = $legResults[0].applied_affinity; logical_processors = [MeasurementCpuNative]::Count() }
         observer_flags = $observerFlags
         verdict = $summary.verdict
         values = $summary.values
@@ -402,6 +433,9 @@ try {
                 frames = $_.frames; empty_work_frames = $_.empty_work_frames; read_mib = $_.read_mib
                 wall_seconds = $_.wall_seconds; step_work_seconds = $_.step_work_seconds; engine_errors = $_.serious_errors
                 other_cpu_pct = $_.other_cpu_pct
+                other_cpu_cores = $_.other_cpu_cores; logical_processors = $_.logical_processors
+                cpu_set = $_.cpu_set; requested_cpu_set = $_.requested_cpu_set
+                applied_affinity = $_.applied_affinity; launcher_parent_affinity = $_.launcher_parent_affinity
                 other_io_mib_per_sec = $_.other_io_mib_per_sec; disk_idle_pct = $_.disk_idle_pct; contention = $_.contention
                 map_seed = $_.map_seed; opening_variant = $_.opening_variant }
         })

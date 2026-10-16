@@ -66,7 +66,7 @@ class ReportTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         # Explicit synthetic thresholds, never presented as real calibration.
         (self.root / "contention_policy.json").write_text(json.dumps({"schema": 1, "comparison": ">=",
-            "status": "FIXTURE", "thresholds": {"external_cpu_peak_pct": 25, "disk_bytes_sec": 1000, "gpu_engine_pct": 50}}), encoding="utf-8")
+            "status": "FIXTURE", "thresholds": {"external_cpu_peak_cores": 25, "disk_bytes_sec": 1000, "gpu_engine_pct": 50}}), encoding="utf-8")
 
     def log(self, lines, name="fixture.log", cpu="clean"):
         path = self.root / name
@@ -85,7 +85,7 @@ class ReportTests(unittest.TestCase):
             cpu = rows
         sidecar = path.with_name("contention.jsonl")
         if cpu is not None:
-            cpu = [{"schema": 2, "external_cpu_peak_pct": row.get("external_cpu_pct"), "disk_bytes_sec": 0,
+            cpu = [{"schema": 3, "logical_processors": 16, "external_cpu_peak_cores": row.get("external_cpu_pct"), "disk_bytes_sec": 0,
                     "gpu_engine_pct": 0, **row} for row in cpu]
             sidecar.write_text("".join(json.dumps(row) + "\n" for row in cpu), encoding="utf-8")
         elif sidecar.exists():
@@ -97,7 +97,7 @@ class ReportTests(unittest.TestCase):
         return live.analyze(self.log(lines), POLICY)
 
     def test_three_axis_contention_each_positive_negative_and_missing(self):
-        limits = {"external_cpu_peak_pct": 25, "disk_bytes_sec": 1000, "gpu_engine_pct": 50}
+        limits = {"external_cpu_peak_cores": 25, "disk_bytes_sec": 1000, "gpu_engine_pct": 50}
         for axis, limit in limits.items():
             for value, state in ((limit, "CONTENDED"), (limit - 0.001, "NON_CONTENDED")):
                 with self.subTest(axis=axis, value=value):
@@ -119,6 +119,10 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(self.log([window()], cpu=[sample])["windows"][0].contention_axes["gpu_engine_pct"], 250)
 
     def test_three_axis_subsample_timing_and_no_cpu_average_substitution(self):
+        policy = self.root / 'contention_policy.json'
+        config = json.loads(policy.read_text())
+        config['thresholds']['external_cpu_peak_cores'] = 4
+        policy.write_text(json.dumps(config))
         subs = [{"start_wall": 1000 + i * .2, "wall": 1000 + (i + 1) * .2,
                  "external_cpu_pct": 40 if i == 3 else 0} for i in range(10)]
         sample = {"start_wall": 1000, "wall": 1002, "external_cpu_pct": 4, "cpu_subsamples": subs,
@@ -126,10 +130,10 @@ class ReportTests(unittest.TestCase):
                                      {"start_wall": 1001, "wall": 1002, "disk_read_bytes_sec": 300, "disk_write_bytes_sec": 500, "gpu_engine_pct": 40}]}
         w = self.log([window()], cpu=[sample])["windows"][0]
         self.assertEqual(w.external_cpu_pct, 4)
-        self.assertEqual(w.contention_axes, {"external_cpu_peak_pct": 40, "disk_bytes_sec": 600, "gpu_engine_pct": 30})
+        self.assertEqual(w.contention_axes, {"external_cpu_peak_cores": 6.4, "disk_bytes_sec": 600, "gpu_engine_pct": 30})
         self.assertEqual(w.contention(), "CONTENDED")
         sample["cpu_subsamples"] = subs[:3] + subs[4:] # Missing the peak interval is a coverage gap, not zero.
-        self.assertIsNone(self.log([window()], cpu=[sample])["windows"][0].contention_axes["external_cpu_peak_pct"])
+        self.assertIsNone(self.log([window()], cpu=[sample])["windows"][0].contention_axes["external_cpu_peak_cores"])
         sample["cpu_subsamples"] = list(reversed(subs))
         sample["device_samples"].reverse()
         self.assertEqual(self.log([window()], cpu=[sample])["windows"][0].contention_axes, w.contention_axes)
@@ -141,9 +145,9 @@ class ReportTests(unittest.TestCase):
             self.log([window()], cpu=[sample])
 
     def test_contention_calibration_zero_clean_false_positives_and_minimum_reverse(self):
-        clean_rows = [{"start_wall": 1000, "wall": 1002, "external_cpu_pct": 1, "external_cpu_peak_pct": 5, "disk_bytes_sec": 100, "gpu_engine_pct": 20},
-                      {"start_wall": 1002, "wall": 1004, "external_cpu_pct": 1, "external_cpu_peak_pct": 8, "disk_bytes_sec": 200, "gpu_engine_pct": 30}]
-        bad_rows = [{**r, "external_cpu_peak_pct": 12} for r in clean_rows]
+        clean_rows = [{"start_wall": 1000, "wall": 1002, "external_cpu_pct": 1, "external_cpu_peak_cores": 5, "disk_bytes_sec": 100, "gpu_engine_pct": 20},
+                      {"start_wall": 1002, "wall": 1004, "external_cpu_pct": 1, "external_cpu_peak_cores": 8, "disk_bytes_sec": 200, "gpu_engine_pct": 30}]
+        bad_rows = [{**r, "external_cpu_peak_cores": 12} for r in clean_rows]
         clean = self.log([window(), window(wall=1004)], name="clean.log", cpu=clean_rows)
         bad = self.log([window(60000), window(60000, wall=1004)], name="bad.log", cpu=bad_rows)
         result = calibrate(clean, bad)
@@ -154,7 +158,7 @@ class ReportTests(unittest.TestCase):
         calibration_path = self.root / "calibrated.json"
         calibration_path.write_text(json.dumps(result), encoding="utf-8")
         self.assertEqual(live.read_contention_policy(calibration_path)["thresholds"], result["thresholds"])
-        for axis, maximum in (("external_cpu_peak_pct", 8), ("disk_bytes_sec", 200), ("gpu_engine_pct", 30)):
+        for axis, maximum in (("external_cpu_peak_cores", 8), ("disk_bytes_sec", 200), ("gpu_engine_pct", 30)):
             self.assertGreater(result["thresholds"][axis], maximum)
             self.assertEqual(live.math.nextafter(result["thresholds"][axis], -live.math.inf), maximum)
             # The immediately lower float must falsely flag a clean maximum.
@@ -183,21 +187,44 @@ class ReportTests(unittest.TestCase):
         legacy = live.read_log(path)
         self.assertEqual(legacy["windows"][0].contention_axes, dict.fromkeys(live.CONTENTION_AXES))
         report = live.analyze(legacy, POLICY)
-        self.assertEqual(report["policy_admission"]["population"], "NON_CONTENDED")
-        self.assertEqual(report["policy_admission"]["contention"], "VERIFIED")
-        self.assertEqual(legacy["windows"][0].contention(), "CONTENDED")
+        self.assertEqual(report["policy_admission"]["population"], "ALL")
+        self.assertEqual(report["policy_admission"]["contention"], "UNVERIFIED")
+        self.assertEqual(legacy["windows"][0].contention(), "UNOBSERVED")
+
+    def test_cpu32_units_boundaries_and_legacy_count(self):
+        (self.root / 'contention_policy.json').unlink()
+        for count, pct, cores, state in ((32, 7.5, 2.4, 'NON_CONTENDED'),
+                                          (32, 12.5, 4.0, 'CONTENDED'),
+                                          (32, 12.499, 3.99968, 'NON_CONTENDED'),
+                                          (16, 25, 4.0, 'CONTENDED'),
+                                          (None, 90, None, 'UNOBSERVED')):
+            w = self.log([window()], cpu=[{'start_wall': 1000, 'wall': 1002,
+                'logical_processors': count, 'external_cpu_pct': pct}])['windows'][0]
+            if cores is None:
+                self.assertIsNone(w.external_cpu_cores)
+            else:
+                self.assertAlmostEqual(w.external_cpu_cores, cores)
+            self.assertEqual(w.contention(), state)
+        # Direct cores are authoritative; percent is reporting only.
+        w = self.log([window()], cpu=[{'start_wall':1000, 'wall':1002,
+            'external_cpu_pct':90, 'external_cpu_cores':0.5, 'logical_processors':32}])['windows'][0]
+        self.assertEqual(w.contention(), 'NON_CONTENDED')
+        # Old percent calibration must not silently use the current machine size.
+        p = self.root / 'old_policy.json'
+        p.write_text(json.dumps({'schema':1, 'comparison':'>=', 'thresholds':{'external_cpu_peak_pct':25}}))
+        self.assertIsNone(live.read_contention_policy(p)['thresholds']['external_cpu_peak_cores'])
 
     def test_uncalibrated_new_axes_fall_back_to_legacy_and_report_unobserved(self):
         path = self.root / "contention_policy.json"
         path.unlink()
         rows = [{"start_wall": 1000, "wall": 1002, "external_cpu_pct": 24.999,
-                 "external_cpu_peak_pct": 100, "disk_bytes_sec": 1e9, "gpu_engine_pct": 300},
+                 "external_cpu_peak_cores": 100, "disk_bytes_sec": 1e9, "gpu_engine_pct": 300},
                 {"start_wall": 1002, "wall": 1004, "external_cpu_pct": 25,
-                 "external_cpu_peak_pct": 0, "disk_bytes_sec": 0, "gpu_engine_pct": 0}]
+                 "external_cpu_peak_cores": 0, "disk_bytes_sec": 0, "gpu_engine_pct": 0}]
         log = self.log([window(60000), window(wall=1004)], cpu=rows)
         report = live.analyze(log, POLICY)
         self.assertEqual([w.contention() for w in log["windows"]], ["NON_CONTENDED", "CONTENDED"])
-        self.assertEqual(log["windows"][0].contention_axes["external_cpu_peak_pct"], 100) # Available to the calibrator.
+        self.assertEqual(log["windows"][0].contention_axes["external_cpu_peak_cores"], 100) # Available to the calibrator.
         self.assertEqual(report["exit_code"], 1)
         self.assertEqual(report["policy_admission"]["aligned_windows"], 2)
         for row in report["contention"]["windows"]:
@@ -207,7 +234,7 @@ class ReportTests(unittest.TestCase):
         # A partial file enables only its GPU axis; legacy CPU remains active.
         path.write_text(json.dumps({"schema": 1, "comparison": ">=", "thresholds": {"gpu_engine_pct": 300}}), encoding="utf-8")
         report = live.analyze(live.read_log(log["path"]), POLICY)
-        self.assertEqual([r["triggers"] for r in report["contention"]["windows"]], [["gpu_engine_pct"], ["external_cpu_pct"]])
+        self.assertEqual([r["triggers"] for r in report["contention"]["windows"]], [["gpu_engine_pct"], ["external_cpu_cores"]])
         self.assertEqual(report["exit_code"], 0)
         self.assertIsNone(report["contention"]["windows"][0]["disk_bytes_sec"])
         self.assertEqual(report["contention"]["windows"][0]["gpu_engine_pct"], 300)
@@ -237,14 +264,13 @@ class ReportTests(unittest.TestCase):
                         path.write_text(json.dumps({"schema": 1, "comparison": ">=", "thresholds": thresholds}), encoding="utf-8")
                     log = live.read_log(source)
                     report = live.analyze(log, POLICY)
-                    self.assertEqual(report["policy_admission"], run["expected"]["admission"])
-                    self.assertEqual([w.contention() for w in log["windows"]], [w[-1] for w in run["windows"]])
+                    # Original files have no processor count: no machine-size guess.
+                    self.assertEqual(report["policy_admission"], {"contention": "UNVERIFIED", "population": "ALL", "aligned_windows": 0})
+                    self.assertTrue(all(w.contention() == 'UNOBSERVED' for w in log['windows']))
                     self.assertEqual(len(report["canonical_by_stage"]), len(run["expected"]["canonical"]))
                     for actual, expected in zip(report["canonical_by_stage"], run["expected"]["canonical"]):
                         for key, value in expected.items():
-                            if key == "non_contended":
-                                self.assertEqual({k: actual[key][k] for k in value}, value)
-                            else:
+                            if key not in ("non_contended", "contended_windows", "cpu_unobserved_windows"):
                                 self.assertEqual(actual[key], value)
                     self.assertTrue(all(r[a] is None for r in report["contention"]["windows"] for a in live.CONTENTION_AXES))
 
@@ -253,10 +279,10 @@ class ReportTests(unittest.TestCase):
             (self.root / name).mkdir()
         clean = self.log([window()], name="clean/godot.log", cpu=[{
             "start_wall": 1000, "wall": 1002, "external_cpu_pct": 1,
-            "external_cpu_peak_pct": 10, "disk_bytes_sec": 100, "gpu_engine_pct": 20}])
+            "external_cpu_peak_cores": 10, "disk_bytes_sec": 100, "gpu_engine_pct": 20}])
         bad = self.log([window(60000)], name="contended/godot.log", cpu=[{
             "start_wall": 1000, "wall": 1002, "external_cpu_pct": 1,
-            "external_cpu_peak_pct": 40, "disk_bytes_sec": 500, "gpu_engine_pct": 60}])
+            "external_cpu_peak_cores": 40, "disk_bytes_sec": 500, "gpu_engine_pct": 60}])
         self.assertEqual(live.analyze(bad, POLICY)["exit_code"], 1) # Legacy-only before calibration.
         output = self.root / "new_calibration.json"
         result = subprocess.run([sys.executable, "-B", str(TOOLS / "calibrate_live_play_contention.py"),
@@ -284,7 +310,7 @@ class ReportTests(unittest.TestCase):
         self.assertTrue(all(r["clean_max"] == 30 for r in result["axes"].values()))
         self.assertTrue(all(v > 30 for v in result["thresholds"].values()))
         # A clean legacy CPU exceedance cannot be calibrated away by new axes.
-        clean["windows"][0].external_cpu_pct = 25
+        clean["windows"][0].external_cpu_cores = 4
         self.assertEqual(calibrate(clean, bad)["status"], "INSEPARABLE")
 
     @unittest.skipUnless(sys.platform == "win32", "PowerShell counters are Windows-only")
@@ -535,13 +561,15 @@ Get-LiveCpuInterval $before $after | ConvertTo-Json -Depth 5 -Compress
             self.assertEqual(len(row["top_processes"]), 5)
             self.assertTrue(row["clock_valid"])
             self.assertEqual(row["observer_priority"], "BelowNormal")
-            self.assertEqual(row["schema"], 2)
+            self.assertEqual(row["schema"], 3)
+            self.assertGreater(row['logical_processors'], 0)
+            self.assertGreaterEqual(row['external_cpu_cores'], 0)
             self.assertEqual(row["cpu_subsample_target_ms"], 200)
             self.assertGreater(len(row["cpu_subsamples"]), 1)
             self.assertEqual(row["cpu_subsamples"][0]["start_wall"], row["start_wall"])
             self.assertEqual(row["cpu_subsamples"][-1]["wall"], row["wall"])
             valid = all(s["elapsed_seconds"] <= 0.4 and s["external_cpu_pct"] is not None for s in row["cpu_subsamples"])
-            self.assertEqual(row["external_cpu_peak_pct"], max(s["external_cpu_pct"] for s in row["cpu_subsamples"]) if valid else None)
+            self.assertEqual(row["external_cpu_peak_cores"], max(s["external_cpu_cores"] for s in row["cpu_subsamples"]) if valid else None)
             for axis in ("disk_read_bytes_sec", "disk_write_bytes_sec", "disk_bytes_sec", "gpu_engine_pct"):
                 self.assertIn(axis, row)
                 self.assertTrue(row[axis] is None or row[axis] >= 0)

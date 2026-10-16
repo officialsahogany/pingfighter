@@ -1,5 +1,20 @@
 # D2 실판 판정 도구와 재현 영수증
 
+## 2026-10-16 CPU32 후보 정의
+
+이하 rev별 표와 25% 설명은 당시 기록이다. 새 분석기는 평균
+`external_cpu_cores`(관측한 Godot 외 CPU초 합/경과초) **≥4.0**으로 경합을 판정한다.
+32스레드에서는 12.5%가 4.0이며, 25%를 그대로 쓰지 않는다. 짧은 최고값 calibration도
+`external_cpu_peak_cores`로 변경했다. 옛 퍼센트 CPU calibration은 무시하며 disk/GPU 축은 유지한다.
+새 collector는 표본마다 `logical_processors`와 cores를 기록하고 옛 %는 보고용으로 보존한다.
+옛 로그에 cores도 논리 수도 없으면 CPU는 UNOBSERVED다. 논리 수가 있으면
+`% × 논리 수 / 100`으로 변환한다. 정의가 다른 ‘조용함/경합’ 분류끼리 비교하지 말고 원값을 비교한다.
+
+`run_live_play_report.ps1 -Watch -MeasureProcessId <엔진 PID>`는 읽기 전용으로
+대상·부모 마스크와 CPU 집합 안팎 간섭을 추가한다. 대상 affinity를 변경하지 않는다.
+진입 실행기의 `-MeasureCpuSet`, 시범 방법과 제한은 [CPU 집합 측정 레인](measurement_cpu32_lane.md)을 따른다.
+`read_mib` 정의/예산에는 영향이 없다. 기존 실측 기록을 새 하드웨어의 보정 기준으로 채택하지 않는다.
+
 기준 커밋 `f20f9080b845e69adf6b47625c7a01138229d7c7`, 격리 브랜치
 `codex/d2-live-report-20260912`. 본 트리 편집·착지·푸시는 하지 않았다.
 사용자의 **Godot 미실행** 지시가 핸드오프의 런타임 검사 목록에 우선한다.

@@ -1,6 +1,9 @@
 # Dot-sourced by run_live_play_report.ps1. Read-only process observation; no Godot.
+. (Join-Path $PSScriptRoot 'measurement_cpu.ps1')
 function Get-LiveCpuPoint {
-    return [LivePlayCpuClock]::Point()
+    $point = [LivePlayCpuClock]::Point()
+    $point.logical_processors = [MeasurementCpuNative]::Count()
+    return $point
 }
 
 function Get-LiveCpuInterval($Before, $After, [switch]$NoTop) {
@@ -12,6 +15,7 @@ function Get-LiveCpuInterval($Before, $After, [switch]$NoTop) {
     $rows = @()
     $newProcesses = 0
     $external = 0.0
+    $externalSeconds = 0.0
     $accounted = 0.0
     $observed = 0
     foreach ($key in $After.processes.Keys) {
@@ -22,7 +26,7 @@ function Get-LiveCpuInterval($Before, $After, [switch]$NoTop) {
         $cpu = [Math]::Min(100.0, 100 * $delta / $capacity)
         $godot = [bool]($now.name -match '^(Godot($|[_.-])|pingfighter$)')
         $accounted += $cpu
-        if (-not $godot) { $external += $cpu }
+        if (-not $godot) { $external += $cpu; $externalSeconds += $delta }
         $observed++
         if (-not $NoTop) { $rows += [pscustomobject]@{ pid = $now.pid; name = $now.name; cpu_pct = $cpu; godot = $godot } }
     }
@@ -30,6 +34,8 @@ function Get-LiveCpuInterval($Before, $After, [switch]$NoTop) {
     return [ordered]@{ schema = 1; start_wall = $Before.wall; wall = $After.wall;
         elapsed_seconds = $elapsed; total_cpu_pct = $total;
         external_cpu_pct = $(if ($clockOk) { [Math]::Min(100.0, $external) } else { $null });
+        external_cpu_cores = $(if ($clockOk) { $externalSeconds / $elapsed } else { $null });
+        logical_processors = $(if ($After.ContainsKey('logical_processors')) { $After.logical_processors } else { $null });
         top_processes = @($rows | Sort-Object @{Expression='cpu_pct';Descending=$true}, pid | Select-Object -First 5);
         observed_processes = $observed; unreadable_processes = $After.unreadable;
         new_processes = $newProcesses; exited_processes = @($Before.processes.Keys | Where-Object { -not $After.processes.ContainsKey($_) }).Count;
@@ -55,7 +61,8 @@ function Convert-LiveDeviceSample($Sample) {
 }
 
 function Watch-LiveContention {
-    param([string]$Path, [string]$StopFile, [double]$Seconds = 0)
+    param([string]$Path, [string]$StopFile, [double]$Seconds = 0, [int]$MeasureProcessId = 0)
+    Initialize-MeasurementCpu
     if (-not ('LivePlayCpuClock' -as [type])) {
         Add-Type -TypeDefinition @'
 using System;
@@ -131,6 +138,7 @@ public static class LivePlayCpuClock {
         }).AddArgument($deviceQueue).AddArgument($PSCommandPath)
         $deviceTask = $deviceWorker.BeginInvoke()
         $before = Get-LiveCpuPoint
+        $setBefore = if ($MeasureProcessId) { Get-MeasurementCpuPoint -ProcessId $MeasureProcessId } else { $null }
         $subBefore = $before
         $subSamples = [Collections.Generic.List[object]]::new()
         $timer = [Diagnostics.Stopwatch]::StartNew()
@@ -145,17 +153,28 @@ public static class LivePlayCpuClock {
             $after = Get-LiveCpuPoint
             $sub = Get-LiveCpuInterval $subBefore $after -NoTop
             $subSamples.Add(@{ start_wall=$sub.start_wall; wall=$sub.wall; elapsed_seconds=$sub.elapsed_seconds;
-                external_cpu_pct=$sub.external_cpu_pct })
+                external_cpu_pct=$sub.external_cpu_pct; external_cpu_cores=$sub.external_cpu_cores; logical_processors=$sub.logical_processors })
             $subBefore = $after
             $nextSub += 0.2
             if ($timer.Elapsed.TotalSeconds -lt $next) { continue }
             $row = Get-LiveCpuInterval $before $after
-            $row.schema = 2
+            $row.schema = 3
+            $row.cpu_set = $null
+            if ($MeasureProcessId) {
+                try {
+                    $setAfter = Get-MeasurementCpuPoint -ProcessId $MeasureProcessId
+                    $row.cpu_set = Get-MeasurementCpuSplit -Before $setBefore -After $setAfter
+                    $setBefore = $setAfter
+                } catch { $row.cpu_set = @{status='unobserved'; reason=$_.Exception.Message} }
+            }
             $row.cpu_subsample_target_ms = 200
             $row.cpu_subsamples = @($subSamples.ToArray())
             $good = @($subSamples | Where-Object { $null -ne $_.external_cpu_pct -and $_.elapsed_seconds -le 0.4 })
             $row.external_cpu_peak_pct = if ($good.Count -eq $subSamples.Count) {
                 ($good | ForEach-Object { $_.external_cpu_pct } | Measure-Object -Maximum).Maximum
+            } else { $null }
+            $row.external_cpu_peak_cores = if ($good.Count -eq $subSamples.Count) {
+                ($good | ForEach-Object { $_.external_cpu_cores } | Measure-Object -Maximum).Maximum
             } else { $null }
             $row.cpu_subsample_max_ms = 1000 * ($subSamples | ForEach-Object { $_.elapsed_seconds } | Measure-Object -Maximum).Maximum
             $devices = [Collections.Generic.List[object]]::new()

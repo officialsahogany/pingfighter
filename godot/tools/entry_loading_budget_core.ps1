@@ -33,13 +33,15 @@ function Get-EntryLoadingContentionClass {
     # the gating metrics because other sessions inflate wall time 2-10x on
     # this machine while barely moving the measured process's own costs.
     param(
-        [AllowNull()][object]$OtherCpuPct,
+        [AllowNull()][object]$OtherCpuCores,
         [AllowNull()][object]$OtherIoMibPerSec,
-        [double]$MaxOtherCpuPct = 10.0,
+        [double]$MaxOtherCpuCores = 1.6,
         [double]$MaxOtherIoMibPerSec = 10.0
     )
-    if ($null -eq $OtherCpuPct -or $null -eq $OtherIoMibPerSec) { return 'unknown' }
-    if ([double]$OtherCpuPct -le $MaxOtherCpuPct -and [double]$OtherIoMibPerSec -le $MaxOtherIoMibPerSec) {
+    if ($null -eq $OtherCpuCores -or $null -eq $OtherIoMibPerSec -or
+        [double]::IsNaN([double]$OtherCpuCores) -or [double]::IsInfinity([double]$OtherCpuCores) -or
+        [double]$OtherCpuCores -lt 0) { return 'unknown' }
+    if ([double]$OtherCpuCores -le $MaxOtherCpuCores -and [double]$OtherIoMibPerSec -le $MaxOtherIoMibPerSec) {
         return 'quiet'
     }
     return 'contended'
@@ -180,8 +182,9 @@ function Get-EntryLoadingHistoryKey {
     $fixture = $Record.fixture
     # The tower map seed fixes the floor-1 opening boss, and read_mib follows the
     # boss (different sheets), so pinned and rolled runs never compare.
-    return ('{0}|{1}|{2}|{3}|{4}|{5}|{6}' -f $Record.source, $fixture.character, $fixture.stage,
-        $fixture.renderer, $fixture.dwell_seconds, (@($Record.observer_flags) -join '+'), $fixture.tower_map_seed)
+    return ('{0}|{1}|{2}|{3}|{4}|{5}|{6}|{7}|{8}|{9}|{10}' -f $Record.source, $fixture.character, $fixture.stage,
+        $fixture.renderer, $fixture.dwell_seconds, (@($Record.observer_flags) -join '+'), $fixture.tower_map_seed,
+        $Record.contention_definition, $fixture.measure_cpu_set, $fixture.logical_processors, $fixture.applied_affinity)
 }
 
 function Get-EntryLoadingPreviousRecord {
@@ -487,7 +490,8 @@ function Get-EntryLoadingWindowMetrics {
         [Parameter(Mandatory = $true)][long[]]$After,
         [AllowNull()][object]$OtherIoBytes,
         [long]$MainThreadBefore100ns = -1,
-        [long]$MainThreadAfter100ns = -1
+        [long]$MainThreadAfter100ns = -1,
+        [int]$LogicalProcessors = [Environment]::ProcessorCount
     )
     $engineCpu100ns = ($After[0] + $After[1]) - ($Before[0] + $Before[1])
     $mainCpuSeconds = $null
@@ -500,9 +504,11 @@ function Get-EntryLoadingWindowMetrics {
     $systemIdle100ns = $After[6] - $Before[6]
     $seconds = ($After[9] - $Before[9]) / [double][Diagnostics.Stopwatch]::Frequency
     $otherCpuPct = $null
+    $otherCpuCores = $null
     if ($systemTotal100ns -gt 0) {
         $otherBusy = ($systemTotal100ns - $systemIdle100ns) - $engineCpu100ns
         $otherCpuPct = [Math]::Max(0.0, [Math]::Min(100.0, 100.0 * $otherBusy / $systemTotal100ns))
+        if ($seconds -gt 0) { $otherCpuCores = [Math]::Max(0.0, $otherBusy / 1e7 / $seconds) }
     }
     $otherIoMib = $null
     $otherIoMibPerSec = $null
@@ -519,6 +525,8 @@ function Get-EntryLoadingWindowMetrics {
         read_ops = $After[3] - $Before[3]
         write_mib = ($After[4] - $Before[4]) / [double]1MB
         other_cpu_pct = $otherCpuPct
+        other_cpu_cores = $otherCpuCores
+        logical_processors = $LogicalProcessors
         other_io_mib = $otherIoMib
         other_io_mib_per_sec = $otherIoMibPerSec
     }

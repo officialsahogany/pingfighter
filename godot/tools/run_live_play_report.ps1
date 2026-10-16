@@ -6,7 +6,9 @@ param(
     [switch]$NoBaseline,
     [switch]$Watch,
     [ValidateRange(0, 86400)][double]$WatchSeconds = 0,
-    [string]$StopFile = ''
+    [string]$StopFile = '',
+    # Optional read-only target for affinity/inside-outside interference reporting.
+    [int]$MeasureProcessId = 0
 )
 $ErrorActionPreference = 'Stop'
 $reportExit = 2
@@ -43,7 +45,7 @@ try {
         . (Join-Path $PSScriptRoot 'live_play_contention.ps1')
         if (-not $StopFile) { $StopFile = Join-Path $reportDirectory 'STOP_WATCH' }
         Write-Output "LIVE_PLAY_WATCH report=$reportDirectory interval=2s cpu_interval=200ms stop_file=$StopFile seconds=$WatchSeconds"
-        Watch-LiveContention -Path $contentionSnapshot -StopFile $StopFile -Seconds $WatchSeconds
+        Watch-LiveContention -Path $contentionSnapshot -StopFile $StopFile -Seconds $WatchSeconds -MeasureProcessId $MeasureProcessId
         # Refresh the log only by copying after collection. Analyze copies only.
         Copy-Item -LiteralPath $Log -Destination $snapshot
     }
