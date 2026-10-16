@@ -48,11 +48,27 @@ try {
     Check ($real.status -eq 'observed' -and $real.logical_processors -eq [MeasurementCpuNative]::Count()) 'native locale-independent counters'
     Check ($real.parent_affinity -eq $got -and $real.target_affinity -eq $got) 'real parent/child masks'
     Write-Output ('CPU_NATIVE_SAMPLE ' + ($real | ConvertTo-Json -Compress))
+    [void]$child.ProcessorAffinity # cache the inherited mask on this object
     $single=[uint64]1
     if ([MeasurementCpuNative]::Count() -ge 32) { $single=[uint64]65536 }
     while (($parentMask -band $single) -eq 0) { $single=$single -shl 1; if (-not $single) { throw 'No test CPU available' } }
     $explicit='0x{0:X}' -f $single
     Check ((Set-MeasurementOwnedAffinity -Process $child -ExpectedParentId $PID -Mask $single -MeasureCpuSet $explicit) -eq $explicit) 'real explicit mask applies only to owned child'
     Check ([MeasurementCpuNative]::Mask($PID) -eq $parentMask) 'parent affinity unchanged'
+    Check (Test-MeasurementEngineMask -Process $child -Mask $single) 'live engine check reads the refreshed mask'
+    Reject { Test-MeasurementEngineMask -Process $child -Mask $parentMask } 'live engine mask drift is still detected'
 } finally { if ($child -and -not $child.HasExited) { $child.Kill(); $child.WaitForExit() }; if ($child) { $child.Dispose() } }
+# An engine that exits between the runner's loop test and the per-second
+# mask read ends the check instead of failing the leg (2026-10-16 race).
+$short = $null
+try {
+    $psi = [Diagnostics.ProcessStartInfo]::new('cmd.exe', '/c exit 0')
+    $psi.UseShellExecute = $false; $psi.CreateNoWindow = $true
+    $short = [Diagnostics.Process]::Start($psi)
+    $short.WaitForExit()
+    Check (-not (Test-MeasurementEngineMask -Process $short -Mask ([MeasurementCpuNative]::Mask($PID)))) 'exited engine ends the mask check'
+    # The held handle keeps the PID from being reused, so this reverse leg is
+    # deterministic: the old per-PID read fails once the engine has exited.
+    Reject { [MeasurementCpuNative]::Mask($short.Id) } 'per-PID read after exit fails (the guarded race)'
+} finally { if ($short) { $short.Dispose() } }
 Write-Output 'MEASUREMENT_CPU_TESTS exit=0'

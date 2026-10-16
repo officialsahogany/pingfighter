@@ -93,6 +93,26 @@ function Set-MeasurementOwnedAffinity {
     return ('0x{0:X}' -f $actual)
 }
 
+function Test-MeasurementEngineMask {
+    # Per-second runner check on the held engine object. The engine can exit
+    # between the loop's HasExited test and this read (a console wrapper
+    # outlives its engine), so an exited engine ends the check instead of
+    # failing the leg. The runner keeps an engine handle open, so the PID
+    # cannot be reused meanwhile. Refresh: .NET caches ProcessorAffinity.
+    param([Diagnostics.Process]$Process, [uint64]$Mask)
+    if ($Process.HasExited) { return $false }
+    try {
+        $Process.Refresh()
+        $raw = $Process.ProcessorAffinity.ToInt64()
+    }
+    catch [InvalidOperationException] {
+        if ($Process.HasExited) { return $false }
+        throw
+    }
+    if ([BitConverter]::ToUInt64([BitConverter]::GetBytes($raw), 0) -ne $Mask) { throw 'Measurement engine affinity changed during run' }
+    return $true
+}
+
 function Get-MeasurementCpuPoint {
     param([int]$ProcessId)
     Initialize-MeasurementCpu

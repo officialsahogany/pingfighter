@@ -194,8 +194,10 @@ function Invoke-EntryLoadingLeg {
         $isConsoleWrapper = [IO.Path]::GetFileNameWithoutExtension($Godot) -match '_console$'
         $enginePid = Get-EntryLoadingEnginePid -Child $child -IsConsoleWrapper $isConsoleWrapper
         if ($enginePid -le 0) { throw 'Could not identify the engine process' }
+        $engineProcess = $child
         if ($enginePid -ne $child.Id) {
             $engine = Get-Process -Id $enginePid -ErrorAction Stop
+            $engineProcess = $engine
             $leg.applied_affinity = Set-MeasurementOwnedAffinity -Process $engine -ExpectedParentId $child.Id -Mask $mask -MeasureCpuSet $MeasureCpuSet
         }
         $handle = [EntryLoadingCounters]::Open($enginePid)
@@ -212,7 +214,7 @@ function Invoke-EntryLoadingLeg {
             if (([DateTime]::UtcNow - $lastGuard).TotalSeconds -ge 1) {
                 Assert-MeasurementLaneFree -OperationName 'Entry loading running'
                 if ($MeasurementGuard) { & $MeasurementGuard -EngineIds @($child.Id, $enginePid) }
-                if ([MeasurementCpuNative]::Mask($enginePid) -ne $mask) { throw 'Measurement engine affinity changed during run' }
+                [void](Test-MeasurementEngineMask -Process $engineProcess -Mask $mask)
                 $lastGuard = [DateTime]::UtcNow
             }
             if ($null -eq $before -and [IO.File]::Exists($confirmMarker)) {
