@@ -24,7 +24,7 @@
 | 2. 진입 ≤1.6, 표본 cores/논리 수/% | 통과 | 결정·Win32 수집·실제 러너 fixture 시험 |
 | 3. 실플레이 ≥4.0, 32논리/옛 로그 | 통과 | Python 44개 시험, 반대 구현은 exit 1 |
 | 4. 대상/부모 affinity와 집합 안팎 | 통과 | 실제 native 수집 + 결정 fixture + 러너 JSON |
-| 5. inherit/게임 중 0~15 거부 | 통과 | 실제 자식 상속·명시 지정·타 PID 거부, 게임 분류·보호 마스크 시험 |
+| 5. inherit 유지/게임 중 명시 0~15 거부 | R1 수정 후 통과 | 실제 러너의 플레이 중 상속·명시 거부, 수정 전 실패 반증 포함 |
 | 6. 동등성 도구/시범 | A형 차단 기록 | 합성 부하 실행·정리 시험 성공. 시범 안정 대기 중 SK2 측정 발견 |
 | 7. 문서·시험·diff | 관련 5묶음 통과 | 전체 하네스의 기존 2건은 C형 별도 기록. diff 깨끗함 |
 | 8. 보고서 격리 커밋 | 제출 커밋에 포함 | 착지는 관제탑 담당 |
@@ -51,7 +51,7 @@ contended**다. 실플레이는 관측한 Godot 외 프로세스 CPU초 합/경�
 `CpuPercent`, `CpuPct`, `ProcessorCount`, `NumberOfLogicalProcessors`, CPU와 %/percent/pct,
 threshold/limit/비교식 조합을 검색하고 호출자를 확인했다. 본 트리의 추가 WIP도 읽기 검색했다.
 관련 문서는 `git grep ... HEAD -- 'docs/*.md'`로 sparse 밖의 추적 문서까지 확인했다.
-아래 코드 행은 후보 기준, ‘원문’ 행은 기준 HEAD 기준이다.
+아래 코드 행은 리뷰 전 후보 `4d584fcdd` 기준, ‘원문’ 행은 기준 HEAD 기준이다.
 
 | 위치 | 이전 용도 | 조치/유지 이유 |
 |---|---|---|
@@ -85,8 +85,9 @@ threshold/limit/비교식 조합을 검색하고 호출자를 확인했다. 본 
 측정 confirm ACK 전에 실제 적용값을 검증하며, 실행 중 바뀌면 무효다. 부모/다른 프로세스는 변경하지 않는다.
 첫 프로세스 명령부터 제한하는 suspended-start 방식은 아니며 시작 직후 준비 구간이 포함될 수 있다.
 
-사용자 대화형 환격전/Godot나 `F:\sk2kor*` AboveNormal 게임이 있을 때 0~15를 포함한 마스크는
-inherit까지 거부한다. 그 보호 조건 외에는 기본 affinity 동작을 유지한다. 실제 CCD 체류율은 측정하지 않았다.
+사용자 대화형 환격전/Godot나 `F:\sk2kor*` AboveNormal 게임이 있을 때 0~15를 포함한 **명시 마스크만**
+거부한다. R1 리뷰로 `inherit`까지 막던 회귀를 고쳤다. 기본값은 플레이 중에도 기존 BelowNormal 실행과
+부모 마스크 상속을 유지하고, `playing_at_launch`/`play_process_ids`를 기록한다. 실제 CCD 체류율은 측정하지 않았다.
 
 언어 독립 native 프로세서 시간으로 집합 안 busy 합에서 대상 CPU초만 빼고, 밖은 busy 합을 기록한다.
 커널/DPC/인터럽트도 포함하는 잔여 부하 추정이며 per-process scheduler trace는 아니다.
@@ -129,7 +130,7 @@ HEAD 검사 사본은 기준 HEAD와 같고 별도 사용자 폴더·로그를 �
 
 ## 시험 영수증
 
-최종 묶음: `godot/tools/tests/run_measurement_cpu32_tests.ps1`
+리뷰 전 묶음: `godot/tools/tests/run_measurement_cpu32_tests.ps1`
 `-EvidenceRoot E:/codex_tmp/cpu32_evidence_20261016/tests_final2`, **exit 0**.
 마지막 줄: `MEASUREMENT_CPU32_TESTS exit=0 suites=5 evidence=E:/codex_tmp/cpu32_evidence_20261016/tests_final2`.
 
@@ -165,14 +166,66 @@ Python 시험은 4초 native observer 수집과 실제 보고서 wrapper도 실�
 Godot runtime/리소스/렌더링은 바꾸지 않았으므로 운영 자세 문서의 실행 도구 검증 경로를 적용했다.
 headless 게임 로드·Vulkan·GDScript 경고 검사를 완료했다고 주장하지 않는다.
 
+## 리뷰 R1 수정·R2 채택 (2026-10-16 후속)
+
+리뷰 원문: `D:/tmp/goal_cpu32_measure_REVIEW.md`. 사용자 요청에 따라 같은 브랜치에서
+R1을 고치고 R2를 실험 해석에만 채택했다. 리뷰 전 tip은 `4d584fcdd08ce0ab7ca496737c3776495b6478de`다.
+
+**R1.** 상속 모드의 플레이 중 거부를 제거하고, 실제 실행 직전 플레이 여부/PID를 레그 JSON과
+요약·이력에 기록한다. 명시 마스크 보호는 유지한다. 소유한 대기용 native 프로세스의 Godot 이름을
+실제 프로세스 검색으로 감지하게 한 뒤, 생산 진입 러너를 실행했다. 게임·합성 부하는 실행하지 않았다.
+
+| 조건 | 수정 전 | 수정 후 |
+|---|---|---|
+| 플레이 감지 + `inherit` | 러너 레그 거부, 새 회귀 시험 exit 1 | 레그 `ok=true`, 부모/실제 모두 `0xFFFFFFFF`, 시험 exit 0 |
+| 플레이 감지 + 명시 `0xFFFF` | 보호 거부 유지 대상 | 레그 `ok=false`, 적용 마스크 null, 시작 전 플레이 보호 거부 |
+| 플레이 상태 기록 | 없음 | 두 경우 `playing_at_launch=true`, 소유한 fixture PID 58348 기록 |
+
+수정 전 반증은 `review_r1_red/stderr.log`에 `R1 inherit while playing failed`와 실제
+`User_is_playing` 거부 사유를 남겼다. 당시 생산 helper는 수정하지 않은 리뷰 전 코드다.
+stderr SHA256: `ba63c5ee125727ad623d3b9aa7440103e7aca83b3657b01e3fe271e438d11289`.
+수정 후 레그·요약 JSON 사본은 `review_followup/playing_inherit_*`, `playing_0xFFFF_*`에 있다.
+
+**R2.** `experiment_admission`은 명시 마스크면 집합 안 다른 CPU초/초 ≤1.6 및 외부 I/O
+≤10MiB/s, `inherit`면 전역 기준을 쓴다. A/AA/반대 CCD만 조용함을 요구하고, 같은 CCD는
+유효한 원값으로 반증한다. 비교 지표는 `cpu_seconds`, `wall_seconds`, `frames`다. 기존 전역
+`contention`과 quiet 필드는 보존한다. 입장 거부 수·이유와 누락을 남기고, 좋은 회차만 골라
+동등성이 관측됐다고 처리하지 않는다. 실험 정의 채택과 성능 동등성 승인은 별개다.
+
+시험에는 전역 16/집합 안 1인 반대 CCD의 입장, 1.6·10 경계와 초과, 미관측·NaN·무한·음수·
+누락, inherit의 전역 경합, A/AA의 경합 거부, 같은 CCD의 quiet null 상태에서 원값 사용,
+무효 반증·원값 누락·좋은 5회 뒤 거부된 6회가 포함된다. CPU/벽시계/frames 모두 같은 규칙으로 검증했다.
+진입 예산 판정 함수와 예산 JSON은 이 후속에서 변경하지 않았다. 레인 완화도 없다.
+
+후속 최종 묶음: `godot/tools/tests/run_measurement_cpu32_tests.ps1`
+`-EvidenceRoot E:/codex_tmp/cpu32_evidence_20261016/review_tests1`, **exit 0, 5묶음 모두 통과**.
+위 영수증 표의 5묶음 종료 줄과 같으며 Python은 44개 통과했다. 마지막 줄:
+`MEASUREMENT_CPU32_TESTS exit=0 suites=5 evidence=E:/codex_tmp/cpu32_evidence_20261016/review_tests1`.
+`review_tests1/results.json` SHA256는 `9ad2ead9e6b023006ac4de11dc164de09c681b7c742eb8478bb611086222ee4b`다.
+이 JSON은 묶음별 exit/종료 줄을 담으므로 이전 성공 묶음과 해시가 같다. 개별 로그·fixture JSON은 별도 보존한다.
+수정 PowerShell 구문 검사는 `CPU32_REVIEW_PS_PARSE_OK`, `git diff --check`는 exit 0이다.
+기존 하네스 실패 2건은 재실행하거나 관련 없는 파일을 수정하지 않았다.
+
+**시범 재측정은 하지 않았다.** 2026-10-16 21:58:34 KST 읽기 점검에서 SK2
+`7k2-commander-name-20261016-85ba7b8e0c70.exe` PID 54892가 감지됐다. A형 조건이므로
+새 엔진·부하를 띄우지 않았다. 기본 경로의 표준 레인 소유권 helper도 아직 없으며, 이 의존성은
+실험 도구에만 해당한다. 일반 진입 러너의 `Assert-MeasurementLaneFree`는 기준 HEAD에 있다.
+상태 영수증 `review_followup/status.json` SHA256:
+`6b86a05aab4db670c79bfb3f1ec82d19d94c4abdc195560ffd4bd806c1ef66bf`.
+위 후속 증거의 상대 경로 기준은 `E:/codex_tmp/cpu32_evidence_20261016/`다.
+
+진입 예산 문서에 실행 중 1초마다 레인 점유를 확인하는 동작도 추가했다. 변경은 기존 20경로 중
+10경로에 한정되며, 본 트리의 해당 경로는 읽기 점검에서 깨끗했고 HEAD는 기준 SHA와 같았다.
+본 트리 편집·착지·푸시 없이 관제탑의 추가분 리뷰를 기다린다.
+
 ## 착지 전 결정과 의존성
 
 - **D형 의존성:** 표준 `measurement_lane_ownership.ps1`은 본 트리의 미추적 WIP이고 HEAD에는 없다.
   시범은 `-LaneToolsPath`로 읽기 전용 사용했으며 helper를 이 커밋에 복사하지 않았다.
   기본 경로에서 독립 실행하려면 관제탑이 해당 표준 도구를 먼저 또는 함께 착지해야 한다.
-- **D형 해석:** 글로벌 quiet ≤1.6을 유지하면 16스레드 합성 부하 회차의 quiet 지표는 보통 null이다.
-  도구는 CPU·벽시계 원값도 남기지만 이를 quiet 값으로 바꾸지 않으며 동등성은 UNOBSERVED다.
-  지역 quiet의 별도 정의/채택은 Claude 리뷰와 사용자 결정 사항이다. 이번에 레인을 완화하지 않았다.
+- **R2 결정 완료:** 사용자 승인으로 실험의 명시 마스크는 집합 안 다른 CPU초/초 ≤1.6 및
+  외부 I/O ≤10MiB/s를 입장 조건으로 삼는다. `inherit`는 전역 기준, 같은 CCD 반증은 유효 원값만
+  요구한다. 비교는 CPU·벽시계·frames 원값이다. 예산 판정과 공유 레인 정책은 유지했다.
 - 다른 측정이 없는 시간에 같은 시범을 다시 실행해야 한다. 반대 CCD가 A/AA 전체 범위 안이고
   같은 CCD 중앙값이 A/AA 최대보다 큰지 지표별로 기록하는 사전 규칙이며 자동 승인하지 않는다.
 - 전체 하네스의 기존 실패 처리와 실제 Godot 성능 시범은 착지 관제에서 분리해 판단한다.

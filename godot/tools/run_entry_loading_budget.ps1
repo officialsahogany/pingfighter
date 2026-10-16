@@ -133,6 +133,7 @@ function Invoke-EntryLoadingLeg {
         map_seed = $null; opening_variant = $null
         other_cpu_cores = $null; logical_processors = $null; cpu_set = $null
         requested_cpu_set = $MeasureCpuSet; launcher_parent_affinity = $null; applied_affinity = $null
+        playing_at_launch = $null; play_process_ids = @()
     }
     $psi = New-Object Diagnostics.ProcessStartInfo
     $psi.FileName = $Godot
@@ -179,8 +180,11 @@ function Invoke-EntryLoadingLeg {
         Assert-MeasurementLaneFree -OperationName 'Entry loading launch'
         if ($MeasurementGuard) { & $MeasurementGuard -EngineIds @() }
         $parentMask = [MeasurementCpuNative]::Mask($PID)
-        $mask = Resolve-MeasureCpuMask -MeasureCpuSet $MeasureCpuSet -ParentMask $parentMask -LogicalProcessors ([MeasurementCpuNative]::Count()) -Playing (@(Get-MeasurementPlayProcesses).Count -gt 0)
         $leg.launcher_parent_affinity = '0x{0:X}' -f $parentMask
+        $playProcesses = @(Get-MeasurementPlayProcesses)
+        $leg.playing_at_launch = $playProcesses.Count -gt 0
+        $leg.play_process_ids = @($playProcesses | ForEach-Object { [int]$_.ProcessId })
+        $mask = Resolve-MeasureCpuMask -MeasureCpuSet $MeasureCpuSet -ParentMask $parentMask -LogicalProcessors ([MeasurementCpuNative]::Count()) -Playing $leg.playing_at_launch
         [void]$child.Start()
         $started = $true
         $script:ActiveChild = $child
@@ -436,6 +440,7 @@ try {
                 other_cpu_cores = $_.other_cpu_cores; logical_processors = $_.logical_processors
                 cpu_set = $_.cpu_set; requested_cpu_set = $_.requested_cpu_set
                 applied_affinity = $_.applied_affinity; launcher_parent_affinity = $_.launcher_parent_affinity
+                playing_at_launch = $_.playing_at_launch; play_process_ids = $_.play_process_ids
                 other_io_mib_per_sec = $_.other_io_mib_per_sec; disk_idle_pct = $_.disk_idle_pct; contention = $_.contention
                 map_seed = $_.map_seed; opening_variant = $_.opening_variant }
         })

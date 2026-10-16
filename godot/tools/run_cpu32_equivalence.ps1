@@ -85,7 +85,14 @@ try {
             $rawPath=Join-Path $runRoot 'leg1/leg.json'
             if (-not (Test-Path $rawPath)) { throw 'C: Entry runner produced no leg evidence' }
             $raw=[IO.File]::ReadAllText($rawPath) | ConvertFrom-Json
-            $result.rows+=@{round=$leg.round; condition=$leg.condition; valid=$raw.ok; wrapper_exit=$exit; reason=$raw.reason; cpu_seconds=$raw.cpu_seconds; wall_seconds=$raw.wall_seconds; frames=$raw.frames; read_mib=$raw.read_mib; quiet_cpu_seconds=$(if($raw.contention -eq 'quiet'){$raw.cpu_seconds}else{$null}); quiet_wall_seconds=$(if($raw.contention -eq 'quiet'){$raw.wall_seconds}else{$null}); contention=$raw.contention; cpu_set=$raw.cpu_set; source=$rawPath}
+            $row=@{round=$leg.round; condition=$leg.condition; valid=$raw.ok; wrapper_exit=$exit; reason=$raw.reason;
+                cpu_seconds=$raw.cpu_seconds; wall_seconds=$raw.wall_seconds; frames=$raw.frames; read_mib=$raw.read_mib;
+                quiet_cpu_seconds=$(if($raw.contention -eq 'quiet'){$raw.cpu_seconds}else{$null});
+                quiet_wall_seconds=$(if($raw.contention -eq 'quiet'){$raw.wall_seconds}else{$null});
+                contention=$raw.contention; cpu_set=$raw.cpu_set; source=$rawPath; requested_cpu_set=$raw.requested_cpu_set;
+                other_cpu_cores=$raw.other_cpu_cores; other_io_mib_per_sec=$raw.other_io_mib_per_sec}
+            $row.experiment_admission=Get-CpuExperimentAdmission $row
+            $result.rows+=@($row)
             if (-not $raw.ok) {
                 $category=if($raw.reason -match 'leg_error:([ABD]):'){$Matches[1]}else{'C'}
                 throw ($category+': Entry leg invalid: '+$raw.reason)

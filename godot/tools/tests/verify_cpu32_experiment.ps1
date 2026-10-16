@@ -14,12 +14,57 @@ Check (($blocks.category -join ',') -eq 'A,A,B') 'other measurement SK2 and play
 Check (@(Get-CpuExperimentBlockers -Rows $rows -Injected -AllowedPids @(1,2,3)).Count -eq 0) 'owned processes only excluded'
 $samples=@($plan | ForEach-Object {
     $v=if($_.condition -eq 'same'){30}else{10}
-    [pscustomobject]@{condition=$_.condition;valid=$true;cpu_seconds=$v;wall_seconds=$v;frames=$v;read_mib=100;quiet_cpu_seconds=$v;quiet_wall_seconds=$v}
+    $loaded=$_.condition -in @('opposite','same')
+    [pscustomobject]@{condition=$_.condition;valid=$true;cpu_seconds=$v;wall_seconds=$v;frames=$v;read_mib=100;
+        quiet_cpu_seconds=$(if($loaded){$null}else{$v});quiet_wall_seconds=$(if($loaded){$null}else{$v});
+        requested_cpu_set='0xFFFF';other_cpu_cores=$(if($loaded){16}else{1});other_io_mib_per_sec=1;
+        cpu_set=@{status='observed';other_cpu_inside_cores=$(if($_.condition -eq 'same'){16}else{1});other_cpu_outside_cores=$(if($_.condition -eq 'opposite'){15}else{0})}}
 })
 $summary=Get-CpuExperimentSummary $samples
-Check ($summary.rules.frames.opposite_within_aa -and $summary.rules.frames.same_worse -and -not $summary.adopted) 'rule evidence without adoption'
-$samples | Where-Object condition -eq 'same' | ForEach-Object { $_.quiet_cpu_seconds=$null }
-Check ((Get-CpuExperimentSummary $samples).rules.quiet_cpu_seconds.status -eq 'UNOBSERVED') 'withheld quiet metric cannot turn green'
+foreach($key in @('cpu_seconds','wall_seconds','frames')) {
+    Check ($summary.rules[$key].opposite_within_aa -and $summary.rules[$key].same_worse -and -not $summary.adopted) "raw $key evidence without adoption"
+}
+Check ($summary.conditions.same.quiet_cpu_seconds.n -eq 0 -and $summary.rules.cpu_seconds.status -eq 'OBSERVED') 'same counterproof uses raw values despite global quiet null'
+$probe=$samples | Where-Object condition -eq 'opposite' | Select-Object -First 1
+Check ((Get-CpuExperimentAdmission $probe).admitted) 'explicit opposite CCD locally quiet despite global contention'
+$probe.cpu_set.other_cpu_inside_cores=1.6; $probe.other_io_mib_per_sec=10
+Check ((Get-CpuExperimentAdmission $probe).admitted) 'inclusive CPU and IO boundaries'
+$probe.cpu_set.other_cpu_inside_cores=1.60001
+Check (-not (Get-CpuExperimentAdmission $probe).admitted) 'inside contention rejected'
+Check ((Get-CpuExperimentSummary $samples).rules.cpu_seconds.status -eq 'UNOBSERVED') 'rejected opposite sample cannot turn green'
+$probe.cpu_set.other_cpu_inside_cores=1; $probe.other_io_mib_per_sec=10.00001
+Check (-not (Get-CpuExperimentAdmission $probe).admitted) 'external IO contention rejected'
+$probe.other_io_mib_per_sec=1
+foreach($invalid in @($null,[double]::NaN,[double]::PositiveInfinity,-1,'1',$true)) {
+    $probe.cpu_set.other_cpu_inside_cores=$invalid
+    Check ((Get-CpuExperimentAdmission $probe).contention -eq 'unknown') 'invalid inside CPU is unknown'
+}
+$probe.cpu_set.other_cpu_inside_cores=1; $probe.cpu_set.status='unobserved'
+Check (-not (Get-CpuExperimentAdmission $probe).admitted) 'unobserved split cannot fall back to global'
+$probe.cpu_set.status='observed'; $probe.other_io_mib_per_sec=$null
+Check (-not (Get-CpuExperimentAdmission $probe).admitted) 'missing IO cannot turn green'
+$probe.other_io_mib_per_sec=1; $probe.requested_cpu_set='inherit'
+Check (-not (Get-CpuExperimentAdmission $probe).admitted) 'inherit retains global contention despite quiet inside'
+$probe.other_cpu_cores=1
+Check ((Get-CpuExperimentAdmission $probe).admitted -and (Get-CpuExperimentAdmission $probe).scope -eq 'global') 'inherit global quiet'
+$probe.requested_cpu_set='0xFFFF'; $probe.other_cpu_cores=16
+foreach($name in @('quiet_A','quiet_AA','opposite')) {
+    $q=$samples | Where-Object condition -eq $name | Select-Object -First 1
+    $q.cpu_set.other_cpu_inside_cores=2
+    Check (-not (Get-CpuExperimentAdmission $q).admitted) "$name requires quiet admission"
+    $q.cpu_set.other_cpu_inside_cores=1
+}
+$same=$samples | Where-Object condition -eq 'same' | Select-Object -First 1
+Check ((Get-CpuExperimentAdmission $same).admitted -and (Get-CpuExperimentAdmission $same).contention -eq 'contended') 'same raw counterproof does not require quiet'
+$same.valid=$false
+Check (-not (Get-CpuExperimentAdmission $same).admitted) 'invalid same counterproof still rejected'
+$same.valid=$true; $same.cpu_seconds=$null
+Check ((Get-CpuExperimentSummary $samples).rules.cpu_seconds.status -eq 'UNOBSERVED') 'missing raw metric cannot turn green'
+$same.cpu_seconds=30
+# Five good observations must not hide a rejected sixth observation.
+$extra=$probe.PSObject.Copy(); $extra.cpu_set=@{status='observed';other_cpu_inside_cores=2}
+$withRejected=Get-CpuExperimentSummary @($samples+$extra)
+Check ($withRejected.admission.opposite.admitted -eq 5 -and $withRejected.admission.opposite.rejected -eq 1 -and $withRejected.rules.cpu_seconds.status -eq 'UNOBSERVED') 'all rejected observations remain visible'
 if ($PlanOnly) { Write-Output 'CPU32_EXPERIMENT_PLAN_TESTS exit=0 native_worker=not_run'; exit 0 }
 # Actual worker cleanup under a deliberately thrown failure, under the real lane.
 if (-not $LaneToolsPath) { $LaneToolsPath=Split-Path $PSScriptRoot -Parent }

@@ -58,13 +58,51 @@ function Stop-CpuExperimentLoad {
     $p.Dispose()
 }
 
+function ConvertTo-CpuExperimentNumber {
+    param($Value)
+    if ($null -eq $Value -or $Value -is [bool] -or $Value -is [string]) { return $null }
+    try { $number=[double]$Value } catch { return $null }
+    if ([double]::IsNaN($number) -or [double]::IsInfinity($number) -or $number -lt 0) { return $null }
+    return $number
+}
+
+function Get-CpuExperimentAdmission {
+    param($Row)
+    # Experiment-only interpretation. Never replace entry-budget contention or
+    # relax the shared measurement lane. The same-CCD leg is a raw counterproof.
+    $scope='unobserved'; $cpu=$null
+    if ($Row.requested_cpu_set -eq 'inherit') {
+        $scope='global'
+        $cpu=ConvertTo-CpuExperimentNumber $Row.other_cpu_cores
+    } elseif ($Row.requested_cpu_set -match '^0x[0-9a-fA-F]+$') {
+        $scope='inside_cpu_set'
+        if ($Row.cpu_set.status -eq 'observed') { $cpu=ConvertTo-CpuExperimentNumber $Row.cpu_set.other_cpu_inside_cores }
+    }
+    $io=ConvertTo-CpuExperimentNumber $Row.other_io_mib_per_sec
+    $contention='unknown'
+    if ($null -ne $cpu -and $null -ne $io) {
+        $contention=if($cpu -le 1.6 -and $io -le 10){'quiet'}else{'contended'}
+    }
+    $required=$Row.condition -ne 'same'
+    $admitted=$Row.valid -eq $true -and (-not $required -or $contention -eq 'quiet')
+    $reason=if($Row.valid -ne $true){'invalid_leg'}elseif(-not $required){'raw_counterproof'}elseif($contention -eq 'quiet'){'quiet'}else{$contention}
+    return @{definition='experiment_cpu_set_v1'; scope=$scope; contention=$contention;
+        other_cpu_cores=$cpu; other_io_mib_per_sec=$io; max_other_cpu_cores=1.6; max_other_io_mib_per_sec=10;
+        quiet_required=$required; admitted=$admitted; reason=$reason}
+}
+
 function Get-CpuExperimentSummary {
     param([object[]]$Rows)
     $conditions=[ordered]@{}
+    $admission=[ordered]@{}
     foreach ($name in @('quiet_A','quiet_AA','opposite','same')) {
+        $cohort=@($Rows | Where-Object condition -eq $name)
+        $accepted=@($cohort | Where-Object { (Get-CpuExperimentAdmission $_).admitted })
+        $admission[$name]=@{total=$cohort.Count; admitted=$accepted.Count; rejected=$cohort.Count-$accepted.Count;
+            reasons=@($cohort | ForEach-Object { (Get-CpuExperimentAdmission $_).reason } | Group-Object | ForEach-Object { @{reason=$_.Name; n=$_.Count} })}
         $metrics=[ordered]@{}
         foreach ($key in @('cpu_seconds','wall_seconds','frames','quiet_cpu_seconds','quiet_wall_seconds','read_mib')) {
-            $v=@($Rows | Where-Object { $_.condition -eq $name -and $_.valid -and $null -ne $_.$key } | ForEach-Object { [double]$_.$key } | Sort-Object)
+            $v=@($accepted | ForEach-Object { ConvertTo-CpuExperimentNumber $_.$key } | Where-Object { $null -ne $_ } | Sort-Object)
             $median=$null
             if ($v.Count) { $j=[int][Math]::Floor($v.Count/2); $median=if($v.Count%2){$v[$j]}else{($v[$j-1]+$v[$j])/2} }
             $metrics[$key]=@{n=$v.Count; median=$median; min=$(if($v.Count){$v[0]}else{$null}); max=$(if($v.Count){$v[-1]}else{$null})}
@@ -72,16 +110,19 @@ function Get-CpuExperimentSummary {
         $conditions[$name]=$metrics
     }
     $rules=[ordered]@{}
-    foreach ($key in @('quiet_cpu_seconds','quiet_wall_seconds','frames')) {
+    foreach ($key in @('cpu_seconds','wall_seconds','frames')) {
         $a=$conditions.quiet_A[$key]; $aa=$conditions.quiet_AA[$key]; $b=$conditions.opposite[$key]; $c=$conditions.same[$key]
         $complete=$a.n -ge 5 -and $aa.n -ge 5 -and $b.n -ge 5 -and $c.n -ge 5
+        foreach ($name in @('quiet_A','quiet_AA','opposite','same')) {
+            if ($admission[$name].rejected -gt 0 -or $conditions[$name][$key].n -ne $admission[$name].total) { $complete=$false }
+        }
         $rules[$key]=@{status='UNOBSERVED'; aa_min=$null; aa_max=$null; opposite_within_aa=$null; same_worse=$null}
         if ($complete) {
             $lo=[Math]::Min($a.min,$aa.min); $hi=[Math]::Max($a.max,$aa.max)
             $rules[$key]=@{status='OBSERVED'; aa_min=$lo; aa_max=$hi; opposite_within_aa=($b.min -ge $lo -and $b.max -le $hi); same_worse=($c.median -gt $hi)}
         }
     }
-    return @{conditions=$conditions; rules=$rules; adopted=$false;
-        rule='opposite entire range within pooled A/AA range; same median greater than A/AA max; all >=5 valid samples; null stays unknown';
-        scope='Current settings pilot only; no BIOS/Lasso/power changes; global quiet gate unchanged'}
+    return @{conditions=$conditions; admission=$admission; rules=$rules; adopted=$false;
+        rule='raw CPU/wall/frames: opposite entire range within pooled A/AA range; same median greater than A/AA max; all >=5 admitted samples, no rejected or missing samples; null stays unknown';
+        scope='Experiment only: explicit masks use inside-set quiet, inherit uses global quiet; same uses valid raw values; entry-budget global quiet and shared lane unchanged'}
 }

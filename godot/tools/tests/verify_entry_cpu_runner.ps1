@@ -8,7 +8,12 @@ using System;
 using System.IO;
 using System.Threading;
 public class Cpu32EntryFixture {
-    public static void Main() {
+    public static void Main(string[] args) {
+        if(args.Length == 2 && args[0] == "--play-fixture") {
+            File.WriteAllText(args[1], "ready");
+            Thread.Sleep(90000);
+            return;
+        }
         string root=Environment.GetEnvironmentVariable("STUTTER_G_PROBE_OUTPUT");
         foreach(string mark in new[]{"confirm","warmup"}) {
             File.WriteAllText(Path.Combine(root,mark+".marker"),"fixture");
@@ -41,5 +46,37 @@ foreach($mask in @('inherit',$explicit,'0x0')) {
     }
 }
 if($calls.n -lt 5) { throw 'Nested runner guard did not run' }
+# A sleeping process with an interactive Godot name exercises real process
+# discovery and the production runner. It does not launch a game or CPU load.
+$player=$null
+try {
+    $ready=Join-Path $root 'play_ready'
+    $psi=[Diagnostics.ProcessStartInfo]::new($fixture, ('--play-fixture "{0}"' -f $ready))
+    $psi.UseShellExecute=$false; $psi.CreateNoWindow=$true
+    $player=[Diagnostics.Process]::Start($psi)
+    $player.PriorityClass='BelowNormal'
+    $deadline=[DateTime]::UtcNow.AddSeconds(10)
+    while(-not (Test-Path $ready)) {
+        if($player.HasExited -or [DateTime]::UtcNow -gt $deadline) { throw 'Play fixture did not become ready' }
+        Start-Sleep -Milliseconds 25
+    }
+    foreach($mask in @('inherit','0xFFFF')) {
+        $out=Join-Path $root ('playing_'+$mask)
+        & $runner -GodotExe $fixture -ProjectPath $root -OutputRoot $out -HistoryPath (Join-Path $root 'history.jsonl') -Legs 1 -KeepRuns 0 -MeasureCpuSet $mask | Out-Null
+        $code=$LASTEXITCODE
+        $row=[IO.File]::ReadAllText((Join-Path $out 'leg1/leg.json')) | ConvertFrom-Json
+        if($mask -eq 'inherit') {
+            if($code -ne 0 -or -not $row.ok -or $row.applied_affinity -ne $row.launcher_parent_affinity) {
+                throw ('R1 inherit while playing failed: '+($row | ConvertTo-Json -Depth 5 -Compress))
+            }
+        } elseif($code -ne 3 -or $row.ok -or $row.applied_affinity -or $row.reason -notmatch 'playing') {
+            throw 'R1 explicit low mask while playing did not reject before launch'
+        }
+        if(-not $row.playing_at_launch -or $row.play_process_ids -notcontains $player.Id) { throw 'Play fixture state was not recorded' }
+    }
+} finally {
+    if($player -and -not $player.HasExited) { $player.Kill(); $player.WaitForExit() }
+    if($player) { $player.Dispose() }
+}
 Write-Output ('CPU32_RUNNER_FIXTURE_EVIDENCE '+$root)
 Write-Output 'ENTRY_CPU_RUNNER_TESTS exit=0 native_fixture_only=true'

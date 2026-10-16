@@ -48,7 +48,9 @@ function Resolve-MeasureCpuMask {
         $mask = [Convert]::ToUInt64($MeasureCpuSet.Substring(2), 16)
     }
     if ($mask -eq 0 -or ($LogicalProcessors -lt 64 -and ($mask -shr $LogicalProcessors) -ne 0)) { throw 'CPU mask is empty or outside the active processor group' }
-    if ($Playing -and ($mask -band 65535) -ne 0) { throw 'User is playing: measurement mask includes protected logical CPUs 0..15' }
+    # Inherit preserves the routine AllowDuringPlay runner contract. Protection
+    # applies only when this invocation explicitly requests an affinity change.
+    if ($MeasureCpuSet -ne 'inherit' -and $Playing -and ($mask -band 65535) -ne 0) { throw 'User is playing: measurement mask includes protected logical CPUs 0..15' }
     return $mask
 }
 

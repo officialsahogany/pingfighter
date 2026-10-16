@@ -17,7 +17,8 @@ Check (-not (Test-MeasurementPlayRow $game 'BelowNormal')) 'SK2 QA is not player
 Check ((Resolve-MeasureCpuMask -ParentMask 4294967295 -LogicalProcessors 32) -eq 4294967295) 'inherit default'
 Check ((Resolve-MeasureCpuMask -MeasureCpuSet '0xFFFF0000' -ParentMask 4294967295 -LogicalProcessors 32 -Playing $true) -eq 4294901760) 'upper CCD allowed'
 Reject { Resolve-MeasureCpuMask -MeasureCpuSet '0x10001' -ParentMask 4294967295 -LogicalProcessors 32 -Playing $true } 'low CCD playing refusal'
-Reject { Resolve-MeasureCpuMask -ParentMask 4294967295 -LogicalProcessors 32 -Playing $true } 'inherited low CCD playing refusal'
+Check ((Resolve-MeasureCpuMask -ParentMask 4294967295 -LogicalProcessors 32 -Playing $true) -eq 4294967295) 'inherit while playing preserves parent mask'
+Reject { Resolve-MeasureCpuMask -MeasureCpuSet '0xFFFF' -ParentMask 4294967295 -LogicalProcessors 32 -Playing $true } 'explicit low CCD playing refusal'
 foreach ($mask in @('0x0','0x100000000','0xZZ','32')) { Reject { Resolve-MeasureCpuMask -MeasureCpuSet $mask -ParentMask 4294967295 -LogicalProcessors 32 } "invalid $mask" }
 $before = [pscustomobject]@{tick=0; busy=@(0L,0L,0L,0L); logical_processors=4; mask=[uint64]3; parent_mask=[uint64]15; parent_id=1; process_id=2; process_started_ticks=3; cpu_seconds=0}
 $after = [pscustomobject]@{tick=2*[Diagnostics.Stopwatch]::Frequency; busy=@(20000000L,10000000L,20000000L,20000000L); logical_processors=4; mask=[uint64]3; parent_mask=[uint64]15; parent_id=1; process_id=2; process_started_ticks=3; cpu_seconds=1}

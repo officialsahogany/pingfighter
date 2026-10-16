@@ -132,6 +132,11 @@ ENTRY_LOADING_BUDGET verdict=GREEN read=1160MiB/1218MiB(95%) quiet_cpu=na quiet_
 `battle_perf_log.flag` 같은 관측 플래그가 있으면 기록에 `observer=`가 붙는다. 이력 비교는 같은
 관측 조건끼리만 한다.
 
+실행 전과 실행 중 1초마다 레인 점유를 확인하며, 다른 소유자가 레인을 잡으면 회차를 중단한다.
+기본 `-MeasureCpuSet inherit`는 플레이 중에도 부모 마스크를 유지하고 플레이 감지 여부/PID만
+기록한다. 플레이 중 논리 0~15를 지정하는 명시 마스크만 거부한다. 명시 마스크에서도 이 러너의
+예산 판정은 전역 CPU 기준이다. 별도 CPU32 실험의 집합 안 조용함은 예산 판정에 사용하지 않는다.
+
 자동(HEAD 검사 레인): `run_head_full_check.ps1`이 로드 검사 다음, 스모크 앞에 `entry-loading`
 단계로 미러(HEAD)를 잰다. 결과는 `LAST_RESULT.txt`의 `ENTRY_LOADING=` 필드와
 `%LOCALAPPDATA%\LingpiaNightlySmoke\ENTRY_LOADING_HISTORY.jsonl`에 남는다. 보고 전용이라 RED여도
