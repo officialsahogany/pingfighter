@@ -55,7 +55,7 @@ function Resolve-MeasureCpuMask {
 function Test-MeasurementPlayRow {
     param($Row, [string]$Priority='')
     if ([string]$Row.Name -match '^(Godot.*|pingfighter|Lingpia.*|DiskHearts.*)\.exe$' -and
-        ([string]$Row.CommandLine) -notmatch '(?i)(?:^|\s)(--headless|--editor|-e)(?:\s|$)') { return $true }
+        ([string]$Row.CommandLine) -notmatch '(?i)(?:^|\s)"?(--headless|--editor|-e)"?(?:\s|$)') { return $true }
     return ([string]$Row.ExecutablePath -like 'F:\sk2kor*' -and $Priority -eq 'AboveNormal')
 }
 
@@ -72,12 +72,18 @@ function Get-MeasurementPlayProcesses {
 
 function Set-MeasurementOwnedAffinity {
     param([Diagnostics.Process]$Process, [int]$ExpectedParentId, [uint64]$Mask, [string]$MeasureCpuSet)
+    # Only our direct child, or its engine child, may be changed. Supplying an
+    # unrelated process's real parent ID must not manufacture ownership.
+    if ($ExpectedParentId -ne $PID) {
+        $parentIdentity = Get-CimInstance Win32_Process -Filter ('ProcessId=' + $ExpectedParentId) -ErrorAction Stop
+        if (-not $parentIdentity -or $parentIdentity.ParentProcessId -ne $PID) { throw 'Measurement parent is not our owned launcher' }
+    }
     $identity = Get-CimInstance Win32_Process -Filter ('ProcessId=' + $Process.Id) -ErrorAction Stop
     if (-not $identity -or $identity.ParentProcessId -ne $ExpectedParentId -or
         [Math]::Abs(($Process.StartTime.ToUniversalTime() - $identity.CreationDate.ToUniversalTime()).TotalMilliseconds) -gt 1) { throw 'Cannot verify owned measurement child identity' }
     $actual = [MeasurementCpuNative]::Mask($Process.Id)
     if ($MeasureCpuSet -ne 'inherit') {
-        [void](Resolve-MeasureCpuMask -MeasureCpuSet $MeasureCpuSet -ParentMask $Mask -LogicalProcessors ([MeasurementCpuNative]::Count()) -Playing (@(Get-MeasurementPlayProcesses | Where-Object { $_.ProcessId -ne $Process.Id -and $_.ParentProcessId -ne $Process.Id }).Count -gt 0))
+        [void](Resolve-MeasureCpuMask -MeasureCpuSet $MeasureCpuSet -ParentMask $Mask -LogicalProcessors ([MeasurementCpuNative]::Count()) -Playing (@(Get-MeasurementPlayProcesses | Where-Object { $_.ProcessId -ne $Process.Id -and $_.ProcessId -ne $ExpectedParentId -and $_.ParentProcessId -ne $Process.Id }).Count -gt 0))
         [MeasurementCpuNative]::SetOwnedMask($Process.Id, $Mask)
         $actual = [MeasurementCpuNative]::Mask($Process.Id)
     }

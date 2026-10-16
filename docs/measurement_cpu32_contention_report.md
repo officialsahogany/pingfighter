@@ -80,6 +80,8 @@ threshold/limit/비교식 조합을 검색하고 호출자를 확인했다. 본 
 
 `-MeasureCpuSet inherit`는 부모 마스크를 그대로 받으며 setter를 호출하지 않는다.
 명시 마스크는 직접 띄운 launcher와 부모 PID/생성 시각을 확인한 엔진 자식에만 적용한다.
+외부 프로세스의 실제 부모 PID를 인수로 주어도 현재 실행기 자식 계열이 아니면 거부한다.
+따옴표로 전달된 `"--headless"`도 플레이로 오인하지 않음을 추가로 검증했다.
 측정 confirm ACK 전에 실제 적용값을 검증하며, 실행 중 바뀌면 무효다. 부모/다른 프로세스는 변경하지 않는다.
 첫 프로세스 명령부터 제한하는 suspended-start 방식은 아니며 시작 직후 준비 구간이 포함될 수 있다.
 
@@ -128,8 +130,8 @@ HEAD 검사 사본은 기준 HEAD와 같고 별도 사용자 폴더·로그를 �
 ## 시험 영수증
 
 최종 묶음: `godot/tools/tests/run_measurement_cpu32_tests.ps1`
-`-EvidenceRoot E:/codex_tmp/cpu32_evidence_20261016/tests_final`, **exit 0**.
-마지막 줄: `MEASUREMENT_CPU32_TESTS exit=0 suites=5 evidence=E:/codex_tmp/cpu32_evidence_20261016/tests_final`.
+`-EvidenceRoot E:/codex_tmp/cpu32_evidence_20261016/tests_final2`, **exit 0**.
+마지막 줄: `MEASUREMENT_CPU32_TESTS exit=0 suites=5 evidence=E:/codex_tmp/cpu32_evidence_20261016/tests_final2`.
 
 | 래퍼/시험 | exit | 마지막 출력 |
 |---|---:|---|
@@ -143,7 +145,7 @@ HEAD 검사 사본은 기준 HEAD와 같고 별도 사용자 폴더·로그를 �
 | PowerShell 구문 검사 | 0 | `CPU32_PS_PARSE_OK` |
 | `git diff --check` | 0 | 출력 없음 |
 
-`tests_final/results.json` SHA256 `9ad2ead9e6b023006ac4de11dc164de09c681b7c742eb8478bb611086222ee4b`.
+`tests_final2/results.json` SHA256 `9ad2ead9e6b023006ac4de11dc164de09c681b7c742eb8478bb611086222ee4b`.
 실제 worker 영수증은 `%TEMP%/cpu32_test_5d24964e82eb4f75b34401cc3fbe727a`에 있다.
 진입 러너 시험은 잠드는 native fixture가 실제 실행기의 marker handshake·출력·마스크 경로를 통과하고,
 잘못된 마스크는 시작 전 거부됨을 검증했다. Godot 로딩 성능 수치로 사용하지 않았다.

@@ -2,7 +2,7 @@
 $ErrorActionPreference='Stop'
 $root=Join-Path $env:TEMP ('cpu32_runner_'+[guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory($root)
-$fixture=Join-Path $root 'cpu32_fixture.exe'
+$fixture=Join-Path $root 'Godot_cpu32_fixture.exe'
 Add-Type -OutputAssembly $fixture -OutputType ConsoleApplication -TypeDefinition @'
 using System;
 using System.IO;

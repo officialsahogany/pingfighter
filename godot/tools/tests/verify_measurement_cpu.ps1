@@ -7,6 +7,8 @@ $game=[pscustomobject]@{Name='Godot_console.exe';CommandLine='--path D:\main\bos
 Check (Test-MeasurementPlayRow $game) 'interactive Godot player detection'
 $game.CommandLine='--headless --path E:\candidate\godot'
 Check (-not (Test-MeasurementPlayRow $game)) 'headless is not player'
+$game.CommandLine='"--headless" "--path" "E:\candidate\godot"'
+Check (-not (Test-MeasurementPlayRow $game)) 'quoted headless runner arguments are not player'
 $game.CommandLine='--editor'
 Check (-not (Test-MeasurementPlayRow $game)) 'editor is not player'
 $game.Name='7k2.exe'; $game.ExecutablePath='F:\sk2kor-distribution\game.exe'
@@ -28,6 +30,8 @@ $after.mask = 3; $after.process_started_ticks = 4
 Check ((Get-MeasurementCpuSplit $before $after).status -eq 'unobserved') 'PID reuse unknown'
 # The actual setter must reject a process we did not spawn.
 Reject { Set-MeasurementOwnedAffinity -Process (Get-Process -Id $PID) -ExpectedParentId $PID -Mask 1 -MeasureCpuSet '0x1' } 'foreign process refused'
+$myParent=(Get-CimInstance Win32_Process -Filter ('ProcessId='+$PID)).ParentProcessId
+Reject { Set-MeasurementOwnedAffinity -Process (Get-Process -Id $PID) -ExpectedParentId $myParent -Mask 1 -MeasureCpuSet '0x1' } 'correct foreign parent does not grant ownership'
 $child = $null
 try {
     $psi = [Diagnostics.ProcessStartInfo]::new('powershell.exe', '-NoProfile -Command "Start-Sleep -Seconds 30"')
