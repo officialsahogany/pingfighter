@@ -7,7 +7,7 @@ $context = $null
 $caller = [Diagnostics.Process]::GetCurrentProcess()
 $previous = $caller.PriorityClass
 try {
-    if ([IO.Path]::GetFullPath($ProjectPath).StartsWith('D:\main\bosspong', [StringComparison]::OrdinalIgnoreCase)) { throw 'Isolated tree only' }
+    if ([IO.Path]::GetFullPath($ProjectPath).StartsWith('C:\main\bosspong', [StringComparison]::OrdinalIgnoreCase)) { throw 'Isolated tree only' }
     if (Test-Path 'D:\tmp\stutter_audit_0902\LANE_BUSY.flag') { throw 'Measurement lane busy' }
     $context = Assert-NoInteractiveGodotGame -ProjectPath $ProjectPath -OperationName 'Single-window asset import' -AllowDuringPlay
     $caller.PriorityClass = 'BelowNormal'

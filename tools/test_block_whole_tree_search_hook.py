@@ -27,6 +27,19 @@ SETTINGS_PATH = os.path.join(HOOK_ROOT, ".claude", "settings.json")
 OUTSIDE = tempfile.gettempdir()
 
 
+def bash_path(path):
+    """Git Bash spelling of an absolute Windows path: C:\\a\\b -> /c/a/b."""
+    drive, rest = os.path.splitdrive(path)
+    rest = rest.replace("\\", "/")
+    return "/" + drive[0].lower() + rest if drive.endswith(":") else rest
+
+
+# Absolute spellings of this checkout, so the cases follow the repository wherever it lives.
+REPO_WIN = REPO.replace("/", "\\")
+REPO_BASH = bash_path(REPO)
+PARENT_BASH = bash_path(os.path.dirname(REPO))
+
+
 def load_hook():
     spec = importlib.util.spec_from_file_location("block_whole_tree_search", HOOK_PATH)
     module = importlib.util.module_from_spec(spec)
@@ -65,9 +78,9 @@ CASES = [
     (B, "Bash", "", "grep -rn needle godot/assets/ui/character_live2d"),
     (B, "Bash", "", "grep -rn needle godot/scripts godot"),
     (B, "Bash", "", "grep -rn needle {godot,tools}"),
-    (B, "Bash", "", "grep -r needle /d/main/bosspong"),
-    (B, "Bash", "", "grep -r needle /d/main"),
-    (B, "Bash", "C:/", "grep -r needle 'D:\\main\\bosspong\\godot'"),
+    (B, "Bash", "", "grep -r needle " + REPO_BASH),
+    (B, "Bash", "", "grep -r needle " + PARENT_BASH),
+    (B, "Bash", "C:/", "grep -r needle '%s\\godot'" % REPO_WIN),
     (B, "Bash", "", "\"C:\\Program Files\\Git\\usr\\bin\\grep.exe\" -rln needle godot/ docs/"),
     (B, "Bash", "", "grep -r needle > out.txt"),
     (B, "Bash", "", "grep -rn needle godot 2>&1 | head -5"),
@@ -86,9 +99,9 @@ CASES = [
     (B, "Bash", "", "stdbuf -oL grep -rn needle godot"),
     (B, "Bash", "", "nohup grep -rn needle godot"),
     (B, "Bash", "", "cd godot && grep -rn needle ."),
-    (B, "Bash", "", "cd /d/main/bosspong && grep -rn needle docs"),
-    (B, "Bash", "", "R=/d/main/bosspong; grep -rn needle \"$R/godot\""),
-    (B, "Bash", "", "export R=/d/main/bosspong; rg --no-ignore needle \"${R}\""),
+    (B, "Bash", "", "cd %s && grep -rn needle docs" % REPO_BASH),
+    (B, "Bash", "", "R=%s; grep -rn needle \"$R/godot\"" % REPO_BASH),
+    (B, "Bash", "", "export R=%s; rg --no-ignore needle \"${R}\"" % REPO_BASH),
     (B, "Bash", "", "grep -rn needle \"$CLAUDE_PROJECT_DIR/godot\""),
     # rg
     (B, "Bash", "", "rg -uu needle"),
@@ -142,8 +155,8 @@ CASES = [
     (B, "PowerShell", "", "Get-ChildItem godot -Depth 9 | Select-String needle"),
     (B, "PowerShell", "", "Get-ChildItem -Recurse godot | ForEach-Object { Select-String -Path $_.FullName -Pattern x }"),
     (B, "PowerShell", "", "$hits = Get-ChildItem -Recurse docs | Select-String needle"),
-    (B, "PowerShell", "", "$r = 'D:\\main\\bosspong'; Get-ChildItem \"$r\\godot\" -Recurse | Select-String x"),
-    (B, "PowerShell", "", "Get-ChildItem D:\\main\\bosspong\\godot -Recurse | Select-String needle"),
+    (B, "PowerShell", "", "$r = '%s'; Get-ChildItem \"$r\\godot\" -Recurse | Select-String x" % REPO_WIN),
+    (B, "PowerShell", "", "Get-ChildItem %s\\godot -Recurse | Select-String needle" % REPO_WIN),
     (B, "PowerShell", "", "iex \"Get-ChildItem -Recurse | Select-String needle\""),
     (B, "PowerShell", "", "& 'C:\\tools\\rg.exe' --no-ignore needle ."),
     (B, "PowerShell", "", "findstr /s /i needle *.*"),
@@ -206,7 +219,7 @@ CASES = [
     (B, "Bash", "", "grep -rn needle \"$UNSET_DIR_VAR_XYZ\""),
     (B, "PowerShell", "godot/scripts", "$root = git rev-parse --show-toplevel; Get-ChildItem $root -Recurse | Select-String needle"),
     (B, "PowerShell", "", "$p = Join-Path $PWD 'godot'; Get-ChildItem $p -Recurse | Select-String needle"),
-    (B, "PowerShell", "", "$Root = 'D:\\main\\bosspong'; Get-ChildItem $root -Recurse | Select-String needle"),
+    (B, "PowerShell", "", "$Root = '%s'; Get-ChildItem $root -Recurse | Select-String needle" % REPO_WIN),
     (B, "PowerShell", "", "foreach ($d in 'godot','docs') { Get-ChildItem $d -Recurse | Select-String needle }"),
     (B, "PowerShell", "", "'godot','docs' | ForEach-Object { Get-ChildItem $_ -Recurse | Select-String needle }"),
     # findstr switch forms and cmd //c from Git Bash
@@ -238,6 +251,7 @@ CASES = [
     (B, "Bash", "", "grep -rn needle assets"),
     (B, "Bash", "", "rg -uu needle build dist"),
     (B, "Bash", "", "grep -rn needle /d/tmp"),
+    (B, "Bash", "", "grep -rn needle /c/tmp"),
     (B, "Bash", "", "grep -rn needle .claude/worktrees"),
     # replayed from real sessions (2026-09/10 transcripts): broad searches agents actually ran
     (B, "Bash", "", "git grep -l \"x_smoke\" -- ':!godot/tests/*' ':!docs/*'"),
@@ -427,7 +441,7 @@ CASES = [
     (A, "PowerShell", "", "Get-Content notes.txt; Get-ChildItem godot -Recurse | Measure-Object"),
     (A, "PowerShell", "", "$p=\"$env:APPDATA\\Godot\\app_userdata\\pingfighter\"; Get-ChildItem $p -Recurse -File "
                           "-Include *.log | Select-String error"),
-    (B, "PowerShell", "", "$t='D:\\main\\bosspong'; Get-ChildItem \"$t\\godot\" -Recurse | Select-String needle"),
+    (B, "PowerShell", "", "$t='%s'; Get-ChildItem \"$t\\godot\" -Recurse | Select-String needle" % REPO_WIN),
     (A, "Bash", "godot", "grep -rln \"x_qa\" tools docs .github 2>/dev/null | head -5"),
     (A, "Bash", "", "f=$(find godot/.godot -maxdepth 3 -name \"stage2_2400x1500.log\" | head -1); grep -n x \"$f\""),
     (A, "Bash", "", "rg -n needle godot/assets/ui/foo.tres"),

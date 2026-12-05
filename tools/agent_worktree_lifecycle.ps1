@@ -11,7 +11,7 @@ param(
     [ValidateRange(0, 10000)][double]$ReserveGiB = 80,
     [ValidateSet('active', 'review_pending', 'landed', 'archived')][string]$State = 'active',
     [string]$Evidence = '',
-    [string]$RegistryRoot = 'D:\codex_tmp\agent_storage_registry'
+    [string]$RegistryRoot = 'C:\codex_tmp\agent_storage_registry'
 )
 $ErrorActionPreference = 'Stop'
 if ([string]::IsNullOrWhiteSpace($RepositoryRoot)) { $RepositoryRoot = Split-Path $PSScriptRoot -Parent }

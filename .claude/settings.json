@@ -20,11 +20,11 @@
     ],
     "additionalDirectories": [
       "C:\\Users\\woduq\\Documents\\pingfighter",
-      "d:\\main\\bosspong\\assets",
-      "D:\\main\\bosspong\\.git",
+      "C:\\main\\bosspong\\assets",
+      "C:\\main\\bosspong\\.git",
       "C:\\Users\\woduq\\AppData\\Roaming\\gemini-mcp\\output\\6dfd1a58ab9954b9",
-      "d:\\main\\bosspong\\items",
-      "d:\\main\\bosspong\\.tmp"
+      "C:\\main\\bosspong\\items",
+      "C:\\main\\bosspong\\.tmp"
     ]
   },
   "mcpServers": {
@@ -36,7 +36,7 @@
         "-ExecutionPolicy",
         "Bypass",
         "-File",
-        "d:\\main\\bosspong\\.claude\\start_gemini_mcp.ps1"
+        "C:\\main\\bosspong\\.claude\\start_gemini_mcp.ps1"
       ]
     }
   },

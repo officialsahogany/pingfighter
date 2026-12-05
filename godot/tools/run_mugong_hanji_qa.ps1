@@ -13,7 +13,7 @@ $context=$null
 $caller=[Diagnostics.Process]::GetCurrentProcess()
 $previous=$caller.PriorityClass
 try {
-    if ([IO.Path]::GetFullPath($ProjectPath).StartsWith('D:\main\bosspong', [StringComparison]::OrdinalIgnoreCase)) { throw 'Isolated project required' }
+    if ([IO.Path]::GetFullPath($ProjectPath).StartsWith('C:\main\bosspong', [StringComparison]::OrdinalIgnoreCase)) { throw 'Isolated project required' }
     $context=Assert-NoInteractiveGodotGame -ProjectPath $ProjectPath -OperationName "Mugong hanji $Mode" -AllowDuringPlay
     $caller.PriorityClass='BelowNormal'
     if ([Diagnostics.Process]::GetCurrentProcess().PriorityClass -ne 'BelowNormal') { throw 'Caller priority not BelowNormal' }

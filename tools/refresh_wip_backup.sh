@@ -20,8 +20,8 @@
 # 사용: bash tools/refresh_wip_backup.sh ["스냅샷 메시지 접미"]
 set -euo pipefail
 
-REPO=/d/main/bosspong
-BACKUP_DIR=/c/Users/woduq/bosspong_backups
+REPO=$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)
+BACKUP_DIR=/d/bosspong-backup
 BRANCH=fix/plaza-lingpet-egg-full-roster-test
 SNAP_REF=refs/heads/backup/wip-snapshot-current
 LABEL="${1:-}"

@@ -82,7 +82,7 @@ KNOWN_HEAVY_GODOT = frozenset((".godot", ".tmp", ".codex_tmp", "assets", "builds
 HEAVY_DOCS = frozenset(("art_candidates", "qa_evidence", "qa", "references"))
 HEAVY_CLAUDE = frozenset(("worktrees",))
 SCRATCH_ROOTS = frozenset(("d:/tmp", "d:/codex_tmp", "e:/codex_tmp", "c:/codex_gate_trees", "c:/codex_tmp",
-                           "c:/claude_tmp"))
+                           "c:/claude_tmp", "c:/tmp"))
 HEAVY_SEGMENTS = frozenset((
     ".git", ".godot", ".tmp", "assets", "art_candidates", "qa_evidence", "art_sources", "images",
     "screenshots", "builds", "build", "dist", "exports", "logs", "tmp", "temp", "output", "worktrees", "bgm",

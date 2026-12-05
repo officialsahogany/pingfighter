@@ -37,7 +37,7 @@ if ([string]::IsNullOrWhiteSpace($apiKey)) {
             Name = "user-vscode-mcp"
         },
         @{
-            Path = "d:\main\bosspong\.vscode\mcp.json"
+            Path = (Join-Path (Split-Path -Parent $PSScriptRoot) ".vscode\mcp.json")
             Segments = @("mcpServers", "flux-kontext", "env", "BFL_API_KEY")
             Name = "project-vscode-mcp"
         },

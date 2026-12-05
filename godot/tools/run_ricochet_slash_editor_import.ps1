@@ -7,7 +7,7 @@ $priority = $null
 $process = $null
 $previousAppData = $env:APPDATA
 try {
-    if ([IO.Path]::GetFullPath($ProjectPath).StartsWith('D:\main\bosspong', [StringComparison]::OrdinalIgnoreCase)) { throw 'RS1 isolated tree only' }
+    if ([IO.Path]::GetFullPath($ProjectPath).StartsWith('C:\main\bosspong', [StringComparison]::OrdinalIgnoreCase)) { throw 'RS1 isolated tree only' }
     $priority = Assert-NoInteractiveGodotGame -ProjectPath $ProjectPath -OperationName 'Ricochet approved asset editor reimport' -AllowDuringPlay
     Assert-MeasurementLaneFree -OperationName 'RS1 focused editor launch'
     $token = '{0}_{1}' -f $PID, [DateTime]::UtcNow.ToString('yyyyMMddHHmmssfff')

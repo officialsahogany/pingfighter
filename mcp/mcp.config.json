@@ -4,7 +4,7 @@
     "gemini": {
       "command": "C:\\Program Files\\nodejs\\node.exe",
       "args": [
-        "d:\\main\\bosspong\\.claude\\gemini_mcp_launcher.mjs"
+        "C:\\main\\bosspong\\.claude\\gemini_mcp_launcher.mjs"
       ],
       "transport": "stdio"
     },
@@ -48,12 +48,12 @@
       "command": "py",
       "args": [
         "-3",
-        "d:\\main\\bosspong\\.claude\\elevenlabs_mcp_launcher.py"
+        "C:\\main\\bosspong\\.claude\\elevenlabs_mcp_launcher.py"
       ],
       "env": {
         "ELEVENLABS_API_KEY": "${ELEVENLABS_API_KEY}",
         "ELEVENLABS_MCP_OUTPUT_MODE": "files",
-        "ELEVENLABS_MCP_BASE_PATH": "D:\\main\\bosspong\\generated_audio\\elevenlabs"
+        "ELEVENLABS_MCP_BASE_PATH": "C:\\main\\bosspong\\generated_audio\\elevenlabs"
       },
       "transport": "stdio"
     }

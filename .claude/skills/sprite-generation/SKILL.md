@@ -195,7 +195,7 @@ Current repo-specific note:
 
 Before planning a new sprite branch, read:
 
-- `d:\main\bosspong\.claude\sprite_workflow_settings.json`
+- `.claude/sprite_workflow_settings.json` (repository-relative)
 
 Default:
 - `spriteWorkflowMode = "fast"`

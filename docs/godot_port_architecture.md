@@ -1123,7 +1123,7 @@ routing and non-negotiable safety contracts.
 - Port behavior from `pingfighter.py`, but place systems by domain in
   `scripts/`, not by the order they happened to appear in Python.
 - Current live Godot project is this repository's `godot/` folder. Open
-  `D:\main\bosspong\godot\project.godot` and edit files under `godot/`
+  `C:\main\bosspong\godot\project.godot` and edit files under `godot/`
   directly. The previous external live project was archived as
   `C:\Users\woduq\Documents\pingfighter_old_20260503_233412`.
 - If a future live Godot project is moved outside the repo again, restore
@@ -1434,10 +1434,10 @@ Use this checklist before and after every Godot-port task after the
 Target selection:
 
 - [ ] Open the live Godot project from
-  `D:\main\bosspong\godot\project.godot`.
+  `C:\main\bosspong\godot\project.godot`.
 - [ ] Treat repo-relative `godot/` as the editable live project.
 - [ ] Confirm every edited Godot path starts with
-  `D:\main\bosspong\godot\` or repo-relative `godot/`.
+  `C:\main\bosspong\godot\` or repo-relative `godot/`.
 - [ ] Do not edit or sync to `C:\Users\woduq\Documents\pingfighter`; that
   path should remain absent unless the user explicitly creates it again.
 - [ ] Use `C:\Users\woduq\Documents\pingfighter_old_20260503_233412` only
