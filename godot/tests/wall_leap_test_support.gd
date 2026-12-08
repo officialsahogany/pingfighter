@@ -59,6 +59,12 @@ class AudioProbe:
 	var entry_or_return_count := 0
 	var slash_count := 0
 	var blast_count := 0
+	var fuse_count := 0
+	var fuse_stop_count := 0
+	func play_viper_wall_leap_fuse() -> void:
+		fuse_count += 1
+	func stop_viper_wall_leap_fuse() -> void:
+		fuse_stop_count += 1
 	func play_viper_backstep() -> void:
 		entry_or_return_count += 1
 	func play_paddle_hit(_source_x: float = 380.0) -> void:

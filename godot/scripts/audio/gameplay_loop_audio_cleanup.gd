@@ -19,6 +19,7 @@ const STOP_METHODS := [
 	"stop_chaos_spear_flying",
 	"stop_chaos_spear_impact",
 	"stop_chaos_spear_blackhole_loop",
+	"stop_viper_wall_leap_fuse",
 	"stop_commando_supply_radio_loop",
 	"stop_commando_supply_aircraft_loop",
 	"stop_commando_fire_support_aircraft_loop",

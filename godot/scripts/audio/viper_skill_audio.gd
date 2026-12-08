@@ -28,6 +28,7 @@ const CUE_IDS := [
 	"chaos_spear_flying",
 	"chaos_spear_impact",
 	"chaos_spear_blackhole",
+	"wall_leap_fuse",
 ]
 const PREWARM_CUE_IDS := [
 	"jetpack",
@@ -52,6 +53,7 @@ const PREWARM_CUE_IDS := [
 	"chaos_spear_flying",
 	"chaos_spear_impact",
 	"chaos_spear_blackhole",
+	"wall_leap_fuse",
 ]
 const CUE_SPECS := {
 	"jetpack": {"player_name": "ViperJetpackSfx", "path": "res://assets/sounds/jetpack.wav", "gain_db": -8.5},
@@ -77,6 +79,9 @@ const CUE_SPECS := {
 	"chaos_spear_flying": {"player_name": "ChaosSpearFlyingSfx", "path": "res://assets/sounds/chaosphase2.wav", "gain_db": -4.4},
 	"chaos_spear_impact": {"player_name": "ChaosSpearImpactSfx", "path": "res://assets/sounds/chaosphase3.wav", "gain_db": -4.4},
 	"chaos_spear_blackhole": {"player_name": "ChaosSpearBlackholeSfx", "path": "res://assets/sounds/gravityaccel.wav", "gain_db": -5.5},
+	# 월담야습 폭발 대기(FUSE 0.70초) 동안 커지다 폭발 순간에 끝나는 0.70초 큐(2026-12-09 사용자 채택).
+	# 정점이 폭발음(grenade, -4.0 dB) 정점의 0.6배가 되게 맞춘 값이다.
+	"wall_leap_fuse": {"player_name": "ViperWallLeapFuseSfx", "path": "res://assets/sounds/viper_wall_leap_fuse_v1.wav", "gain_db": -7.4},
 }
 
 var _players: Dictionary = {}

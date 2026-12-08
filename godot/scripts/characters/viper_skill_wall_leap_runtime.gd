@@ -127,6 +127,8 @@ var secondary_blast_vfx_origin := Vector2.ZERO
 var secondary_blast_vfx_hit := false
 var secondary_blast_vfx_hit_pos := Vector2.ZERO
 var forced_return_reason := ""
+# FUSE 큐가 폭발로 끝나기 전에 귀환하면 멈춰야 하므로, 이 런타임이 튼 큐가 아직 살아 있는지 기록한다.
+var _fuse_sound_active := false
 var last_action := ""
 var last_action_hit := false
 var last_committed_cost := 0.0
@@ -545,6 +547,8 @@ func reset() -> void:
 	last_committed_cost = 0.0
 	_landing_cooldown_pending = false
 	_return_sound_pending = false
+	# 라운드 리셋은 deps 가 없으므로 소리는 gameplay_loop_audio_cleanup 의 stop_viper_wall_leap_fuse 가 멈춘다.
+	_fuse_sound_active = false
 
 
 func _can_enter(runtime: Object, special_gauge: float, config: Dictionary, deps: Dictionary, now_msec: int) -> bool:
@@ -630,6 +634,7 @@ func _update_active(runtime: Object, delta: float, player_pos: Vector2, special_
 				last_action = "fuse"
 				last_action_hit = false
 				last_committed_cost = 0.0
+				_play_fuse_sound(deps)
 				return _handled_result(special_gauge, false)
 		STATE_FUSE:
 			elapsed_seconds += safe_delta
@@ -638,6 +643,8 @@ func _update_active(runtime: Object, delta: float, player_pos: Vector2, special_
 			if elapsed_seconds >= FUSE_SECONDS:
 				last_action = "blast"
 				last_action_hit = _commit_blast(config, deps)
+				# 큐는 폭발 순간에 끝나도록 만든 길이라 여기서는 멈추지 않는다.
+				_fuse_sound_active = false
 				_play_blast_sound(deps)
 				_begin_return(deps, false, config)
 		STATE_SLASH:
@@ -675,6 +682,7 @@ func _update_active(runtime: Object, delta: float, player_pos: Vector2, special_
 func _begin_return(deps: Dictionary = {}, preserve_slash_animation: bool = false, ball_return_config: Dictionary = {}) -> void:
 	if state == STATE_RETURN:
 		return
+	_stop_cancelled_fuse_sound(deps)
 	_clear_blade_action_state(not preserve_slash_animation)
 	fuse_visual_center = Vector2.ZERO
 	state = STATE_RETURN
@@ -1374,6 +1382,22 @@ func _play_blast_sound(deps: Dictionary) -> void:
 	var audio: Object = deps.get("audio", null)
 	if audio != null and audio.has_method("play_grenade_explosion"):
 		audio.play_grenade_explosion()
+
+
+func _play_fuse_sound(deps: Dictionary) -> void:
+	var audio: Object = deps.get("audio", null)
+	if audio != null and audio.has_method("play_viper_wall_leap_fuse"):
+		audio.play_viper_wall_leap_fuse()
+		_fuse_sound_active = true
+
+
+func _stop_cancelled_fuse_sound(deps: Dictionary) -> void:
+	if not _fuse_sound_active:
+		return
+	_fuse_sound_active = false
+	var audio: Object = deps.get("audio", null)
+	if audio != null and audio.has_method("stop_viper_wall_leap_fuse"):
+		audio.stop_viper_wall_leap_fuse()
 
 
 func _stage3_gameplay_hold_active(stage3_state: Object) -> bool:

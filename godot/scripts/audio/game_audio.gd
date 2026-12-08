@@ -636,6 +636,11 @@ var chaos_spear_blackhole_sfx: AudioStreamPlayer:
 		return viper_skill_audio.get_player("chaos_spear_blackhole") as AudioStreamPlayer
 	set(value):
 		viper_skill_audio.set_player("chaos_spear_blackhole", value)
+var viper_wall_leap_fuse_sfx: AudioStreamPlayer:
+	get:
+		return viper_skill_audio.get_player("wall_leap_fuse") as AudioStreamPlayer
+	set(value):
+		viper_skill_audio.set_player("wall_leap_fuse", value)
 var commando_supply_radio_sfx: AudioStreamPlayer:
 	get:
 		return commando_skill_audio.get_player("supply_radio") as AudioStreamPlayer
@@ -2255,6 +2260,16 @@ func stop_viper_dual_glitch_windup() -> void:
 
 func play_viper_dual_glitch_split() -> void:
 	_play_with_pitch(viper_dual_glitch_split_sfx, randf_range(0.98, 1.02))
+
+
+# 월담야습 FUSE 큐는 길이(0.70초)가 폭발 시점과 맞물려야 하므로 피치를 흔들지 않는다.
+func play_viper_wall_leap_fuse() -> void:
+	_play_with_pitch(viper_wall_leap_fuse_sfx, 1.0)
+
+
+func stop_viper_wall_leap_fuse() -> void:
+	if viper_wall_leap_fuse_sfx != null and viper_wall_leap_fuse_sfx.playing:
+		viper_wall_leap_fuse_sfx.stop()
 
 
 func play_chaos_spear_windup() -> void:
