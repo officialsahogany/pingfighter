@@ -67,6 +67,8 @@ func _run() -> void:
 		_check(texture != null, "imported asset loads: " + key)
 		if texture != null and key not in ["wind", "blade", "portrait"]:
 			_check(texture.get_size() == Vector2(1536.0, 1024.0), "body grid is explicitly 4x2: " + key)
+	for vkey: String in Assets.VFX_KEYS:
+		_check(Assets.get_texture(vkey) != null, "imported 3-piece modular VFX asset loads: " + vkey)
 	_check(Actor.select_pose({"boss_dash_active": true, "active_item_boss_stun_active": true}) == "stun", "stun overrides dash")
 	_check(Actor.select_pose({"boss_defeat_active": true, "boss_hit_active": true}) == "defeat", "defeat overrides attack")
 	var replay_slot := {}
@@ -90,10 +92,13 @@ func _run() -> void:
 	renderer.fx_host.attach_to_canvas(canvas, false)
 	context.merge(state.get_actor_draw_context(), true)
 	renderer.fx_host.sync_state(context, Vector2.ZERO)
+	var fx_dbg: Dictionary = renderer.fx_host.get_debug_state()
 	_check(renderer.fx_host.visible, "FX attaches through field scope")
-	_check(bool(renderer.fx_host.get_debug_state()["clip_contents"]), "FX clips to playfield")
+	_check(bool(fx_dbg["clip_contents"]), "FX clips to playfield")
+	_check(bool(fx_dbg.get("uses_writhe_ember_shader", false)), "FX reuses WritheEmberMaterial shader")
 	FxRegistry.tear_down_from_canvas(canvas, false)
-	_check(not renderer.fx_host.visible and bool(renderer.fx_host.get_debug_state()["state_empty"]), "map/reset registry clears warmed bitmap host")
+	var fx_after: Dictionary = renderer.fx_host.get_debug_state()
+	_check(not renderer.fx_host.visible and bool(fx_after["state_empty"]) and not bool(fx_after.get("vortex_emitting", true)) and not bool(fx_after.get("veil_emitting", true)), "map/reset registry clears warmed modular VFX host and particles")
 	state.reset_for_result()
 	_check(state.biyeon.vortex_remaining == 0.0 and state.biyeon.veil_remaining == 0.0 and state.biyeon.wind_remaining == 0.0, "result cleans live skills")
 	background.reset()
