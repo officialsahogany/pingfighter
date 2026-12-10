@@ -486,6 +486,8 @@ func _get_hit_ray_color(alpha: float) -> Color:
 		return Color(0.38, 1.0, 0.86, alpha)
 	if _last_hit_kind.begins_with("viper"):
 		return Color(0.96, 0.42, 1.0, alpha)
+	if _last_hit_kind == "biyeon_crosswind_enraged":
+		return Color(0.98, 0.24, 0.24, alpha)
 	if _last_hit_kind == "biyeon_crosswind":
 		return Color(0.56, 0.98, 0.86, alpha)
 	if _last_hit_kind == "wall" or _last_hit_kind == "brick_wall" or _last_hit_kind == "holy_barrier":
@@ -523,6 +525,8 @@ static func _get_burst_particle_color(kind: String) -> Color:
 		return Color(0.86, 0.32, 1.0, 0.88 * BALL_FX_BRIGHTNESS)
 	if kind == "viper_air_strike":
 		return Color(0.28, 1.0, 0.86, 0.88 * BALL_FX_BRIGHTNESS)
+	if kind == "biyeon_crosswind_enraged":
+		return Color(0.98, 0.22, 0.22, 0.94 * BALL_FX_BRIGHTNESS)
 	if kind == "biyeon_crosswind":
 		return Color(0.54, 0.96, 0.84, 0.90 * BALL_FX_BRIGHTNESS)
 	if kind == "boss_paddle":

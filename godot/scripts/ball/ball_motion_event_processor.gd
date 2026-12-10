@@ -121,11 +121,12 @@ func step_motion(
 			scene["ball_vel"] = _get_vector2(step_result, "ball_vel", _get_vector2(scene, "ball_vel", Vector2.ZERO))
 			var ball_effects: Object = deps.get("ball_effects", null) as Object
 			if ball_effects != null and ball_effects.has_method("register_hit_pulse"):
+				var pulse_kind := "biyeon_crosswind_enraged" if bool(step_result.get("enraged", false)) else "biyeon_crosswind"
 				ball_effects.register_hit_pulse(
 					_get_vector2(step_result, "contact_pos", _get_vector2(scene, "ball_pos", Vector2.ZERO)),
 					_get_vector2(scene, "ball_vel", Vector2.ZERO),
-					0.88 if event == "stage4_biyeon_vortex" else 0.82,
-					"biyeon_crosswind"
+					0.92 if event == "stage4_biyeon_vortex" else 0.86,
+					pulse_kind
 				)
 			var audio: Object = deps.get("audio", deps.get("game_audio", null)) as Object
 			if audio != null:

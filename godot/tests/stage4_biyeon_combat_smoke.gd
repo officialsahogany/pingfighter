@@ -5,6 +5,9 @@ const Stage4PonkAudio := preload("res://scripts/audio/stage4_ponk_audio.gd")
 const GameAudio := preload("res://scripts/audio/game_audio.gd")
 const MotionProcessor := preload("res://scripts/ball/ball_motion_event_processor.gd")
 const MotionStepper := preload("res://scripts/ball/ball_motion_stepper.gd")
+const BallUpdateController := preload("res://scripts/ball/ball_update_controller.gd")
+const BallPhysics := preload("res://scripts/ball/ball_physics.gd")
+const Stage4PillarBackground := preload("res://scripts/stages/stage4/stage4_pillar_background.gd")
 const StatusState := preload("res://scripts/status/status_effect_state.gd")
 var failures: Array[String] = []
 var checks := 0
@@ -36,7 +39,9 @@ func _initialize() -> void:
 func _run() -> void:
 	_test_wind_production_path()
 	_test_azure_vortex_ultimate_path()
+	_test_azure_vortex_real_ball_update_controller_no_freeze()
 	_test_wind_veil_flight_and_lifecycle()
+	_test_enraged_crimson_variants()
 	if failures.is_empty():
 		print("stage4_biyeon_combat_smoke: ok checks=%d" % checks)
 		quit(0)
@@ -218,6 +223,83 @@ func _test_azure_vortex_ultimate_path() -> void:
 	_check(state.biyeon.vortex_player_toss_remaining == 0.0, "skill immunity prevents vortex player toss")
 
 
+func _test_azure_vortex_real_ball_update_controller_no_freeze() -> void:
+	# Regression test for ball freezing permanently in mid-air after entering Azure Vortex:
+	# runs the real production BallUpdateController.update_ball() across consecutive frames,
+	# persisting snapshot.skip_ball_motion_step / ball_pos / ball_vel just like main.gd.
+	var context := _context()
+	context["player_pos"] = Vector2(-500.0, 690.0)
+	context["ball_pos"] = Vector2(380.0, 500.0)
+	context["previous_ball_pos"] = Vector2(380.0, 500.0)
+	context["ball_vel"] = Vector2(0.0, 12.0)
+	context["skip_ball_motion_step"] = false
+	context["ball_impact_boost"] = 1.0
+	var audio_spy := _WindAudioSpy.new()
+	var state := _state(context, {"audio": audio_spy})
+	var bg := Stage4PillarBackground.new()
+	bg.set("stage4_ponk_skill_state", state)
+	var controller := BallUpdateController.new()
+	var deps := {
+		"stage4_ponk_skill_state": state,
+		"stage_background": bg,
+		"ball_physics": BallPhysics.new(),
+		"motion_stepper": MotionStepper.new(),
+		"audio": audio_spy,
+	}
+	state.biyeon.wind_cooldown = 999.0
+	state.biyeon.veil_cooldown = 999.0
+	state.biyeon.vortex_cooldown = 999.0
+	state.biyeon.vortex_remaining = 3.5
+	state.biyeon.vortex_scale = 1.0
+	state.biyeon.vortex_pos = Vector2(380.0, 610.0)
+	state.update(0.0, context, deps)
+	var saw_capture := false
+	var spin_frames := 0
+	var saw_skip_true := false
+	var saw_launch := false
+	for _frame in range(45):
+		state.update(1.0 / 60.0, context, deps)
+		var result: Dictionary = controller.update(1.0 / 60.0, context, deps, {})
+		var snap: Dictionary = result.get("snapshot", {})
+		for k in ["ball_pos", "previous_ball_pos", "ball_vel", "skip_ball_motion_step", "ball_impact_boost"]:
+			if snap.has(k):
+				context[k] = snap[k]
+		if bool(snap.get("skip_ball_motion_step", false)):
+			saw_skip_true = true
+		if state.biyeon.vortex_ball_contacts > 0:
+			saw_capture = true
+		if bool(snap.get("stage4_biyeon_vortex_spinning", false)):
+			spin_frames += 1
+		if bool(snap.get("stage4_biyeon_vortex_launched", false)):
+			saw_launch = true
+			break
+	_check(saw_capture, "real BallUpdateController must capture ball entering Azure Vortex")
+	_check(not saw_skip_true, "Azure Vortex spin must never set skip_ball_motion_step=true (prevents BallUpdateController deadlock)")
+	_check(spin_frames >= 10, "real BallUpdateController must advance spin across multiple frames without stalling")
+	_check(saw_launch, "real BallUpdateController must release and launch the ball after vortex spin completes")
+	var out_vel: Vector2 = context.get("ball_vel", Vector2.ZERO)
+	_check(out_vel.y < 0.0 and out_vel.length() >= 10.0, "launched ball must have strong upward non-zero velocity")
+	# Edge case 1: Boss stun mid-spin must force-release the captured ball instead of leaving velocity at ZERO
+	state.biyeon.vortex_remaining = 3.0
+	state.biyeon.vortex_ball_spin_remaining = 0.30
+	state.biyeon.vortex_ball_saved_speed = 13.0
+	state.biyeon.vortex_pos = Vector2(380.0, 610.0)
+	context["boss_stun_timer"] = 1.0
+	state.update(0.05, context, deps)
+	var stun_scene := {"ball_pos": Vector2(380.0, 610.0), "ball_vel": Vector2.ZERO, "skip_ball_motion_step": false}
+	_check(state.apply_ball_motion(stun_scene, context, deps, 1.0), "boss stun mid-spin must immediately release captured ball")
+	_check((stun_scene["ball_vel"] as Vector2).length() >= 10.0 and not bool(stun_scene.get("skip_ball_motion_step", true)), "stun-released ball must resume moving with non-zero velocity")
+	context.erase("boss_stun_timer")
+	# Edge case 2: Tornado expiring mid-spin must immediately release the ball
+	state.update(0.0, context, deps)
+	state.biyeon.vortex_remaining = 0.0
+	state.biyeon.vortex_ball_spin_remaining = 0.25
+	state.biyeon.vortex_ball_saved_speed = 12.0
+	var expire_scene := {"ball_pos": Vector2(380.0, 610.0), "ball_vel": Vector2.ZERO, "skip_ball_motion_step": false}
+	_check(state.apply_ball_motion(expire_scene, context, deps, 1.0), "tornado expiry mid-spin must release captured ball")
+	_check((expire_scene["ball_vel"] as Vector2).y < 0.0 and (expire_scene["ball_vel"] as Vector2).length() >= 10.0, "expiry-released ball must launch upward with non-zero velocity")
+
+
 func _test_wind_veil_flight_and_lifecycle() -> void:
 	var context := _context()
 	var audio_spy := _WindAudioSpy.new()
@@ -255,6 +337,74 @@ func _test_wind_veil_flight_and_lifecycle() -> void:
 	context["stage_boss_variant"] = "ponk"
 	state.update(0.0, context)
 	_check(state.variant == "ponk" and not state.get_hud_context()["stage4_ponk_boss_skill_hud_skills"][0]["id"].begins_with("biyeon"), "variant switch restores Ponk HUD")
+
+
+func _test_enraged_crimson_variants() -> void:
+	# Enraged Biyeon (enraged_boss_active=true):
+	# 1) Crimson Crosswind: wild 2-phase S-whip snake curve (breaks hard in wind dir, then whips sharply back)
+	# 2) Crimson Azure Vortex: 1.5x larger radius + hurls player dramatically farther across the arena
+	# 3) Crimson Wind Veil: extended 8.0s duration (vs calm 5.0s)
+	var context := _context()
+	context["width"] = 1334.0
+	context["enraged_boss_active"] = true
+	var audio_spy := _WindAudioSpy.new()
+	var deps := {"motion_stepper": MotionStepper.new(), "audio": audio_spy}
+	var state := _state(context, deps)
+	deps["stage4_ponk_skill_state"] = state
+	var processor := MotionProcessor.new()
+
+	# 1) Enraged Crimson Crosswind S-whip snake curve
+	state.biyeon.vortex_cooldown = 999.0
+	state.biyeon.veil_cooldown = 999.0
+	state.biyeon.wind_cooldown = 0.0
+	state.update(0.0, context, deps)
+	_check(state.biyeon.wind_enraged, "enraged crosswind must flag crimson wind_enraged")
+	_advance(state, 1.05, context, deps)
+	var wind_scene := {"ball_pos": Vector2(667.0, 300.0), "ball_vel": Vector2(0.0, 600.0)}
+	processor.step_motion(wind_scene, 1.0, context, deps, {})
+	_check(state.biyeon.wind_curve_enraged and is_equal_approx(state.biyeon.wind_curve_duration, 0.50), "enraged crosswind contact arms 0.50s crimson snake-whip curve")
+	var peak_pos_angle := -999.0
+	var final_angle := 0.0
+	for _tick in range(32):
+		state.apply_ball_motion(wind_scene, context, deps, 1.0)
+		var v: Vector2 = wind_scene["ball_vel"]
+		var ang := rad_to_deg(atan2(v.x, absf(v.y)))
+		peak_pos_angle = maxf(peak_pos_angle, ang)
+		final_angle = ang
+		wind_scene["ball_pos"] = (wind_scene["ball_pos"] as Vector2) + v * (1.0 / 60.0)
+	_check(peak_pos_angle >= 45.0, "enraged crimson crosswind phase 1 must break sharply in wind direction (got %.1f)" % peak_pos_angle)
+	_check(final_angle <= -15.0 and (peak_pos_angle - final_angle) >= 65.0, "enraged crimson crosswind phase 2 must counter-whip back into a wild S-curve (peak=%.1f final=%.1f)" % [peak_pos_angle, final_angle])
+	_check(is_equal_approx((wind_scene["ball_vel"] as Vector2).length(), 600.0), "enraged crimson crosswind must preserve ball speed")
+
+	# 2) Enraged Crimson Vortex: 1.5x size + farther player toss
+	state.biyeon.wind_remaining = 0.0
+	state.biyeon.cast_remaining = 0.0
+	state.biyeon.vortex_cooldown = 0.0
+	state.update(0.0, context, deps)
+	state.cancel_full_skill_cutin()
+	_advance(state, 0.35, context, deps)
+	context["player_pos"] = Vector2(-500.0, 690.0)
+	_advance(state, 1.20, context, deps)
+	var draw_ctx: Dictionary = state.get_actor_draw_context().get("stage4_biyeon", {})
+	_check(bool(draw_ctx.get("vortex_enraged", false)), "enraged vortex must publish crimson flag to FX host")
+	_check(is_equal_approx(float(draw_ctx.get("vortex_size_mult", 0.0)), 1.5), "enraged vortex must scale to 1.5x size")
+	_check(float(draw_ctx.get("vortex_radius", 0.0)) >= 135.0, "enraged full-grown vortex radius must be ~141px (1.5x of 94px)")
+	# Place tornado on left side of 1334px arena and step player in -> must throw far across to right side
+	state.biyeon.vortex_pos = Vector2(280.0, 615.0)
+	context["player_pos"] = Vector2(280.0 - 77.5, 688.0)
+	state.update(0.05, context, deps)
+	var toss_dist := absf((state.biyeon.vortex_player_toss_target_x + 77.5) - 280.0)
+	_check(toss_dist >= 480.0, "enraged crimson vortex must hurl player dramatically farther across the arena (dist=%.1f)" % toss_dist)
+	_check(is_equal_approx(state.biyeon.vortex_player_toss_duration, 1.25), "enraged vortex toss uses smoother 1.25s long-range glide")
+
+	# 3) Enraged Wind Veil: 8.0s duration (vs calm 5.0s)
+	state.biyeon.vortex_slash_remaining = 0.0
+	state.biyeon.vortex_remaining = 0.0
+	state.biyeon.cast_remaining = 0.0
+	state.biyeon.veil_cooldown = 0.0
+	state.update(0.0, context, deps)
+	_check(state.biyeon.veil_enraged and is_equal_approx(state.biyeon.veil_remaining, 8.0), "enraged Wind Veil must last 8.0 seconds")
+	_check(is_equal_approx(state.get_boss_ai_speed_multiplier(), 1.5), "enraged Wind Veil keeps 1.5x move speed multiplier")
 
 
 func _check(condition: bool, message: String) -> void:

@@ -25,6 +25,24 @@ const PROFILE := {
 	"speed_line_color": Color(0.36, 0.92, 0.78),
 	"title_color": Color(0.86, 1.0, 0.94),
 }
+const PROFILE_ENRAGED := {
+	"sheet_path": SHEET_PATH,
+	"sheet_paths": [SHEET_PATH],
+	"frame_count": 1,
+	"frames_per_sheet": 1,
+	"fallback_frame_count": 1,
+	"fullscreen_fill": true,
+	"fullscreen_cover": true,
+	"fullscreen_focus_y_start": 0.14,
+	"fullscreen_focus_y_end": 0.08,
+	"charge_aura": false,
+	"title": "청풍 회오리",
+	"title_y_ratio": 0.92,
+	"wipe_color": Color(0.18, 0.03, 0.05, 0.95),
+	"flash_color": Color(1.0, 0.56, 0.52),
+	"speed_line_color": Color(0.96, 0.22, 0.24),
+	"title_color": Color(1.0, 0.82, 0.80),
+}
 
 static var _textures: Dictionary = {}
 
@@ -44,7 +62,7 @@ func prewarm_assets_step() -> bool:
 	return true
 
 
-func draw(canvas: CanvasItem, state: Object, view_size: Vector2) -> void:
+func draw(canvas: CanvasItem, state: Object, view_size: Vector2, enraged: bool = false) -> void:
 	if canvas == null or state == null or not state.is_active():
 		return
 	if _textures.get(SHEET_PATH, null) == null:
@@ -53,7 +71,7 @@ func draw(canvas: CanvasItem, state: Object, view_size: Vector2) -> void:
 			tex = ProjectResourceLoader.load_texture(FALLBACK_PORTRAIT_PATH)
 		_textures[SHEET_PATH] = tex
 	StandardRenderer.draw(canvas, view_size, state.get_progress(), state.get_phase(),
-		PROFILE, _texture, _grid, _title, _fit_title)
+		PROFILE_ENRAGED if enraged else PROFILE, _texture, _grid, _title, _fit_title)
 
 
 func _texture(path: String) -> Texture2D:
