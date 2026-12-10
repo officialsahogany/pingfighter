@@ -67,7 +67,13 @@ func draw(canvas: CanvasItem, context: Dictionary, shake: Vector2) -> void:
 	else:
 		frame %= 8
 	if _pose_key == "attack":
-		frame = clampi(int(context.get("boss_hit_frame", frame)), 0, 7)
+		var bdata: Dictionary = context.get("stage4_biyeon", {})
+		var vslash := float(bdata.get("vortex_slash_remaining", 0.0))
+		if vslash > 0.0:
+			var vslash_t := clampf(1.0 - vslash / 0.55, 0.0, 0.999)
+			frame = clampi(int(vslash_t * 8.0), 0, 7)
+		else:
+			frame = clampi(int(context.get("boss_hit_frame", frame)), 0, 7)
 	elif _pose_key == "dash":
 		frame = int(context.get("boss_dash_frame", frame)) % 8
 	elif _pose_key in ["victory", "defeat"]:
@@ -96,9 +102,11 @@ static func select_pose(context: Dictionary, moving: bool = false) -> String:
 	if bool(context.get("boss_dash_active", false)):
 		return "dash"
 	var data: Dictionary = context.get("stage4_biyeon", {})
+	if float(data.get("vortex_slash_remaining", 0.0)) > 0.0:
+		return "attack"
 	if float(data.get("cast_remaining", 0.0)) > 0.0:
 		return "cast"
-	if bool(context.get("boss_hit_active", false)) or float(data.get("slash_remaining", 0.0)) > 0.0:
+	if bool(context.get("boss_hit_active", false)):
 		return "attack"
 	if moving or bool(context.get("boss_is_walking", false)):
 		return "walk_left" if int(context.get("boss_direction", 1)) < 0 else "walk_right"

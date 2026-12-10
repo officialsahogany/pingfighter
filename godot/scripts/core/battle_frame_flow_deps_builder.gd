@@ -44,6 +44,7 @@ func build_deps(owner: Object, registry: Object) -> Dictionary:
 		"stage7_akamu_freeze_context": stage7_akamu_freeze_context,
 		"scoreboard_state": _get_instance(registry, "scoreboard_state"),
 		"stage3_boss_skill_state": _get_instance(registry, "stage3_boss_skill_state"),
+		"stage4_ponk_skill_state": _get_instance(registry, "stage4_ponk_skill_state") if current_stage == 4 else null,
 		"power_state": _get_instance(registry, "smasher_power_smash_state") if character_type == PlayerCharacterRuntime.SMASHER else null,
 		"round_state": _get_instance(registry, "round_flow_state"),
 		"mythic_item_runtime": _get_instance(registry, "mythic_item_runtime"),

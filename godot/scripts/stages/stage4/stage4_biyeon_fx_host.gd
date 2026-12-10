@@ -17,37 +17,269 @@ class BitmapLayer:
 		var clock := float(state.get("clock_sec", 0.0))
 		var frame := int(clock * 16.0) % 16
 		var remaining := float(state.get("wind_remaining", 0.0))
+		var hit_pulse := clampf(float(state.get("wind_hit_pulse", 0.0)) / State.WIND_HIT_PULSE_DURATION, 0.0, 1.0)
 		if remaining > 0.0:
 			var warning := remaining > 3.0
-			var opacity := 0.28 + (4.0 - remaining) * 0.2 if warning else 0.72
+			var opacity := 0.28 + (4.0 - remaining) * 0.2 if warning else minf(0.96, 0.72 + hit_pulse * 0.24)
 			# Only FX direction is reflected. Character sheets are never flipped.
 			var direction := int(state.get("wind_direction", 1))
 			# 횡풍은 전장 전폭을 덮는다(충돌은 x 제한이 없으므로 그림도 같은 폭).
 			draw_set_transform(Vector2(field_width * 0.5, 350.0) + shake, 0.0, Vector2(float(direction), 1.0))
-			_stamp("wind", Rect2(-field_width * 0.5, -46.0, field_width, 92.0), frame, opacity)
+			var band_h := 92.0 + hit_pulse * 14.0
+			_stamp("wind", Rect2(-field_width * 0.5, -band_h * 0.5, field_width, band_h), frame, opacity)
+			if not warning and hit_pulse > 0.05:
+				_stamp_tinted("wind", Rect2(-field_width * 0.5, -band_h * 0.42, field_width, band_h * 0.84), (frame + 3) % 16, Color(0.84, 1.0, 0.94, hit_pulse * 0.48))
 			draw_set_transform(Vector2.ZERO)
-		if float(state.get("blades_warning", 0.0)) > 0.0:
-			var origin: Vector2 = state.get("blade_origin", Vector2.ZERO)
-			var target: Vector2 = state.get("blade_target", Vector2.ZERO)
-			var heading := (target - origin).normalized()
-			for offset in [-17.0, 0.0, 17.0]:
-				var velocity := heading.rotated(deg_to_rad(float(offset)))
-				_blade(origin + velocity * 65.0, velocity, frame, 0.4)
-		for blade: Dictionary in state.get("blades", []):
-			_blade(blade["pos"], blade["velocity"], frame, 1.0)
-		for flash: Dictionary in state.get("flashes", []):
-			var pos: Vector2 = flash["pos"]
-			_stamp("wind", Rect2(pos + shake - Vector2(40.0, 16.0), Vector2(80.0, 32.0)), frame, float(flash["remaining"]) / 0.25)
+		for deflection: Dictionary in state.get("wind_deflections", []):
+			_draw_wind_deflection(deflection, frame)
+		_draw_wind_curve_trail()
+		_draw_wind_curve_vortex(clock)
+		_draw_vortex_slash(clock)
+		_draw_azure_vortex(clock, frame)
+		_draw_wind_veil_aura(clock, frame)
 
-	func _blade(pos: Vector2, velocity: Vector2, frame: int, opacity: float) -> void:
-		draw_set_transform(pos + shake, velocity.angle() + PI * 0.5)
-		_stamp("blade", Rect2(-12.0, -28.0, 24.0, 56.0), frame, opacity)
+	func _draw_vortex_slash(clock: float) -> void:
+		var slash_rem := float(state.get("vortex_slash_remaining", 0.0))
+		if slash_rem <= 0.0:
+			return
+		var t := clampf(1.0 - slash_rem / State.VORTEX_SLASH_DURATION, 0.0, 1.0)
+		var bpos: Vector2 = (state.get("veil_boss_pos", Vector2(field_width * 0.5 - 50.0, 25.0)) as Vector2) + shake
+		var bsize: Vector2 = state.get("veil_boss_size", Vector2(100.0, 40.0)) as Vector2
+		var origin := bpos + Vector2(bsize.x * 0.5, bsize.y + 28.0)
+		var target: Vector2 = (state.get("vortex_pos", Vector2(field_width * 0.5, State.VORTEX_Y)) as Vector2) + shake
+		var fade := sin(t * PI)
+		# Dramatic downward sweeping jade sword crescent from Biyeon.
+		var sweep_r := 72.0 + t * 96.0
+		var sweep_a0 := -0.35 + t * 1.15
+		var sweep_a1 := sweep_a0 + 1.95
+		draw_arc(origin, sweep_r, sweep_a0, sweep_a1, 22, Color(0.38, 0.94, 0.80, fade * 0.72), 14.0 * (1.0 - t * 0.35), true)
+		draw_arc(origin, sweep_r - 7.0, sweep_a0 + 0.15, sweep_a1 - 0.1, 20, Color(0.95, 1.0, 0.96, fade * 0.94), 5.0 * (1.0 - t * 0.3), true)
+		# Wind shockline plunging from Biyeon down to the tornado spawn point.
+		var head := origin.lerp(target, clampf(t * 1.65, 0.0, 1.0))
+		draw_line(origin, head, Color(0.56, 0.98, 0.86, fade * 0.52), 10.0 * fade + 1.5, true)
+		draw_line(origin, head, Color(0.96, 1.0, 0.97, fade * 0.88), 3.2 * fade + 1.0, true)
+		# Gathering swirl ring at the bottom tornado point.
+		var gather_r := lerpf(118.0, 34.0, t)
+		draw_arc(target, gather_r, clock * 14.0, clock * 14.0 + TAU * 0.72, 24, Color(0.62, 0.98, 0.86, fade * 0.82), 4.0, true)
+
+	func _draw_azure_vortex(clock: float, frame: int) -> void:
+		var rem := float(state.get("vortex_remaining", 0.0))
+		var toss_rem := float(state.get("vortex_player_toss_remaining", 0.0))
+		var ball_spin_rem := float(state.get("vortex_ball_spin_remaining", 0.0))
+		var pos: Vector2 = (state.get("vortex_pos", Vector2(field_width * 0.5, State.VORTEX_Y)) as Vector2) + shake
+		var v_scale := clampf(float(state.get("vortex_scale", 1.0)), 0.15, 1.2)
+		var r_now := float(state.get("vortex_radius", State.VORTEX_RADIUS * v_scale))
+		if rem > 0.0:
+			var life := clampf(rem / State.VORTEX_DURATION, 0.0, 1.0)
+			var enter := clampf((State.VORTEX_DURATION - rem) / 0.18, 0.0, 1.0)
+			var exit_fade := clampf(rem / State.VORTEX_SHRINK_DURATION, 0.0, 1.0)
+			var vis := enter * exit_fade
+			# Sweeping floor wake behind the roaming whirlwind
+			var roam_raw: Variant = state.get("vortex_roam_trail", [])
+			if roam_raw is Array:
+				var rtrail: Array = roam_raw
+				var rpts := PackedVector2Array()
+				for item in rtrail:
+					if item is Vector2:
+						rpts.append((item as Vector2) + Vector2(0.0, 28.0 * v_scale) + shake)
+				if rpts.size() >= 2:
+					var rcnt := rpts.size() - 1
+					for ri in range(rcnt):
+						var rf := float(ri + 1) / float(rcnt)
+						draw_line(rpts[ri], rpts[ri + 1], Color(0.42, 0.90, 0.78, vis * rf * rf * 0.34), 22.0 * rf * v_scale + 3.0, true)
+			# Ground suction halo scaled dynamically as tornado grows & shrinks
+			var base_y := 28.0 * v_scale
+			draw_circle(pos + Vector2(0.0, base_y), r_now * 0.95, Color(0.16, 0.52, 0.48, vis * 0.22))
+			draw_arc(pos + Vector2(0.0, base_y), r_now * 0.98, 0.0, TAU, 28, Color(0.54, 0.96, 0.84, vis * 0.55), maxf(1.5, 3.2 * v_scale), true)
+			# Stacked elliptical tornado funnel spiraling upward (height & width scale smoothly!)
+			var funnel_h := 132.0 * v_scale
+			for tier in range(6):
+				var frac := float(tier) / 5.0
+				var sway := sin(clock * 11.0 + frac * 4.2) * (6.0 + frac * 11.0) * v_scale
+				var cy := pos.y + 34.0 * v_scale - frac * funnel_h
+				var rx := lerpf(r_now * 0.34, r_now * 1.15, frac)
+				var ry := rx * 0.30
+				var spin := clock * (15.0 + (1.0 - frac) * 8.0) + frac * 2.4
+				var pts_outer := PackedVector2Array()
+				var pts_inner := PackedVector2Array()
+				for seg in range(18):
+					var ang := spin + float(seg) / 17.0 * (TAU * 0.78)
+					pts_outer.append(Vector2(pos.x + sway + cos(ang) * rx, cy + sin(ang) * ry))
+					pts_inner.append(Vector2(pos.x + sway + cos(ang + 0.35) * rx * 0.72, cy + sin(ang + 0.35) * ry * 0.72))
+				draw_polyline(pts_outer, Color(0.46, 0.95, 0.82, vis * (0.48 + frac * 0.34)), maxf(1.6, (6.0 - frac * 1.4) * v_scale), true)
+				draw_polyline(pts_inner, Color(0.95, 1.0, 0.96, vis * (0.58 + frac * 0.28)), maxf(1.1, 2.6 * v_scale), true)
+			# Bitmap wind-ribbon swirl accents integrated into the funnel
+			for k in range(2):
+				var w_frac := fmod(clock * 1.4 + float(k) * 0.5, 1.0)
+				var wy := pos.y + 24.0 * v_scale - w_frac * funnel_h * 0.84
+				var ww := lerpf(96.0, 210.0, w_frac) * v_scale
+				var wh := (34.0 + w_frac * 14.0) * v_scale
+				var w_dir := 1.0 if k == 0 else -1.0
+				draw_set_transform(Vector2(pos.x, wy), sin(clock * 7.0 + float(k)) * 0.08, Vector2(w_dir, 1.0))
+				_stamp_tinted("wind", Rect2(-ww * 0.5, -wh * 0.5, ww, wh), (frame + k * 7) % 16, Color(0.84, 1.0, 0.94, vis * sin(w_frac * PI) * 0.74))
+				draw_set_transform(Vector2.ZERO)
+			# Rising wind-leaf slivers spiraling up the funnel
+			for leaf in range(6):
+				var lp := fmod(clock * 1.8 + float(leaf) / 6.0, 1.0)
+				var lang := clock * 12.0 + float(leaf) * 1.1
+				var lrad := lerpf(r_now * 0.42, r_now * 1.18, lp)
+				var lpos := Vector2(pos.x + cos(lang) * lrad, pos.y + 30.0 * v_scale - lp * funnel_h * 1.05 + sin(lang) * lrad * 0.24)
+				var ldir := Vector2(-sin(lang), -0.45).normalized() * (14.0 * maxf(0.5, v_scale))
+				draw_line(lpos - ldir * 0.5, lpos + ldir * 0.5, Color(0.96, 1.0, 0.93, vis * sin(lp * PI) * 0.92), maxf(1.4, 2.8 * v_scale), true)
+			draw_circle(pos, (14.0 + sin(clock * 18.0) * 3.0) * v_scale, Color(0.88, 1.0, 0.96, vis * (0.28 + 0.18 * life)))
+		# Captured ball spiral wake inside the tornado
+		if ball_spin_rem > 0.0:
+			var btrail_raw: Variant = state.get("vortex_ball_trail", [])
+			if btrail_raw is Array:
+				var btrail: Array = btrail_raw
+				var bpts := PackedVector2Array()
+				for item in btrail:
+					if item is Vector2:
+						bpts.append((item as Vector2) + shake)
+				if bpts.size() >= 2:
+					var cnt := bpts.size() - 1
+					for i in range(cnt):
+						var f := float(i + 1) / float(cnt)
+						draw_line(bpts[i], bpts[i + 1], Color(0.50, 0.97, 0.85, f * 0.65), 11.0 * f + 2.0, true)
+						draw_line(bpts[i], bpts[i + 1], Color(0.98, 1.0, 0.98, f * 0.95), 3.6 * f + 1.0, true)
+		# Airborne wind swirl hugging the tossed player
+		if toss_rem > 0.0:
+			var toss_life := clampf(toss_rem / State.VORTEX_PLAYER_TOSS_DURATION, 0.0, 1.0)
+			var ppos: Vector2 = (state.get("vortex_player_toss_pos", Vector2.ZERO) as Vector2) + shake + Vector2(77.5, 25.0)
+			for ring in range(2):
+				var ra := clock * 20.0 + float(ring) * PI
+				draw_arc(ppos, 46.0 + float(ring) * 14.0, ra, ra + 2.4, 16, Color(0.62, 0.99, 0.88, toss_life * 0.88), 3.8, true)
+				draw_arc(ppos, 38.0 + float(ring) * 10.0, ra + 0.4, ra + 2.1, 14, Color(0.96, 1.0, 0.97, toss_life * 0.90), 1.8, true)
+
+	func _draw_wind_veil_aura(clock: float, frame: int) -> void:
+		var rem := float(state.get("veil_remaining", 0.0))
+		var offset_y := float(state.get("veil_offset_y", 0.0))
+		if rem <= 0.0 and offset_y <= 2.0:
+			return
+		var vis := clampf(rem / 0.35, 0.0, 1.0) if rem > 0.0 else clampf(offset_y / 32.0, 0.0, 1.0)
+		var bpos: Vector2 = (state.get("veil_boss_pos", Vector2(field_width * 0.5 - 50.0, 25.0)) as Vector2) + shake
+		var bsize: Vector2 = state.get("veil_boss_size", Vector2(100.0, 40.0)) as Vector2
+		var center := bpos + Vector2(bsize.x * 0.5, bsize.y + 6.0)
+		var feet := bpos + Vector2(bsize.x * 0.5, bsize.y + 46.0)
+		# Translucent emerald wind-veil dome around Biyeon
+		var dome_r := 54.0 + sin(clock * 8.0) * 3.5
+		draw_circle(center, dome_r, Color(0.42, 0.94, 0.80, vis * 0.14))
+		draw_arc(center, dome_r, 0.0, TAU, 32, Color(0.58, 0.98, 0.86, vis * 0.64), 3.0, true)
+		draw_arc(center, dome_r - 5.0, clock * 6.0, clock * 6.0 + TAU * 0.65, 24, Color(0.95, 1.0, 0.96, vis * 0.78), 1.8, true)
+		# Three orbiting helical wind ribbons wrapping around Biyeon's body
+		for k in range(3):
+			var phase := clock * (9.5 + float(k) * 2.2) + float(k) * (TAU / 3.0)
+			var y_off := sin(phase * 0.55) * 26.0
+			var rx := 58.0 + float(k) * 6.0
+			var ry := 18.0
+			var pts := PackedVector2Array()
+			for i in range(15):
+				var ang := phase + float(i) / 14.0 * 2.3
+				pts.append(Vector2(center.x + cos(ang) * rx, center.y + y_off + sin(ang) * ry))
+			draw_polyline(pts, Color(0.56, 0.98, 0.86, vis * 0.76), 3.6, true)
+			draw_polyline(pts, Color(0.96, 1.0, 0.97, vis * 0.86), 1.5, true)
+		# Updraft wind ring & wisps under boots while floating
+		var updraft_w := 112.0 + sin(clock * 12.0) * 10.0
+		draw_set_transform(feet + Vector2(0.0, 6.0), 0.0, Vector2(1.0, 1.0))
+		_stamp_tinted("wind", Rect2(-updraft_w * 0.5, -18.0, updraft_w, 36.0), (frame + 5) % 16, Color(0.84, 1.0, 0.94, vis * 0.62))
 		draw_set_transform(Vector2.ZERO)
+		for g in range(3):
+			var gp := fmod(clock * 2.2 + float(g) / 3.0, 1.0)
+			var gx := feet.x + (float(g) - 1.0) * 28.0
+			var gy := feet.y + 22.0 - gp * 54.0
+			draw_line(Vector2(gx, gy + 14.0), Vector2(gx, gy), Color(0.82, 1.0, 0.94, vis * sin(gp * PI) * 0.72), 2.2, true)
+
+	func _draw_wind_deflection(deflection: Dictionary, frame: int) -> void:
+		var dur := maxf(0.001, float(deflection.get("duration", State.WIND_DEFLECT_FX_DURATION)))
+		var rem := clampf(float(deflection.get("remaining", 0.0)), 0.0, dur)
+		if rem <= 0.0:
+			return
+		var t := 1.0 - rem / dur
+		var fade := (1.0 - t) * (1.0 - t * 0.25)
+		var pos: Vector2 = (deflection.get("pos", Vector2.ZERO) as Vector2) + shake
+		var dir := float(int(deflection.get("direction", 1)))
+		var out_vel: Vector2 = deflection.get("out_vel", Vector2(dir * 0.35, 1.0)) as Vector2
+		var v_sign := signf(out_vel.y) if absf(out_vel.y) > 0.0001 else 1.0
+		# Directional bitmap gust bursting outward along the crosswind ribbon.
+		var gust_shift := Vector2(dir * (20.0 + t * 112.0), v_sign * (4.0 + t * 18.0))
+		var gust_w := 164.0 + t * 140.0
+		var gust_h := 58.0 - t * 16.0
+		draw_set_transform(pos + gust_shift, dir * v_sign * -0.10, Vector2(dir, 1.0))
+		_stamp_tinted("wind", Rect2(-gust_w * 0.5, -gust_h * 0.5, gust_w, gust_h), (frame + int(t * 10.0)) % 16, Color(0.86, 1.0, 0.94, fade * 0.90))
+		draw_set_transform(Vector2.ZERO)
+		# Expanding swirling jade-ivory wind crescents at the contact point (no stiff straight sticks).
+		var base_r := 18.0 + t * 44.0
+		var spin := t * 4.8 * dir
+		for k in range(2):
+			var a0 := spin + float(k) * PI
+			var span := (2.15 - t * 0.45) * dir
+			draw_arc(pos, base_r, a0, a0 + span, 16, Color(0.56, 0.96, 0.84, fade * 0.78), maxf(1.2, 4.4 * (1.0 - t * 0.6)), true)
+			draw_arc(pos, base_r * 0.76, a0 + 0.35 * dir, a0 + span * 0.85, 14, Color(0.96, 1.0, 0.96, fade * 0.88), maxf(1.0, 2.2 * (1.0 - t * 0.5)), true)
+		# Three delicate curved wind-leaf wisps whipping sideways in wind_direction.
+		for s in range(3):
+			var phase := clampf(t * 1.15 - float(s) * 0.08, 0.0, 1.0)
+			var wisp_a := fade * (1.0 - phase * 0.55) * 0.85
+			var arc_y := sin(phase * PI) * v_sign * (18.0 + float(s) * 9.0)
+			var w_pos := pos + Vector2(dir * (18.0 + phase * (110.0 + float(s) * 32.0)), (float(s) - 1.0) * 16.0 + arc_y)
+			var w_ang := dir * v_sign * (0.28 - phase * 0.45)
+			var w_tip := Vector2(cos(w_ang), sin(w_ang)) * dir * (16.0 - phase * 5.0)
+			draw_line(w_pos - w_tip * 0.5, w_pos + w_tip * 0.5, Color(0.95, 1.0, 0.94, wisp_a), maxf(1.4, 3.2 - phase * 1.5), true)
+
+	func _draw_wind_curve_trail() -> void:
+		var trail_raw: Variant = state.get("wind_curve_trail", [])
+		if not (trail_raw is Array):
+			return
+		var trail: Array = trail_raw
+		var curve_rem := float(state.get("wind_curve_remaining", 0.0))
+		var fade_rem := float(state.get("wind_curve_trail_fade", 0.0))
+		var alpha_scale := 1.0 if curve_rem > 0.0 else clampf(fade_rem / State.WIND_CURVE_TRAIL_FADE_DURATION, 0.0, 1.0)
+		if alpha_scale <= 0.01:
+			return
+		var pts := PackedVector2Array()
+		for item in trail:
+			if item is Vector2:
+				pts.append((item as Vector2) + shake)
+		if curve_rem > 0.0:
+			var live_pos: Vector2 = (state.get("wind_curve_ball_pos", Vector2.ZERO) as Vector2) + shake
+			if pts.is_empty() or pts[pts.size() - 1].distance_squared_to(live_pos) > 2.0:
+				pts.append(live_pos)
+		if pts.size() < 2:
+			return
+		var count := pts.size() - 1
+		for i in range(count):
+			var frac := float(i + 1) / float(count)
+			var a := frac * frac * alpha_scale
+			draw_line(pts[i], pts[i + 1], Color(0.42, 0.94, 0.80, a * 0.46), 18.0 * frac + 2.5, true)
+			draw_line(pts[i], pts[i + 1], Color(0.74, 0.99, 0.90, a * 0.78), 8.0 * frac + 1.4, true)
+			draw_line(pts[i], pts[i + 1], Color(0.98, 1.0, 0.97, a * 0.94), 3.0 * frac + 0.9, true)
+
+	func _draw_wind_curve_vortex(clock: float) -> void:
+		var curve_rem := float(state.get("wind_curve_remaining", 0.0))
+		if curve_rem <= 0.0:
+			return
+		var curve_dur := maxf(0.001, float(state.get("wind_curve_duration", State.WIND_CURVE_DURATION)))
+		var life := clampf(curve_rem / curve_dur, 0.0, 1.0)
+		var ball_pos: Vector2 = (state.get("wind_curve_ball_pos", Vector2.ZERO) as Vector2) + shake
+		var dir := float(int(state.get("wind_curve_direction", 1)))
+		var spin_angle := clock * 28.0 * dir
+		var radius := 22.0 + (1.0 - life) * 6.0
+		# Two fast-orbiting jade-ivory crescents showing active billiard English spin on the ball.
+		for k in range(2):
+			var start_ang := spin_angle + float(k) * PI
+			var arc_span := 2.05 * dir
+			draw_arc(ball_pos, radius, start_ang, start_ang + arc_span, 14, Color(0.50, 0.97, 0.84, life * 0.90), 4.6 * life + 1.4, true)
+			draw_arc(ball_pos, radius - 4.0, start_ang + 0.25 * dir, start_ang + arc_span * 0.85, 12, Color(0.97, 1.0, 0.97, life * 0.95), 2.3 * life + 0.9, true)
+			var tail_start := ball_pos + Vector2(cos(start_ang + arc_span), sin(start_ang + arc_span)) * radius
+			var tail_end := tail_start + Vector2(dir * 20.0, 0.0).rotated(0.32 * float(k - 0.5))
+			draw_line(tail_start, tail_end, Color(0.88, 1.0, 0.94, life * 0.80), 2.2, true)
 
 	func _stamp(key: String, rect: Rect2, frame: int, opacity: float) -> void:
+		_stamp_tinted(key, rect, frame, Color(1.0, 1.0, 1.0, opacity))
+
+	func _stamp_tinted(key: String, rect: Rect2, frame: int, modulate: Color) -> void:
 		var texture := Assets.get_texture(key)
 		if texture != null:
-			draw_texture_rect_region(texture, rect, Assets.fx_region(key, frame), Color(1.0, 1.0, 1.0, opacity))
+			draw_texture_rect_region(texture, rect, Assets.fx_region(key, frame), modulate)
 
 var _clip: Control
 var _paint: BitmapLayer

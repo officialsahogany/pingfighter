@@ -44,14 +44,19 @@ func _run() -> void:
 	state.biyeon.wind_cooldown = 0.0
 	controller.update(0.0, context, deps)
 	_check(state.biyeon.wind_remaining == 4.0, "production controller must create wind warning")
-	state.biyeon.slash_cooldown = 0.0
-	PostHit.new().apply(Vector2(380.0, 75.0), Vector2(0.0, 10.0), 0.0, 0.0, false, false, false, context, deps, null)
-	_check(state.biyeon.slash_pending, "real boss post-hit handler must arm the strike")
-	var motion := {"ball_vel": Vector2(0.0, 10.0)}
-	background.apply_ball_motion(motion, context, deps)
-	_check(is_equal_approx((motion["ball_vel"] as Vector2).length(), 11.8), "real stage background must consume the strike once")
-	background.apply_ball_motion(motion, context, deps)
-	_check(is_equal_approx((motion["ball_vel"] as Vector2).length(), 11.8), "strike cannot multiply on the next frame")
+	state.biyeon.wind_remaining = 0.0
+	state.biyeon.cast_remaining = 0.0
+	state.biyeon.vortex_cooldown = 0.0
+	controller.update(0.0, context, deps)
+	_check(state.is_full_skill_cutin_active(), "production controller must trigger Azure Vortex ultimate cut-in")
+	state.cancel_full_skill_cutin()
+	state.biyeon.vortex_slash_remaining = 0.0
+	state.biyeon.veil_cooldown = 0.0
+	controller.update(0.0, context, deps)
+	_check(state.biyeon.veil_remaining > 0.0, "production controller must activate Wind Veil flight")
+	controller.update(0.2, context, deps)
+	var boss_move := {"boss_pos": Vector2(330.0, 25.0)}
+	_check(state.apply_boss_motion_override(boss_move) and (boss_move["boss_pos"] as Vector2).y > 25.0, "Wind Veil must lift Biyeon vertically in production path")
 	var hud: Dictionary = state.get_hud_context()
 	_check(str(hud.get("stage4_ponk_boss_skill_hud_boss_name", "")) == "청풍검객 비연", "HUD identifies Biyeon")
 	_check(not bool(hud.get("stage4_ponk_gauge_visible", true)), "Biyeon must not publish Ponk's gauge")
@@ -90,7 +95,7 @@ func _run() -> void:
 	FxRegistry.tear_down_from_canvas(canvas, false)
 	_check(not renderer.fx_host.visible and bool(renderer.fx_host.get_debug_state()["state_empty"]), "map/reset registry clears warmed bitmap host")
 	state.reset_for_result()
-	_check(state.biyeon.blades.is_empty() and state.biyeon.wind_remaining == 0.0, "result cleans live skills")
+	_check(state.biyeon.vortex_remaining == 0.0 and state.biyeon.veil_remaining == 0.0 and state.biyeon.wind_remaining == 0.0, "result cleans live skills")
 	background.reset()
 	canvas.queue_free()
 	await process_frame

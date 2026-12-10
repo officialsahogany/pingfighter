@@ -60,7 +60,6 @@ const ON_BOSS_HIT_SKILL_IDS := [
 	"hongryun_inferno",
 	"stage7_clone",
 	"stage7_cloud",
-	"biyeon_gale_strike",
 	"mukhyeon_tempered_hit",
 ]
 
@@ -1165,7 +1164,7 @@ func _cast_skill(skill_id: String, state: Object, context: Dictionary, backgroun
 func _cast_roster_skill(skill_id: String, state: Object, context: Dictionary) -> Variant:
 	var auto_fields := {
 		"biyeon_crosswind": ["wind_cooldown", "wind_remaining"],
-		"biyeon_leaf_blades": ["blades_cooldown", "blades_warning"],
+		"biyeon_wind_veil": ["veil_cooldown", "veil_remaining"],
 		"ure_drum_counter": ["counter_cooldown", "counter_remaining"],
 		"ure_shock_wave": ["wave_cooldown", "wave_warning"],
 		"ure_triple_thunder": ["thunder_cooldown", "strikes"],
@@ -1180,10 +1179,13 @@ func _cast_roster_skill(skill_id: String, state: Object, context: Dictionary) ->
 		state.update(0.05, context, {})
 		var active: Variant = state.get(fields[1])
 		return (not active.is_empty() if active is Array else float(active) > 0.0)
-	if skill_id == "biyeon_gale_strike":
+	if skill_id == "biyeon_azure_vortex":
+		state.vortex_cooldown = 0.0
 		state.update(0.0, context, {})
-		state.slash_cooldown = 0.0
-		return state.register_boss_hit(context, {}) and state.slash_remaining > 0.0
+		var fired: bool = state.vortex_slash_remaining > 0.0 or state.vortex_remaining > 0.0
+		if state.has_method("cancel_full_skill_cutin"):
+			state.cancel_full_skill_cutin()
+		return fired
 	if skill_id == "mukhyeon_tempered_hit":
 		state.update(0.0, context, {})
 		state.charge_cooldown = 0.0

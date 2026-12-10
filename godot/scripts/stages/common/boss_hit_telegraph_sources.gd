@@ -34,7 +34,6 @@ const CARD_COTTON_BOMB := "cotton_bomb"
 const CARD_DEADLY_HUG := "deadly_hug"
 const CARD_HEART_BEAM := "heart_beam"
 const CARD_MEDITATION := "meditation"
-const CARD_GALE_STRIKE := "biyeon_gale_strike"
 const CARD_INFERNO := "hongryun_inferno"
 const CARD_TEMPERED_HIT := "mukhyeon_tempered_hit"
 
@@ -50,7 +49,6 @@ const PARRY_ELIGIBLE: Array[String] = [
 	CARD_COTTON_THROW,
 	CARD_DEADLY_HUG,
 	CARD_HEART_BEAM,
-	CARD_GALE_STRIKE,
 	CARD_INFERNO,
 	CARD_TEMPERED_HIT,
 ]
@@ -189,19 +187,7 @@ static func _stage4(context: Dictionary, registry: Object) -> String:
 	if router == null or router.get("variant") == null:
 		return ""
 	match str(router.get("variant")):
-		"biyeon":
-			var biyeon: Object = router.get("biyeon")
-			if (
-				biyeon != null
-				and bool(biyeon.get("collision_enabled"))
-				and not bool(biyeon.get("_cooldowns_paused"))
-				and float(biyeon.get("slash_cooldown")) <= 0.0
-				and not _ask(biyeon, "is_frozen", [context], true)
-				and not _ask(biyeon, "boss_disabled", [context], true)
-			):
-				return CARD_GALE_STRIKE
-			return ""
-		"ure":
+		"biyeon", "ure":
 			return ""
 	# 퐁크(기본): 위빠사나 명상. 조율기의 접촉 판정(자기장·명상 중이 아니고 쿨 0, 인왕 문맥 제외).
 	if _is_inwang_context(context):

@@ -157,6 +157,10 @@ func update_player_control(owner: Object, registry: Object, delta: float) -> voi
 	if vision_movement_locked:
 		result["player_pos"] = locked_player_pos
 		result["player_speed"] = 0.0
+	if int(_get_owner_value(owner, "current_stage", 1)) == 4:
+		var stage4_state: Object = _get_instance(registry, "stage4_ponk_skill_state")
+		if stage4_state != null and stage4_state.has_method("apply_player_motion_override"):
+			stage4_state.apply_player_motion_override(result, owner)
 	_get_result_applier(registry).apply_player_result(owner, registry, result)
 	_perf_end(perf_logger, "physics.player_control.apply", sample_start)
 	_perf_end(perf_logger, "physics.player_control.total", total_start)
@@ -375,6 +379,10 @@ func update_boss_ai(owner: Object, registry: Object, delta: float) -> void:
 	if rope_owned or (ai_state.get("rope_motion") != null and ai_state.rope_motion.is_active()):
 		result["boss_pos"] = rope_pos
 		result["boss_vel"] = rope_velocity
+	if int(_get_owner_value(owner, "current_stage", 1)) == 4:
+		var stage4_state: Object = _get_instance(registry, "stage4_ponk_skill_state")
+		if stage4_state != null and stage4_state.has_method("apply_boss_motion_override"):
+			stage4_state.apply_boss_motion_override(result, owner)
 	_get_result_applier(registry).apply_boss_result(owner, result)
 	_perf_end(perf_logger, "physics.boss_ai.apply", sample_start)
 	_perf_end(perf_logger, "physics.boss_ai.total", total_start)

@@ -1453,6 +1453,26 @@ var stage4_illusion_sfx: AudioStreamPlayer:
 		return stage4_ponk_audio.get_player("illusion") as AudioStreamPlayer
 	set(value):
 		stage4_ponk_audio.set_player("illusion", value)
+var stage4_biyeon_wind_curve_sfx: AudioStreamPlayer:
+	get:
+		return stage4_ponk_audio.get_player("biyeon_wind_curve") as AudioStreamPlayer
+	set(value):
+		stage4_ponk_audio.set_player("biyeon_wind_curve", value)
+var stage4_biyeon_azure_vortex_sfx: AudioStreamPlayer:
+	get:
+		return stage4_ponk_audio.get_player("biyeon_azure_vortex") as AudioStreamPlayer
+	set(value):
+		stage4_ponk_audio.set_player("biyeon_azure_vortex", value)
+var stage4_biyeon_vortex_toss_sfx: AudioStreamPlayer:
+	get:
+		return stage4_ponk_audio.get_player("biyeon_vortex_toss") as AudioStreamPlayer
+	set(value):
+		stage4_ponk_audio.set_player("biyeon_vortex_toss", value)
+var stage4_biyeon_wind_veil_sfx: AudioStreamPlayer:
+	get:
+		return stage4_ponk_audio.get_player("biyeon_wind_veil") as AudioStreamPlayer
+	set(value):
+		stage4_ponk_audio.set_player("biyeon_wind_veil", value)
 var stage5_hongryun_fireball_sfx: AudioStreamPlayer:
 	get:
 		return stage5_hongryun_audio.get_primary_player("fireball") as AudioStreamPlayer
@@ -3894,6 +3914,22 @@ func sync_stage4_illusion_loop(active: bool) -> void:
 		play_stage4_illusion_loop()
 	else:
 		stop_stage4_illusion_loop()
+
+
+func play_stage4_biyeon_wind_curve() -> void:
+	_play_with_pitch(stage4_biyeon_wind_curve_sfx, randf_range(0.96, 1.04))
+
+
+func play_stage4_biyeon_azure_vortex() -> void:
+	_play_with_pitch(stage4_biyeon_azure_vortex_sfx, randf_range(0.97, 1.03))
+
+
+func play_stage4_biyeon_vortex_toss() -> void:
+	_play_with_pitch(stage4_biyeon_vortex_toss_sfx, randf_range(0.95, 1.06))
+
+
+func play_stage4_biyeon_wind_veil() -> void:
+	_play_with_pitch(stage4_biyeon_wind_veil_sfx, randf_range(0.97, 1.03))
 
 
 func play_stage5_hongryun_fireball() -> void:

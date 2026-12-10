@@ -108,24 +108,19 @@ func _biyeon(width: float, x: float) -> void:
 	var effects := Effects.new()
 	effects.update(0.0, context, deps)
 	_expect(is_equal_approx(float(state.biyeon.field_width), width), "%s: state tracks the context width (%s)" % [label, state.biyeon.field_width])
-	# 낙엽삼섬: 보스 아래에서 생성된 검기 3개가 다음 틱에도 전장 안에 남아 있다.
-	state.biyeon.blades_cooldown = 0.0
+	# 청풍 회오리: 와이드 전장 끝 차선에서도 플레이어 근처에 회오리가 안전 여백 안으로 생성된다.
+	state.biyeon.wind_cooldown = 999.0
+	state.biyeon.veil_cooldown = 999.0
+	state.biyeon.vortex_cooldown = 0.0
 	effects.update(0.0, context, deps)
-	for _tick in range(60):
-		if state.biyeon.blades.size() > 0:
+	_expect(state.is_full_skill_cutin_active(), "%s: Azure Vortex starts cut-in" % label)
+	state.cancel_full_skill_cutin()
+	for _tick in range(40):
+		if state.biyeon.vortex_remaining > 0.0:
 			break
 		effects.update(1.0 / 60.0, context, deps)
-	var spawned: int = state.biyeon.blades.size()
-	effects.update(1.0 / 60.0, context, deps)
-	_expect(spawned == 3 and state.biyeon.blades.size() == 3, "%s: three blades survive the tick after spawning (%d -> %d)" % [label, spawned, state.biyeon.blades.size()])
-	# 검기는 전장 오른쪽 바깥(폭+여백)을 지나야 소멸한다.
-	var edge_blade := {"id": 9, "cycle": 99, "pos": Vector2(width - 1.0, 300.0), "velocity": Vector2(0.0, 0.0), "age": 0.0}
-	state.biyeon.blades.append(edge_blade)
-	effects.update(1.0 / 60.0, context, deps)
-	_expect(state.biyeon.blades.size() == 4, "%s: a blade at the right edge is retained (%d)" % [label, state.biyeon.blades.size()])
-	state.biyeon.blades[3]["pos"] = Vector2(width + BiyeonState.BLADE_EXIT_MARGIN + 1.0, 300.0)
-	effects.update(1.0 / 60.0, context, deps)
-	_expect(state.biyeon.blades.size() == 3, "%s: a blade beyond the exit margin is retired (%d)" % [label, state.biyeon.blades.size()])
+	_expect(state.biyeon.vortex_remaining > 0.0, "%s: Azure Vortex spawns after slash" % label)
+	_expect(state.biyeon.vortex_pos.x >= 100.0 and state.biyeon.vortex_pos.x <= width - 100.0, "%s: vortex x stays inside field (%s)" % [label, state.biyeon.vortex_pos])
 	# 횡풍: 오른쪽 차선의 공도 꺾인다.
 	state.reset_round()
 	effects.update(0.0, context, deps)

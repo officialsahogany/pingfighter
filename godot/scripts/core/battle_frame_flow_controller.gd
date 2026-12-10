@@ -149,6 +149,8 @@ func update(delta: float, deps: Dictionary, callbacks: Dictionary) -> void:
 		return
 
 	var stage3_boss_skill_state = deps.get("stage3_boss_skill_state", null)
+	if _process_boss_full_skill_cutin(delta, deps, callbacks):
+		return
 	if (
 		int(deps.get("current_stage", 1)) == 3
 		and stage3_boss_skill_state != null
@@ -222,11 +224,32 @@ func update(delta: float, deps: Dictionary, callbacks: Dictionary) -> void:
 			_call_delta_profiled(callbacks, "update_ball", delta, perf_logger, "physics.frame_flow.ball")
 
 	# Wave/paddle fallback may request the same pause during ball contacts.
+	# A boss contact can start a cut-in after the early gate. Do not tick any
+	# effects or consume its first presentation frame on this activation edge.
+	if _process_boss_full_skill_cutin(0.0, deps, callbacks):
+		return
 	if _process_hitstop(delta, deps, callbacks):
 		return
 	_call_delta_profiled(callbacks, "update_lingpet", delta, perf_logger, "physics.frame_flow.lingpet")
 	_call_delta_profiled(callbacks, "update_effects", delta, perf_logger, "physics.frame_flow.effects")
 	_call_profiled(callbacks, "queue_redraw", perf_logger, "physics.frame_flow.redraw")
+
+
+func _process_boss_full_skill_cutin(delta: float, deps: Dictionary, callbacks: Dictionary) -> bool:
+	var round_state: Object = deps.get("round_state", null)
+	for stage in [2, 3, 4, 5]:
+		var state_key := "stage5_hongryun_state" if stage == 5 else ("stage4_ponk_skill_state" if stage == 4 else "stage%d_boss_skill_state" % stage)
+		var state: Object = deps.get(state_key, null)
+		if state == null or not state.has_method("is_full_skill_cutin_active") or not state.is_full_skill_cutin_active():
+			continue
+		if int(deps.get("current_stage", 1)) != stage or (round_state != null and round_state.is_waiting_for_serve()):
+			state.cancel_full_skill_cutin()
+			continue
+		_call_delta(callbacks, "shift_hitstop_skill_timers", delta)
+		state.advance_full_skill_cutin(delta)
+		_call(callbacks, "queue_redraw")
+		return true
+	return false
 
 
 func _process_hitstop(delta: float, deps: Dictionary, callbacks: Dictionary) -> bool:

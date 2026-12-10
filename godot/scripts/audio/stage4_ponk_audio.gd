@@ -3,7 +3,7 @@ extends RefCounted
 ## Owns Stage 4 Ponk cue metadata, eager setup order, ordered prewarm
 ## projection, and player cache. Magnetic loop mutation remains with GameAudio.
 
-const CUE_IDS := ["moon_shoot", "fragment_shoot", "temple_hit", "birdkill", "magnetic", "meditation", "meditation_after", "illusion"]
+const CUE_IDS := ["moon_shoot", "fragment_shoot", "temple_hit", "birdkill", "magnetic", "meditation", "meditation_after", "illusion", "biyeon_wind_curve", "biyeon_azure_vortex", "biyeon_vortex_toss", "biyeon_wind_veil"]
 const CUE_SPECS := {
 	"moon_shoot": {
 		"player_name": "Stage4MoonShootSfx",
@@ -44,6 +44,26 @@ const CUE_SPECS := {
 		"player_name": "Stage4IllusionSfx",
 		"path": "res://assets/sounds/ponkillusion.wav",
 		"gain_db": -6.0,
+	},
+	"biyeon_wind_curve": {
+		"player_name": "Stage4BiyeonWindCurveSfx",
+		"path": "res://assets/sounds/stage4_biyeon_wind_curve_v1.wav",
+		"gain_db": -3.5,
+	},
+	"biyeon_azure_vortex": {
+		"player_name": "Stage4BiyeonAzureVortexSfx",
+		"path": "res://assets/sounds/stage4_biyeon_azure_vortex_v1.wav",
+		"gain_db": -4.5,
+	},
+	"biyeon_vortex_toss": {
+		"player_name": "Stage4BiyeonVortexTossSfx",
+		"path": "res://assets/sounds/stage4_biyeon_vortex_toss_v1.wav",
+		"gain_db": -3.5,
+	},
+	"biyeon_wind_veil": {
+		"player_name": "Stage4BiyeonWindVeilSfx",
+		"path": "res://assets/sounds/stage4_biyeon_wind_veil_v1.wav",
+		"gain_db": -3.0,
 	},
 }
 

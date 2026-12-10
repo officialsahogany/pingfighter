@@ -115,12 +115,26 @@ func step_motion(
 		var stage4_state: Object = deps.get("stage4_ponk_skill_state", null) as Object
 		if stage4_state != null and stage4_state.has_method("commit_ure_wave_collision"):
 			stage4_state.commit_ure_wave_collision(step_result)
-	elif event == "stage4_biyeon_wind" or event == "stage4_biyeon_blade":
+	elif event == "stage4_biyeon_wind" or event == "stage4_biyeon_vortex":
 		var stage4_state: Object = deps.get("stage4_ponk_skill_state", null) as Object
 		if stage4_state != null and stage4_state.has_method("commit_biyeon_collision") and bool(stage4_state.commit_biyeon_collision(step_result)):
 			scene["ball_vel"] = _get_vector2(step_result, "ball_vel", _get_vector2(scene, "ball_vel", Vector2.ZERO))
-		# Cutting a projectile and redirecting a wind crossing are not paddle
-		# reflections; do not spend overdrive's reflection budget for them.
+			var ball_effects: Object = deps.get("ball_effects", null) as Object
+			if ball_effects != null and ball_effects.has_method("register_hit_pulse"):
+				ball_effects.register_hit_pulse(
+					_get_vector2(step_result, "contact_pos", _get_vector2(scene, "ball_pos", Vector2.ZERO)),
+					_get_vector2(scene, "ball_vel", Vector2.ZERO),
+					0.88 if event == "stage4_biyeon_vortex" else 0.82,
+					"biyeon_crosswind"
+				)
+			var audio: Object = deps.get("audio", deps.get("game_audio", null)) as Object
+			if audio != null:
+				if event == "stage4_biyeon_vortex" and audio.has_method("play_stage4_biyeon_vortex_toss"):
+					audio.play_stage4_biyeon_vortex_toss()
+				elif audio.has_method("play_stage4_biyeon_wind_curve"):
+					audio.play_stage4_biyeon_wind_curve()
+		# Redirecting a wind crossing or vortex capture is not a paddle
+		# reflection; do not spend overdrive's reflection budget for it.
 	elif event == "stage5_danhong_talisman":
 		var stage5_state: Object = deps.get("stage5_hongryun_state", null) as Object
 		overdrive_reflection = stage5_state != null and stage5_state.has_method("commit_talisman_hit") and bool(stage5_state.commit_talisman_hit(step_result, deps))

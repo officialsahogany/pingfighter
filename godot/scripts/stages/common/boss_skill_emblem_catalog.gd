@@ -5,6 +5,10 @@ extends RefCounted
 const Manifest := preload("res://scripts/stages/common/boss_skill_emblem_manifest.gd")
 const Loader := preload("res://scripts/resources/project_resource_loader.gd")
 const PLATE_KEY := "__plate__"
+const SYMBOL_ALIASES := {
+	"biyeon_azure_vortex": "biyeon_leaf_blades",
+	"biyeon_wind_veil": "biyeon_gale_strike",
+}
 
 static var _plate: CanvasTexture
 static var _symbols: Dictionary = {}
@@ -17,12 +21,16 @@ static var _materializations := 0
 static var _max_step_usec := 0
 
 
+static func _resolve_symbol_id(skill_id: String) -> String:
+	return str(SYMBOL_ALIASES.get(skill_id, skill_id))
+
+
 static func has_emblem(skill_id: String) -> bool:
-	return Manifest.SYMBOLS.has(skill_id)
+	return Manifest.SYMBOLS.has(_resolve_symbol_id(skill_id))
 
 
 static func peek_emblem(skill_id: String) -> Texture2D:
-	return _symbols.get(skill_id) as Texture2D
+	return _symbols.get(_resolve_symbol_id(skill_id)) as Texture2D
 
 
 static func peek_plate() -> Texture2D:
@@ -38,9 +46,10 @@ static func get_plate_ring_anchor() -> Vector2:
 
 
 static func get_symbol_alpha_rect(skill_id: String) -> Rect2:
-	if not Manifest.SYMBOLS.has(skill_id):
+	var resolved := _resolve_symbol_id(skill_id)
+	if not Manifest.SYMBOLS.has(resolved):
 		return Rect2()
-	return Manifest.SYMBOLS[skill_id]["rect"]
+	return Manifest.SYMBOLS[resolved]["rect"]
 
 
 static func get_symbol_ids() -> Array:
@@ -55,8 +64,8 @@ static func get_stage_skill_ids(stage: int) -> Array:
 static func prewarm_ids(skill_ids: Array) -> void:
 	# Admission is metadata-only. Unknown IDs never even schedule the plate.
 	for value in skill_ids:
-		var skill_id := str(value)
-		if not has_emblem(skill_id):
+		var skill_id := _resolve_symbol_id(str(value))
+		if not Manifest.SYMBOLS.has(skill_id):
 			continue
 		_schedule(PLATE_KEY)
 		_schedule(skill_id)

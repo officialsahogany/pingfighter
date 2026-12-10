@@ -251,6 +251,20 @@ func _merge_stage_context(context: Dictionary, registry: Object, current_stage: 
 		if spinning_top_state != null and spinning_top_state.has_method("get_ai_context"):
 			context.merge(spinning_top_state.get_ai_context(), true)
 		return
+	if current_stage == 4:
+		var stage4_skill_state: Object = _get_instance(registry, "stage4_ponk_skill_state")
+		if stage4_skill_state != null and stage4_skill_state.has_method("get_boss_ai_speed_multiplier"):
+			var s4_mult := float(stage4_skill_state.get_boss_ai_speed_multiplier())
+			if not is_equal_approx(s4_mult, 1.0):
+				for move_key in [
+					"boss_max_speed",
+					"boss_movement_accel",
+					"boss_movement_decel",
+					"boss_movement_max_speed",
+				]:
+					if context.has(move_key):
+						context[move_key] = float(context[move_key]) * s4_mult
+		return
 	if current_stage == 5:
 		var stage5_hongryun_state: Object = _get_instance(registry, "stage5_hongryun_state")
 		if stage5_hongryun_state != null and stage5_hongryun_state.has_method("get_boss_ai_context"):

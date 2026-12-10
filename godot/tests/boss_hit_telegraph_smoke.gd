@@ -234,18 +234,11 @@ func _biyeon_stun_contract() -> void:
 	var status: Object = StatusState.new()
 	var context := {"current_stage": 4, "stage_boss_variant": "biyeon", "ball_active": true, "waiting_for_serve": false}
 	biyeon.update(DELTA, context, {"status_effect_state": status})
-	biyeon.slash_cooldown = 0.0
-	_expect(Sources.resolve_armed_card(context, registry, {}) == "biyeon_gale_strike", "biyeon: 질풍일섬 telegraphed")
+	_expect(Sources.resolve_armed_card(context, registry, {}) == "", "biyeon: all skills are timed automatic skills so no boss-hit telegraph is armed")
 	status.apply_status("boss", "stun", 60.0, {}, "smoke_stun")
-	_expect(Sources.resolve_armed_card(context, registry, {}) == "", "a stunned biyeon skips the slash, so no telegraph")
-	router.register_boss_hit(Vector2(0.0, 8.0), context, {"status_effect_state": status})
-	_expect(not bool(biyeon.get("slash_pending")), "and the stunned contact really does not slash")
-	status.clear_status("boss", "stun", "smoke_stun")
 	biyeon.update(DELTA, context, {"status_effect_state": status})
-	biyeon.slash_cooldown = 0.0
-	_expect(Sources.resolve_armed_card(context, registry, {}) == "biyeon_gale_strike", "stun over: telegraph returns")
-	router.register_boss_hit(Vector2(0.0, 8.0), context, {"status_effect_state": status})
-	_expect(bool(biyeon.get("slash_pending")), "and the contact slashes")
+	_expect(not bool(biyeon.get("collision_enabled")), "a stunned biyeon disables active skill hazards")
+	status.clear_status("boss", "stun", "smoke_stun")
 
 
 func _hongryun_contract() -> void:
