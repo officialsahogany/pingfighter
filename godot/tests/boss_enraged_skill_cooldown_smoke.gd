@@ -27,7 +27,7 @@ const EXPECTED_DRAINING_SKILLS := {
 	"arachne": ["web_trap", "web_rescue", "spider_rage"],
 	"alice": ["mirror_world", "size_shift", "rabbit_projectile"],
 	"biyeon": ["biyeon_crosswind", "biyeon_azure_vortex", "biyeon_wind_veil"],
-	"ure": ["ure_triple_thunder", "ure_shock_wave", "ure_drum_counter"],
+	"ure": ["ure_triple_thunder", "ure_thunder_resonance", "ure_storm_drum_domain"],
 	"hongryun": ["hongryun_fireball"],
 	"danhong": ["danhong_ash_mark", "danhong_talisman_barrier"],
 	"mukhyeon": ["mukhyeon_mirror_gate", "mukhyeon_shard_rain", "mukhyeon_tempered_hit"],

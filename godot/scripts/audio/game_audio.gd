@@ -1473,6 +1473,36 @@ var stage4_biyeon_wind_veil_sfx: AudioStreamPlayer:
 		return stage4_ponk_audio.get_player("biyeon_wind_veil") as AudioStreamPlayer
 	set(value):
 		stage4_ponk_audio.set_player("biyeon_wind_veil", value)
+var stage4_ure_triple_thunder_cast_sfx: AudioStreamPlayer:
+	get:
+		return stage4_ponk_audio.get_player("ure_triple_thunder_cast") as AudioStreamPlayer
+	set(value):
+		stage4_ponk_audio.set_player("ure_triple_thunder_cast", value)
+var stage4_ure_triple_thunder_strike_sfx: AudioStreamPlayer:
+	get:
+		return stage4_ponk_audio.get_player("ure_triple_thunder_strike") as AudioStreamPlayer
+	set(value):
+		stage4_ponk_audio.set_player("ure_triple_thunder_strike", value)
+var stage4_ure_resonance_cast_sfx: AudioStreamPlayer:
+	get:
+		return stage4_ponk_audio.get_player("ure_resonance_cast") as AudioStreamPlayer
+	set(value):
+		stage4_ponk_audio.set_player("ure_resonance_cast", value)
+var stage4_ure_resonance_blink_sfx: AudioStreamPlayer:
+	get:
+		return stage4_ponk_audio.get_player("ure_resonance_blink") as AudioStreamPlayer
+	set(value):
+		stage4_ponk_audio.set_player("ure_resonance_blink", value)
+var stage4_ure_domain_deploy_sfx: AudioStreamPlayer:
+	get:
+		return stage4_ponk_audio.get_player("ure_domain_deploy") as AudioStreamPlayer
+	set(value):
+		stage4_ponk_audio.set_player("ure_domain_deploy", value)
+var stage4_ure_domain_pulse_sfx: AudioStreamPlayer:
+	get:
+		return stage4_ponk_audio.get_player("ure_domain_pulse") as AudioStreamPlayer
+	set(value):
+		stage4_ponk_audio.set_player("ure_domain_pulse", value)
 var stage5_hongryun_fireball_sfx: AudioStreamPlayer:
 	get:
 		return stage5_hongryun_audio.get_primary_player("fireball") as AudioStreamPlayer
@@ -3930,6 +3960,43 @@ func play_stage4_biyeon_vortex_toss() -> void:
 
 func play_stage4_biyeon_wind_veil() -> void:
 	_play_with_pitch(stage4_biyeon_wind_veil_sfx, randf_range(0.97, 1.03))
+
+
+func play_stage4_ure_triple_thunder_cast() -> void:
+	_play_with_pitch(stage4_ure_triple_thunder_cast_sfx, randf_range(0.97, 1.03))
+
+
+func play_stage4_ure_triple_thunder_strike(beat_index: int = -1) -> void:
+	var base_pitch := 1.0
+	if beat_index == 0:
+		base_pitch = 0.95
+	elif beat_index == 1:
+		base_pitch = 1.00
+	elif beat_index >= 2:
+		base_pitch = 1.06
+	_play_with_pitch(stage4_ure_triple_thunder_strike_sfx, base_pitch * randf_range(0.985, 1.015))
+
+
+func play_stage4_ure_resonance_cast() -> void:
+	_play_with_pitch(stage4_ure_resonance_cast_sfx, randf_range(0.98, 1.03))
+
+
+func play_stage4_ure_resonance_blink(chain_step: int = 0) -> void:
+	if stage4_ure_resonance_cast_sfx != null and stage4_ure_resonance_cast_sfx.playing:
+		stage4_ure_resonance_cast_sfx.stop()
+	var base_pitch := 1.0 + clampf(float(chain_step), 0.0, 3.0) * 0.08
+	_play_with_pitch(stage4_ure_resonance_blink_sfx, base_pitch * randf_range(0.97, 1.03))
+
+
+func play_stage4_ure_domain_deploy() -> void:
+	_play_with_pitch(stage4_ure_domain_deploy_sfx, randf_range(0.98, 1.02))
+
+
+func play_stage4_ure_domain_pulse(beat_index: int = -1) -> void:
+	var base_pitch := 1.0
+	if beat_index >= 0:
+		base_pitch = 0.94 + clampf(float(beat_index), 0.0, 4.0) * 0.052
+	_play_with_pitch(stage4_ure_domain_pulse_sfx, base_pitch * randf_range(0.985, 1.015))
 
 
 func play_stage5_hongryun_fireball() -> void:

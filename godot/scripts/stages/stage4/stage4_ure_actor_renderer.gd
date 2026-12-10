@@ -62,7 +62,7 @@ func draw(canvas: CanvasItem, context: Dictionary, shake: Vector2) -> void:
 		_pose_started = _clock
 	var interval := 0.12 if _pose_key.begins_with("walk") else (0.18 if _pose_key == "idle" else 0.075)
 	var frame := int((_clock - _pose_started) / interval)
-	if _pose_key in ["attack", "dash", "cast", "victory", "defeat"]:
+	if _pose_key in ["attack", "dash", "cast", "thunder_cast", "victory", "defeat"]:
 		frame = mini(frame, 7)
 	else:
 		frame %= 8
@@ -70,6 +70,12 @@ func draw(canvas: CanvasItem, context: Dictionary, shake: Vector2) -> void:
 		frame = clampi(int(context.get("boss_hit_frame", frame)), 0, 7)
 	elif _pose_key == "dash":
 		frame = int(context.get("boss_dash_frame", frame)) % 8
+	elif _pose_key == "thunder_cast":
+		var udata: Dictionary = context.get("stage4_ure", {})
+		var dur := maxf(0.05, float(udata.get("thunder_cast_duration", 0.9)))
+		var rem := clampf(float(udata.get("thunder_cast_remaining", 0.0)), 0.0, dur)
+		var prog := clampf(1.0 - rem / dur, 0.0, 0.999)
+		frame = clampi(int(prog * 8.0), 0, 7)
 	elif _pose_key in ["victory", "defeat"]:
 		frame = clampi(int(context.get("boss_" + _pose_key + "_frame", context.get("boss_result_frame", frame))), 0, 7)
 	var texture := Assets.get_texture(_pose_key)
@@ -96,9 +102,9 @@ static func select_pose(context: Dictionary, moving: bool = false) -> String:
 	if bool(context.get("boss_dash_active", false)):
 		return "dash"
 	var data: Dictionary = context.get("stage4_ure", {})
-	if float(data.get("weakness_remaining", 0.0)) > 0.0:
-		return "stun"
-	if float(data.get("cast_remaining", 0.0)) > 0.0 or float(data.get("counter_remaining", 0.0)) > 0.0:
+	if float(data.get("thunder_cast_remaining", 0.0)) > 0.0:
+		return "thunder_cast"
+	if float(data.get("cast_remaining", 0.0)) > 0.0:
 		return "cast"
 	if bool(context.get("boss_hit_active", false)):
 		return "attack"

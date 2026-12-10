@@ -8,6 +8,8 @@ const PLATE_KEY := "__plate__"
 const SYMBOL_ALIASES := {
 	"biyeon_azure_vortex": "biyeon_leaf_blades",
 	"biyeon_wind_veil": "biyeon_gale_strike",
+	"ure_thunder_resonance": "ure_shock_wave",
+	"ure_storm_drum_domain": "ure_drum_counter",
 }
 
 static var _plate: CanvasTexture

@@ -9,7 +9,7 @@ const State := preload("res://scripts/stages/stage4/stage4_boss_variant_skill_st
 const Hud := preload("res://scripts/stages/stage4/stage4_ponk_boss_skill_hud_renderer.gd")
 
 const LOCALES := ["en", "zh", "ja", "es", "pt-BR", "ru"]
-const EXPECTED_CARD_IDS := ["ure_triple_thunder", "ure_shock_wave", "ure_drum_counter", "biyeon_crosswind", "biyeon_azure_vortex", "biyeon_wind_veil"]
+const EXPECTED_CARD_IDS := ["ure_triple_thunder", "ure_thunder_resonance", "ure_storm_drum_domain", "biyeon_crosswind", "biyeon_azure_vortex", "biyeon_wind_veil"]
 
 var _failures: Array[String] = []
 
@@ -67,7 +67,7 @@ func _run() -> void:
 	var triggers: Dictionary = {}
 	for skill in _cards():
 		triggers[str(skill.id)] = str(hud._get_tooltip_info(skill).get("trigger", ""))
-	_expect(triggers.get("ure_drum_counter", "") == "자동 자세 · 타격 시 반격" and Language.translate_text("자동 자세 · 타격 시 반격") == "Automatic stance · retaliates on hit", "drum counter trigger resolves to its English copy (%s)" % Language.translate_text("자동 자세 · 타격 시 반격"))
+	_expect(triggers.get("ure_thunder_resonance", "") == "자동" and triggers.get("ure_storm_drum_domain", "") == "자동", "new Ure skills publish automatic trigger copy")
 	_expect(triggers.get("biyeon_azure_vortex", "") == "자동" and triggers.get("biyeon_wind_veil", "") == "자동", "new Biyeon skills publish automatic trigger copy")
 	Language.set_test_locale_override("")
 	for failure in _failures:

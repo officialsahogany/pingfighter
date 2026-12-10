@@ -3,7 +3,7 @@ extends RefCounted
 ## Owns Stage 4 Ponk cue metadata, eager setup order, ordered prewarm
 ## projection, and player cache. Magnetic loop mutation remains with GameAudio.
 
-const CUE_IDS := ["moon_shoot", "fragment_shoot", "temple_hit", "birdkill", "magnetic", "meditation", "meditation_after", "illusion", "biyeon_wind_curve", "biyeon_azure_vortex", "biyeon_vortex_toss", "biyeon_wind_veil"]
+const CUE_IDS := ["moon_shoot", "fragment_shoot", "temple_hit", "birdkill", "magnetic", "meditation", "meditation_after", "illusion", "biyeon_wind_curve", "biyeon_azure_vortex", "biyeon_vortex_toss", "biyeon_wind_veil", "ure_triple_thunder_cast", "ure_triple_thunder_strike", "ure_resonance_cast", "ure_resonance_blink", "ure_domain_deploy", "ure_domain_pulse"]
 const CUE_SPECS := {
 	"moon_shoot": {
 		"player_name": "Stage4MoonShootSfx",
@@ -64,6 +64,36 @@ const CUE_SPECS := {
 		"player_name": "Stage4BiyeonWindVeilSfx",
 		"path": "res://assets/sounds/stage4_biyeon_wind_veil_v1.wav",
 		"gain_db": -3.0,
+	},
+	"ure_triple_thunder_cast": {
+		"player_name": "Stage4UreTripleThunderCastSfx",
+		"path": "res://assets/sounds/stage4_ure_triple_thunder_cast_v1.wav",
+		"gain_db": -3.5,
+	},
+	"ure_triple_thunder_strike": {
+		"player_name": "Stage4UreTripleThunderStrikeSfx",
+		"path": "res://assets/sounds/stage4_ure_triple_thunder_strike_v1.wav",
+		"gain_db": -2.5,
+	},
+	"ure_resonance_cast": {
+		"player_name": "Stage4UreResonanceCastSfx",
+		"path": "res://assets/sounds/stage4_ure_resonance_cast_v1.wav",
+		"gain_db": -5.0,
+	},
+	"ure_resonance_blink": {
+		"player_name": "Stage4UreResonanceBlinkSfx",
+		"path": "res://assets/sounds/stage4_ure_resonance_blink_v1.wav",
+		"gain_db": -4.0,
+	},
+	"ure_domain_deploy": {
+		"player_name": "Stage4UreDomainDeploySfx",
+		"path": "res://assets/sounds/stage4_ure_domain_deploy_v1.wav",
+		"gain_db": -3.0,
+	},
+	"ure_domain_pulse": {
+		"player_name": "Stage4UreDomainPulseSfx",
+		"path": "res://assets/sounds/stage4_ure_domain_pulse_v1.wav",
+		"gain_db": -2.5,
 	},
 }
 

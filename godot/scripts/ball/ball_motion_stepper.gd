@@ -68,11 +68,6 @@ func step(ball_pos: Vector2, effective_move: Vector2, ball_vel: Vector2, context
 
 
 		var stage4_state: Object = context.get("stage4_biyeon_state", null) as Object
-		var ure_state: Object = context.get("stage4_ure_state", null) as Object
-		if ure_state != null and ure_state.has_method("query_ure_wave_collision"):
-			var ure_hit: Dictionary = ure_state.query_ure_wave_collision(prev_substep_pos, ball_pos, ball_vel, ball_size)
-			if not ure_hit.is_empty():
-				return ure_hit
 		if stage4_state != null and stage4_state.has_method("query_biyeon_collision"):
 			var biyeon_hit: Dictionary = stage4_state.query_biyeon_collision(prev_substep_pos, ball_pos, ball_vel, ball_size)
 			if not biyeon_hit.is_empty():

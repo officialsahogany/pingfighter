@@ -1165,8 +1165,7 @@ func _cast_roster_skill(skill_id: String, state: Object, context: Dictionary) ->
 	var auto_fields := {
 		"biyeon_crosswind": ["wind_cooldown", "wind_remaining"],
 		"biyeon_wind_veil": ["veil_cooldown", "veil_remaining"],
-		"ure_drum_counter": ["counter_cooldown", "counter_remaining"],
-		"ure_shock_wave": ["wave_cooldown", "wave_warning"],
+		"ure_thunder_resonance": ["resonance_cooldown", "resonance_remaining"],
 		"ure_triple_thunder": ["thunder_cooldown", "strikes"],
 		"danhong_ash_mark": ["mark_cooldown", "fires"],
 		"danhong_talisman_barrier": ["barrier_cooldown", "barrier_remaining"],
@@ -1183,6 +1182,13 @@ func _cast_roster_skill(skill_id: String, state: Object, context: Dictionary) ->
 		state.vortex_cooldown = 0.0
 		state.update(0.0, context, {})
 		var fired: bool = state.vortex_slash_remaining > 0.0 or state.vortex_remaining > 0.0
+		if state.has_method("cancel_full_skill_cutin"):
+			state.cancel_full_skill_cutin()
+		return fired
+	if skill_id == "ure_storm_drum_domain":
+		state.domain_cooldown = 0.0
+		state.update(0.0, context, {})
+		var fired: bool = state.is_full_skill_cutin_active() and state.domain_remaining > 0.0
 		if state.has_method("cancel_full_skill_cutin"):
 			state.cancel_full_skill_cutin()
 		return fired

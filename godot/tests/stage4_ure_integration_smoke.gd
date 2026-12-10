@@ -41,15 +41,18 @@ func _run() -> void:
 	var start: float = state.ure.thunder_cooldown
 	controller.update(0.1, context, deps)
 	_check(is_equal_approx(state.ure.thunder_cooldown, start - 0.1), "effects -> pillar -> map must tick Ure exactly once")
+	state.ure.force_next_thunder_homing = -1
 	state.ure.thunder_cooldown = 0.0
 	controller.update(0.0, context, deps)
 	_check(state.ure.strikes.size() == 3, "production controller creates three locked warnings")
 	state.reset_round()
-	state.ure.counter_cooldown = 0.0
+	state.ure.resonance_cooldown = 0.0
 	controller.update(0.0, context, deps)
-	_check(state.ure.counter_remaining > 0.0, "production controller enters counter stance")
-	PostHit.new().apply(Vector2(380.0, 75.0), Vector2(0.0, 10.0), 0.0, 0.0, false, false, false, context, deps, null)
-	_check(state.ure.strikes.size() == 1 and state.ure.counter_consumed, "real boss post-hit handler arms one retaliation")
+	_check(state.ure.resonance_remaining > 0.0, "production controller arms thunder resonance on ball")
+	state.reset_round()
+	state.ure.domain_cooldown = 0.0
+	controller.update(0.0, context, deps)
+	_check(state.ure.domain_remaining > 0.0, "production controller deploys storm drum domain")
 	var hud: Dictionary = state.get_hud_context()
 	_check(str(hud.get("stage4_ponk_boss_skill_hud_boss_name", "")) == "뇌고장군 우레", "HUD identifies Ure")
 	_check(not bool(hud.get("stage4_ponk_gauge_visible", true)), "Ure must not publish Ponk's gauge")
@@ -88,7 +91,7 @@ func _run() -> void:
 	FxRegistry.tear_down_from_canvas(canvas, false)
 	_check(not renderer.fx_host.visible and bool(renderer.fx_host.get_debug_state()["state_empty"]), "map/reset registry clears warmed bitmap host")
 	state.reset_for_result()
-	_check(state.ure.strikes.is_empty() and not state.ure.wave_active and state.ure.counter_remaining == 0.0, "result cleans live skills")
+	_check(state.ure.strikes.is_empty() and state.ure.resonance_remaining == 0.0 and state.ure.domain_remaining == 0.0, "result cleans live skills")
 	background.reset()
 	canvas.queue_free()
 	await process_frame

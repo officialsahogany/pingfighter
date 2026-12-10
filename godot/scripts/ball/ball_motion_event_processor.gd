@@ -111,10 +111,6 @@ func step_motion(
 		_process_holy_barrier(step_result, scene, context, deps)
 	elif event == "adversity_armor":
 		_process_adversity_armor(step_result, scene, deps)
-	elif event == "stage4_ure_wave":
-		var stage4_state: Object = deps.get("stage4_ponk_skill_state", null) as Object
-		if stage4_state != null and stage4_state.has_method("commit_ure_wave_collision"):
-			stage4_state.commit_ure_wave_collision(step_result)
 	elif event == "stage4_biyeon_wind" or event == "stage4_biyeon_vortex":
 		var stage4_state: Object = deps.get("stage4_ponk_skill_state", null) as Object
 		if stage4_state != null and stage4_state.has_method("commit_biyeon_collision") and bool(stage4_state.commit_biyeon_collision(step_result)):

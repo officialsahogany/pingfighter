@@ -9,6 +9,7 @@ const Stage4PonkBossActorRenderer := preload("res://scripts/stages/stage4/stage4
 const BiyeonActorRenderer := preload("res://scripts/stages/stage4/stage4_biyeon_actor_renderer.gd")
 const BiyeonVortexCutinRenderer := preload("res://scripts/stages/stage4/stage4_biyeon_vortex_cutin_renderer.gd")
 const UreActorRenderer := preload("res://scripts/stages/stage4/stage4_ure_actor_renderer.gd")
+const UreDomainCutinRenderer := preload("res://scripts/stages/stage4/stage4_ure_domain_cutin_renderer.gd")
 const Stage4BirdEvent := preload("res://scripts/stages/stage4/stage4_bird_event.gd")
 const Stage4BrazierMonkEvent := preload("res://scripts/stages/stage4/stage4_brazier_monk_event.gd")
 const Stage4PonkSkillState := preload("res://scripts/stages/stage4/stage4_ponk_skill_state.gd")
@@ -20,6 +21,7 @@ var boss_renderer: Object = Stage4PonkBossActorRenderer.new()
 var biyeon_renderer: Object = BiyeonActorRenderer.new()
 var biyeon_vortex_cutin_renderer: Object = BiyeonVortexCutinRenderer.new()
 var ure_renderer: Object = UreActorRenderer.new()
+var ure_domain_cutin_renderer: Object = UreDomainCutinRenderer.new()
 var bird_event_renderer: Object = Stage4BirdEvent.new()
 var monk_event_renderer: Object = Stage4BrazierMonkEvent.new()
 var ponk_skill_renderer: Object = Stage4PonkSkillState.new()
@@ -66,12 +68,15 @@ func prewarm_assets_step() -> bool:
 		8:
 			if not _prewarm_renderer_step(biyeon_vortex_cutin_renderer):
 				return false
+		9:
+			if not _prewarm_renderer_step(ure_domain_cutin_renderer):
+				return false
 		_:
 			_prewarm_assets_done = true
 			_prewarm_step_index = 0
 			return true
 	_prewarm_step_index += 1
-	if _prewarm_step_index > 8:
+	if _prewarm_step_index > 9:
 		_prewarm_assets_done = true
 		_prewarm_step_index = 0
 		return true

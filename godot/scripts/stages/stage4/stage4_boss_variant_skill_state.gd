@@ -7,32 +7,55 @@ var biyeon: RefCounted = BiyeonState.new()
 var ure: RefCounted = UreState.new()
 var full_skill_cutin_state: Object:
 	get:
-		return biyeon.full_skill_cutin_state if variant == "biyeon" else null
+		if variant == "biyeon":
+			return biyeon.full_skill_cutin_state
+		if variant == "ure":
+			return ure.full_skill_cutin_state
+		return null
 
 
 func is_full_skill_cutin_active() -> bool:
-	return variant == "biyeon" and biyeon.is_full_skill_cutin_active()
+	if variant == "biyeon":
+		return biyeon.is_full_skill_cutin_active()
+	if variant == "ure":
+		return ure.is_full_skill_cutin_active()
+	return false
 
 
 func advance_full_skill_cutin(delta: float) -> void:
 	if variant == "biyeon":
 		biyeon.advance_full_skill_cutin(delta)
+	elif variant == "ure":
+		ure.advance_full_skill_cutin(delta)
 
 
 func cancel_full_skill_cutin() -> void:
 	biyeon.cancel_full_skill_cutin()
+	ure.cancel_full_skill_cutin()
 
 
 func apply_player_motion_override(result: Dictionary, owner: Object = null) -> bool:
-	return variant == "biyeon" and biyeon.apply_player_motion_override(result, owner)
+	if variant == "biyeon":
+		return biyeon.apply_player_motion_override(result, owner)
+	if variant == "ure":
+		return ure.apply_player_motion_override(result, owner)
+	return false
 
 
 func apply_boss_motion_override(result: Dictionary, owner: Object = null) -> bool:
-	return variant == "biyeon" and biyeon.apply_boss_motion_override(result, owner)
+	if variant == "biyeon":
+		return biyeon.apply_boss_motion_override(result, owner)
+	if variant == "ure":
+		return ure.apply_boss_motion_override(result, owner)
+	return false
 
 
 func get_boss_ai_speed_multiplier() -> float:
-	return biyeon.get_boss_ai_speed_multiplier() if variant == "biyeon" else 1.0
+	if variant == "biyeon":
+		return biyeon.get_boss_ai_speed_multiplier()
+	if variant == "ure":
+		return ure.get_boss_ai_speed_multiplier()
+	return 1.0
 
 
 func set_variant(value: String, deps: Dictionary = {}) -> void:
@@ -94,7 +117,7 @@ func apply_gauge_delta(delta: float) -> Dictionary:
 func apply_ball_motion(scene: Dictionary, context: Dictionary = {}, deps: Dictionary = {}, fps_scale: float = 1.0) -> bool:
 	set_variant(str(context.get("stage_boss_variant", variant)), deps)
 	if variant == "ure":
-		return false
+		return ure.apply_ball_motion(scene, context, deps, fps_scale)
 	return biyeon.apply_ball_motion(scene, context, fps_scale) if variant == "biyeon" else super.apply_ball_motion(scene, context, deps, fps_scale)
 
 
@@ -128,11 +151,3 @@ func query_biyeon_collision(from: Vector2, to: Vector2, velocity: Vector2, ball_
 
 func commit_biyeon_collision(hit: Dictionary) -> bool:
 	return variant == "biyeon" and biyeon.commit_collision(hit)
-
-
-func query_ure_wave_collision(from: Vector2, to: Vector2, velocity: Vector2, ball_size: float) -> Dictionary:
-	return ure.query_wave_collision(from, to, velocity, ball_size) if variant == "ure" else {}
-
-
-func commit_ure_wave_collision(hit: Dictionary) -> bool:
-	return variant == "ure" and ure.commit_wave_collision(hit)
