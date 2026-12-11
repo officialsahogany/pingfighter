@@ -28,9 +28,18 @@ const HURT_STREAM_PATHS := [
 	"res://assets/sounds/stage5_hongryun_hurt_3.wav",
 ]
 const HURT_GAIN_DB := -5.0
+const DANHONG_CUE_IDS := ["danhong_talisman_break"]
+const DANHONG_CUE_SPECS := {
+	"danhong_talisman_break": {
+		"player_name": "Stage5DanhongTalismanBreakSfx",
+		"path": "res://assets/sounds/stage5_danhong_talisman_break_v1.wav",
+		"gain_db": -2.5,
+	},
+}
 
 var _primary_players: Dictionary = {}
 var _hurt_players: Array = []
+var _danhong_players: Dictionary = {}
 
 
 func setup_primary_players(parent: Node, player_factory: Object) -> void:
@@ -106,4 +115,42 @@ func get_hurt_prewarm_stream_paths() -> Array[String]:
 	var result: Array[String] = []
 	for path: String in HURT_STREAM_PATHS:
 		result.append(path)
+	return result
+
+
+func setup_danhong_players(parent: Node, player_factory: Object) -> void:
+	for cue_id: String in DANHONG_CUE_IDS:
+		var spec: Dictionary = DANHONG_CUE_SPECS[cue_id]
+		_danhong_players[cue_id] = player_factory.create(
+			parent,
+			str(spec.get("player_name", "")),
+			str(spec.get("path", "")),
+			float(spec.get("gain_db", 0.0))
+		)
+
+
+func get_danhong_player(cue_id: String) -> AudioStreamPlayer:
+	var value: Variant = _danhong_players.get(cue_id, null)
+	return value as AudioStreamPlayer if value is AudioStreamPlayer else null
+
+
+func set_danhong_player(cue_id: String, player: AudioStreamPlayer) -> void:
+	if not DANHONG_CUE_SPECS.has(cue_id):
+		return
+	_danhong_players[cue_id] = player
+
+
+func get_danhong_players() -> Array[AudioStreamPlayer]:
+	var result: Array[AudioStreamPlayer] = []
+	for cue_id: String in DANHONG_CUE_IDS:
+		var player: AudioStreamPlayer = get_danhong_player(cue_id)
+		if player != null:
+			result.append(player)
+	return result
+
+
+func get_danhong_prewarm_stream_paths() -> Array[String]:
+	var result: Array[String] = []
+	for cue_id: String in DANHONG_CUE_IDS:
+		result.append(str(DANHONG_CUE_SPECS[cue_id].get("path", "")))
 	return result

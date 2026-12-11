@@ -19,6 +19,8 @@ func get_snapshot() -> Dictionary:
 func transform_snapshot(source_snapshot: Dictionary) -> Dictionary:
 	if _is_player_stun_active():
 		return _lock_player_stun_input(source_snapshot)
+	if _is_player_confusion_active():
+		return _confuse_player_input(source_snapshot)
 	if not _is_curse_reverse_active():
 		return source_snapshot.duplicate(true)
 	return _reverse_horizontal_input(source_snapshot)
@@ -66,6 +68,55 @@ func _is_player_stun_active() -> bool:
 	return false
 
 
+func _is_player_confusion_active() -> bool:
+	if status_effect_state == null:
+		return false
+	if status_effect_state.has_method("is_player_confusion_active") and bool(status_effect_state.is_player_confusion_active()):
+		return true
+	if status_effect_state.has_method("has_status") and bool(status_effect_state.has_status("player", "confusion")):
+		return true
+	if status_effect_state.has_method("get_player_control_context"):
+		var context: Variant = status_effect_state.get_player_control_context()
+		if context is Dictionary:
+			return bool(context.get("player_confusion_active", false)) or float(context.get("player_confusion_ratio", 0.0)) > 0.0
+	return false
+
+
+func _get_player_confusion_direction() -> float:
+	if status_effect_state != null:
+		if status_effect_state.has_method("get_player_confusion_direction"):
+			var dir: float = float(status_effect_state.get_player_confusion_direction())
+			if not is_zero_approx(dir):
+				return -1.0 if dir < 0.0 else 1.0
+		if status_effect_state.has_method("get_player_control_context"):
+			var context: Variant = status_effect_state.get_player_control_context()
+			if context is Dictionary:
+				var ctx_dir: float = float(context.get("player_confusion_direction", 0.0))
+				if not is_zero_approx(ctx_dir):
+					return -1.0 if ctx_dir < 0.0 else 1.0
+	return -1.0 if randf() < 0.5 else 1.0
+
+
+func _confuse_player_input(snapshot: Dictionary) -> Dictionary:
+	var confused: Dictionary = _lock_player_stun_input(snapshot)
+	confused.erase("player_stun_active")
+	confused.erase("status_player_stun_active")
+	var dir: float = _get_player_confusion_direction()
+	confused["direction"] = dir
+	confused["left_pressed"] = dir < 0.0
+	confused["right_pressed"] = dir > 0.0
+	if confused.has("movement_direction"):
+		confused["movement_direction"] = dir
+	if confused.has("movement_left_pressed"):
+		confused["movement_left_pressed"] = dir < 0.0
+	if confused.has("movement_right_pressed"):
+		confused["movement_right_pressed"] = dir > 0.0
+	confused["power_smash_direction"] = 0
+	confused["player_confusion_active"] = true
+	confused["status_player_confusion_active"] = true
+	return confused
+
+
 func _lock_player_stun_input(snapshot: Dictionary) -> Dictionary:
 	var locked: Dictionary = snapshot.duplicate(true)
 	for key in [
@@ -81,6 +132,8 @@ func _lock_player_stun_input(snapshot: Dictionary) -> Dictionary:
 		"commando_supply_drop_hold_pressed",
 		"mouse_right_pressed",
 		"mouse_right_just_pressed",
+		"secondary_action_pressed",
+		"secondary_action_just_pressed",
 		"gamepad_supply_hold_pressed",
 		"mouse_middle_pressed",
 		"mouse_middle_just_pressed",

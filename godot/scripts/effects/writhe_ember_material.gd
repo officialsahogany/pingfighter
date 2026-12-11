@@ -759,6 +759,31 @@ const PRESETS := {
 		"ember_color": Color(0.98, 0.22, 0.24, 1.0),
 		"amethyst_color": Color(0.56, 0.08, 0.68, 1.0),
 	},
+	# Stage 5 variant boss 잿불무녀 단홍 금줄결계 부적 3-피스 모듈러 VFX 프리셋
+	"danhong_talisman_ember": {
+		"distort_strength": 0.022,
+		"lateral_strength": 0.032,
+		"jitter_strength": 0.010,
+		"bolt_flow_speed": 2.4,
+		"flicker_speed": 7.4,
+		"pulse_speed": 1.6,
+		"breath_amp": 0.24,
+		"hot_color": Color(1.00, 0.96, 0.72, 1.0),
+		"ember_color": Color(0.98, 0.44, 0.14, 1.0),
+		"amethyst_color": Color(0.62, 0.10, 0.08, 1.0),
+	},
+	"danhong_talisman_ember_enraged": {
+		"distort_strength": 0.034,
+		"lateral_strength": 0.048,
+		"jitter_strength": 0.018,
+		"bolt_flow_speed": 3.8,
+		"flicker_speed": 10.8,
+		"pulse_speed": 2.3,
+		"breath_amp": 0.34,
+		"hot_color": Color(1.00, 0.90, 0.54, 1.0),
+		"ember_color": Color(1.00, 0.26, 0.10, 1.0),
+		"amethyst_color": Color(0.46, 0.04, 0.10, 1.0),
+	},
 }
 
 static var _shader: Shader = null

@@ -38,6 +38,10 @@ func _is_player_dash_blocked() -> bool:
 			return true
 		if status_effect_state.has_method("has_status") and bool(status_effect_state.has_status("player", "dash_block")):
 			return true
+		if status_effect_state.has_method("is_player_confusion_active") and bool(status_effect_state.is_player_confusion_active()):
+			return true
+		if status_effect_state.has_method("has_status") and bool(status_effect_state.has_status("player", "confusion")):
+			return true
 	return (
 		stage3_boss_skill_state != null
 		and stage3_boss_skill_state.has_method("is_deadly_hug_dash_blocked")

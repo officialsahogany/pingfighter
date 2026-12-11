@@ -1518,6 +1518,11 @@ var stage5_hongryun_shoot_sfx: AudioStreamPlayer:
 		return stage5_hongryun_audio.get_primary_player("shoot") as AudioStreamPlayer
 	set(value):
 		stage5_hongryun_audio.set_primary_player("shoot", value)
+var stage5_danhong_talisman_break_sfx: AudioStreamPlayer:
+	get:
+		return stage5_hongryun_audio.get_danhong_player("danhong_talisman_break") as AudioStreamPlayer
+	set(value):
+		stage5_hongryun_audio.set_danhong_player("danhong_talisman_break", value)
 var stage6_tetriser_break_sfx: AudioStreamPlayer:
 	get:
 		return stage6_tetriser_audio.get_player("break") as AudioStreamPlayer
@@ -1826,6 +1831,7 @@ func _setup_stage_feedback_sfx() -> void:
 		-15.0
 	))
 	perk_fusion_combat_audio.setup(owner_node, player_factory)
+	stage5_hongryun_audio.setup_danhong_players(owner_node, player_factory)
 	_enable_loop(stage2_quake_sfx)
 	_enable_loop(stage3_psychoball_sfx)
 	_enable_loop(stage4_magnetic_sfx)
@@ -4026,6 +4032,11 @@ func stop_stage5_hongryun_shoot() -> void:
 		stage5_hongryun_shoot_sfx.stop()
 
 
+func play_stage5_danhong_talisman_break(break_step: int = 0) -> void:
+	var base_pitch := 0.96 + clampf(float(break_step), 0.0, 2.0) * 0.09
+	_play_with_pitch(stage5_danhong_talisman_break_sfx, base_pitch * randf_range(0.985, 1.015))
+
+
 func play_stage6_tetriser_break() -> void:
 	_play_with_pitch(stage6_tetriser_break_sfx, randf_range(0.94, 1.06))
 
@@ -4621,7 +4632,7 @@ func _get_sfx_players() -> Array:
 		lingpet_onimaru_click_voice_sfx,
 		lingpet_orosha_click_voice_sfx,
 		lingpet_koyora_click_voice_sfx,
-	] + lingpet_combat_audio.get_players() + item_reward_feedback_audio.get_cinematic_players() + elemental_combat_audio.get_sfx_bus_players() + item_reward_feedback_audio.get_item_action_players() + transformation_item_audio.get_sfx_bus_players() + projectile_item_audio.get_players() + smasher_skill_audio.get_stage_feedback_players() + shared_stage_feedback_audio.get_primary_players() + stage2_battle_audio.get_players() + stage3_battle_audio.get_players() + lingpet_combat_audio.get_stage_sfx_bus_players() + stage4_ponk_audio.get_players() + stage5_hongryun_audio.get_primary_players() + stage6_tetriser_audio.get_players() + stage7_akamu_audio.get_players() + shared_stage_feedback_audio.get_tail_players() + stage1_boss_skill_audio.get_fan_layers() + commando_skill_audio.get_ak47_fire_layers() + item_reward_feedback_audio.get_absorb_layers() + stage5_hongryun_audio.get_hurt_players() + perk_fusion_combat_audio.get_players() + paddle_hit_audio_layers.get_players()
+	] + lingpet_combat_audio.get_players() + item_reward_feedback_audio.get_cinematic_players() + elemental_combat_audio.get_sfx_bus_players() + item_reward_feedback_audio.get_item_action_players() + transformation_item_audio.get_sfx_bus_players() + projectile_item_audio.get_players() + smasher_skill_audio.get_stage_feedback_players() + shared_stage_feedback_audio.get_primary_players() + stage2_battle_audio.get_players() + stage3_battle_audio.get_players() + lingpet_combat_audio.get_stage_sfx_bus_players() + stage4_ponk_audio.get_players() + stage5_hongryun_audio.get_primary_players() + stage6_tetriser_audio.get_players() + stage7_akamu_audio.get_players() + shared_stage_feedback_audio.get_tail_players() + stage1_boss_skill_audio.get_fan_layers() + commando_skill_audio.get_ak47_fire_layers() + item_reward_feedback_audio.get_absorb_layers() + stage5_hongryun_audio.get_hurt_players() + perk_fusion_combat_audio.get_players() + paddle_hit_audio_layers.get_players() + stage5_hongryun_audio.get_danhong_players()
 
 
 func _select_stage1_bgm_name() -> String:

@@ -54,6 +54,10 @@ var _player_posture_correction_pct := 0.0
 # 흔들림 게이지(boss_stagger_state)는 이 값의 변화만 읽는다 — 상태 체계는 게이지를 모른다.
 # 단조 증가 계수라 reset/reset_round 가 되돌리지 않는다.
 var _boss_fresh_debuff_serial := 0
+var _player_confusion_direction: float = 0.0
+var _player_confusion_timer_frames: float = 0.0
+const PLAYER_CONFUSION_MIN_HOLD_FRAMES := 8.0
+const PLAYER_CONFUSION_MAX_HOLD_FRAMES := 14.0
 
 
 func _init() -> void:
@@ -65,6 +69,8 @@ func reset() -> void:
 		TARGET_PLAYER: {},
 		TARGET_BOSS: {},
 	}
+	_player_confusion_direction = 0.0
+	_player_confusion_timer_frames = 0.0
 
 
 func reset_round() -> void:
@@ -98,6 +104,7 @@ func update(fps_scale: float, context: Dictionary = {}, deps: Dictionary = {}) -
 					sources[source_key] = entry
 			if sources.is_empty():
 				target_statuses.erase(status_id)
+	_update_player_confusion_wander(step, context)
 
 
 func needs_effect_update() -> bool:
@@ -147,6 +154,10 @@ func apply_status(
 	target_statuses[normalized_status] = sources
 	if normalized_target == TARGET_BOSS and previous.is_empty():
 		_boss_fresh_debuff_serial += 1
+	if normalized_target == TARGET_PLAYER and normalized_status == STATUS_CONFUSION:
+		if is_zero_approx(_player_confusion_direction):
+			_player_confusion_direction = -1.0 if randf() < 0.5 else 1.0
+		_player_confusion_timer_frames = randf_range(PLAYER_CONFUSION_MIN_HOLD_FRAMES, PLAYER_CONFUSION_MAX_HOLD_FRAMES)
 	return get_status(normalized_target, normalized_status)
 
 
@@ -409,12 +420,16 @@ func get_boss_ai_context() -> Dictionary:
 func get_player_control_context() -> Dictionary:
 	var player_reverse: Dictionary = get_status(TARGET_PLAYER, STATUS_REVERSE)
 	var player_stun: Dictionary = get_status(TARGET_PLAYER, STATUS_STUN)
+	var player_confusion: Dictionary = get_status(TARGET_PLAYER, STATUS_CONFUSION)
 	var player_dash_block: Dictionary = get_status(TARGET_PLAYER, STATUS_DASH_BLOCK)
 	return {
 		"player_reverse_active": not player_reverse.is_empty(),
 		"player_reverse_ratio": float(player_reverse.get("ratio", 0.0)),
 		"player_stun_active": not player_stun.is_empty(),
 		"player_stun_ratio": float(player_stun.get("ratio", 0.0)),
+		"player_confusion_active": not player_confusion.is_empty(),
+		"player_confusion_ratio": float(player_confusion.get("ratio", 0.0)),
+		"player_confusion_direction": get_player_confusion_direction(),
 		"player_dash_blocked": not player_dash_block.is_empty(),
 		"player_dash_block_ratio": float(player_dash_block.get("ratio", 0.0)),
 	}
@@ -456,6 +471,50 @@ func is_player_reverse_active() -> bool:
 
 func is_player_stun_active() -> bool:
 	return has_status(TARGET_PLAYER, STATUS_STUN)
+
+
+func is_player_confusion_active() -> bool:
+	return has_status(TARGET_PLAYER, STATUS_CONFUSION)
+
+
+func get_player_confusion_direction() -> float:
+	if not is_player_confusion_active():
+		return 0.0
+	if is_zero_approx(_player_confusion_direction):
+		_player_confusion_direction = -1.0 if randf() < 0.5 else 1.0
+	return _player_confusion_direction
+
+
+func _update_player_confusion_wander(step: float, context: Dictionary) -> void:
+	if not is_player_confusion_active():
+		_player_confusion_direction = 0.0
+		_player_confusion_timer_frames = 0.0
+		return
+	if is_zero_approx(_player_confusion_direction):
+		_player_confusion_direction = -1.0 if randf() < 0.5 else 1.0
+		_player_confusion_timer_frames = randf_range(PLAYER_CONFUSION_MIN_HOLD_FRAMES, PLAYER_CONFUSION_MAX_HOLD_FRAMES)
+	var player_pos_v: Variant = context.get("player_pos", null)
+	var paddle_size_v: Variant = context.get("player_paddle_size", null)
+	var field_width: float = float(context.get("width", 0.0))
+	if player_pos_v is Vector2 and field_width > 0.0:
+		var px: float = (player_pos_v as Vector2).x
+		var pw: float = (paddle_size_v as Vector2).x if paddle_size_v is Vector2 else 155.0
+		if _player_confusion_direction < 0.0 and px <= 36.0:
+			_player_confusion_direction = 1.0
+			_player_confusion_timer_frames = randf_range(PLAYER_CONFUSION_MIN_HOLD_FRAMES, PLAYER_CONFUSION_MAX_HOLD_FRAMES)
+			return
+		if _player_confusion_direction > 0.0 and px + pw >= field_width - 36.0:
+			_player_confusion_direction = -1.0
+			_player_confusion_timer_frames = randf_range(PLAYER_CONFUSION_MIN_HOLD_FRAMES, PLAYER_CONFUSION_MAX_HOLD_FRAMES)
+			return
+	_player_confusion_timer_frames -= step
+	if _player_confusion_timer_frames <= 0.0:
+		# High flip probability (~78%) so short confusion bursts clearly dart back and forth randomly
+		if randf() < 0.78:
+			_player_confusion_direction = -_player_confusion_direction
+		else:
+			_player_confusion_direction = -1.0 if randf() < 0.5 else 1.0
+		_player_confusion_timer_frames = randf_range(PLAYER_CONFUSION_MIN_HOLD_FRAMES, PLAYER_CONFUSION_MAX_HOLD_FRAMES)
 
 
 func is_player_dash_blocked() -> bool:

@@ -3,6 +3,7 @@ extends RefCounted
 const BossHealthBarRenderer := preload("res://scripts/status/boss_health_bar_renderer.gd")
 const BossEnragedVisual := preload("res://scripts/status/boss_enraged_visual.gd")
 const PlayerStatusIndicatorStripRenderer := preload("res://scripts/status/player_status_indicator_strip_renderer.gd")
+const PLAYER_CONFUSION_FONT: Font = preload("res://assets/fonts/NanumSquareB.ttf")
 
 const STUN_STAR_FILL := Color(1.0, 1.0, 100.0 / 255.0, 1.0)
 const STUN_STAR_OUTLINE := Color(1.0, 200.0 / 255.0, 0.0, 1.0)
@@ -80,6 +81,8 @@ func draw_player_status_overlays(
 		return
 	if bool(context.get("status_player_stun_active", false)) and not bool(context.get("status_player_stun_stars_suppressed", false)):
 		_draw_player_stun_stars(canvas, player_pos, player_paddle_size, player_visual_rect, shake_offset, options)
+	if bool(context.get("status_player_confusion_active", false)):
+		_draw_player_confusion_questions(canvas, player_pos, player_paddle_size, player_visual_rect, shake_offset, options)
 	player_status_indicator_strip_renderer.draw(canvas, context, options)
 
 
@@ -212,6 +215,47 @@ func _draw_boss_confusion_questions(
 	_draw_centered_question(canvas, font, orbit_center, maxi(20, int(45.0 * marker_scale)), center_color, Color(100.0 / 255.0, 100.0 / 255.0, 50.0 / 255.0, 1.0), Vector2(3.0, 3.0) * marker_scale)
 
 
+func _draw_player_confusion_questions(
+	canvas: CanvasItem,
+	player_pos: Vector2,
+	player_paddle_size: Vector2,
+	player_visual_rect: Rect2,
+	shake_offset: Vector2,
+	options: Dictionary
+) -> void:
+	var font: Font = PLAYER_CONFUSION_FONT if PLAYER_CONFUSION_FONT != null else ThemeDB.fallback_font
+	if font == null:
+		return
+	var orbit_center: Vector2
+	if player_visual_rect.size.x > 0.0 and player_visual_rect.size.y > 0.0:
+		orbit_center = Vector2(
+			player_visual_rect.get_center().x,
+			player_visual_rect.position.y + float(options.get("confusion_center_y_offset", -10.0))
+		)
+	else:
+		orbit_center = player_pos + Vector2(
+			player_paddle_size.x * 0.5,
+			float(options.get("fallback_confusion_center_y_offset", -52.0))
+		) + shake_offset
+	var current_msec: int = Time.get_ticks_msec()
+	var orbit_rotation: float = float(current_msec) * 0.0065
+	var orbit_radius: float = float(options.get("player_confusion_orbit_radius", 28.0))
+	for idx in range(3):
+		var angle: float = orbit_rotation + float(idx) * TAU / 3.0
+		var center := Vector2(
+			orbit_center.x + orbit_radius * cos(angle),
+			orbit_center.y + orbit_radius * sin(angle) * 0.45
+		)
+		var size_factor: float = 0.82 + 0.20 * sin(angle)
+		var color: Color = Color(1.0, 0.94, 0.36, 1.0)
+		if sin(float(current_msec) * 0.012 + float(idx)) <= 0.0:
+			color = Color(0.92, 0.58, 1.0, 1.0)
+		_draw_centered_question(canvas, font, center, maxi(15, int(22.0 * size_factor)), color, Color(0.16, 0.06, 0.22, 0.95), Vector2(2.0, 2.0))
+	var bob_y: float = sin(float(current_msec) * 0.014) * 3.5
+	var center_color: Color = Color(1.0, 0.98, 0.58, 1.0) if sin(float(current_msec) * 0.016) > 0.0 else Color(1.0, 0.84, 0.32, 1.0)
+	_draw_centered_question(canvas, font, orbit_center + Vector2(0.0, -4.0 + bob_y), 34, center_color, Color(0.18, 0.07, 0.24, 0.98), Vector2(2.5, 2.5))
+
+
 func _draw_centered_question(
 	canvas: CanvasItem,
 	font: Font,
@@ -229,10 +273,11 @@ func _draw_centered_question(
 
 
 func _get_question_text_size(font: Font, font_size: int) -> Vector2:
-	if _question_size_cache.has(font_size):
-		return _question_size_cache[font_size]
+	var cache_key := "%d:%d" % [font.get_instance_id(), font_size]
+	if _question_size_cache.has(cache_key):
+		return _question_size_cache[cache_key]
 	var text_size: Vector2 = font.get_string_size("?", HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size)
-	_question_size_cache[font_size] = text_size
+	_question_size_cache[cache_key] = text_size
 	return text_size
 
 

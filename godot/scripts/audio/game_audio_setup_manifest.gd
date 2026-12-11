@@ -75,6 +75,7 @@ static func get_stream_paths(owners: Object, step: int) -> Array[String]:
 			stage_paths.append_array(owners.get("smasher_skill_audio").get_voice_prewarm_stream_paths())
 			stage_paths.append_array(owners.get("stage5_hongryun_audio").get_hurt_prewarm_stream_paths())
 			stage_paths.append_array(owners.get("perk_fusion_combat_audio").get_prewarm_stream_paths())
+			stage_paths.append_array(owners.get("stage5_hongryun_audio").get_danhong_prewarm_stream_paths())
 			return stage_paths
 		6:
 			return owners.call("_get_required_bgm_stream_paths")

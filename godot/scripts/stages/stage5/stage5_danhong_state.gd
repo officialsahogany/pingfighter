@@ -15,7 +15,12 @@ const WEAKNESS_SEC := 1.5
 const FIRE_WIDTH := 76.0
 const TALISMAN_SIZE := Vector2(66.0, 84.0)
 const TALISMAN_Y := 214.0
+const TALISMAN_SWAY_X := 6.5
+const TALISMAN_BOB_Y := 7.5
+const TALISMAN_TILT_RAD := 0.095
+const TALISMAN_VANISH_SEC := 0.54
 const SOURCE_ID := "danhong_ritual_break"
+const CONFUSION_SOURCE_ID := "danhong_talisman_vanish"
 const FREEZE_KEYS := [
 	"stopwatch_freeze_active", "active_item_stopwatch_freeze_active",
 	"perk_resume_freeze_active", "power_smashing_freeze_active",
@@ -37,8 +42,11 @@ var break_flashes: Array[Dictionary] = []
 var ritual_queue: Array[float] = []
 var status := "charging"
 var cast_kind := ""
+var enraged_active := false
 var collision_enabled := false
+var _break_serial := 0
 var _status_owner: Object = null
+var _last_context: Dictionary = {}
 
 
 func reset() -> void:
@@ -70,6 +78,8 @@ func update(delta: float, context: Dictionary, deps: Dictionary = {}) -> Diction
 		reset()
 		return {}
 	_status_owner = deps.get("status_effect_state", null) as Object
+	_last_context = context
+	enraged_active = bool(context.get("enraged_boss_active", false))
 	if not bool(context.get("ball_active", false)) or bool(context.get("waiting_for_serve", false)):
 		reset_round()
 		return {}
@@ -100,6 +110,7 @@ func update(delta: float, context: Dictionary, deps: Dictionary = {}) -> Diction
 		barrier_cooldown = maxf(0.0, barrier_cooldown - cooldown_step)
 	if barrier_remaining > 0.0:
 		barrier_remaining = maxf(0.0, barrier_remaining - step)
+		_update_talisman_sway()
 		if barrier_remaining <= 0.0:
 			_begin_ritual(context, deps)
 	if not ritual_queue.is_empty():
@@ -128,7 +139,29 @@ func _open_barrier(context: Dictionary) -> void:
 	var width := float(context.get("width", 760.0))
 	for index in range(3):
 		var center := Vector2(width * (0.24 + float(index) * 0.26), TALISMAN_Y)
-		talismans.append({"index": index, "rect": Rect2(center - TALISMAN_SIZE * 0.5, TALISMAN_SIZE), "alive": true})
+		talismans.append({
+			"index": index,
+			"base_center": center,
+			"rect": Rect2(center - TALISMAN_SIZE * 0.5, TALISMAN_SIZE),
+			"tilt": 0.0,
+			"phase": float(index) * 2.15,
+			"spawn_clock": clock_sec,
+			"alive": true,
+		})
+	_update_talisman_sway()
+
+
+func _update_talisman_sway() -> void:
+	for talisman in talismans:
+		if not bool(talisman.get("alive", false)):
+			continue
+		var base_c: Vector2 = talisman.get("base_center", (talisman["rect"] as Rect2).get_center())
+		var phase: float = float(talisman.get("phase", 0.0))
+		var dx := sin(clock_sec * 1.85 + phase * 1.25) * TALISMAN_SWAY_X
+		var dy := cos(clock_sec * 2.55 + phase) * TALISMAN_BOB_Y
+		var cur_center := base_c + Vector2(dx, dy)
+		talisman["rect"] = Rect2(cur_center - TALISMAN_SIZE * 0.5, TALISMAN_SIZE)
+		talisman["tilt"] = sin(clock_sec * 2.25 + phase) * TALISMAN_TILT_RAD
 
 
 func _begin_ritual(context: Dictionary, deps: Dictionary) -> void:
@@ -210,17 +243,40 @@ func commit_talisman_hit(hit: Dictionary, deps: Dictionary = {}) -> bool:
 	var index := int(hit.get("talisman_index", -1))
 	if index < 0 or index >= talismans.size() or not bool(talismans[index]["alive"]):
 		return false
-	talismans[index]["alive"] = false
-	break_flashes.append({"pos": (talismans[index]["rect"] as Rect2).get_center(), "remaining": 0.28})
-	_play_audio(deps, "play_wall_hit", 12.0)
-	if alive_talisman_count() == 0:
+	var broken_talisman: Dictionary = talismans[index]
+	broken_talisman["alive"] = false
+	var remaining_alive := alive_talisman_count()
+	var break_step := clampi(2 - remaining_alive, 0, 2)
+	var hit_vel: Vector2 = hit.get("ball_vel", Vector2.ZERO)
+	_break_serial += 1
+	break_flashes.append({
+		"id": _break_serial,
+		"pos": (broken_talisman["rect"] as Rect2).get_center(),
+		"size": TALISMAN_SIZE,
+		"tilt": float(broken_talisman.get("tilt", 0.0)),
+		"hit_dir": clampf(hit_vel.x * 0.12, -1.0, 1.0),
+		"remaining": TALISMAN_VANISH_SEC,
+		"total": TALISMAN_VANISH_SEC,
+		"break_step": break_step,
+		"final_break": remaining_alive == 0,
+	})
+	_play_or_fallback(deps, "play_stage5_danhong_talisman_break", break_step, "play_wall_hit", 12.0)
+	_status_owner = deps.get("status_effect_state", _status_owner) as Object
+	if _status_owner != null and _status_owner.has_method("apply_status") and not _player_immune(_last_context, deps):
+		_status_owner.apply_status(
+			"player",
+			"confusion",
+			TALISMAN_VANISH_SEC * 60.0,
+			{"cleansable": true, "visual": "danhong_talisman_vanish"},
+			CONFUSION_SOURCE_ID
+		)
+	if remaining_alive == 0:
 		talismans.clear()
 		barrier_remaining = 0.0
 		ritual_queue.clear()
 		weakness_remaining = WEAKNESS_SEC
 		cast_kind = "broken"
 		cast_remaining = WEAKNESS_SEC
-		_status_owner = deps.get("status_effect_state", _status_owner) as Object
 		if _status_owner != null and _status_owner.has_method("apply_status"):
 			_status_owner.apply_status("boss", "slow", WEAKNESS_SEC * 60.0, {"multiplier": BossSlowTiers.MEDIUM, "clear_on_waiting_for_serve": true}, SOURCE_ID)
 	return true
@@ -235,7 +291,7 @@ func alive_talisman_count() -> int:
 
 
 func get_actor_draw_context() -> Dictionary:
-	return {"stage5_danhong_active": true, "stage5_danhong": {"talismans": talismans, "fires": fires, "break_flashes": break_flashes, "barrier_remaining": barrier_remaining, "weakness_remaining": weakness_remaining, "cast_kind": cast_kind, "cast_remaining": cast_remaining, "clock_sec": clock_sec}}
+	return {"stage5_danhong_active": true, "stage5_danhong": {"talismans": talismans, "fires": fires, "break_flashes": break_flashes, "barrier_remaining": barrier_remaining, "weakness_remaining": weakness_remaining, "cast_kind": cast_kind, "cast_remaining": cast_remaining, "clock_sec": clock_sec, "enraged_active": enraged_active}}
 
 
 func get_hud_context() -> Dictionary:
@@ -308,13 +364,30 @@ func _clear_owned_slow() -> void:
 	if is_instance_valid(_status_owner) and _status_owner.has_method("clear_status"):
 		_status_owner.clear_status("boss", "slow", SOURCE_ID)
 		_status_owner.clear_status("player", "stun", "danhong_ash")
+		_status_owner.clear_status("player", "confusion", CONFUSION_SOURCE_ID)
 
 
 func _play_audio(deps: Dictionary, method: String, argument: Variant = null) -> void:
-	var audio: Object = deps.get("audio", null) as Object
+	var audio: Object = deps.get("audio", deps.get("game_audio", null)) as Object
 	if audio == null or not audio.has_method(method):
 		return
 	if argument == null:
 		audio.call(method)
 	else:
 		audio.call(method, argument)
+
+
+func _play_or_fallback(deps: Dictionary, method: String, value: Variant, fallback_method: String, fallback_value: Variant) -> void:
+	var audio: Object = deps.get("audio", deps.get("game_audio", null)) as Object
+	if audio == null:
+		return
+	if audio.has_method(method):
+		if value == null:
+			audio.call(method)
+		else:
+			audio.call(method, value)
+	elif audio.has_method(fallback_method):
+		if fallback_value == null:
+			audio.call(fallback_method)
+		else:
+			audio.call(fallback_method, fallback_value)
