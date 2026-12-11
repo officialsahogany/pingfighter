@@ -42,7 +42,7 @@ const RESONANCE_FLASH_DURATION := 0.62
 
 # Skill 3: 폭풍 뇌고진 (Storm Drum Domain — Magnetic Pull + 3-Beat Discharge Pulses; Enraged: +50% duration + dynamic ricochet)
 const DOMAIN_INITIAL := 11.0
-const DOMAIN_COOLDOWN := 18.0
+const DOMAIN_COOLDOWN := 35.0
 const DOMAIN_DEPLOY := 0.55
 const DOMAIN_DURATION := 4.20
 const DOMAIN_ENRAGED_DURATION := 6.30

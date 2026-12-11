@@ -7,7 +7,7 @@ const PlayerKnockbackImmunity := preload("res://scripts/stages/common/player_kno
 
 # Skill 1: 횡풍베기 (Crosswind)
 const WIND_INITIAL := 2.5
-const WIND_COOLDOWN := 10.0
+const WIND_COOLDOWN := 18.0
 const WIND_WARNING := 1.0
 const WIND_DURATION := 3.0
 const WIND_Y := 350.0
@@ -28,7 +28,7 @@ const WIND_HIT_PULSE_DURATION := 0.30
 
 # Skill 2 (Ultimate with Cut-in): 청풍 회오리 (Azure Vortex — grows from left/right floor & roams)
 const VORTEX_INITIAL := 7.0
-const VORTEX_COOLDOWN := 15.0
+const VORTEX_COOLDOWN := 35.0
 const VORTEX_SLASH_DURATION := 0.55
 const VORTEX_SPAWN_AT_SLASH_REMAINING := 0.28
 const VORTEX_DURATION := 4.4
@@ -55,7 +55,7 @@ const VORTEX_BALL_LAUNCH_BOOST := 1.06
 
 # Skill 3: 바람장막 (Wind Veil — aura + 50% move speed + Serin-class vertical flight)
 const VEIL_INITIAL := 10.0
-const VEIL_COOLDOWN := 17.0
+const VEIL_COOLDOWN := 25.0
 const VEIL_CAST_DURATION := 0.45
 const VEIL_DURATION := 5.0
 const VEIL_ENRAGED_DURATION := 8.0
